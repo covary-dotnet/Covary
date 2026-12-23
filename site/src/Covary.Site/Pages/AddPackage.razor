@@ -1,14 +1,39 @@
 @* How to add a package to a project. README.md has the same notice: change both on the day that the packages are on NuGet. *@
 <div class="space-y-3 text-base">
-    <pre><code>dotnet add reference ../Covary/src/@Name</code></pre>
     <p>
-        <code>dotnet add package @Name</code> fails today, because the packages are not on NuGet yet. Until they are,
-        clone <a href="https://github.com/covary-dotnet/Covary">Covary</a> beside your project and use the command above.
+        Covary is not on NuGet yet, so add it from source.
+        @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
     </p>
+    <ul class="space-y-2">
+        @foreach (var command in Commands)
+        {
+            <li>
+                @* the script copies it. Without one, the words can still be selected *@
+                <button type="button" class="navy flex w-full cursor-pointer select-text items-center justify-between gap-3 rounded-box border border-line px-4 py-2.5 text-left hover:border-link hover:bg-blue active:border-apricot active:bg-apricot active:text-navy"
+                        data-copy="@command" title="Click to copy">
+                    <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                    <span class="shrink-0 text-small text-apricot" role="status"></span>
+                </button>
+            </li>
+        }
+    </ul>
+    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10.</p>
+    <script src="/copy.js" defer></script>
 </div>
 
 @code {
     /// <summary>Such as Covary.Numerics.</summary>
     [Parameter, EditorRequired]
     public required string Name { get; set; }
+
+    /// <summary>Starts from nothing, with the commands that make a console app.</summary>
+    [Parameter]
+    public bool NewProject { get; set; }
+
+    private string[] Commands =>
+    [
+        .. NewProject ? (string[])["dotnet new console -o MyMaths", "cd MyMaths"] : [],
+        "git clone https://github.com/covary-dotnet/Covary ../Covary",
+        $"dotnet add reference ../Covary/src/{Name}",
+    ];
 }

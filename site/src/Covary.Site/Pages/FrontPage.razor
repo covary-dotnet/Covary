@@ -1,0 +1,24 @@
+@* The page at / while the site is about the library alone. *@
+<PageFrame Address="/" Title="Maths for .NET" Description="@LibraryWords.Opening">
+    <header class="navy edge grid grid-cols-1 items-center gap-gutter py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+        <div class="space-y-6">
+            <h1>Maths for .NET</h1>
+            <p class="text-lead leading-body">Solve equations, fit models, test data and draw charts, all in plain C#.</p>
+            <div class="flex flex-wrap gap-3">
+                <a class="button" href="@GettingStartedPage.Address">Getting started</a>
+                <a class="inline-block rounded-box border border-line px-6 py-3 text-base font-semibold text-ink no-underline hover:border-link"
+                   href="@LibraryPage.Address">Browse the library</a>
+            </div>
+        </div>
+        <AddPackage Name="@Library[0].Name" />
+    </header>
+    <div class="edge space-y-5 pt-gutter pb-16" id="main:text">
+        <h2>Packages</h2>
+        <PackageCards Library="Library" Link="@(package => package.Address)" />
+    </div>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+}

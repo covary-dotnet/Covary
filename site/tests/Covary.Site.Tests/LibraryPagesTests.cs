@@ -27,19 +27,14 @@ public class LibraryPagesTests
     public void Build_WhenAPackageHasAreas_ListsTheirTypes()
     {
         var home = TestSite.ReadPage(Site, "/library/");
-        Assert.Contains("1 packages and 3 types", home);
-        Assert.Contains("<p>For shapes.</p>", home);
-        Assert.Contains("<h2>A first program</h2><pre><code>", home);
         Assert.Contains("""<li><a href="/library/" aria-current="page">Library</a></li>""", home);
-        Assert.Contains("""<ul><li><ul><li><a href="/library/shapes/problem/">""", home);
-        Assert.Contains(
-            """<li><a href="/library/shapes/linear-algebra/">Linear algebra</a><ul><li><a href="/library/sha""",
-            home);
+        Assert.Contains("""<h3><a href="/library/shapes/linear-algebra/">Linear algebra</a></h3></div>""", home);
+        Assert.Contains("""<a href="/library/shapes/linear-algebra/grid/"><code>Grid&lt;T&gt;</code></a>""", home);
+        Assert.Contains("""<a href="/library/shapes/problem/"><code>Problem</code></a>""", home);
 
         var package = TestSite.ReadPage(Site, "/library/shapes/");
-        Assert.Contains("<pre><code>dotnet add reference ../Covary/src/Covary.Shapes</code></pre>", package);
-        Assert.Contains("<code>dotnet add package Covary.Shapes</code>", package);
-        Assert.Contains("<h2>A first program</h2><pre><code>", package);
+        Assert.Contains(">dotnet add reference ../Covary/src/Covary.Shapes</code>", package);
+        Assert.Contains("""<a href="/library/shapes/" aria-current="page">Shapes</a>""", package);
         Assert.Contains("<h2>Types</h2>", package);
         Assert.Matches("Linear algebra</a></h2>.*<dt><a href=\"/library/shapes/linear-algebra/grid/\">", package);
 
@@ -62,19 +57,47 @@ public class LibraryPagesTests
     }
 
     [Fact]
-    public void Build_WhenAPageIsInTheLibrary_ListsWhatIsBesideIt()
+    public void Build_WhenAPageIsInTheLibrary_ShowsTheSameTreeAndWhatIsBesideIt()
     {
-        var type = TestSite.ReadPage(Site, "/library/shapes/linear-algebra/grid/");
-        Assert.Contains("""<nav aria-label="Linear algebra"><ul><li><a href="/library/shapes/linear-a""", type);
-        Assert.Contains(
-            """grid/" aria-current="page"><code>Grid&lt;T&gt;</code></a>""",
-            type);
-        Assert.DoesNotContain("/library/shapes/problem/", type);
+        var tree = ReadTree("/library/shapes/linear-algebra/grid/");
+        Assert.Contains("""linear-algebra/" aria-current="true" data-part="shapes-linear-algebra">Linear algebra</a>""", tree);
+        Assert.DoesNotContain("linear-algebra/grid/", tree);
+        Assert.Contains("""href="/library/shapes/" aria-current="page""", ReadTree("/library/shapes/"));
 
-        var package = TestSite.ReadPage(Site, "/library/shapes/");
-        Assert.Contains("""<li><a href="/library/shapes/" aria-current="page">Covary.Shapes</a></li>""", package);
-        Assert.Contains("""<a href="/library/shapes/linear-algebra/">Linear algebra</a></li></ul></nav>""", package);
+        // the types beside a type are below it, and not in the tree
+        var type = TestSite.ReadPage(Site, "/library/shapes/linear-algebra/grid/");
+        var beside = Regex.Match(type, """<nav aria-label="Linear algebra">(.*?)</nav>""").Groups[1].Value;
+        Assert.Contains("linear-algebra/row/", beside);
+        Assert.DoesNotContain("linear-algebra/grid/", beside);
+        Assert.DoesNotContain("/library/shapes/problem/", beside);
     }
+
+    [Fact]
+    public void Build_WithoutLessons_MakesASiteAboutTheLibrary()
+    {
+        var files = new[] { ("Index.md", "# Learn maths"), ("Learn/Dice.md", "# Dice") };
+        var content = new ContentFolder(files.Select(file => new MarkdownFile(file.Item1, file.Item2)));
+        var site = SiteBuilder.Build(
+            content, TestSite.Compile(files), TestSite.Library, withDrafts: true, withLessons: false);
+
+        Assert.Empty(site.Mistakes);
+        Assert.DoesNotContain(site.Pages.Keys, address => address is "/learn/" or "/dice/");
+
+        var home = TestSite.ReadPage(site, "/");
+        Assert.Contains("<h1>Maths for .NET</h1>", home);
+        Assert.Contains("""href="/library/numerics/">Numerics</a>""", home);
+        Assert.Contains("""href="/getting-started/">Getting started</a>""", home);
+
+        var start = TestSite.ReadPage(site, "/getting-started/");
+        Assert.Contains("<h1>Getting started</h1>", start);
+        Assert.Contains("dotnet new console -o MyMaths<", start);
+        Assert.Contains("dotnet add reference ../Covary/src/Covary.Numerics<", start);
+
+        Assert.All(site.Pages.Values, page => Assert.DoesNotContain("href=\"/learn/", page));
+    }
+
+    private static string ReadTree(string address) => Regex.Match(
+        TestSite.ReadPage(Site, address), """<nav aria-label="Library">(.*?)</nav>""").Groups[1].Value;
 
     [Fact]
     public void Build_WhenATypeHasAPage_ShowsItsNamespaceAndMembers()
@@ -99,7 +122,25 @@ public class LibraryPagesTests
         var site = BuildLibrary($"namespace Covary.Shapes; public class Big {{ {string.Concat(members)} }}");
 
         var page = TestSite.ReadPage(site, "/library/shapes/big/");
-        Assert.Equal(hasList, page.Contains("""<h2>Members</h2><ul><li><a href="#M1"><code>M1</code></a></li><li>"""));
+        Assert.Equal(hasList, page.Contains("""<nav aria-label="Members">"""));
+        Assert.Equal(hasList, page.Contains("""<p>Methods</p><ul><li><a href="#M1"><code>M1</code></a></li><li>"""));
+    }
+
+    [Fact]
+    public void Build_WhenACommentHasMaths_WritesTheEquationAndLeavesCodeAlone()
+    {
+        var site = BuildLibrary("""
+            namespace Covary.Shapes;
+
+            /// <summary>The area is $\pi r^2$, which <c>Area("$r$")</c> gives.</summary>
+            public class Disc { }
+            """);
+
+        var page = site.Pages["/library/shapes/disc/"];
+        Assert.Contains("class=\"katex\"", page);
+        Assert.Contains("/katex/katex.min.css", page);
+        Assert.Contains("<code>Area(\"$r$\")</code>", page);
+        Assert.Contains("content=\"The area is \\pi r^2, which", page);
     }
 
     private static SiteResult BuildLibrary(string code) => TestSite.Build(

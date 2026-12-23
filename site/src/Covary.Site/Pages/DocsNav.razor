@@ -1,0 +1,73 @@
+@* Every package and area. It is the same on every page, so that it does not move under the pointer. *@
+<div class="border-line max-md:border-b md:border-r">
+    <details class="text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[scrollbar-width:thin] md:[scrollbar-color:var(--color-line)_transparent] md:details-content:[content-visibility:visible]">
+        <summary class="min-h-11 px-5 md:supports-[selector(::details-content)]:hidden">Contents</summary>
+        <nav class="px-4 py-6" aria-label="Library">
+            <ul class="space-y-0.5">
+                <li>
+                    <a class="@Link" href="@GettingStartedPage.Address" aria-current="@At(GettingStartedPage.Address)">Getting started</a>
+                </li>
+                <li>
+                    <a class="@Link" href="@LibraryPage.Address" aria-current="@At(LibraryPage.Address)"
+                       data-part="overview">Overview</a>
+                </li>
+            </ul>
+            <p class="mt-7 mb-2 px-3 text-quiet">Packages</p>
+            <ul class="space-y-0.5">
+                @foreach (var package in Setup.Library)
+                {
+                    var areas = package.Areas.Where(area => area.Name != "").ToList();
+
+                    <li class="relative">
+                        <a class="@($"{Link} mr-10 font-semibold text-ink")" href="@package.Address" aria-current="@At(package.Address)"
+                           data-part="@Part(package)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
+                        @if (areas.Count > 0)
+                        {
+                            @* the arrow opens and closes the list, and the name beside it stays a link *@
+                            <details data-list="@Part(package)" open="@(Area?.Package.Name == package.Name)">
+                                <summary class="absolute top-0 right-0 size-9 justify-center rounded-box hover:bg-wash">
+                                    <span class="sr-only">Show what is in @package.Name</span>
+                                </summary>
+                                <ul class="ml-3 space-y-0.5 overflow-hidden border-l border-line py-1 pl-2">
+                                    @foreach (var area in areas)
+                                    {
+                                        <li>
+                                            <a class="@($"{Link} text-quiet")" href="@area.Address" aria-current="@At(area.Address)"
+                                               data-part="@($"{Part(package)}-{area.Address.Split('/')[^2]}")">@area.Title</a>
+                                        </li>
+                                    }
+                                </ul>
+                            </details>
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+    </details>
+</div>
+@* not deferred: the tree is as the reader left it before the page is first drawn *@
+<script src="/tree.js"></script>
+
+@code {
+    // the one that is current keeps its weight, so no word changes width
+    private const string Link =
+        "block rounded-box px-3 py-2 no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    /// <summary>The address of the page.</summary>
+    [Parameter, EditorRequired]
+    public required string Page { get; set; }
+
+    /// <summary>The area that the page is in, or about.</summary>
+    [Parameter]
+    public LibraryArea? Area { get; set; }
+
+    // a type is not in the tree, so its area is the current one
+    private string? At(string address) =>
+        address == Page ? "page" : address == Area?.Address && Area.Name != "" ? "true" : null;
+
+    /// <summary>Such as gaussian-processes, as the Library page names the part of a package.</summary>
+    private static string Part(LibraryPackage package) => package.Address.Split('/')[^2];
+}

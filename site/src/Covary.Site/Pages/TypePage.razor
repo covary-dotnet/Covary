@@ -1,44 +1,56 @@
 @* One type of the library, from its source. *@
 <PageFrame Address="@Type.Address" Title="@Type.Name" Description="@Type.Comment.Description"
-           Section="@LibraryPage.Address">
-    <NavyTop>
-        <div class="space-y-4">
-            <Breadcrumb Steps="Above" />
-            <h1><TypeName Name="@Type.Name" /></h1>
-            <div class="text-small text-quiet">
-                <p><code>using @Type.Namespace;</code></p>
-                <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
+           Section="@LibraryPage.Address" HasEquations="HasMaths">
+    <DocsPage Page="@Type.Address" Area="Area">
+        <Top>
+            @* what the type is, with the names of its members beside it where there is room *@
+            <div class="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <div class="space-y-4">
+                    <Breadcrumb Steps="Above" />
+                    <h1><TypeName Name="@Type.Name" /></h1>
+                    <p class="max-w-reading text-lead leading-body">@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
+                    <div class="text-small text-quiet">
+                        <p><code>using @Type.Namespace;</code></p>
+                        <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
+                    </div>
+                    <p class="text-small"><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
+                </div>
+                @if (HasNames)
+                {
+                    <nav class="overflow-hidden rounded-box border border-line" aria-label="Members">
+                        <h2 class="bg-cream px-4 py-2.5 text-base font-semibold">Members</h2>
+                        @* a type with very many scrolls here, so that its text does not start far down *@
+                        <div class="space-y-4 p-4 lg:max-h-[28rem] lg:overflow-y-auto lg:[scrollbar-width:thin]">
+                            @foreach (var (kind, names) in Kinds)
+                            {
+                                <div class="space-y-2">
+                                    <p class="text-small text-quiet">@kind</p>
+                                    <ul class="flex flex-wrap gap-1.5">
+                                        @foreach (var name in names)
+                                        {
+                                            <li><PlainLink Address="@($"#{name}")" Class="block rounded-box border border-line px-2 py-0.5 text-small hover:border-link hover:bg-wash"><code>@name</code></PlainLink></li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                        </div>
+                    </nav>
+                }
             </div>
-            <p class="text-small"><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
-        </div>
-        <p class="text-lead leading-body">@((MarkupString)Type.Comment.Summary)</p>
-    </NavyTop>
-    <Columns>
-        <Lists>
-            <LibraryList Page="@Type.Address" Area="Area" />
-        </Lists>
-        <Text>
-            <div class="max-w-reading space-y-2 text-base not-empty:mb-9"><CommentDetails Comment="Type.Comment" /></div>
-            <h2 class="mb-4">Members</h2>
-            @if (MemberNames.Length > MostInSight)
-            {
-                <ul class="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-base">
-                    @foreach (var name in MemberNames)
-                    {
-                        <li><PlainLink Address="@($"#{name}")"><code>@name</code></PlainLink></li>
-                    }
-                </ul>
-            }
+        </Top>
+        <ChildContent>
+            <div class="max-w-reading space-y-3 text-base not-empty:mb-10"><CommentDetails Comment="Type.Comment" /></div>
+            <h2 class="@(HasNames ? "sr-only" : "mb-4")">@(HasNames ? "Member details" : "Members")</h2>
             @foreach (var group in Type.Groups)
             {
                 @if (group.Receiver is not null)
                 {
                     <h3 class="mt-9 mb-4">Called on <code><ColoredCode Parts="group.Receiver" /></code></h3>
                 }
-                <dl class="border-b border-line">
+                <dl class="divide-y divide-line rounded-box border border-line">
                     @foreach (var member in group.Members)
                     {
-                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 border-t border-line py-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
+                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 px-6 py-5 lg:grid-cols-[26rem_minmax(0,1fr)]">
                             <dt class="leading-snug" id="@member.Id">
                                 @* the type is on a line of its own, so that every name starts at the left *@
                                 @if (member.NameAt > 0)
@@ -50,7 +62,7 @@
                             <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">
                                 @if (member.Comment.Summary != "")
                                 {
-                                    <p class="text-base text-ink">@((MarkupString)member.Comment.Summary)</p>
+                                    <p class="text-base text-ink">@((MarkupString)Setup.WriteMaths(member.Comment.Summary))</p>
                                 }
                                 <CommentDetails Comment="member.Comment" />
                             </dd>
@@ -58,13 +70,29 @@
                     }
                 </dl>
             }
-        </Text>
-    </Columns>
+            @if (Area.Types.Count > 1)
+            {
+                var label = Area.Name == "" ? Area.Package.Name : Area.Title;
+                <nav class="mt-14 border-t border-line pt-8" aria-label="@label">
+                    <h2 class="mb-4 text-lead">Also in @label</h2>
+                    <ul class="flex flex-wrap gap-2 text-base">
+                        @foreach (var other in Area.Types.Where(other => other.Address != Type.Address))
+                        {
+                            <li><PlainLink Address="@other.Address" Class="block rounded-box bg-cream px-3 py-1"><TypeName Name="@other.Name" /></PlainLink></li>
+                        }
+                    </ul>
+                </nav>
+            }
+        </ChildContent>
+    </DocsPage>
 </PageFrame>
 
 @code {
     /// <summary>A page with more names than this starts with a list of them.</summary>
     private const int MostInSight = 3;
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 
     [Parameter, EditorRequired]
     public required LibraryType Type { get; set; }
@@ -81,6 +109,31 @@
             .Select(member => member.Id)
             .Where(id => char.IsUpper(id[0]) && !id.Contains('-')),
     ];
+
+    private bool HasNames => MemberNames.Length > MostInSight;
+
+    // a method has parameters, and everything else is read as a value
+    private IEnumerable<(string Kind, string[] Names)> Kinds
+    {
+        get
+        {
+            var methods = Type.Groups
+                .SelectMany(group => group.Members)
+                .Where(member => member.Signature.Any(part => part.Text == "("))
+                .Select(member => member.Id)
+                .ToHashSet();
+
+            return new[]
+            {
+                (Kind: "Properties", Names: MemberNames.Where(name => !methods.Contains(name)).ToArray()),
+                (Kind: "Methods", Names: MemberNames.Where(methods.Contains).ToArray()),
+            }.Where(kind => kind.Names.Length > 0);
+        }
+    }
+
+    private bool HasMaths => new[] { Type.Comment }
+        .Concat(Type.Groups.SelectMany(group => group.Members).Select(member => member.Comment))
+        .Any(comment => $"{comment.Summary}{comment.Remarks}".Contains('$'));
 
     private (string Name, string Address)[] Above
     {

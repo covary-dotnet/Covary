@@ -1,10 +1,10 @@
 @* The search. Without words, or without a script, it lists every subject, package and area. *@
-<PageFrame Address="@Address" Title="Search" Description="Search the lessons and the library.">
+<PageFrame Address="@Address" Title="Search" Description="@Label">
     <header class="navy edge space-y-4.5 py-gutter">
         <h1>Search</h1>
         @* the field needs the script, and the lists below do not *@
         <form class="flex max-w-reading flex-wrap gap-2 noscript:hidden" action="@Address" role="search">
-            <label class="w-full" for="words">Search the lessons and the library</label>
+            <label class="w-full" for="words">@Label</label>
             <div class="relative min-w-0 flex-1">
                 <input class="peer w-full rounded-box border border-quiet py-3 pr-13 pl-4 [&::-webkit-search-cancel-button]:hidden"
                        id="words" name="q" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder=" ">
@@ -23,16 +23,19 @@
             <SearchResults Id="library" Title="Library"><Name><code></code></Name></SearchResults>
         </div>
         <div id="everything">
-            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@LearnPage.Address">Learn</PlainLink></h2>
-            <div class="py-3.5">
-                <LinkGrid>
-                    @foreach (var subject in Contents.Subjects)
-                    {
-                        <GridLink Address="@subject.Address">@subject.Name</GridLink>
-                    }
-                </LinkGrid>
-            </div>
-            <h2 class="mt-9 border-b border-line pb-2.5"><PlainLink Address="@LibraryPage.Address">Library</PlainLink></h2>
+            @if (Setup.HasLessons)
+            {
+                <h2 class="border-b border-line pb-2.5"><PlainLink Address="@LearnPage.Address">Learn</PlainLink></h2>
+                <div class="pt-3.5 pb-12">
+                    <LinkGrid>
+                        @foreach (var subject in Contents.Subjects)
+                        {
+                            <GridLink Address="@subject.Address">@subject.Name</GridLink>
+                        }
+                    </LinkGrid>
+                </div>
+            }
+            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@LibraryPage.Address">Library</PlainLink></h2>
             @foreach (var package in Library)
             {
                 <section class="grid grid-cols-1 gap-x-gutter border-line py-3.5 not-first-of-type:border-t md:grid-cols-[17rem_minmax(0,1fr)] md:items-baseline">
@@ -56,6 +59,11 @@
 
 @code {
     public const string Address = "/search/";
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    private string Label => Setup.HasLessons ? "Search the lessons and the library" : "Search the library";
 
     [Parameter, EditorRequired]
     public required Contents Contents { get; set; }

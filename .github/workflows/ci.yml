@@ -69,7 +69,7 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run --project site/src/Covary.Site --configuration Release -- out --drafts
+      - run: dotnet run --project site/src/Covary.Site --configuration Release -- out --drafts --lessons
       - name: Check that the pages, fonts and style sheets are there
         run: |
           ls out/index.html out/learn/index.html out/katex/katex.min.css out/site.css

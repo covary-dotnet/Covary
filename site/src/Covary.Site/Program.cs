@@ -1,11 +1,16 @@
 using Covary.Lessons;
 using Covary.Site;
 
+// for now the site is about the library alone, and this shows the lessons too, such as while one is written
+var withLessons = args.Contains("--lessons");
+args = [.. args.Where(arg => arg != "--lessons")];
+
 if (args is not ([] or [_] or [_, "--drafts"]))
 {
     Console.Error.WriteLine("""
         To see the site while you write it: dotnet run --project site/src/Covary.Site
         To build it: dotnet run --project site/src/Covary.Site -- <output folder> [--drafts]
+        Add -- --lessons to either, for the lessons too.
         """);
     return 1;
 }
@@ -28,7 +33,7 @@ if (args is not [var output, ..])
 
     try
     {
-        await new Preview("content", library, Folder).Serve(
+        await new Preview("content", library, Folder, withLessons).Serve(
             "http://127.0.0.1:5188",
             address => Console.WriteLine($"The site is at {address}. Save a lesson, and its page changes"));
         return 0;
@@ -41,7 +46,7 @@ if (args is not [var output, ..])
     }
 }
 
-var site = SiteBuilder.Build(ContentFolder.Read("content"), Content.Create, library, withDrafts: args.Length > 1);
+var site = SiteBuilder.Build(ContentFolder.Read("content"), Content.Create, library, withDrafts: args.Length > 1, withLessons);
 
 foreach (var mistake in site.Mistakes)
 {

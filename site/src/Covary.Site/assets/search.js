@@ -246,7 +246,8 @@ function startSearch(form) {
     });
 }
 
-const searchForm = document.querySelector("form[role=search]");
+// only the field of the search page is #words. The box on another page is a plain form that leads there
+const searchForm = document.querySelector("form[role=search]:has(#words)");
 if (searchForm !== null) startSearch(searchForm);
 
 // Ctrl+K leads here from any page, and on this one it selects the words. On a Mac it is Cmd+K, because Ctrl+K deletes

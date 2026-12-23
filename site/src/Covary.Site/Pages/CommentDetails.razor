@@ -1,15 +1,15 @@
 @* What an XML comment says below its summary. *@
 @foreach (var (name, text) in Comment.Parameters)
 {
-    <p><code>@name</code>: @((MarkupString)text)</p>
+    <p><code>@name</code>: @((MarkupString)Setup.WriteMaths(text))</p>
 }
 @if (Comment.Returns != "")
 {
-    <p>Returns: @((MarkupString)Comment.Returns)</p>
+    <p>Returns: @((MarkupString)Setup.WriteMaths(Comment.Returns))</p>
 }
 @if (Comment.Remarks != "")
 {
-    <div class="*:my-2">@((MarkupString)Comment.Remarks)</div>
+    <div class="*:my-2">@((MarkupString)Setup.WriteMaths(Comment.Remarks))</div>
 }
 @if (Comment.Example != "")
 {
@@ -17,10 +17,13 @@
 }
 @foreach (var (type, text) in Comment.Exceptions)
 {
-    <p>Throws @((MarkupString)type): @((MarkupString)text)</p>
+    <p>Throws @((MarkupString)type): @((MarkupString)Setup.WriteMaths(text))</p>
 }
 
 @code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
     [Parameter, EditorRequired]
     public required LibraryComment Comment { get; set; }
 }

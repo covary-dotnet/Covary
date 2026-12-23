@@ -10,11 +10,12 @@ namespace Covary.Numerics.Regression;
 
 /// <summary>
 /// The straight line closest to some points by least squares, which makes the sum of the squared residuals as small as
-/// possible. With several inputs it is y = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ...
+/// possible. With several inputs it is $y = b_0 + b_1 x_1 + b_2 x_2 + \dots$, where $b_0$ is the intercept and the
+/// others are the slopes.
 /// </summary>
 /// <remarks>
-/// To fit a curve such as a + b * x + c * x^2, use x and x^2 as two inputs. For one such as a * exp(-b * x), use
-/// <see cref="NonlinearRegression"/>. For a line through the origin, use that with (x, p) => p[0] * x.
+/// To fit a curve such as $a + bx + cx^2$, use $x$ and $x^2$ as two inputs. For one such as $a e^{-bx}$, use
+/// <see cref="NonlinearRegression"/>. For a line through the origin, use that with <c>(x, p) => p[0] * x</c>.
 /// <para>
 /// The standard errors and intervals assume that x is exact, and that each y is a point on a true line plus independent
 /// normal noise, with the same variance everywhere unless you pass the errors of y. If a plot of the residuals curves

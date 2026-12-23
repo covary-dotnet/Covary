@@ -1,49 +1,96 @@
-@* Every package, with its areas and the names of its types. *@
-<PageFrame Address="@Address" Title="Library" Description="Every package, area and type of Covary.">
-    <NavyTop>
-        <div class="space-y-4.5">
-            <h1>Library</h1>
-            <p class="text-lead leading-body">
-                @Library.Count packages and @Library.Sum(package => package.Types.Count) types for .NET.
-                The page of each package says what every type does, and how to add it.
-            </p>
-            <p class="flex flex-wrap gap-x-7 gap-y-1">
-                <a href="#first-program">See a first program</a>
-                @if (HasAccuracy)
-                {
-                    <a href="@AccuracyPage.Address">See how accurate the answers are</a>
-                }
-            </p>
-        </div>
-        <AddPackage Name="@Library[0].Name" />
-    </NavyTop>
-    <div class="edge space-y-9 pt-gutter pb-16" id="main:text">
-        @foreach (var package in Library)
-        {
-            <section class="space-y-4">
-                <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
-                <p class="max-w-reading">@package.Description</p>
-                <ul class="border-y border-line text-base">
-                    @foreach (var area in package.Areas)
+@* The docs overview: how to add the library, a card for each package, and every area and type. *@
+<PageFrame Address="@Address" Title="Library" Description="@LibraryWords.Opening">
+    <DocsPage Page="@Address">
+        <Top>
+            @* the title and a way to find things, with the commands beside them where there is room *@
+            <div class="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id="overview">
+                <div class="space-y-5">
+                    <h1>Library</h1>
+                    <form class="flex gap-2" action="@SearchPage.Address" role="search">
+                        <input class="min-w-0 flex-1 rounded-box border border-quiet px-4 py-2.5 text-base"
+                               name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
+                        <button class="button cursor-pointer py-2.5">Search</button>
+                    </form>
+                    @if (HasAccuracy)
                     {
-                        <li class="grid grid-cols-1 gap-x-gutter gap-y-1 border-line py-3 not-first:border-t md:grid-cols-[10rem_minmax(0,1fr)]">
+                        <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
+                    }
+                </div>
+                <AddPackage Name="@Library[0].Name" />
+            </div>
+        </Top>
+        <ChildContent>
+            <div class="space-y-14">
+                @if (Tasks.Count > 0)
+                {
+                    <div class="space-y-4">
+                        <h2>I want to…</h2>
+                        <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                            @foreach (var (task, type) in Tasks)
+                            {
+                                <li class="relative rounded-box border border-line px-4 py-3 hover:border-link hover:bg-wash">
+                                    <a class="block text-base text-ink no-underline after:absolute after:inset-0" href="@type.Address">@task</a>
+                                    <span class="text-small text-quiet"><TypeName Name="@type.Name" /></span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            <div class="space-y-4">
+                <h2>Packages</h2>
+                <PackageCards Library="Library" Link="@(package => $"#{Id(package)}")" />
+            </div>
+            @foreach (var package in Library)
+            {
+                <section class="space-y-5" id="@Id(package)">
+                    <div class="border-b-2 border-ink pb-3">
+                        <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
+                        <p>@LibraryWords.Sentence(package.Name)</p>
+                    </div>
+                    @foreach (var area in Ordered(package))
+                    {
+                        <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{Id(package)}-{area.Address.Split('/')[^2]}")">
                             @if (area.Name != "")
                             {
-                                <PlainLink Address="@area.Address" Class="font-semibold">@area.Title</PlainLink>
+                                <div class="bg-cream px-5 py-3.5">
+                                    <h3><PlainLink Address="@area.Address">@area.Title</PlainLink></h3>
+                                    @if (LibraryWords.Sentence($"{package.Name}.{area.Name}") is { Length: > 0 } words)
+                                    {
+                                        <p>@words</p>
+                                    }
+                                </div>
                             }
-                            <ul class="flex flex-wrap gap-x-5 gap-y-1 only:col-span-full">
-                                @foreach (var type in area.Types)
+                            <div class="space-y-3 px-5 py-4">
+                                @if (area.Types.Any(type => !LibraryWords.IsHelper(type)))
                                 {
-                                    <li><PlainLink Address="@type.Address"><TypeName Name="@type.Name" /></PlainLink></li>
+                                    <ul class="columns-[15rem] gap-x-6">
+                                        @foreach (var type in area.Types.Where(type => !LibraryWords.IsHelper(type)))
+                                        {
+                                            <li class="break-inside-avoid"><PlainLink Address="@type.Address" Class="block py-1"><TypeName Name="@type.Name" /></PlainLink></li>
+                                        }
+                                    </ul>
                                 }
-                            </ul>
-                        </li>
+                                @if (area.Types.Any(LibraryWords.IsHelper))
+                                {
+                                    <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-small text-quiet">
+                                        <span>Results and helpers</span>
+                                        <ul class="contents">
+                                            @foreach (var type in area.Types.Where(LibraryWords.IsHelper))
+                                            {
+                                                <li><a class="text-quiet decoration-line" href="@type.Address"><TypeName Name="@type.Name" /></a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                        </div>
                     }
-                </ul>
-            </section>
-        }
-        <FirstProgram Package="Library[0]" />
-    </div>
+                </section>
+            }
+            </div>
+        </ChildContent>
+    </DocsPage>
+    <script src="/contents.js" defer></script>
 </PageFrame>
 
 @code {
@@ -58,4 +105,20 @@
     /// <summary>Whether this build has the accuracy page, which can be a draft.</summary>
     [Parameter]
     public bool HasAccuracy { get; set; }
+
+    // a task whose type this build does not have is left out
+    private List<(string Task, LibraryType Type)> Tasks =>
+    [
+        .. from task in LibraryWords.Tasks
+           from type in Library.SelectMany(package => package.Types)
+           where type.Name == task.Type
+           select (task.Task, type),
+    ];
+
+    /// <summary>Such as gaussian-processes, for a link further down.</summary>
+    private static string Id(LibraryPackage package) => package.Address.Split('/')[^2];
+
+    // types in no area that are all helpers, such as an exception, come last
+    private static IEnumerable<LibraryArea> Ordered(LibraryPackage package) =>
+        package.Areas.OrderBy(area => area.Name == "" && area.Types.All(LibraryWords.IsHelper));
 }

@@ -13,11 +13,12 @@
 @theme static {
     --*: initial;
 
-    --color-navy: #142344;
+    --color-navy: #1f2b48;
     --color-blue: #2b51b7;
     --color-apricot: #ffce98;
     --color-rust: #ac4c21;
     --color-wash: #e9eef8;
+    --color-cream: #f4ead7;
 
     /* these say what a colour is for. A navy area changes them, and everything inside it follows */
     --color-ground: #fcfcfa;
@@ -82,10 +83,10 @@
     /* only on a screen: a printer leaves out the background, and pale text would vanish */
     @media screen {
         --color-ground: var(--color-navy);
-        --color-ink: #fffaf1;
-        --color-quiet: #c4cde0;
+        --color-ink: #e8e5dc;
+        --color-quiet: #b7c0d5;
         --color-link: #a9caff;
-        --color-line: #394966;
+        --color-line: #3c4a68;
         --color-focus: var(--color-apricot);
         --color-keyword: #a9caff;
         --color-type: #8fdccb;
@@ -208,6 +209,17 @@
 
         [open] > &::after { rotate: 225deg; }
     }
+}
+
+/* a new page fades in over the old one, and the menu and the tree stay where they are */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: 140ms;
 }
 
 /* ---- what several pages have ---- */

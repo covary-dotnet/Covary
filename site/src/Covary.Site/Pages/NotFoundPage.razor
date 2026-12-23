@@ -3,10 +3,20 @@
     <div class="edge space-y-4.5 py-gutter" id="main:text">
         <h1>Page not found</h1>
         <p class="text-lead leading-body">There is no page at this address.</p>
-        <p><a href="@LearnPage.Address">See all lessons</a></p>
+        @if (Setup.HasLessons)
+        {
+            <p><a href="@LearnPage.Address">See all lessons</a></p>
+        }
+        else
+        {
+            <p><a href="@LibraryPage.Address">Browse the library</a></p>
+        }
     </div>
 </PageFrame>
 
 @code {
     public const string Address = "/404.html";
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 }
