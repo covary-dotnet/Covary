@@ -6,15 +6,16 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The discrete cosine transform (DCT): a signal as a sum of cosines, each flat at both ends. A smooth signal needs
-/// only the first few. It is used to compress sound and images, to smooth, and for heat between insulated ends.
+/// The discrete cosine transform (DCT): a signal as a sum of cosines, each flat at both ends. For $n$ samples $x_t$,
+/// $X_k = \sum_t x_t \cos(\pi k (t + \tfrac{1}{2}) / n)$. A smooth signal needs only the first few. It is used to
+/// compress sound and images, to smooth, and for heat between insulated ends.
 /// </summary>
 /// <remarks>
 /// A <see cref="FourierTransform"/> takes the signal to repeat, so a jump from its end back to its start puts something
 /// in every wave. This one takes it to turn back at its ends, as in a mirror, where there is no jump.
 /// <para>
-/// Forward is type 2, and Inverse is type 3. Only Inverse divides by n. Wave k makes k / 2 turns along the signal, and
-/// one with an amplitude of 3 puts 3 / 2 * n in entry k. Entry 0 is the sum of the samples.
+/// Forward is type 2, and Inverse is type 3. Only Inverse divides by $n$. Wave $k$ makes $k / 2$ turns along the
+/// signal, and one with an amplitude of 3 puts $\tfrac{3}{2} n$ in entry $k$. Entry 0 is the sum of the samples.
 /// </para>
 /// </remarks>
 public static class CosineTransform

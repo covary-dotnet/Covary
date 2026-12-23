@@ -6,8 +6,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Least squares where no answer may be below 0, such as how much of each dye is in a mixture. If they can be below 0,
-/// use <see cref="Qr{T}"/>.
+/// Least squares where no answer may be below 0: the $x \ge 0$ that brings $Ax$ closest to $b$, such as how much of
+/// each dye is in a mixture. If they can be below 0, use <see cref="Qr{T}"/>.
 /// </summary>
 public static class NonNegativeLeastSquares
 {

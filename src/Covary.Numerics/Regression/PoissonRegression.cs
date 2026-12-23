@@ -9,13 +9,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// The mean count at each x, such as the accidents in a month. It is exp(line), where
-/// line = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ..., fitted by maximum likelihood as if each count were a
-/// <see cref="Poisson"/>. This is a generalised linear model with a log link: the line is the log of the mean.
+/// The mean count $\mu$ at each $x$, such as the accidents in a month. It is $\mu = e^z$ for a line
+/// $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood as if each count were a <see cref="Poisson"/>.
+/// This is a generalised linear model with a log link: the line is the log of the mean, $z = \log \mu$.
 /// </summary>
 /// <remarks>
-/// When an input goes up by 1, the mean is multiplied by Math.Exp(slope). The points must be independent. If the counts
-/// come from different times, distances or numbers of people, pass those as exposures, and the curve is a rate.
+/// When an input goes up by 1, the mean is multiplied by $e^b$, where $b$ is its slope. The points must be independent.
+/// If the counts come from different times, distances or numbers of people, pass those as exposures, and the curve is a
+/// rate.
 /// <para>
 /// Most real counts vary more than a Poisson, and <see cref="Dispersion"/> says how much more. The standard errors
 /// already allow for it, if the variance grows in proportion to the mean. They are as those of quasipoisson in R, but

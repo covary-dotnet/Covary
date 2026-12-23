@@ -3,8 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The Matern kernel with nu = 1/2, also called the exponential kernel or the Ornstein-Uhlenbeck process. Its curves
-/// are continuous but have no derivative, so they are as jagged as a random walk.
+/// The Matern kernel with $\nu = 1/2$, also called the exponential kernel or the Ornstein-Uhlenbeck process:
+/// $k = \sigma^2 e^{-r}$, where $r$ is the distance between two points in length scales. Its curves are continuous but
+/// have no derivative, so they are as jagged as a random walk.
 /// </summary>
 public sealed class Matern12(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {

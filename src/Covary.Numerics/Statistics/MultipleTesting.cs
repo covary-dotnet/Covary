@@ -3,8 +3,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Statistics;
 
 /// <summary>
-/// Adjusts the p-values of many tests, so that each can be compared with 0.05 as if it were the only one. Without
-/// this, 20 tests of true null hypotheses have a 64% chance of at least one p-value of 0.05 or less.
+/// Adjusts the p-values of many tests, so that each can be compared with 0.05 as if it were the only one. Without this,
+/// 20 independent tests of true null hypotheses have a chance of $1 - 0.95^{20}$, or 64%, of at least one p-value of
+/// 0.05 or less.
 /// </summary>
 /// <remarks>
 /// Pass the p-values of every test that you ran, and not only the small ones. Use <see cref="Holm"/> if one false

@@ -4,8 +4,10 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The exponential integrals E1 and Ei, which are areas under exp(-t) / t and exp(t) / t, and the logarithmic integral
-/// li. E1 gives how far the water sinks around a pumped well, and li(x) is close to the number of primes up to x.
+/// The exponential integrals $E_1(x) = \int_x^\infty e^{-t} / t\,dt$ and
+/// $\mathrm{Ei}(x) = \int_{-\infty}^x e^t / t\,dt$, and the logarithmic integral
+/// $\mathrm{li}(x) = \int_0^x dt / \log t$. $E_1$ gives how far the water sinks around a pumped well, and
+/// $\mathrm{li}(x)$ is close to the number of primes up to $x$.
 /// </summary>
 public static class ExponentialIntegral
 {

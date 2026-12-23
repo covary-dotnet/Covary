@@ -1,7 +1,8 @@
 namespace Covary.Numerics.Statistics;
 
 /// <summary>
-/// Standardises values: moves them to a mean of 0 and a standard deviation of 1, and back to their own units.
+/// Standardises values: $z = (x - \bar{x}) / s$ moves them to a mean of 0 and a standard deviation of 1, and
+/// $x = \bar{x} + sz$ back to their own units.
 /// </summary>
 public sealed class Scaling
 {

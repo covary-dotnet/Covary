@@ -4,12 +4,12 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// A covariance function, which says how strongly the function values at two points vary together. A kernel of your own
-/// must give the same covariance when the points are swapped, which is not checked.
+/// A covariance function $k(x, x')$, which says how strongly the function values at two points vary together. A kernel
+/// of your own must be symmetric, $k(x, x') = k(x', x)$, which is not checked.
 /// </summary>
 /// <remarks>
-/// A point is a list with one value for each input, such as an hour and a height. A kernel of your own reads x1[0] and
-/// x2[0]. If it reads more than one input, it must also override InputCount.
+/// A point is a list with one value for each input, such as an hour and a height. A kernel of your own reads
+/// <c>x1[0]</c> and <c>x2[0]</c>. If it reads more than one input, it must also override InputCount.
 /// </remarks>
 public abstract class Kernel
 {

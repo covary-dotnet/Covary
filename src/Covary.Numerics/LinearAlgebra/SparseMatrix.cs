@@ -9,7 +9,7 @@ namespace Covary.Numerics.LinearAlgebra;
 /// <remarks>
 /// A matrix of 90,000 by 90,000 with 5 entries in each row takes about 6 MB, and 65 GB as a Matrix of double. Solve
 /// equations with <see cref="SparseCholesky{T}"/> if it is symmetric and positive definite, and with
-/// <see cref="SparseLu{T}"/> if not. For a small one, use the factorisations of ToMatrix().
+/// <see cref="SparseLu{T}"/> if not. For a small one, use the factorisations of <c>ToMatrix()</c>.
 /// </remarks>
 public sealed class SparseMatrix<T> where T : INumberBase<T>
 {

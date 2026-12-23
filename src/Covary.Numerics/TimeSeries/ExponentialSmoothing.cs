@@ -15,8 +15,8 @@ namespace Covary.Numerics.TimeSeries;
 /// is too narrow if the series grows and its level drifts: two years ahead, with three years of months, 95% held about
 /// 80% of the time.
 /// <para>
-/// Logarithms need every value above 0. After them, Math.Exp(Predict(step)) is the median, and Math.Exp of both ends is
-/// the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
+/// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
+/// ends is the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
 /// </para>
 /// </remarks>
 public sealed class ExponentialSmoothing

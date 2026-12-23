@@ -7,13 +7,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a square matrix A into a lower triangular L times an upper triangular U, to solve A * x = b and find the
+/// Splits a square matrix $A$ into a lower triangular $L$ times an upper triangular $U$, to solve $Ax = b$ and find the
 /// determinant.
 /// </summary>
 /// <remarks>
-/// This is Gaussian elimination, the way to solve simultaneous equations by hand. For 2x + y = 5 and x + 3y = 10,
-/// taking half of the first from the second leaves 2.5y = 7.5. So y = 3, and then 2x + 3 = 5 gives x = 1.
-/// In matrices, A = [2, 1; 1, 3] became U = [2, 1; 0, 2.5], and L = [1, 0; 0.5, 1] holds the half, so L * U = A.
+/// This is Gaussian elimination, the way to solve simultaneous equations by hand. For $2x + y = 5$ and $x + 3y = 10$,
+/// taking half of the first from the second leaves $2.5y = 7.5$. So $y = 3$, and then $2x + 3 = 5$ gives $x = 1$. In
+/// matrices, $A = \begin{pmatrix} 2 &amp; 1 \\ 1 &amp; 3 \end{pmatrix}$ became
+/// $U = \begin{pmatrix} 2 &amp; 1 \\ 0 &amp; 2.5 \end{pmatrix}$, and
+/// $L = \begin{pmatrix} 1 &amp; 0 \\ 0.5 &amp; 1 \end{pmatrix}$ holds the half, so $LU = A$.
 /// <para>
 /// For a covariance use <see cref="Cholesky{T}"/>, for a banded matrix <see cref="BandedLu{T}"/>, and for more rows
 /// than columns <see cref="Qr{T}"/>. For a large sparse matrix use <see cref="SparseCholesky{T}"/> if it is symmetric

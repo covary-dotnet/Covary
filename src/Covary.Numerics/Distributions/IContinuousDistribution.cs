@@ -5,9 +5,9 @@ namespace Covary.Numerics.Distributions;
 /// of a fit. Write your own by giving these ten answers. No more will be added.
 /// </summary>
 /// <remarks>
-/// Take any x. Outside the range the density is 0, its log is minus infinity, and the cumulative probability is 0 or 1.
-/// Quantile(0) and Quantile(1) are the ends of the range, and throw an ArgumentOutOfRangeException if that end is
-/// infinite.
+/// Take any $x$. Outside the range the density is 0, its log is $-\infty$, and the cumulative probability is 0 or 1.
+/// <c>Quantile(0)</c> and <c>Quantile(1)</c> are the ends of the range, and throw an ArgumentOutOfRangeException if
+/// that end is infinite.
 /// <para>
 /// A <see cref="Cauchy"/> has no mean, nor has a <see cref="StudentT"/> with 1 degree of freedom, so the answer is NaN.
 /// A <see cref="Pareto"/> can have a mean that is infinite. A <see cref="Normal"/> with a variance of 0 has no density,

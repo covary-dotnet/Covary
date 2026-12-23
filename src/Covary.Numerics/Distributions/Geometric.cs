@@ -5,8 +5,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of independent trials up to and including the first success, such as the rolls of a die until a 6 comes
-/// up. <see cref="Exponential"/> is the same wait in continuous time.
+/// The number $k$ of independent trials up to and including the first success, such as the rolls of a die until a 6
+/// comes up: $P(k) = (1 - p)^{k-1} p$, where $p$ is the probability of success. <see cref="Exponential"/> is the same
+/// wait in continuous time.
 /// </summary>
 /// <remarks>
 /// Some books and libraries count only the failures before the success, which is 1 less. For probabilities, about 12

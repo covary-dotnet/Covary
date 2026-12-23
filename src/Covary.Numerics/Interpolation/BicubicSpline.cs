@@ -4,7 +4,7 @@ namespace Covary.Numerics.Interpolation;
 
 /// <summary>
 /// Interpolates between values on a grid with a smooth surface, such as the ground between heights measured at every
-/// kilometre. Along x and along y it is a <see cref="CubicSpline"/>, which is called a tensor product of splines.
+/// kilometre. Along $x$ and along $y$ it is a <see cref="CubicSpline"/>, which is called a tensor product of splines.
 /// </summary>
 /// <remarks>
 /// The surface goes through every value, so it also follows any noise, and it can overshoot where the values jump,

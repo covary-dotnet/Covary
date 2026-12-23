@@ -3,7 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between points with straight lines, as when reading between two rows of a table.
+/// Interpolates between points with straight lines, as when reading between two rows of a table. Between $(x_0, y_0)$
+/// and $(x_1, y_1)$ it is $y_0 + (y_1 - y_0)(x - x_0) / (x_1 - x_0)$.
 /// </summary>
 /// <remarks>
 /// The lines meet at a corner, so there is no slope at a point. For a smooth curve, use <see cref="CubicSpline"/>, or

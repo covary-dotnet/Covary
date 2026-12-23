@@ -9,7 +9,8 @@ namespace Covary.Numerics.Optimization;
 /// for each setting. The first step moves a setting by about the learning rate, unless its gradient is close to 0.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective.
 /// </remarks>
 public sealed class Adam<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>

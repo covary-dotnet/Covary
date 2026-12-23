@@ -2,7 +2,7 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Optimization;
 
-/// <summary>Finds where a function of one variable is lowest.</summary>
+/// <summary>Finds the $x$ where a function $f(x)$ of one variable is lowest.</summary>
 public static class Minimum
 {
     // each trial point goes this fraction of the way into the longer part, 1 - 1 / 1.618... with the golden ratio

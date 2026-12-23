@@ -5,11 +5,12 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// A bell with heavier tails than a <see cref="Normal"/>. Its cumulative distribution function is the S-shaped logistic
-/// function (sigmoid), which logistic regression and the Elo rating of chess players use for a probability.
+/// function (sigmoid), $1 / (1 + e^{-z})$ with $z = (x - \mu) / s$, which logistic regression and the Elo rating of
+/// chess players use for a probability.
 /// </summary>
 /// <remarks>
-/// The scale is not the standard deviation, which is pi / root(3) = 1.81 times as large. For probabilities, about 12
-/// digits are right.
+/// The scale $s$ is not the standard deviation, which is $\pi / \sqrt{3} \approx 1.81$ times as large. For
+/// probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Logistic : IContinuousDistribution
 {

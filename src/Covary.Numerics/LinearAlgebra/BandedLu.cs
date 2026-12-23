@@ -7,13 +7,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Solves A * x = b for a banded matrix, where each unknown touches only its neighbours, as in a spline or in one step
-/// of a heat equation.
+/// Solves $Ax = b$ for a banded matrix $A$, where each unknown touches only its neighbours, as in a spline or in one
+/// step of a heat equation.
 /// </summary>
 /// <remarks>
-/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, that leaves out the zeros. The time to factorise grows
-/// with rows * below * (below + above), and not with rows^3, so for 2,000 rows it is twice that for 1,000.
-/// For a band of more than a few diagonals that are mostly 0, as for a grid, <see cref="SparseLu{T}"/> is faster.
+/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, that leaves out the zeros. For $n$ rows, with $l$ diagonals
+/// below the main one and $u$ above it, the time to factorise grows with $n l (l + u)$, and not with $n^3$. So for
+/// 2,000 rows it is twice that for 1,000. For a band of more than a few diagonals that are mostly 0, as for a grid,
+/// <see cref="SparseLu{T}"/> is faster.
 /// </remarks>
 public sealed class BandedLu<T> where T : IFloatingPointIeee754<T>
 {

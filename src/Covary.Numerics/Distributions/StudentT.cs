@@ -6,9 +6,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Student's t distribution: how far the mean of a sample is from the true mean, counted in standard errors that were
-/// estimated from the same sample. The values must come from a normal distribution. With a median and a scale, it
-/// also describes errors that have outliers.
+/// Student's t distribution: how far the mean $\bar{x}$ of $n$ normal values is from the true mean $\mu$, counted in
+/// standard errors that were estimated from the same sample. So $t = (\bar{x} - \mu) / (s / \sqrt{n})$, with $n - 1$
+/// degrees of freedom. With a median and a scale, it also describes errors that have outliers.
 /// </summary>
 /// <remarks>
 /// It looks like a normal with heavier tails, and gets closer to one as the degrees of freedom grow. With 1 degree of

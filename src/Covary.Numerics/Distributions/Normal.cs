@@ -6,8 +6,11 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;
 
-/// <summary>A normal (Gaussian) distribution. With a variance of 0 the value is always the mean.</summary>
-/// <remarks>For probabilities, about 12 digits are right, for answers down to 1e-300.</remarks>
+/// <summary>
+/// A normal (Gaussian) distribution $N(\mu, \sigma^2)$, the bell curve with the density
+/// $e^{-(x - \mu)^2 / 2\sigma^2} / \sqrt{2\pi\sigma^2}$. With a variance of 0 the value is always the mean.
+/// </summary>
+/// <remarks>For probabilities, about 12 digits are right, for answers down to $10^{-300}$.</remarks>
 public sealed record Normal : IContinuousDistribution
 {
     // z, with a mean of 0 and a standard deviation of 1

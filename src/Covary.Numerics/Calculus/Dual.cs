@@ -3,17 +3,17 @@ using System.Numerics;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// A dual number: a value and its derivative with respect to one chosen input. Arithmetic keeps both, so a calculation
-/// ends with its exact derivative, apart from rounding.
+/// A dual number $a + b\varepsilon$, where $\varepsilon^2 = 0$: a value $a$ and its derivative $b$ with respect to one
+/// chosen input. Arithmetic keeps both, so a calculation ends with its exact derivative, apart from rounding.
 /// </summary>
 /// <remarks>
-/// For the derivative of f at 2, take f(new Dual(2, 1)).Derivative, because x changes at the same rate as itself. For
-/// several inputs, use Gradient, for several outputs too, Jacobian, and for second derivatives, Hessian. A function
-/// that is missing here needs its value, and its derivative times x.Derivative: the arctangent is
-/// new Dual(Math.Atan(x.Value), x.Derivative / (1 + x.Value * x.Value)).
+/// For the derivative of $f$ at 2, take <c>f(new Dual(2, 1)).Derivative</c>, because $x$ changes at the same rate as
+/// itself. For several inputs, use Gradient, for several outputs too, Jacobian, and for second derivatives, Hessian. A
+/// function that is missing here needs its value, and its derivative times <c>x.Derivative</c>: the arctangent is
+/// <c>new Dual(Math.Atan(x.Value), x.Derivative / (1 + x.Value * x.Value))</c>.
 /// <para>
 /// Comparisons ignore the derivative, so the result has that of the branch it takes. Where a step on the way is
-/// infinite or infinitely steep, it can be 0 or NaN although the true one is finite: x * Sqrt(x) gives NaN at 0.
+/// infinite or infinitely steep, it can be 0 or NaN although the true one is finite: $x \sqrt{x}$ gives NaN at 0.
 /// </para>
 /// </remarks>
 public readonly partial struct Dual(double value, double derivative) : INumberBase<Dual>

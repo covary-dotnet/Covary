@@ -17,14 +17,15 @@ namespace Covary.Numerics.Regression;
 /// To fit a curve such as $a + bx + cx^2$, use $x$ and $x^2$ as two inputs. For one such as $a e^{-bx}$, use
 /// <see cref="NonlinearRegression"/>. For a line through the origin, use that with <c>(x, p) => p[0] * x</c>.
 /// <para>
-/// The standard errors and intervals assume that x is exact, and that each y is a point on a true line plus independent
-/// normal noise, with the same variance everywhere unless you pass the errors of y. If a plot of the residuals curves
-/// or fans out, or <see cref="HypothesisTest.LjungBox"/> finds that neighbours in time are related, they are wrong.
+/// The standard errors and intervals assume that $x$ is exact, and that each $y$ is a point on a true line plus
+/// independent normal noise, with the same variance everywhere unless you pass the errors of $y$. If a plot of the
+/// residuals curves or fans out, or <see cref="HypothesisTest.LjungBox"/> finds that neighbours in time are related,
+/// they are wrong.
 /// </para>
 /// <para>
 /// For several readings of each person or school, use <see cref="MixedEffectsRegression"/>. If each error keeps part of
-/// the one before, add y and the inputs of the point before as inputs, but not time or months, and leave out the first
-/// point. The slopes of the other inputs keep their meaning, with right intervals. Then test the residuals again.
+/// the one before, add $y$ and the inputs of the point before as inputs, but not time or months, and leave out the
+/// first point. The slopes of the other inputs keep their meaning, with right intervals. Then test the residuals again.
 /// </para>
 /// </remarks>
 public sealed class LinearRegression

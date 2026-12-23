@@ -6,8 +6,8 @@ namespace Covary.Numerics.Interpolation;
 
 /// <summary>
 /// Interpolates between values at scattered points, such as the rain at some weather stations. On a map, the surface is
-/// that of a thin metal plate, held at every value, that bends as little as it can. It is a sum of radial basis
-/// functions.
+/// that of a thin metal plate, held at every value, that bends as little as it can. It is a plane plus a sum of radial
+/// basis functions $r^2 \log r$, where $r$ is the distance to each point.
 /// </summary>
 /// <remarks>
 /// The surface goes through every value, so it also follows any noise, and two close points with different values make

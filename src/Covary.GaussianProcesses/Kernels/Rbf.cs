@@ -3,8 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The radial basis function kernel, also called squared exponential or Gaussian. Its curves are very smooth, and can
-/// be differentiated any number of times.
+/// The radial basis function kernel, also called squared exponential or Gaussian: $k = \sigma^2 e^{-r^2/2}$, where $r$
+/// is the distance between two points in length scales. Its curves are very smooth, and can be differentiated any
+/// number of times.
 /// </summary>
 public sealed class Rbf(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {

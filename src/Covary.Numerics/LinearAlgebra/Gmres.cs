@@ -5,17 +5,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// GMRES, the generalised minimal residual method. Solves A * x = b for a square matrix A that need not be symmetric,
-/// using only products of A and a vector. So A can be a SparseMatrix, or a function that never stores a matrix.
+/// GMRES, the generalised minimal residual method. Solves $Ax = b$ for a square matrix $A$ that need not be symmetric,
+/// using only products of $A$ and a vector. So $A$ can be a SparseMatrix, or a function that never stores a matrix.
 /// </summary>
 /// <remarks>
-/// It works in rounds of at most 30 steps, and stops if a round has not made b - A * x shorter. That can happen before
-/// x is found. It did if Converged is false and Iterations is below maxIterations. Try a preconditioner, then the
-/// equations with A^T * A in the remarks of <see cref="ConjugateGradient{T}"/>, which can work where this does not. For
+/// It works in rounds of at most 30 steps, and stops if a round has not made $b - Ax$ shorter. That can happen before
+/// $x$ is found. It did if Converged is false and Iterations is below maxIterations. Try a preconditioner, then the
+/// equations with $A^T A$ in the remarks of <see cref="ConjugateGradient{T}"/>, which can work where this does not. For
 /// an electric circuit or a strong current, use <see cref="SparseLu{T}"/>.
 /// <para>
-/// It keeps up to 60 vectors as long as x. If A is symmetric and positive definite, ConjugateGradient keeps 4, and is
-/// faster.
+/// It keeps up to 60 vectors as long as $x$. If $A$ is symmetric and positive definite, ConjugateGradient keeps 4, and
+/// is faster.
 /// </para>
 /// </remarks>
 public sealed class Gmres<T> where T : IFloatingPointIeee754<T>

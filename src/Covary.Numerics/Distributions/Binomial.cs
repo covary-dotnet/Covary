@@ -5,7 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes in a fixed number of independent trials, such as the number of heads in 10 flips of a coin.
+/// The number of successes $k$ in $n$ independent trials, such as the number of heads in 10 flips of a coin:
+/// $P(k) = \binom{n}{k} p^k (1 - p)^{n-k}$, where $p$ is the probability of success in each trial.
 /// </summary>
 /// <remarks>
 /// For probabilities, about 12 digits are right, and 10 far out in the tails of a billion trials.

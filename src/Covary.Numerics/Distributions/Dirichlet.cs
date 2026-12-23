@@ -4,13 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Several shares (proportions) that add up to 1 and are not known exactly, such as how often each side of a loaded die
-/// comes up. From a uniform prior, where all shares are equally likely, counts of 7, 3 and 5 give the posterior
-/// Dirichlet([1 + 7, 1 + 3, 1 + 5]).
+/// Several proportions $p_i$ that add up to 1 and are not known exactly, such as how often each side of a loaded die
+/// comes up. Their density is proportional to $\prod_i p_i^{\alpha_i - 1}$. From a uniform prior, where all are equally
+/// likely, counts of 7, 3 and 5 give the posterior $\mathrm{Dirichlet}(1 + 7, 1 + 3, 1 + 5)$.
 /// </summary>
 /// <remarks>
-/// It is for the shares of a <see cref="Multinomial"/> what a <see cref="Beta"/> is for that of a
-/// <see cref="Binomial"/>. All of its covariances are negative, so it does not suit shares that rise together.
+/// It is for the proportions of a <see cref="Multinomial"/> what a <see cref="Beta"/> is for that of a
+/// <see cref="Binomial"/>. All of its covariances are negative, so it does not suit proportions that rise together.
 /// </remarks>
 public sealed class Dirichlet
 {

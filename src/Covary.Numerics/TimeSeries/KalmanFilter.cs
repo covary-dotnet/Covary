@@ -8,8 +8,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.TimeSeries;
 
 /// <summary>
-/// The Kalman filter: follows a state that moves, such as the position and speed of a car, from readings with errors.
-/// Call Predict when time passes, and Update when a reading comes in.
+/// The Kalman filter: follows a state $x$ that moves, such as the position and speed of a car, from readings $z$ with
+/// errors. Call Predict when time passes, $x \leftarrow Fx + w$, and Update when a reading comes in, $z = Hx + v$,
+/// where $w$ and $v$ are normal noise.
 /// </summary>
 /// <remarks>
 /// After each call, the state has a normal distribution with this Mean and Covariance, if the errors are normal and

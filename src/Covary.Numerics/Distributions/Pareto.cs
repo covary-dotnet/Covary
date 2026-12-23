@@ -4,12 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above a minimum whose tail is a power law, such as a fortune or the size of a city: the probability of more
-/// than x falls as 1 / x^shape. With a shape of 1.16, the richest fifth of the people own 80% of the wealth.
+/// A value above a minimum $m$ whose tail is a power law, such as a fortune or the size of a city:
+/// $P(X > x) = (m / x)^a$, for a shape $a$. With a shape of 1.16, the richest fifth of the people own 80% of the
+/// wealth.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Pareto(shape: 1.16, min: 1000), because the other order compiles too. For
-/// probabilities, about 12 digits are right.
+/// Create it with named arguments, as in <c>new Pareto(shape: 1.16, min: 1000)</c>, because the other order compiles
+/// too. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Pareto : IContinuousDistribution
 {

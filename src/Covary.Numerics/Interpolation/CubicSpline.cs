@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between points with a smooth curve. Each gap between two points has a cubic of its own, and they join
-/// without a jump in value, first derivative or second derivative.
+/// Interpolates between points with a smooth curve. Each gap between two points has a cubic of its own,
+/// $a + bx + cx^2 + dx^3$, and they join without a jump in value, first derivative or second derivative.
 /// </summary>
 /// <remarks>
 /// The curve goes through every point, so it also follows any noise, and it can overshoot where the points jump, which

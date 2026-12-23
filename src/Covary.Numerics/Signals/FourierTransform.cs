@@ -9,13 +9,14 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The discrete Fourier transform (DFT): how much of each frequency there is in a signal, a list of samples taken at
-/// equal intervals. It is worked out as a fast Fourier transform (FFT).
+/// The discrete Fourier transform (DFT): how much of each frequency there is in a signal, a list of $n$ samples $x_t$
+/// taken at equal intervals. It is $X_k = \sum_t x_t e^{-2\pi i k t / n}$, worked out as a fast Fourier transform
+/// (FFT).
 /// </summary>
 /// <remarks>
-/// The signs, scaling and order match NumPy. Only Inverse divides by n, and negative frequencies come last: for n = 8
-/// the entries are waves 0, 1, 2, 3, 4, -3, -2 and -1. Wave k has a frequency of k * sampleRate / n.
-/// The time grows as n * log(n). A prime factor of n above 175 makes it 5 to 20 times as long.
+/// The signs, scaling and order match NumPy. Only Inverse divides by $n$, and negative frequencies come last: for
+/// $n = 8$ the entries are waves 0, 1, 2, 3, 4, -3, -2 and -1. Wave $k$ has a frequency of $k f_s / n$, for a sample
+/// rate $f_s$. The time grows as $n \log n$. A prime factor of $n$ above 175 makes it 5 to 20 times as long.
 /// </remarks>
 public static class FourierTransform
 {

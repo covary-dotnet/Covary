@@ -5,12 +5,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For n unknowns Bfgs keeps an n by n
-/// matrix, and this keeps the last 10 steps. It can also keep each input within limits.
+/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For $n$ unknowns Bfgs keeps an
+/// $n \times n$ matrix, and this keeps the last 10 steps. It can also keep each input within limits.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
-/// It stops in the nearest valley. If there are many, <see cref="DifferentialEvolution"/> searches a whole box.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective. It stops in the nearest valley. If there are many, <see cref="DifferentialEvolution"/>
+/// searches a whole box.
 /// </remarks>
 public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>

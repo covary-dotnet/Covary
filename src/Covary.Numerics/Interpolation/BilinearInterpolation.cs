@@ -3,8 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between values on a grid with straight lines along x and y, as when reading a table with two inputs,
-/// such as the density of a gas by pressure and temperature.
+/// Interpolates between values on a grid with straight lines along $x$ and $y$, as when reading a table with two
+/// inputs, such as the density of a gas by pressure and temperature. In each cell of the grid it is
+/// $a + bx + cy + dxy$.
 /// </summary>
 /// <remarks>
 /// It never leaves the range of the four values around a point, but it has a crease along every line of the grid. For

@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Covary.Numerics.Arithmetic;
 
 /// <summary>
-/// Number theory and counting: common divisors and multiples, prime numbers, factorials, permutations and
-/// combinations.
+/// Number theory and counting: common divisors and multiples, prime numbers, factorials $n!$, permutations, and
+/// combinations $\binom{n}{k}$.
 /// </summary>
 public static class WholeNumbers
 {

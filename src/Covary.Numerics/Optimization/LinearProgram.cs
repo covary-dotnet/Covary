@@ -4,14 +4,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The lowest or highest value of a sum of the inputs, where other sums of them have limits: the cheapest diet with
-/// enough energy, or the best use of two machines. Begin the file with
-/// using static Covary.Numerics.Optimization.LinearConstraint; and a limit is AtMost([3, 2], 18).
+/// The lowest or highest value of a sum of the inputs, $c_1 x_1 + \dots + c_n x_n$, where other sums of them have
+/// limits: the cheapest diet with enough energy, or the best use of two machines. Begin the file with
+/// <c>using static Covary.Numerics.Optimization.LinearConstraint;</c> and a limit is <c>AtMost([3, 2], 18)</c>.
 /// </summary>
 /// <remarks>
 /// This is the simplex method, and suits up to about 500 constraints. A step takes time proportional to the inputs
-/// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS.
-/// Choose units so that the factors in one constraint are within about 1e8 of each other. Further apart, rounding can
+/// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS. Choose
+/// units so that the factors in one constraint are within about $10^{8}$ of each other. Further apart, rounding can
 /// give a value that is not the best.
 /// <para>If only whole numbers make sense, such as how many vans to send, use <see cref="IntegerProgram"/>.</para>
 /// </remarks>

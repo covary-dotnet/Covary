@@ -8,8 +8,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// Fits any curve to some points by least squares, such as a * exp(-b * x) + c with the parameters a, b and c. For a
-/// line, or a sum of known functions of x, use <see cref="LinearRegression"/>, which needs no guess.
+/// Fits any curve to some points by least squares, such as $a e^{-bx} + c$ with the parameters $a$, $b$ and $c$. For a
+/// line, or a sum of known functions of $x$, use <see cref="LinearRegression"/>, which needs no guess.
 /// </summary>
 /// <remarks>
 /// The search goes downhill from the initial guess, so another can find another answer. Plot the curve, and try a few.

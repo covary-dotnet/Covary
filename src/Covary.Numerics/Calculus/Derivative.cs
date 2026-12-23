@@ -2,7 +2,10 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Calculus;
 
-/// <summary>The derivative of a function, estimated from its values on both sides of a point.</summary>
+/// <summary>
+/// The derivative of a function, $f'(x) = \lim_{h \to 0} (f(x + h) - f(x)) / h$, estimated from its values on both
+/// sides of $x$.
+/// </summary>
 public static class Derivative
 {
     // the estimates have to agree to within this relative error. The answer is usually right to 10 digits or more

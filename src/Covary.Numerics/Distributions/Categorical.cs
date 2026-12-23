@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A choice between a few options with different weights. Its values are the positions 0, 1, 2 and so on, so
-/// options[categorical.Sample(random)] picks one of the options.
+/// A choice between a few options with weights $w_i$, where option $i$ has the probability $w_i / \sum_j w_j$. Its
+/// values are the positions 0, 1, 2 and so on, so <c>options[categorical.Sample(random)]</c> picks one of the options.
 /// </summary>
 /// <remarks>The time that a probability or a draw takes grows with the number of options.</remarks>
 public sealed class Categorical

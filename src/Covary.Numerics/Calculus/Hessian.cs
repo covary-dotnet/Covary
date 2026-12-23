@@ -4,8 +4,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The Hessian of a function with several inputs and one output: its second partial derivatives, which describe how it
-/// curves.
+/// The Hessian $H$ of a function with several inputs and one output: its second partial derivatives
+/// $H_{ij} = \partial^2 f / \partial x_i\,\partial x_j$, which describe how it curves.
 /// </summary>
 public static class Hessian
 {

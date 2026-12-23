@@ -5,13 +5,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The LU factorisation of a sparse square matrix that need not be symmetric, to solve A * x = b directly, as for heat
-/// in a moving liquid, an electric circuit or a Markov chain.
+/// The LU factorisation of a sparse square matrix $A$ that need not be symmetric, to solve $Ax = b$ directly, as for
+/// heat in a moving liquid, an electric circuit or a Markov chain.
 /// </summary>
 /// <remarks>
-/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, in an order that keeps the factors sparse. If A is symmetric
-/// and positive definite, <see cref="SparseCholesky{T}"/> is faster. In a large grid in three dimensions, or a large
-/// network with many links across it, the factors fill up, so try <see cref="Gmres{T}"/> first.
+/// It is Gaussian elimination, as in <see cref="Lu{T}"/>, in an order that keeps the factors sparse. If $A$ is
+/// symmetric and positive definite, <see cref="SparseCholesky{T}"/> is faster. In a large grid in three dimensions, or
+/// a large network with many links across it, the factors fill up, so try <see cref="Gmres{T}"/> first.
 /// <para>
 /// Scale the equations so that the largest entry in each is about 1. Otherwise the pivots leave the diagonal, and the
 /// factors fill up. Many zeros on the diagonal do the same.

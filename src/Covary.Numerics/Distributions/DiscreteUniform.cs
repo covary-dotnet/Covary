@@ -3,7 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A roll of a fair die. Every whole number from Min to Max is equally likely, and both ends are included.
+/// A whole number from $a$ to $b$, with both ends included, where each has the probability $1 / (b - a + 1)$. The roll
+/// of a fair die goes from 1 to 6.
 /// </summary>
 public sealed record DiscreteUniform
 {

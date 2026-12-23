@@ -6,15 +6,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix A into Q * R, to find the x that brings A * x closest to b when A has too many rows for an exact
-/// answer. This is least squares.
+/// Splits a matrix $A$ into $QR$, to find the $x$ that brings $Ax$ closest to $b$ when $A$ has too many rows for an
+/// exact answer. This is least squares: it makes $\lVert Ax - b \rVert$ as small as possible.
 /// </summary>
 /// <remarks>
-/// The columns of Q are orthonormal: each has length 1, and any two are orthogonal (at right angles). R says how much
-/// of each one rebuilds A.
+/// The columns of $Q$ are orthonormal: each has length 1, and any two are orthogonal (at right angles). $R$ says how
+/// much of each one rebuilds $A$.
 /// <para>
-/// Solving A^T * A * x = A^T * b (the normal equations) with Cholesky is faster, but can fail when the columns are
-/// almost linearly dependent.
+/// Solving $A^T A x = A^T b$ (the normal equations) with Cholesky is faster, but can fail when the columns are almost
+/// linearly dependent.
 /// </para>
 /// </remarks>
 public sealed class Qr<T> where T : IFloatingPointIeee754<T>

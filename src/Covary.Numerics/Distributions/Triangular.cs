@@ -3,8 +3,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A guess from three numbers: the lowest value that is possible, the most likely one (the mode), and the highest. The
-/// density rises in a straight line to the mode, and falls in a straight line from there.
+/// An estimate from three numbers: the lowest value that is possible, $a$, the most likely one (the mode), $c$, and the
+/// highest, $b$. The density rises in a straight line from $a$ to $2 / (b - a)$ at $c$, and falls in a straight line to
+/// $b$.
 /// </summary>
 /// <remarks>
 /// For an expert's estimate, such as the days that a job takes, when there is no data to fit anything to. Nothing

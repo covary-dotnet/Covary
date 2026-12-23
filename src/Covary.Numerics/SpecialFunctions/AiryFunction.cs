@@ -4,16 +4,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The Airy functions Ai and Bi, the two solutions of y'' = x * y. They are waves for x below 0. Above 0, Ai fades and
-/// Bi grows. They describe the light near a rainbow, and a quantum particle that runs up a slope.
+/// The Airy functions $\mathrm{Ai}$ and $\mathrm{Bi}$, two solutions of $y'' = xy$. They are waves for $x$ below 0.
+/// Above 0, $\mathrm{Ai}$ fades and $\mathrm{Bi}$ grows. They describe the light near a rainbow, and a quantum particle
+/// that runs up a slope.
 /// </summary>
 /// <remarks>
-/// At least 13 digits are right for x above -1, for answers down to 1e-300. Below -1, where they are waves, the error
-/// is at most about 1e-14 of the height of the wave. Close to a zero, such as -2.3381 for Ai, that is a larger share of
-/// the answer, which is nearly 0.
+/// At least 13 digits are right for $x$ above -1, for answers down to $10^{-300}$. Below -1, where they are waves, the
+/// error is at most about $10^{-14}$ of the height of the wave. Close to a zero, such as -2.3381 for Ai, that is a
+/// larger share of the answer, which is nearly 0.
 /// <para>
-/// Where Ai is too small for a double, its log is log(x / 3) / 2 - log(pi) + BesselFunction.LogK(1.0 / 3, z), with
-/// z = 2.0 / 3 * x^1.5.
+/// Where Ai is too small for a double, its log is $\tfrac{1}{2} \log(x / 3) - \log \pi + \log K_{1/3}(z)$, with
+/// $z = \tfrac{2}{3} x^{3/2}$. The last term is <c>BesselFunction.LogK(1.0 / 3, z)</c>.
 /// </para>
 /// </remarks>
 public static class AiryFunction

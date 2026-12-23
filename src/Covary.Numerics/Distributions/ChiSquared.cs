@@ -4,8 +4,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The sum of the squares of independent standard normals, one for each degree of freedom. It measures how far a set of
-/// results is from what was expected, with every distance counted in standard deviations.
+/// The sum of the squares of $k$ independent standard normals, $z_1^2 + \dots + z_k^2$, where $k$ is the degrees of
+/// freedom. It measures how far a set of results is from what was expected, with every distance counted in standard
+/// deviations.
 /// </summary>
 /// <remarks>Its square root has a chi distribution. For probabilities, about 12 digits are right.</remarks>
 public sealed record ChiSquared : IContinuousDistribution

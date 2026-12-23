@@ -6,12 +6,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// An error that is equally likely in both directions, with a size that is an <see cref="Exponential"/>. Its peak is
-/// sharper and its tails are heavier than those of a <see cref="Normal"/>. It is also called the double exponential.
+/// An error that is equally likely in both directions, with a size that is an <see cref="Exponential"/>. Its density is
+/// $e^{-|x - \mu| / s} / (2s)$, for a mean $\mu$ and a scale $s$. Its peak is sharper and its tails are heavier than
+/// those of a <see cref="Normal"/>. It is also called the double exponential.
 /// </summary>
 /// <remarks>
-/// The scale is the average distance from the mean. The standard deviation is root(2) = 1.41 times as large. For
-/// probabilities, about 12 digits are right.
+/// The scale $s$ is the average distance from the mean. The standard deviation is $\sqrt{2} \approx 1.41$ times as
+/// large. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Laplace : IContinuousDistribution
 {

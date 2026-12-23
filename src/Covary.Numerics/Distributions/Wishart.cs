@@ -4,14 +4,15 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// How the covariance of a sample varies from one sample to the next. For n points from a
-/// <see cref="MultivariateNormal"/>, (n - 1) * the sample covariance is a Wishart(n - 1, covariance).
+/// How the covariance of a sample varies from one sample to the next. For $n$ points from a
+/// <see cref="MultivariateNormal"/> with the covariance $\Sigma$, and a sample covariance $S$, $(n - 1) S$ is a Wishart
+/// with $n - 1$ degrees of freedom and the scale $\Sigma$.
 /// </summary>
 /// <remarks>
-/// With one row, it is a <see cref="ChiSquared"/> times the variance.
-/// The parameters are those of SciPy. Some books, and the programs BUGS and JAGS, ask for the inverse of this scale, so
-/// compare the mean: here it is degreesOfFreedom * scale.
-/// For the posterior of an unknown covariance, use an <see cref="InverseWishart"/>.
+/// With one row, it is a <see cref="ChiSquared"/> times the variance. The parameters are those of SciPy. Some books,
+/// and the programs BUGS and JAGS, ask for the inverse of this scale, so compare the mean: here it is $\nu V$, for
+/// $\nu$ degrees of freedom and a scale $V$. For the posterior of an unknown covariance, use an
+/// <see cref="InverseWishart"/>.
 /// </remarks>
 public sealed class Wishart
 {

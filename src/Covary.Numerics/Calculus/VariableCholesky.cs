@@ -5,11 +5,12 @@ using static Covary.Numerics.LinearAlgebra.MatrixOperations;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The Cholesky factorisation of a VariableMatrix A, with the lower triangular L where L * L^T = A. Its answers pass
-/// their derivatives back to A.
+/// The Cholesky factorisation of a VariableMatrix $A$, with the lower triangular $L$ where $L L^T = A$. Its answers
+/// pass their derivatives back to $A$.
 /// </summary>
 /// <remarks>
-/// A is symmetric, so (i, j) and (j, i) only move together, and each gets half of the derivative by both.
+/// $A$ is symmetric, so the entries $(i, j)$ and $(j, i)$ only move together, and each gets half of the derivative by
+/// both.
 /// </remarks>
 public sealed class VariableCholesky
 {

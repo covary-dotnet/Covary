@@ -1,8 +1,9 @@
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The error function is the area under 2 / root(pi) * exp(-t^2) for t from 0 to x. It gives the probabilities of a
-/// normal distribution: erf(k / root(2)) is that of a value within k standard deviations of the mean, 0.683 for k = 1.
+/// The error function, $\mathrm{erf}(x) = \frac{2}{\sqrt{\pi}} \int_0^x e^{-t^2}\,dt$. It gives the probabilities of a
+/// normal distribution: $\mathrm{erf}(k / \sqrt{2})$ is that of a value within $k$ standard deviations of the mean,
+/// 0.683 for $k = 1$.
 /// </summary>
 public static class ErrorFunction
 {

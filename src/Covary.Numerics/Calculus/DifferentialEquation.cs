@@ -5,8 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// Solves an ordinary differential equation, y' = slope(t, y), from a known value of y (an initial value problem), or
-/// from conditions at both ends (a boundary value problem).
+/// Solves an ordinary differential equation $y' = f(t, y)$, where you give the slope $f$. It starts from a known value
+/// of $y$ (an initial value problem), or from conditions at both ends (a boundary value problem).
 /// </summary>
 /// <remarks>
 /// SolveAdaptively chooses its own steps to meet a tolerance, so start with that one. SolveStiff is for when that one

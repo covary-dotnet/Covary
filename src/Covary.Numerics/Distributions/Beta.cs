@@ -10,13 +10,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A share (proportion) that is not known exactly, such as how often a coin lands on heads. From a uniform prior, where
-/// every share is equally likely, 7 successes and 3 failures give the posterior Beta(7 + 1, 3 + 1).
+/// A proportion $x$ that is not known exactly, such as how often a coin lands on heads. Its density is proportional to
+/// $x^{a-1} (1 - x)^{b-1}$. From a uniform prior, where every $x$ is equally likely, 7 successes and 3 failures give
+/// the posterior $\mathrm{Beta}(7 + 1, 3 + 1)$.
 /// </summary>
 /// <remarks>
-/// For an x between two other ends, use it for the share (x - from) / (to - from), and divide its density by
-/// (to - from). For probabilities, about 12 digits are right, 11 for parameters of a million and 7 for
-/// 1e16. If both are above a million, neither can be above 1e20.
+/// For an $x$ between two other ends, $l$ and $u$, use it for $(x - l) / (u - l)$, and divide its density by $u - l$.
+/// For probabilities, about 12 digits are right, 11 for parameters of a million and 7 for $10^{16}$. If both are above
+/// a million, neither can be above $10^{20}$.
 /// </remarks>
 public sealed record Beta : IContinuousDistribution
 {

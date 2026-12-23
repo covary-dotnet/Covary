@@ -7,13 +7,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above 0 whose natural log has a normal distribution, such as an income or the size of a grain of sand. It
-/// comes from multiplying many independent factors, as a normal comes from adding many terms.
+/// A value $x$ above 0 whose natural log has a normal distribution, $\log x \sim N(\mu, \sigma^2)$, such as an income
+/// or the size of a grain of sand. It comes from multiplying many independent factors, as a normal comes from adding
+/// many terms.
 /// </summary>
 /// <remarks>
-/// Create it from the distribution of its log: new LogNormal(Normal.FromStandardDeviation(0, 0.5)). A value with a mean
-/// of m and a standard deviation of s has a log with the variance log(1 + (s / m)^2) and the mean
-/// log(m) - variance / 2. For probabilities, about 12 digits are right.
+/// Create it from the distribution of its log: <c>new LogNormal(Normal.FromStandardDeviation(0, 0.5))</c>. A value with
+/// a mean of $m$ and a standard deviation of $s$ has $\sigma^2 = \log(1 + (s / m)^2)$ and
+/// $\mu = \log m - \sigma^2 / 2$. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record LogNormal : IContinuousDistribution
 {

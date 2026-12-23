@@ -5,14 +5,15 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Finds the eigenvectors of any square matrix, the directions it only stretches, and the eigenvalues, how much it
-/// stretches each one. Both can be complex.
+/// Finds the eigenvectors $v$ of any square matrix $A$, the directions it only stretches, and the eigenvalues
+/// $\lambda$, how much it stretches each one: $Av = \lambda v$. Both can be complex.
 /// </summary>
 /// <remarks>
-/// [0, -1; 1, 0] rotates the plane by 90 degrees, so no real vector keeps its direction. But it sends [1, -i] to
-/// [i, 1], which is i * [1, -i], so i is an eigenvalue. The other is -i, with the vector [1, i].
+/// $\begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$ rotates the plane by 90 degrees, so no real vector keeps its
+/// direction. But it sends $(1, -i)$ to $(i, 1)$, which is $i\,(1, -i)$, so $i$ is an eigenvalue. The other is $-i$,
+/// with the vector $(1, i)$.
 /// <para><see cref="SymmetricEigen{T}"/> gives real values and orthonormal vectors for a symmetric matrix.</para>
-/// <para>The time grows with n^3 for n rows, so it suits up to a few hundred.</para>
+/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
 /// <para>It is for double only, because the answers are Complex, which .NET has for double only.</para>
 /// </remarks>
 public sealed class Eigen

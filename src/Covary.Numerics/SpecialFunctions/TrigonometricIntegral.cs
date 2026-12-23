@@ -4,9 +4,10 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The sine integral Si and the cosine integral Ci, which are areas under sin(t) / t and cos(t) / t, and the Fresnel
-/// integrals S and C. Where a curve jumps from -1 to 1, its Fourier series overshoots to about 2 / pi * Si(pi) = 1.18,
-/// however many terms you add.
+/// The sine integral $\mathrm{Si}(x) = \int_0^x \sin(t) / t\,dt$, the cosine integral
+/// $\mathrm{Ci}(x) = -\int_x^\infty \cos(t) / t\,dt$, and the Fresnel integrals $S(x) = \int_0^x \sin(\pi t^2 / 2)\,dt$
+/// and $C(x)$, with a cosine. Where a curve jumps from -1 to 1, its Fourier series overshoots to about
+/// $\tfrac{2}{\pi} \mathrm{Si}(\pi) \approx 1.18$, however many terms you add.
 /// </summary>
 public static class TrigonometricIntegral
 {

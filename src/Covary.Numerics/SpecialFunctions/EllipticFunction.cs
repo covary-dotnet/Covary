@@ -3,9 +3,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The elliptic functions sn, cn and dn of Jacobi. They undo the integral F of <see cref="EllipticIntegral"/>: if
-/// u = F(angle, m), then sn is sin(angle), cn is cos(angle), and dn is root(1 - m * sin(angle)^2). They tell where a
-/// pendulum is at any time, however far it swings.
+/// The elliptic functions sn, cn and dn of Jacobi. They undo the integral $F$ of <see cref="EllipticIntegral"/>: if
+/// $u = F(\varphi, m)$, then $\mathrm{sn}\,u = \sin \varphi$, $\mathrm{cn}\,u = \cos \varphi$ and
+/// $\mathrm{dn}\,u = \sqrt{1 - m \sin^2 \varphi}$. They tell where a pendulum is at any time, however far it swings.
 /// </summary>
 /// <example>
 /// <code>

@@ -3,17 +3,19 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// For a straight line, intercept + slope * (x - center), where neither is known. Add it to another kernel for a curve
-/// with a trend, which then continues beyond the observations.
+/// For a straight line $a + b(x - c)$, where neither the intercept $a$ nor the slope $b$ is known:
+/// $k(x, x') = \sigma_a^2 + \sigma_b^2 (x - c)(x' - c)$. Add it to another kernel for a curve with a trend, which then
+/// continues beyond the observations.
 /// </summary>
 /// <remarks>
-/// Take the average of x as the center. With years and a center of 0, the intercept is the value in the year 0. Linear
-/// alone is then sure of a trend that is far too flat, even after training, and beside another kernel training can
-/// drop it.
+/// Take the average of $x$ as the center $c$. With years and a center of 0, the intercept is the value in the year 0.
+/// Linear alone is then sure of a trend that is far too flat, even after training, and beside another kernel training
+/// can drop it.
 /// <para>
-/// To train, take the average from y or pass a ConstantMean, and start the slope variance at the variance of y over
-/// that of x, and the intercept variance at that of y. Alone, two exact observations decide the line, so more than two
-/// need noise, unless they lie on it. A product of two gives quadratic curves.
+/// To train, take the average from $y$ or pass a ConstantMean, and start the slope variance $\sigma_b^2$ at the
+/// variance of $y$ over that of $x$, and the intercept variance $\sigma_a^2$ at that of $y$. Alone, two exact
+/// observations decide the line, so more than two need noise, unless they lie on it. A product of two gives quadratic
+/// curves.
 /// </para>
 /// </remarks>
 public sealed class Linear(double slopeVariance, double interceptVariance, double center) : Kernel

@@ -5,17 +5,18 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Solves the generalised eigenvalue problem A * x = value * B * x, for a symmetric A and a symmetric, positive
-/// definite B. It gives the ways in which weights on springs can vibrate: A is their stiffness, and B their mass.
+/// Solves the generalised eigenvalue problem $Ax = \lambda Bx$, for a symmetric $A$ and a symmetric, positive definite
+/// $B$. It gives the ways in which weights on springs can vibrate: $A$ is their stiffness, and $B$ their mass.
 /// </summary>
 /// <remarks>
-/// Hang 2 kg on a spring of 4 N/m, and 1 kg below it on one of 2 N/m. Then A = [6, -2; -2, 2] and B = [2, 0; 0, 1].
-/// For x = [1, 2], A * x = [2, 2] = 1 * B * x, and for x = [1, -1], A * x = [8, -4] = 4 * B * x. So the weights can
-/// swing together, or against each other at twice the frequency, which is the root of the value: 1 and 2 radians
-/// per second.
-/// <para>Every motion must move some weight. For one that moves none there is no value, and B is singular.</para>
+/// Hang 2 kg on a spring of 4 N/m, and 1 kg below it on one of 2 N/m. Then
+/// $A = \begin{pmatrix} 6 &amp; -2 \\ -2 &amp; 2 \end{pmatrix}$ and
+/// $B = \begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 1 \end{pmatrix}$. For $x = (1, 2)$, $Ax = (2, 2) = Bx$, and for
+/// $x = (1, -1)$, $Ax = (8, -4) = 4Bx$. So $\lambda$ is 1 or 4, and the weights can swing together, or against each
+/// other at twice the frequency, which is $\sqrt{\lambda}$: 1 and 2 radians per second.
+/// <para>Every motion must move some weight. For one that moves none there is no $\lambda$, and $B$ is singular.</para>
 /// <para>Linear discriminant analysis is the same problem, with the spread between groups and that within them.</para>
-/// <para>With B = I it is <see cref="SymmetricEigen{T}"/>. The time grows with n^3, as it does there.</para>
+/// <para>With $B = I$ it is <see cref="SymmetricEigen{T}"/>. The time grows with $n^3$, as it does there.</para>
 /// </remarks>
 public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754<T>
 {

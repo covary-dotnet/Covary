@@ -4,8 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The beta function is the area under t^(a - 1) * (1 - t)^(b - 1) for t from 0 to 1. It is
-/// gamma(a) * gamma(b) / gamma(a + b).
+/// The beta function, $B(a, b) = \int_0^1 t^{a-1} (1 - t)^{b-1}\,dt$. It is $\Gamma(a)\,\Gamma(b) / \Gamma(a + b)$.
 /// </summary>
 public static class BetaFunction
 {

@@ -1,6 +1,9 @@
 namespace Covary.GaussianProcesses;
 
-/// <summary>The prior mean. Its values must stay fixed during fitting, training and prediction.</summary>
+/// <summary>
+/// The prior mean $m(x)$, the value that you expect at $x$ before any observation. Its values must stay fixed during
+/// fitting, training and prediction.
+/// </summary>
 public interface IMeanFunction
 {
     /// <summary>

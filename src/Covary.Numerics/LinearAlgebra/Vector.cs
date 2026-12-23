@@ -11,8 +11,8 @@ namespace Covary.Numerics.LinearAlgebra;
 /// addition: 2,048 + 1 is 2,048.
 /// </typeparam>
 /// <remarks>
-/// As with arrays, v == w is false for two vectors with the same numbers. To compare them, use
-/// v.ToArray().SequenceEqual(w.ToArray()), or see whether their distance, (v - w).Norm, is small enough.
+/// As with arrays, <c>v == w</c> is false for two vectors with the same numbers. To compare them, use
+/// <c>v.ToArray().SequenceEqual(w.ToArray())</c>, or see whether their distance, <c>(v - w).Norm</c>, is small enough.
 /// </remarks>
 [CollectionBuilder(typeof(VectorOperations), nameof(VectorOperations.CreateVector))]
 public sealed class Vector<T>(int length) where T : INumberBase<T>

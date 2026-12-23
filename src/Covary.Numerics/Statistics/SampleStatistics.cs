@@ -8,7 +8,9 @@ namespace Covary.Numerics.Statistics;
 /// of pairs of values. For a confidence interval for the mean, see <see cref="ConfidenceInterval.ForMean"/>. For a
 /// line through the pairs, see <see cref="Regression.LinearRegression"/>.
 /// </summary>
-/// <remarks>Call them on an array, as in values.Mean(). For a List, write values.ToArray().Mean().</remarks>
+/// <remarks>
+/// Call them on an array, as in <c>values.Mean()</c>. For a List, write <c>values.ToArray().Mean()</c>.
+/// </remarks>
 public static class SampleStatistics
 {
     // T can be any kind of number, such as int for dice or double for heights. The maths is always done in doubles,

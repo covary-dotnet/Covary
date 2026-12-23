@@ -3,7 +3,8 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The gradient of a function: its partial derivative with respect to each input, found by automatic differentiation.
+/// The gradient $\nabla f$ of a function: its partial derivative $\partial f / \partial x_i$ with respect to each
+/// input, found by automatic differentiation.
 /// </summary>
 public static class Gradient
 {

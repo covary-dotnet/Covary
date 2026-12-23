@@ -4,7 +4,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// One trial, such as the flip of a coin. It gives 1 (success) with the given probability, and 0 (failure) otherwise.
+/// One trial, such as the flip of a coin. It gives 1 (success) with probability $p$, and 0 (failure) with probability
+/// $1 - p$.
 /// </summary>
 public sealed record Bernoulli
 {

@@ -4,11 +4,12 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.LinearAlgebra;
 
-/// <summary>Finds R where R * R^T = A, for a covariance matrix that ordinary Cholesky may refuse.</summary>
+/// <summary>Finds $R$ where $R R^T = A$, for a covariance matrix $A$ that ordinary Cholesky may refuse.</summary>
 /// <remarks>
-/// A covariance is only semidefinite when some of its values are fully determined by others. In [1, 1; 1, 1] the
-/// second value always equals the first, so once the first is known, the second has no variance left. Ordinary
-/// Cholesky divides by the root of what is left, in later rows and in every solve, so it refuses a 0.
+/// A covariance is only semidefinite when some of its values are fully determined by others. In
+/// $\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 1 \end{pmatrix}$ the second value always equals the first, so once the first
+/// is known, the second has no variance left. Ordinary Cholesky divides by the root of what is left, in later rows and
+/// in every solve, so it refuses a 0.
 /// </remarks>
 public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
 {

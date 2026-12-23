@@ -6,11 +6,11 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// A bell with tails so heavy that it has no mean. The average of many values is as uncertain as one value, so use the
-/// median. A standard normal divided by another has a Cauchy distribution, with a median of 0 and a scale of 1.
+/// median $m$. With a scale $s$, its density is $1 / (\pi s (1 + z^2))$, where $z = (x - m) / s$.
 /// </summary>
 /// <remarks>
-/// For any other two normals with a mean of 0, the scale is the ratio of their standard deviations. For probabilities,
-/// about 15 digits are right.
+/// A standard normal divided by another is a Cauchy with $m = 0$ and $s = 1$. For any two independent normals with a
+/// mean of 0, $s$ is the ratio of their standard deviations. For probabilities, about 15 digits are right.
 /// </remarks>
 public sealed record Cauchy : IContinuousDistribution
 {

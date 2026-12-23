@@ -9,10 +9,10 @@ namespace Covary.Numerics.Signals;
 /// published result.
 /// </summary>
 /// <remarks>
-/// It treats the waves that it keeps as equally as it can, without ripples. A low pass keeps about the share
-/// 1 / root(1 + (frequency / cutoff)^(2 * order)) of an amplitude, and exactly 1 / root(2) = 71% (-3 dB) at the
-/// cutoff. A high pass has cutoff / frequency in its place. A higher order falls faster beyond the cutoff, but rings
-/// for longer after a jump. An order of 2 to 4 is common.
+/// It treats the waves that it keeps as equally as it can, without ripples. With a cutoff $f_c$ and an order $n$, a low
+/// pass keeps about the share $1 / \sqrt{1 + (f / f_c)^{2n}}$ of the amplitude of a wave with the frequency $f$, and
+/// exactly $1 / \sqrt{2}$, or 71% (-3 dB), at the cutoff. A high pass has $f_c / f$ in place of $f / f_c$. A higher
+/// order falls faster beyond the cutoff, but rings for longer after a jump. An order of 2 to 4 is common.
 /// </remarks>
 public sealed class Butterworth
 {

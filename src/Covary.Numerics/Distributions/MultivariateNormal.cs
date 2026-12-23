@@ -5,7 +5,10 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;
 
-/// <summary>Several normal values that vary together. Some may be fixed, or fully determined by others.</summary>
+/// <summary>
+/// Several normal values that vary together, $x \sim N(\mu, \Sigma)$, with the means $\mu$ and the covariance matrix
+/// $\Sigma$. Some may be fixed, or fully determined by others.
+/// </summary>
 public sealed class MultivariateNormal
 {
     // the share of a variance that may be ignored. Rounding errors are near 1e-16 of it, and many can add up

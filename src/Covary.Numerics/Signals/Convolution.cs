@@ -6,14 +6,15 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The convolution of two lists, where entry k adds up a[i] * b[j] for every i + j = k. It multiplies polynomials,
+/// The convolution of two lists $a$ and $b$, with the entries $c_k = \sum_{i+j=k} a_i b_j$. It multiplies polynomials,
 /// gives the probabilities of the sum of two dice, and smooths a signal, as a moving average does, if the other list is
 /// a few weights that add up to 1.
 /// </summary>
 /// <remarks>
-/// It has a.Length + b.Length - 1 entries, as beyond its ends a list counts as 0. So for a signal and 2 * m + 1
-/// weights, [m..^m] lines up with the signal, but is wrong near both ends. [(2 * m)..^(2 * m)] leaves those entries
-/// out, so its first entry belongs to signal[m]. To choose what to keep by its frequency, use <see cref="Filter"/>.
+/// It has <c>a.Length + b.Length - 1</c> entries, as beyond its ends a list counts as 0. So for a signal and $2m + 1$
+/// weights, <c>[m..^m]</c> lines up with the signal, but is wrong near both ends. <c>[(2 * m)..^(2 * m)]</c> leaves
+/// those entries out, so its first entry belongs to <c>signal[m]</c>. To choose what to keep by its frequency, use
+/// <see cref="Filter"/>.
 /// </remarks>
 public static class Convolution
 {

@@ -7,8 +7,8 @@ namespace Covary.Numerics.Calculus;
 /// A vector that remembers how it was made, as a Variable does. A whole vector is one step.
 /// </summary>
 /// <remarks>
-/// A Vector turns into a constant by itself. For an array, write Vector&lt;double&gt;.From(values). Both are copied, so
-/// they can change afterwards.
+/// A Vector turns into a constant by itself. For an array, write <c>Vector&lt;double&gt;.From(values)</c>. Both are
+/// copied, so they can change afterwards.
 /// </remarks>
 public sealed class VariableVector : ITapeStep
 {

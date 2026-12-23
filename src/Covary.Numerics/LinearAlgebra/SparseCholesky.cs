@@ -5,12 +5,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The Cholesky factorisation of a sparse matrix that is symmetric and positive definite, to solve A * x = b directly.
+/// The Cholesky factorisation of a sparse matrix $A$ that is symmetric and positive definite, to solve $Ax = b$
+/// directly.
 /// </summary>
 /// <remarks>
-/// Use it where the factor stays sparse, as for a grid in two dimensions or a road network, and above all for several b
-/// or a badly conditioned A. In a large grid in three dimensions the factor fills up, and
-/// <see cref="ConjugateGradient{T}"/> is faster. If A is not symmetric, use <see cref="SparseLu{T}"/>.
+/// Use it where the factor stays sparse, as for a grid in two dimensions or a road network, and above all for several
+/// $b$ or a badly conditioned $A$. In a large grid in three dimensions the factor fills up, and
+/// <see cref="ConjugateGradient{T}"/> is faster. If $A$ is not symmetric, use <see cref="SparseLu{T}"/>.
 /// </remarks>
 public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
 {

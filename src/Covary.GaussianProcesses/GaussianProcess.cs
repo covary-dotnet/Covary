@@ -8,8 +8,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// A Gaussian process with a mean function, a covariance kernel and observation noise.
-/// Fit conditions it on observations, which gives the Posterior.
+/// A Gaussian process $f \sim \mathcal{GP}(m, k)$, with a mean function $m$ and a covariance kernel $k$. The
+/// observations are $y = f(x) + \varepsilon$, with normal noise $\varepsilon \sim N(0, \sigma^2)$. Fit conditions it on
+/// them, which gives the Posterior.
 /// </summary>
 public sealed class GaussianProcess(
     Kernel kernel,

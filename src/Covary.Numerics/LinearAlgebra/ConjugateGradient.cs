@@ -5,17 +5,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The conjugate gradient method. Solves A * x = b for a symmetric, positive definite matrix A, using only products of
-/// A and a vector. So A can be a SparseMatrix, or a function that never stores a matrix.
+/// The conjugate gradient method. Solves $Ax = b$ for a symmetric, positive definite matrix $A$, using only products of
+/// $A$ and a vector. So $A$ can be a SparseMatrix, or a function that never stores a matrix.
 /// </summary>
 /// <remarks>
-/// Positive definite means that x^T * A * x is above 0 for every x except 0. Symmetry is not checked. Without it this
-/// usually ends with an error, or runs out of steps. Converged is true only if b - A * x is small, whatever the matrix.
+/// Positive definite means that $x^T A x > 0$ for every $x$ except 0. Symmetry is not checked. Without it this usually
+/// ends with an error, or runs out of steps. Converged is true only if $b - Ax$ is small, whatever the matrix.
 /// <para>
-/// If A is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out of
-/// steps, solve A^T * A * x = A^T * b, where A^T * A is symmetric: with t = a.Transpose(), pass x => t * (a * x) and
-/// t * b. That squares the condition number, and Converged is about these new equations, so check (b - a * x).Norm
-/// yourself.
+/// If $A$ is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out
+/// of steps, solve $A^T A x = A^T b$, where $A^T A$ is symmetric: with <c>t = a.Transpose()</c>, pass
+/// <c>x => t * (a * x)</c> and <c>t * b</c>. That squares the condition number, and Converged is about these new
+/// equations, so check <c>(b - a * x).Norm</c> yourself.
 /// </para>
 /// </remarks>
 public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>

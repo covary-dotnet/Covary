@@ -5,13 +5,13 @@ using Covary.Numerics.Optimization;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// Chooses the kernel settings (hyperparameters) and the noise variance of a GaussianProcess, by maximising the log
-/// marginal likelihood.
+/// Chooses the kernel settings (hyperparameters) $\theta$ and the noise variance $\sigma^2$ of a GaussianProcess, by
+/// maximising the log marginal likelihood $\log p(y \mid X, \theta, \sigma^2)$.
 /// </summary>
 /// <remarks>
-/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of x, the variance of y, and a
-/// tenth of that as noise. A periodic kernel needs a start within a few percent of its period. If every length scale is
-/// far from right, the observations look unrelated, and training can stay there and still converge.
+/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of $x$, the variance of $y$, and
+/// a tenth of that as noise. A periodic kernel needs a start within a few percent of its period. If every length scale
+/// is far from right, the observations look unrelated, and training can stay there and still converge.
 /// <para>
 /// For new observations, begin with new starts and not with a trained model. Its noise can be almost 0, and training
 /// can stay there.

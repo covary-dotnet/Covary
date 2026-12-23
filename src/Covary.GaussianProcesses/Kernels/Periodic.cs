@@ -2,7 +2,10 @@ using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.GaussianProcesses.Kernels;
 
-/// <summary>Also called the exp-sine-squared kernel. Its curves repeat exactly after every period.</summary>
+/// <summary>
+/// The periodic kernel, also called exp-sine-squared: $k = \sigma^2 \exp(-2 \sin^2(\pi (x - x') / p) / \ell^2)$, for a
+/// period $p$ and a length scale $\ell$. Its curves repeat exactly after every period.
+/// </summary>
 public sealed class Periodic(double lengthScale, double period, double variance) : Kernel
 {
     /// <summary>Has no units, as it divides a sine. A smaller one allows more variation within each period.</summary>

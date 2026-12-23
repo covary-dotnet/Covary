@@ -6,16 +6,17 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Finds the eigenvectors of a symmetric matrix, the directions it only stretches, and the eigenvalues, how much it
-/// stretches each one.
+/// Finds the eigenvectors $v$ of a symmetric matrix $A$, the directions it only stretches, and the eigenvalues
+/// $\lambda$, how much it stretches each one: $Av = \lambda v$.
 /// </summary>
 /// <remarks>
-/// [2, 1; 1, 2] sends [1, 1] to [3, 3], which is 3 * [1, 1]. So [1, 1] is an eigenvector, and its eigenvalue is 3.
-/// For the covariance of some data, the eigenvectors are the principal components: the first is the direction in which
-/// the data varies most, and its eigenvalue is the variance in that direction.
+/// $\begin{pmatrix} 2 &amp; 1 \\ 1 &amp; 2 \end{pmatrix}$ sends $(1, 1)$ to $(3, 3)$, which is $3\,(1, 1)$. So $(1, 1)$
+/// is an eigenvector, and its eigenvalue is 3. For the covariance of some data, the eigenvectors are the principal
+/// components: the first is the direction in which the data varies most, and its eigenvalue is the variance in that
+/// direction.
 /// <para><see cref="HermitianEigen"/> takes a complex matrix, and <see cref="Eigen"/> any square one.</para>
-/// <para><see cref="GeneralizedSymmetricEigen{T}"/> compares two matrices, as in A * x = value * B * x.</para>
-/// <para>The time grows with n^3 for n rows, so it suits up to a few hundred.</para>
+/// <para><see cref="GeneralizedSymmetricEigen{T}"/> compares two matrices, as in $Ax = \lambda Bx$.</para>
+/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
 /// </remarks>
 public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
 {

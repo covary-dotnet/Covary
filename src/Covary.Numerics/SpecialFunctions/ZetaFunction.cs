@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// Riemann's zeta function, a sum over the whole numbers that knows about the primes, because each of those numbers is
-/// a product of primes in just one way.
+/// Riemann's zeta function, $\zeta(s) = \sum_{n=1}^\infty 1 / n^s$ for $s$ above 1. Every whole number is a product of
+/// primes in just one way, so it is also a product over the primes, $\prod_p 1 / (1 - p^{-s})$.
 /// </summary>
 public static class ZetaFunction
 {

@@ -4,13 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of failures before a given number of successes, in independent trials. It also describes counts that vary
-/// more than a <see cref="Poisson"/>, where the rate of the events is not known exactly.
+/// The number of failures $k$ before $r$ successes, in independent trials: $P(k) = \binom{k + r - 1}{k} p^r (1 - p)^k$,
+/// where $p$ is the probability of success. It also describes counts that vary more than a <see cref="Poisson"/>, where
+/// the rate of the events is not known exactly.
 /// </summary>
 /// <remarks>
-/// Some books count all the trials, which is the number of successes more. For counts with mean m and variance v, where
-/// v is above m, use the successes m^2 / (v - m) and the success probability m / v. For probabilities, about 12 digits
-/// are right.
+/// Some books count all the trials, which is the number of successes more. For counts with mean $m$ and variance $v$,
+/// where $v > m$, use $r = m^2 / (v - m)$ and $p = m / v$. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record NegativeBinomial
 {

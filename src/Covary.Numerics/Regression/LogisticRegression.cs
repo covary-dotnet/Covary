@@ -8,12 +8,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// The probability of a yes or no at each x, such as whether a patient recovers after a dose. It is the logistic
-/// function 1 / (1 + exp(-line)), where line = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ..., fitted by maximum
-/// likelihood. This is a generalised linear model with a logit link: the line is the log of the odds.
+/// The probability $p$ of a yes or no at each $x$, such as whether a patient recovers after a dose. It is the logistic
+/// function $p = 1 / (1 + e^{-z})$ of a line $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood. This
+/// is a generalised linear model with a logit link: the line is the log of the odds, $z = \log(p / (1 - p))$.
 /// </summary>
 /// <remarks>
-/// When an input goes up by 1, the odds p / (1 - p) are multiplied by Math.Exp(slope). The points must be independent.
+/// When an input goes up by 1, the odds $p / (1 - p)$ are multiplied by $e^b$, where $b$ is its slope. The points must
+/// be independent.
 /// <para>
 /// If the inputs separate true from false, <see cref="Fit(Matrix{double}, ReadOnlySpan{bool})"/> throws. For one
 /// number, such as a dose, compare the doses of the two groups with <see cref="HypothesisTest.MannWhitney"/>. For a

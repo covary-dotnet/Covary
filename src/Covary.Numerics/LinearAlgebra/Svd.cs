@@ -7,14 +7,16 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix A of any shape into U * S * V^T, which shows how much it stretches space, and in which directions.
-/// This is the singular value decomposition.
+/// The singular value decomposition: splits a matrix $A$ of any shape into $U S V^T$, which shows how much it stretches
+/// space, and in which directions.
 /// </summary>
 /// <remarks>
-/// A matrix sends a circle to an ellipse. V holds the directions in the circle that become the axes of the ellipse, U
-/// holds the directions of those axes, and S holds the singular values, how much each one was stretched.
-/// <para>Setting all but the k largest values to 0 before multiplying gives the closest matrix to A of rank k.</para>
-/// <para>The time grows with n^3 for n rows and columns, so it suits up to a few hundred.</para>
+/// A matrix sends a circle to an ellipse. $V$ holds the directions in the circle that become the axes of the ellipse,
+/// $U$ holds the directions of those axes, and $S$ holds the singular values, how much each one was stretched.
+/// <para>
+/// Setting all but the $k$ largest values to 0 before multiplying gives the closest matrix to $A$ of rank $k$.
+/// </para>
+/// <para>The time grows with $n^3$ for $n$ rows and columns, so it suits up to a few hundred.</para>
 /// </remarks>
 public sealed class Svd<T> where T : IFloatingPointIeee754<T>
 {

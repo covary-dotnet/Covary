@@ -3,13 +3,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes in a sample that is drawn without replacement, such as the aces in a hand of 5 cards. With
+/// The number of successes $k$ in a sample of $n$ that is drawn without replacement, such as the aces in a hand of 5
+/// cards. For $K$ successes in a population of $N$, $P(k) = \binom{K}{k} \binom{N-K}{n-k} / \binom{N}{n}$. With
 /// replacement it is a <see cref="Binomial"/>.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Hypergeometric(population: 52, successes: 4, sampleSize: 5), because some
-/// libraries take the failures in the population in place of its size. For probabilities, about 12 digits are right,
-/// and 10 far out in the tails of a population of a billion.
+/// Create it with named arguments, as in <c>new Hypergeometric(population: 52, successes: 4, sampleSize: 5)</c>,
+/// because some libraries take the failures in the population in place of its size. For probabilities, about 12 digits
+/// are right, and 10 far out in the tails of a population of a billion.
 /// </remarks>
 public sealed record Hypergeometric
 {

@@ -5,9 +5,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The lowest value of x . hessian . x / 2 + costs . x, where sums of the inputs have limits: the portfolio with the
-/// least risk for a return, or the shares of a mixture that add up to 1. For the risk of a portfolio, pass 2 times the
-/// covariance, because of the half.
+/// The lowest value of $\tfrac{1}{2} x^T H x + c^T x$, where sums of the inputs have limits: the portfolio with the
+/// least risk for a return, or the shares of a mixture that add up to 1. $H$ is the Hessian, and $c$ the costs. For the
+/// risk of a portfolio, pass 2 times the covariance as $H$, because of the half.
 /// </summary>
 /// <remarks>
 /// Write the limits as for a <see cref="LinearProgram"/>. This is an active set method, and suits up to about 300

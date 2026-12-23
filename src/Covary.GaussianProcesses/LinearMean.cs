@@ -1,7 +1,8 @@
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// A prior mean that is a straight line, slope * x + intercept, for a curve that varies around a known trend.
+/// A prior mean that is a straight line, $m(x) = a + bx$ with the intercept $a$ and the slope $b$, for a curve that
+/// varies around a known trend.
 /// </summary>
 public sealed class LinearMean(double slope, double intercept) : IMeanFunction
 {

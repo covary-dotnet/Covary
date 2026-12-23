@@ -7,14 +7,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The Cholesky factorisation: finds the lower triangular L where L * L^T = A, for a symmetric, positive definite
-/// matrix A.
+/// The Cholesky factorisation: finds the lower triangular $L$ where $L L^T = A$, for a symmetric, positive definite
+/// matrix $A$.
 /// </summary>
 /// <remarks>
-/// Positive definite means that x^T * A * x is above 0 for every x except 0. A covariance is not if one of its values
-/// is determined by the others, such as a temperature in Celsius and in Fahrenheit. It is refused, even if rounding
-/// hides that, and <see cref="PivotedCholesky{T}"/> accepts it.
-/// The entries above the diagonal only have to equal those below it, apart from rounding.
+/// Positive definite means that $x^T A x > 0$ for every $x$ except 0. A covariance is not if one of its values is
+/// determined by the others, such as a temperature in Celsius and in Fahrenheit. It is refused, even if rounding hides
+/// that, and <see cref="PivotedCholesky{T}"/> accepts it. The entries above the diagonal only have to equal those below
+/// it, apart from rounding.
 /// </remarks>
 public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
 {

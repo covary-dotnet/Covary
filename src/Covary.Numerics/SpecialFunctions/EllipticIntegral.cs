@@ -3,8 +3,10 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The elliptic integrals K, F and E of Legendre. They take the square of the modulus, m = k^2, and not k: many books
-/// write K(k), and K(0.5) here is their K(0.7071). E gives the length of an ellipse, and K the period of a pendulum.
+/// The elliptic integrals of Legendre: $F(\varphi, m) = \int_0^\varphi d\theta / \sqrt{1 - m \sin^2 \theta}$, $E$ with
+/// the root on top instead, and $K(m) = F(\pi / 2, m)$. They take the square of the modulus, $m = k^2$, and not $k$:
+/// many books write $K(k)$, and $K(0.5)$ here is their $K(0.7071)$. $E$ gives the length of an ellipse, and $K$ the
+/// period of a pendulum.
 /// </summary>
 /// <example>
 /// <code>

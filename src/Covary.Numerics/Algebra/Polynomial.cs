@@ -4,11 +4,12 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Algebra;
 
 /// <summary>
-/// A polynomial, written with the constant first: new Polynomial(6, -5, 1) is 6 - 5x + x^2.
+/// A polynomial $a_0 + a_1 x + \dots + a_n x^n$, written with the constant first: <c>new Polynomial(6, -5, 1)</c> is
+/// $6 - 5x + x^2$.
 /// </summary>
 /// <remarks>
-/// To fit one to points, use Qr with a row [1, x, x^2] for each point. If x is far from 0, as with years, subtract the
-/// middle of the range from it first.
+/// To fit one to points, use Qr with a row $[1, x, x^2]$ for each point. If $x$ is far from 0, as with years, subtract
+/// the middle of the range from it first.
 /// </remarks>
 public sealed class Polynomial
 {

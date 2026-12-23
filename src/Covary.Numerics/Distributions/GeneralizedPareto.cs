@@ -4,13 +4,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above a high threshold, such as an insurance loss of more than a million. A shape of 0 is an
-/// <see cref="Exponential"/> from the threshold on, and one above 0 has a heavier tail, as in R and SciPy's genpareto.
+/// A value above a high threshold $u$, such as an insurance loss of more than a million:
+/// $P(X > x) = (1 + \xi z)^{-1/\xi}$, where $z = (x - u) / \sigma$. A shape $\xi$ of 0 is an <see cref="Exponential"/>
+/// from the threshold on, and one above 0 has a heavier tail, as in R and SciPy's genpareto.
 /// </summary>
 /// <remarks>
-/// To compare: with a threshold of 0 and a scale of 1, Quantile(0.99) is 18 for a shape of 0.5, and 1.8 for -0.5. A
-/// shape below 0 has a highest value, Threshold - Scale / Shape. With a shape above 0 and a threshold of Scale / Shape
-/// it is a <see cref="Pareto"/> with a shape of 1 / Shape.
+/// To compare: with a threshold of 0 and a scale of 1, <c>Quantile(0.99)</c> is 18 for a shape of 0.5, and 1.8 for
+/// -0.5. A shape below 0 has a highest value, $u - \sigma / \xi$. With a shape above 0 and $u = \sigma / \xi$ it is a
+/// <see cref="Pareto"/> with a shape of $1 / \xi$.
 /// <para>
 /// For probabilities, about 12 digits are right.
 /// </para>

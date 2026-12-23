@@ -8,7 +8,7 @@ namespace Covary.Numerics.Calculus;
 /// </summary>
 /// <remarks>
 /// A Matrix turns into a constant by itself, and is copied. If the function needs the same one in every call, such as
-/// the inputs of a neural network, write VariableMatrix inputs = x; once, outside it. Then no call copies it.
+/// the inputs of a neural network, write <c>VariableMatrix inputs = x;</c> once, outside it. Then no call copies it.
 /// </remarks>
 public sealed class VariableMatrix : ITapeStep
 {

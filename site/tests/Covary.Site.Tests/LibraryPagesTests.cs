@@ -126,6 +126,14 @@ public class LibraryPagesTests
         Assert.Equal(hasList, page.Contains("""<p>Methods</p><ul><li><a href="#M1"><code>M1</code></a></li><li>"""));
     }
 
+    [Theory]
+    [InlineData(@"$e^{-(x - \mu)^2 / 2\sigma^2} / \sqrt{2\pi\sigma^2}$", "e^(-(x - mu)^2 / 2 sigma^2) / sqrt(2 pi sigma^2)")]
+    [InlineData(@"half is $\tfrac{1}{2}$, not $\frac{2}{\sqrt{\pi}}$", "half is 1/2, not 2/(sqrt(pi))")]
+    [InlineData(@"$\begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}$", "[2, 1; 1, 3]")]
+    [InlineData(@"$x \sim \mathrm{Beta}(a, b)$", "x ~ Beta(a, b)")]
+    public void ToText_WhenThereIsMaths_ReadsAsWords(string comment, string expected) =>
+        Assert.Equal(expected, SiteSetup.ToText(comment));
+
     [Fact]
     public void Build_WhenACommentHasMaths_WritesTheEquationAndLeavesCodeAlone()
     {
@@ -140,7 +148,7 @@ public class LibraryPagesTests
         Assert.Contains("class=\"katex\"", page);
         Assert.Contains("/katex/katex.min.css", page);
         Assert.Contains("<code>Area(\"$r$\")</code>", page);
-        Assert.Contains("content=\"The area is \\pi r^2, which", page);
+        Assert.Contains("content=\"The area is pi r^2, which", page);
     }
 
     private static SiteResult BuildLibrary(string code) => TestSite.Build(

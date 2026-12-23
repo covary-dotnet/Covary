@@ -6,8 +6,8 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// The posterior distribution of a Gaussian process, given some observations: it predicts the curve, and how uncertain
-/// it is.
+/// The posterior distribution of a Gaussian process, $p(f \mid X, y)$ for observations $y$ at the points $X$: it
+/// predicts the curve, and how uncertain it is.
 /// </summary>
 public sealed class Posterior
 {

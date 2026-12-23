@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Algebra;
 
 /// <summary>
-/// Finds a root of a function, where it is 0: between two points by bisection, or for several equations at once by
-/// Newton's method.
+/// Finds a root of a function, an $x$ where $f(x) = 0$: between two points by bisection, or for several equations at
+/// once by Newton's method.
 /// </summary>
 public static partial class Root
 {

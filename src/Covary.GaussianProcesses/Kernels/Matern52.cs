@@ -3,8 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The Matern kernel with nu = 5/2. Its curves have a first and second derivative but no third, so they are smoother
-/// than those of Matern32 and rougher than those of Rbf.
+/// The Matern kernel with $\nu = 5/2$: $k = \sigma^2 (1 + \sqrt{5}\,r + \tfrac{5}{3} r^2)\,e^{-\sqrt{5}\,r}$, where $r$
+/// is the distance between two points in length scales. Its curves have a first and second derivative but no third, so
+/// they are smoother than those of Matern32 and rougher than those of Rbf.
 /// </summary>
 public sealed class Matern52(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {

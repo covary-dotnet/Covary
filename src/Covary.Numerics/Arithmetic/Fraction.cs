@@ -3,8 +3,10 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Arithmetic;
 
-/// <summary>An exact fraction in lowest terms, so 2/4 becomes 1/2. Only ToDouble rounds.</summary>
-/// <remarks>Write a half as new Fraction(1, 2). In C#, 1 / 2 divides whole numbers and gives 0.</remarks>
+/// <summary>
+/// An exact fraction in lowest terms, so $\tfrac{2}{4}$ becomes $\tfrac{1}{2}$. Only ToDouble rounds.
+/// </summary>
+/// <remarks>Write a half as <c>new Fraction(1, 2)</c>. In C#, <c>1 / 2</c> divides whole numbers and gives 0.</remarks>
 public readonly record struct Fraction : IComparable<Fraction>
 {
     // new Fraction[10] sets every field to 0. Storing one less makes those 0/1 and not 0/0

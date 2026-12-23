@@ -1,6 +1,8 @@
 namespace Covary.Numerics.Signals;
 
-/// <summary>The amplitude spectrum of a real signal: Amplitudes[k] belongs to the wave at Frequencies[k].</summary>
+/// <summary>
+/// The amplitude spectrum of a real signal: <c>Amplitudes[k]</c> belongs to the wave at <c>Frequencies[k]</c>.
+/// </summary>
 public sealed class Spectrum
 {
     private readonly double[] _frequencies;

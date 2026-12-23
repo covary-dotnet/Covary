@@ -3,8 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The rational quadratic kernel, a mixture of Rbf kernels with different length scales, for a curve with both slow and
-/// quick changes.
+/// The rational quadratic kernel, a mixture of Rbf kernels with different length scales:
+/// $k = \sigma^2 (1 + r^2 / 2\alpha)^{-\alpha}$, where $r$ is the distance between two points in length scales. It
+/// suits a curve with both slow and quick changes.
 /// </summary>
 public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double alpha, double variance) : Kernel
 {

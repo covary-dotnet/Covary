@@ -10,16 +10,17 @@ namespace Covary.Numerics.Regression;
 
 /// <summary>
 /// A straight line for readings that belong to groups, such as pupils in schools or several readings of each patient.
-/// Every group has a line of its own around that of an average group. This is a linear mixed-effects model, also called
-/// multilevel or hierarchical, fitted by REML.
+/// Every group has a line of its own around that of an average group: in group $j$, $y = (b_0 + u_j) + (b_1 + v_j) x$
+/// plus noise. Here $u_j$, and $v_j$ if you let the slope vary, are normal with a mean of 0. This is a linear
+/// mixed-effects model, also called multilevel or hierarchical, fitted by REML.
 /// </summary>
 /// <remarks>
 /// There is one kind of group. For classes inside schools, pass the largest that shares an input: the schools, if each
 /// chose its method of teaching. A category with several levels cannot be tested as one, so use <see cref="TestSlope"/>
 /// to compare each with the one left out, and <see cref="MultipleTesting"/>.
 /// <para>
-/// If groups with a large x also have a large y for another reason, add the mean of x in each group as an input. The
-/// slope of x is then the one inside the groups.
+/// If groups with a large $x$ also have a large $y$ for another reason, add the mean of $x$ in each group as an input.
+/// The slope of $x$ is then the one inside the groups.
 /// </para>
 /// </remarks>
 public sealed class MixedEffectsRegression

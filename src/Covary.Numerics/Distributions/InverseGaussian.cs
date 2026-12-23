@@ -5,15 +5,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until a random walk with a drift first reaches a line, such as the time until a battery is flat.
-/// Also called the Wald distribution. It is not the inverse of a <see cref="Normal"/>.
+/// The time $x$ until a random walk with a drift first reaches a line, such as the time until a battery is flat. With a
+/// mean $\mu$ and a shape $\lambda$, its density is proportional to
+/// $x^{-3/2} \exp(-\lambda (x - \mu)^2 / (2 \mu^2 x))$. Also called the Wald distribution. It is not the inverse of a
+/// <see cref="Normal"/>.
 /// </summary>
 /// <remarks>
-/// For a line at a distance d, a drift v towards it and a variance of s^2 per unit of time, the mean is d / v and the
-/// shape d^2 / s^2. SciPy's invgauss takes mean / shape, with the shape as its scale.
+/// For a line at a distance $d$, a drift $v$ towards it and a variance of $s^2$ per unit of time, $\mu = d / v$ and
+/// $\lambda = d^2 / s^2$. SciPy's invgauss takes $\mu / \lambda$, with $\lambda$ as its scale.
 /// <para>
 /// For probabilities, about 12 digits are right. A shape far below the mean gives a heavy tail, which loses some of
-/// them: for a shape of mean / 10,000, 9 are left at its far end.
+/// them: for $\lambda = \mu / 10{,}000$, 9 are left at its far end.
 /// </para>
 /// </remarks>
 public sealed record InverseGaussian : IContinuousDistribution

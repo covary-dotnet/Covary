@@ -4,8 +4,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// How often each of a few options is chosen in a fixed number of independent trials, such as the number of ones, twos
-/// and so on in 60 rolls of a die. A trial is a <see cref="Categorical"/>, and with two options it is a
+/// How often each of a few options is chosen in $n$ independent trials, such as the number of ones, twos and so on in
+/// 60 rolls of a die. For options with probabilities $p_i$, the counts $k_i$ have the probability
+/// $n! \prod_i p_i^{k_i} / k_i!$. A trial is a <see cref="Categorical"/>, and with two options it is a
 /// <see cref="Binomial"/>.
 /// </summary>
 /// <remarks>For probabilities, about 12 digits are right, and 9 for a billion trials or thousands of options.</remarks>

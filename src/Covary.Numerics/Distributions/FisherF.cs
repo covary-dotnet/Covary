@@ -4,12 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The ratio of two estimates of the same variance, from independent samples of normal values. It is near 1, and a
-/// ratio far above 1 suggests that the variances are not the same. Also called Fisher's or Snedecor's F.
+/// The ratio of two estimates of the same variance, $F = s_1^2 / s_2^2$, from independent samples of normal values. It
+/// is near 1, and a ratio far above 1 suggests that the variances are not the same. Also called Fisher's or Snedecor's
+/// F.
 /// </summary>
 /// <remarks>
-/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at 1e16. If both are above
-/// two million, neither can be above 2e20.
+/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at $10^{16}$. If both are
+/// above two million, neither can be above $2 \times 10^{20}$.
 /// </remarks>
 public sealed record FisherF : IContinuousDistribution
 {

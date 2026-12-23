@@ -10,9 +10,9 @@ namespace Covary.Numerics.Statistics;
 /// <param name="Value">The effect size in the samples.</param>
 /// <param name="Interval">A confidence interval for the effect size in the populations.</param>
 /// <remarks>
-/// Three others follow from the Statistic of a <see cref="HypothesisTest"/>. Eta squared is F * a / (F * a + b), for
-/// the F of OneWayAnova with a and b degrees of freedom. Cramer's V is root(chi-squared / (n * (k - 1))), for a table
-/// of n counts whose shorter side is k. The rank-biserial correlation is 2 * U / (n1 * n2) - 1, for the U of
+/// Three others follow from the Statistic of a <see cref="HypothesisTest"/>. Eta squared is $\eta^2 = Fa / (Fa + b)$,
+/// for the $F$ of OneWayAnova with $a$ and $b$ degrees of freedom. Cramer's $V$ is $\sqrt{\chi^2 / (n (k - 1))}$, for a
+/// table of $n$ counts whose shorter side is $k$. The rank-biserial correlation is $2U / (n_1 n_2) - 1$, for the $U$ of
 /// MannWhitney.
 /// </remarks>
 public readonly record struct EffectSize(double Value, ConfidenceInterval Interval)

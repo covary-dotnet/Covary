@@ -7,7 +7,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until the next event, when events come at a steady rate and are independent: one does not affect another.
+/// The time $x$ until the next event, when events come at a steady rate $\lambda$ and are independent: one does not
+/// affect another. Its density is $\lambda e^{-\lambda x}$, and its mean is $1 / \lambda$.
 /// </summary>
 public sealed record Exponential : IContinuousDistribution
 {

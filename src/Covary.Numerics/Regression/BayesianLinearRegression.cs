@@ -9,8 +9,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// A straight line through some points, where you say beforehand what you expect of each slope, its prior: 2 marks for
-/// an hour of study, give or take 1. The points correct it, and every answer is a distribution, the posterior.
+/// A straight line $y = b_0 + b_1 x_1 + b_2 x_2 + \dots$ through some points, where you say beforehand what you expect
+/// of each slope, its prior: $b_1 \sim N(2, 1)$ is 2 marks for an hour of study, give or take 1. The points correct it,
+/// and every answer is a distribution, the posterior.
 /// </summary>
 /// <remarks>
 /// If you expect nothing, use <see cref="LinearRegression"/>: its 95% confidence interval for a slope then holds the
@@ -20,7 +21,7 @@ namespace Covary.Numerics.Regression;
 /// <see cref="NoiseStandardDeviation"/> is far above that of <see cref="LinearRegression"/>, the data deny the prior.
 /// Check its units first.
 /// </para>
-/// <para>Probabilities are right down to about 1e-12. Further out, a LogDensity is too low.</para>
+/// <para>Probabilities are right down to about $10^{-12}$. Further out, a LogDensity is too low.</para>
 /// </remarks>
 public sealed class BayesianLinearRegression
 {

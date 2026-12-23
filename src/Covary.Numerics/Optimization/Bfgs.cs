@@ -9,7 +9,8 @@ namespace Covary.Numerics.Optimization;
 /// from successive gradients, and often needs fewer steps than gradient descent.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective.
 /// <para>
 /// For more than about 100 unknowns, LimitedMemoryBfgs usually needs fewer evaluations and less time. It can also keep
 /// each input within limits, for a few inputs too.

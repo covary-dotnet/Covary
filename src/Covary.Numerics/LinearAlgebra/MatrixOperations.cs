@@ -5,7 +5,9 @@ using static Covary.Numerics.LinearAlgebra.NumberSize;
 
 namespace Covary.Numerics.LinearAlgebra;
 
-/// <summary>The Frobenius norm (size) of a matrix, its pseudo-inverse and its exponential.</summary>
+/// <summary>
+/// The Frobenius norm (size) $\lVert A \rVert_F$ of a matrix, its pseudo-inverse $A^+$ and its exponential $e^A$.
+/// </summary>
 public static class MatrixOperations
 {
     private const string TooUncertain =

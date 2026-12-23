@@ -5,11 +5,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The simplest optimiser: step against the gradient until it is almost 0. Bfgs often needs fewer steps, and has no
-/// learning rate to choose.
+/// The simplest optimiser: step against the gradient, $x \leftarrow x - \eta \nabla f(x)$, until it is almost 0, where
+/// $\eta$ is the learning rate. Bfgs often needs fewer steps, and has no learning rate to choose.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective.
 /// </remarks>
 public sealed class GradientDescent<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>

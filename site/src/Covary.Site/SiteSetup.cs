@@ -14,9 +14,41 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
         ? Equations.Write(WebUtility.HtmlDecode(match.Groups["tex"].Value), onItsOwn: false)
         : match.Value);
 
-    /// <summary>The same as words alone, for the search and for a search engine.</summary>
-    public static string ToText(string text) =>
-        text.Replace("$", "").Replace(@"\dots", "...").Replace(@"\,", " ");
+    /// <summary>
+    /// The same as words alone, for the search and for a search engine: \sqrt{2\pi} is sqrt(2 pi).
+    /// </summary>
+    public static string ToText(string text) => Equation().Replace(text, match =>
+    {
+        var tex = match.Groups["tex"].Value
+            .Replace(@"\begin{pmatrix} ", "[").Replace(@" \end{pmatrix}", "]").Replace(" &", ",").Replace(@" \\", ";")
+            .Replace(@"\dots", "...").Replace(@"\leftarrow", "=").Replace(@"\infty", "infinity")
+            .Replace(@"\le ", "<= ").Replace(@"\ge ", ">= ").Replace(@"\approx", "=").Replace(@"\sim", "~")
+            .Replace(@"\mid", "|").Replace(@"\lVert ", "|").Replace(@" \rVert", "|").Replace(@"\times", "x")
+            .Replace(@"\,", " ");
+        tex = Styling().Replace(tex, "$1");
+        tex = Fraction().Replace(tex, "{$1}/{$2}");
+
+        // from the inside out, {k} becomes k, and {n-k} becomes (n-k)
+        while (Group().IsMatch(tex))
+        {
+            tex = Group().Replace(tex, group => group.Length == 3 ? group.Value[1..^1] : $"({group.Value[1..^1]})");
+        }
+
+        return Regex.Replace(Regex.Replace(tex, @"(?<=\w)\\", " ").Replace(@"\", ""), " +", " ").Trim();
+    });
+
+    [GeneratedRegex(@"\$(?<tex>[^$]+)\$")]
+    private static partial Regex Equation();
+
+    [GeneratedRegex(@"\\t?frac\{([^{}]*(?:\{[^{}]*\})?)\}\{([^{}]*(?:\{[^{}]*\})?)\}")]
+    private static partial Regex Fraction();
+
+    // commands that only change how a letter looks
+    [GeneratedRegex(@"\\(?:mathrm|mathcal|overline|bar)\{([^{}]*)\}")]
+    private static partial Regex Styling();
+
+    [GeneratedRegex(@"\{([^{}]*)\}")]
+    private static partial Regex Group();
 
     [GeneratedRegex(@"<(pre|code)\b[^>]*>.*?</\1>|\$(?<tex>[^$<]+)\$", RegexOptions.Singleline)]
     private static partial Regex CodeOrEquation();

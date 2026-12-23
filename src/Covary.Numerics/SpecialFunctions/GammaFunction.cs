@@ -4,8 +4,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The gamma function carries factorials on to numbers in between: gamma(5) is 4! = 24, and gamma(3.5) = 3.32. It is
-/// the area under t^(x - 1) * exp(-t) for t above 0.
+/// The gamma function, $\Gamma(x) = \int_0^\infty t^{x-1} e^{-t}\,dt$ for $x$ above 0. It carries factorials on to
+/// numbers in between: $\Gamma(5) = 4! = 24$, and $\Gamma(3.5) \approx 3.32$.
 /// </summary>
 public static class GammaFunction
 {

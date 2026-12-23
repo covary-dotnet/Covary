@@ -3,7 +3,7 @@ using Covary.Plots.Rendering;
 namespace Covary.Plots;
 
 /// <summary>
-/// Several plots in one picture, given row by row: new Figure([a, b], [c]) puts c below a and b, as wide as both
+/// Several plots in one picture, given row by row: <c>new Figure([a, b], [c])</c> puts c below a and b, as wide as both
 /// together. Their frames line up, although their labels have different widths.
 /// </summary>
 /// <remarks>

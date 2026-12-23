@@ -5,13 +5,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The largest of many values, such as the highest level of a river in a year. A shape of 0 is the Gumbel distribution,
-/// and one above 0 has a heavier tail, as in R and most books. The shape of SciPy's genextreme has the other sign.
+/// The largest of many values, such as the highest level of a river in a year:
+/// $P(X \le x) = \exp(-(1 + \xi z)^{-1/\xi})$, where $z = (x - \mu) / \sigma$. A shape $\xi$ of 0 is the Gumbel
+/// distribution, and one above 0 has a heavier tail, as in R and most books. SciPy's genextreme takes $-\xi$.
 /// </summary>
 /// <remarks>
-/// To compare: with a location of 0 and a scale of 1, Quantile(0.99) is 17.95 for a shape of 0.5, and 1.80 for -0.5.
-/// A shape above 0 (Frechet) has a lowest value, and one below 0 (reversed Weibull) a highest, both at
-/// Location - Scale / Shape. For the smallest of many values, change all the signs.
+/// To compare: with a location of 0 and a scale of 1, <c>Quantile(0.99)</c> is 17.95 for a shape of 0.5, and 1.80 for
+/// -0.5. A shape above 0 (Frechet) has a lowest value, and one below 0 (reversed Weibull) a highest, both at
+/// $\mu - \sigma / \xi$. For the smallest of many values, change all the signs.
 /// <para>
 /// For probabilities, about 12 digits are right, and for the variance about 10.
 /// </para>

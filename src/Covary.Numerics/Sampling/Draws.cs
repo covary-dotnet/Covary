@@ -6,8 +6,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Sampling;
 
 /// <summary>
-/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or
-/// <see cref="Metropolis"/>. Ask about them with a function of one draw, such as p => p[0] - p[1].
+/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or <see cref="Metropolis"/>.
+/// Ask about them with a function of one draw, such as <c>p => p[0] - p[1]</c>.
 /// </summary>
 /// <remarks>
 /// An answer that the draws are too few for is an error. An answer that is given can still be wrong: nothing here can

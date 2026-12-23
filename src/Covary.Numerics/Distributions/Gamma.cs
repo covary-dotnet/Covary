@@ -8,15 +8,16 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until several events have come, when events come at a steady rate and are independent. With a shape of 1 it
-/// is an <see cref="Exponential"/>, the wait for one event, and a whole shape is also called an Erlang distribution.
+/// The time $x$ until several events have come, when events come at a steady rate $b$ and are independent. With a shape
+/// $a$, its density is proportional to $x^{a-1} e^{-bx}$. With $a = 1$ it is an <see cref="Exponential"/>, the wait for
+/// one event, and with a whole $a$ it is also called an Erlang distribution.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Gamma(shape: 3, rate: 2), because some books and libraries give a scale in
-/// place of the rate. The scale is 1 / rate. For probabilities, about 12 digits are right.
+/// Create it with named arguments, as in <c>new Gamma(shape: 3, rate: 2)</c>, because some books and libraries give a
+/// scale in place of the rate. The scale is $1 / b$. For probabilities, about 12 digits are right.
 /// <para>
-/// An inverse gamma with a shape a and a scale b, the posterior of an unknown variance, is 1 / x for an x from
-/// Gamma(a, b). So its Quantile(p) is 1 / Quantile(1 - p).
+/// An inverse gamma with a shape $a$ and a scale $b$, the posterior of an unknown variance, is $1 / x$ for an $x$ from
+/// $\mathrm{Gamma}(a, b)$. So its <c>Quantile(p)</c> is <c>1 / Quantile(1 - p)</c>.
 /// </para>
 /// </remarks>
 public sealed record Gamma : IContinuousDistribution

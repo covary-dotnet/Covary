@@ -4,7 +4,10 @@ using System.Numerics.Tensors;
 
 namespace Covary.Numerics.LinearAlgebra;
 
-/// <summary>The norm (length) of a vector, and the inner product of two complex vectors.</summary>
+/// <summary>
+/// The norm (length) $\lVert v \rVert$ of a vector, and the inner product $\sum_i \overline{v_i} w_i$ of two complex
+/// vectors.
+/// </summary>
 public static class VectorOperations
 {
     extension<T>(Vector<T> vector) where T : IFloatingPointIeee754<T>

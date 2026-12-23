@@ -2,7 +2,9 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Calculus;
 
-/// <summary>The definite integral of a function, estimated from its values at many points.</summary>
+/// <summary>
+/// The definite integral of a function, $\int_a^b f(x)\,dx$, estimated from its values at many points.
+/// </summary>
 public static class Integral
 {
     // the relative error to aim for

@@ -4,15 +4,15 @@ namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
 /// The Legendre, Chebyshev, Hermite and Laguerre polynomials. In each family, two of different degrees are orthogonal:
-/// the integral of their product, times a weight, is 0. Where one is too large for a double, it is plus or minus
+/// $\int p_m(x)\,p_n(x)\,w(x)\,dx = 0$, with a weight $w$. Where one is too large for a double, it is plus or minus
 /// infinity.
 /// </summary>
 /// <remarks>
-/// To fit a polynomial of a high degree, scale x to between -1 and 1, and use Qr with a row [T_0(x), T_1(x), ...] of
-/// Chebyshev polynomials for each point, in place of [1, x, x^2, ...]. High powers are too alike, and Qr throws from
-/// about degree 40. Have several points for each degree.
+/// To fit a polynomial of a high degree, scale $x$ to between -1 and 1, and use Qr with a row $[T_0(x), T_1(x), \dots]$
+/// of Chebyshev polynomials for each point, in place of $[1, x, x^2, \dots]$. High powers are too alike, and Qr throws
+/// from about degree 40. Have several points for each degree.
 /// <para>
-/// There are no lists of coefficients, because they grow and cancel: with those of P_40, the Legendre polynomial of
+/// There are no lists of coefficients, because they grow and cancel: with those of $P_{40}$, the Legendre polynomial of
 /// degree 40, <see cref="Algebra.Polynomial"/> has only 2 right digits near 1.
 /// </para>
 /// </remarks>

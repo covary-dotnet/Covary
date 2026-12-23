@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// A limit on a sum of the inputs, each times a factor. 3x + 2y at most 18 is AtMost([3, 2], 18), and AtLeast, Exactly
-/// and Between are written in the same way.
+/// A limit on a sum of the inputs, each times a factor. $3x + 2y \le 18$ is <c>AtMost([3, 2], 18)</c>, and AtLeast,
+/// Exactly and Between are written in the same way.
 /// </summary>
 public sealed class LinearConstraint
 {

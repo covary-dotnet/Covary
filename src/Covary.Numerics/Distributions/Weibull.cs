@@ -7,12 +7,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until a part fails, when the rate of failures changes with its age: it falls for a shape below 1, and grows
-/// for a shape above 1. With a shape of 1 it is an <see cref="Exponential"/>, and with 2 a Rayleigh distribution.
+/// The time until a part fails, when the rate of failures changes with its age: $P(X > x) = e^{-(x / \lambda)^k}$, for
+/// a shape $k$ and a scale $\lambda$. The rate falls for $k &lt; 1$, and grows for $k > 1$. With $k = 1$ it is an
+/// <see cref="Exponential"/>, and with $k = 2$ a Rayleigh distribution.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Weibull(shape: 2, scale: 10), because the other order compiles too. For
-/// probabilities, about 12 digits are right, and for the variance about 10.
+/// Create it with named arguments, as in <c>new Weibull(shape: 2, scale: 10)</c>, because the other order compiles too.
+/// For probabilities, about 12 digits are right, and for the variance about 10.
 /// </remarks>
 public sealed record Weibull : IContinuousDistribution
 {

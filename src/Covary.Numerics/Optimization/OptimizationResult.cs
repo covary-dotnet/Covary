@@ -20,8 +20,8 @@ public sealed record OptimizationResult<T>(
 /// <remarks>
 /// A function that falls without end has no minimum. The search then usually ends with MaximumIterations,
 /// NumericalFailure or NoFurtherProgress, so if Position or Value is far larger than you expect, look for a missing
-/// limit or a wrong sign. It can even be Converged where the gradient is close to 0: x^3 is flat at 0, and -log(x) gets
-/// ever flatter.
+/// limit or a wrong sign. It can even be Converged where the gradient is close to 0: $x^3$ is flat at 0, and $-\log x$
+/// gets ever flatter.
 /// </remarks>
 public enum TerminationReason
 {

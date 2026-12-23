@@ -5,8 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Any number from Min to Max, with no part of the range more likely than another. The two may be equal, and then the
-/// value is always that number.
+/// Any number from $a$ to $b$, with no part of the range more likely than another: the density is $1 / (b - a)$. The
+/// two may be equal, and then the value is always that number.
 /// </summary>
 public sealed record Uniform : IContinuousDistribution
 {

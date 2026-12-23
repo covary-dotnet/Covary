@@ -1,7 +1,10 @@
 namespace Covary.Numerics.Calculus;
 
-/// <summary>The solution of a differential equation: Values[i] is y at Times[i], and At gives y in between.</summary>
-/// <typeparam name="T">A double if y is one value, or a Vector of them if it is several.</typeparam>
+/// <summary>
+/// The solution $y(t)$ of a differential equation: <c>Values[i]</c> is $y$ at <c>Times[i]</c>, and At gives $y$ in
+/// between.
+/// </summary>
+/// <typeparam name="T">A double if $y$ is one value, or a Vector of them if it is several.</typeparam>
 public sealed class Trajectory<T>
 {
     private readonly double[] _times;

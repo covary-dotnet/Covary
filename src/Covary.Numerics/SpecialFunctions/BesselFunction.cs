@@ -4,11 +4,12 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The Bessel functions of any order from 0 up, whole or not. J and Y are the waves of something round, such as a drum
-/// or a ripple, and I and K are the growth and decay of heat in a cylinder.
+/// The Bessel functions $J_\nu$, $Y_\nu$, $I_\nu$ and $K_\nu$ of any order $\nu$ from 0 up, whole or not. $J$ and $Y$
+/// are the waves of something round, such as a drum or a ripple, and $I$ and $K$ are the growth and decay of heat in a
+/// cylinder.
 /// </summary>
 /// <remarks>
-/// J and Y solve x^2 * y'' + x * y' + (x^2 - order^2) * y = 0. I and K solve it with -x^2 in place of x^2.
+/// $J$ and $Y$ solve $x^2 y'' + x y' + (x^2 - \nu^2) y = 0$. $I$ and $K$ solve $x^2 y'' + x y' - (x^2 + \nu^2) y = 0$.
 /// </remarks>
 public static class BesselFunction
 {

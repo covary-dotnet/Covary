@@ -4,8 +4,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The Jacobian of a function with several inputs and several outputs: the partial derivative of each output with
-/// respect to each input, found by forward-mode automatic differentiation.
+/// The Jacobian $J$ of a function with several inputs and several outputs: the partial derivative
+/// $J_{ij} = \partial f_i / \partial x_j$ of each output with respect to each input, found by forward-mode automatic
+/// differentiation.
 /// </summary>
 public static class Jacobian
 {

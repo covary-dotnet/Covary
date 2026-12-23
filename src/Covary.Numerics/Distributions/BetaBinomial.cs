@@ -4,12 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes in a fixed number of trials, when the probability of success is not known exactly, or varies
-/// from group to group. With a <see cref="Beta"/> posterior for the probability, it predicts the next trials.
+/// The number of successes in $n$ trials, when their probability $p$ is not known exactly, or varies from group to
+/// group: $p \sim \mathrm{Beta}(a, b)$, and then $k \sim \mathrm{Binomial}(n, p)$. With a <see cref="Beta"/> posterior
+/// for $p$, it predicts the next trials.
 /// </summary>
 /// <remarks>
-/// After 7 heads and 3 tails and a uniform prior, new BetaBinomial(5, new Beta(7 + 1, 3 + 1)) is the number of heads in
-/// the next 5 flips. All the trials share one draw of the probability, so the counts vary more than those of a
+/// After 7 heads and 3 tails and a uniform prior, <c>new BetaBinomial(5, new Beta(7 + 1, 3 + 1))</c> is the number of
+/// heads in the next 5 flips. All the trials share one draw of $p$, so the counts vary more than those of a
 /// <see cref="Binomial"/>.
 /// <para>
 /// For probabilities, about 12 digits are right. The time for a cumulative probability or a quantile grows with the
