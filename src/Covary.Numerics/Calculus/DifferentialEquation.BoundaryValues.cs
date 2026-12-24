@@ -101,7 +101,7 @@ public static partial class DifferentialEquation
         for (var step = 0; step < MostNewtonSteps; step++)
         {
             // as in Root.Near: the equations at y + change are about equations(y) + J * change, so make that 0
-            var lu = FactorizeJacobian(slope, conditions, times, y);
+            var lu = FactorizeJacobian(slope, conditions, times, y, tolerance);
             var change = NewtonStep(lu, Equations(slope, conditions, times, y));
 
             // too long a step makes things worse, so halve it until the step after it, with the same J, is shorter, or
@@ -170,7 +170,8 @@ public static partial class DifferentialEquation
         Func<double, Vector<double>, Vector<double>> slope,
         Func<Vector<double>, Vector<double>, Vector<double>> conditions,
         double[] times,
-        Vector<double>[] y)
+        Vector<double>[] y,
+        double tolerance)
     {
         var size = y[0].Length;
         var intervals = times.Length - 1;
@@ -190,13 +191,13 @@ public static partial class DifferentialEquation
         // Miss(k, 0.5) is 1.5 * (y1 - y0) - h / 4 * (s0 + s1) - h * slope(middle, y), for the slopes s0 and s1 at the
         // ends, and y = (y0 + y1) / 2 + h / 8 * (s0 - s1). The chain rule gives its derivatives by y0 and y1
         var curve = new Cubics(slope, times, y);
-        var jacobians = times.Zip(y, (t, value) => JacobianAt(slope, value, t)).ToArray();
+        var jacobians = times.Zip(y, (t, value) => JacobianAt(slope, value, t, tolerance)).ToArray();
         var identity = Matrix<double>.Identity(size);
         for (var k = 0; k < intervals; k++)
         {
             var h = times[k + 1] - times[k];
             var middle = (times[k] + times[k + 1]) / 2;
-            var atMiddle = JacobianAt(slope, curve.At(k, middle), middle);
+            var atMiddle = JacobianAt(slope, curve.At(k, middle), middle, tolerance);
             var (j0, j1) = (jacobians[k], jacobians[k + 1]);
             var byFirst = -1.5 * identity - h / 4 * j0 - h * atMiddle * (0.5 * identity + h / 8 * j0);
             var bySecond = 1.5 * identity - h / 4 * j1 - h * atMiddle * (0.5 * identity - h / 8 * j1);
