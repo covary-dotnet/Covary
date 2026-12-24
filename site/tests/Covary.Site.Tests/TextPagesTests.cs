@@ -4,7 +4,8 @@ namespace Covary.Site.Tests;
 
 public class TextPagesTests
 {
-    private static readonly IReadOnlyDictionary<string, string> Pages = TextPages.Write(TestSite.Library);
+    private static readonly IReadOnlyDictionary<string, string> Pages =
+        TextPages.Write(TestSite.Library, TestSite.Accuracy);
 
     [Fact]
     public void Write_ForTheLibrary_ListsEveryTypeInTheContents()
@@ -36,7 +37,7 @@ public class TextPagesTests
                 "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>"),
             Groups = [new(null, [new("Grow", signature, 1, Comment("Grows."))])],
         };
-        var pages = TextPages.Write([TestSite.Package with { Types = [type] }]);
+        var pages = TextPages.Write([TestSite.Package with { Types = [type] }], TestSite.Accuracy);
 
         var expected = $"""
             # Disc<T>
