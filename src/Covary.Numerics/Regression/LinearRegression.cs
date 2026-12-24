@@ -11,7 +11,7 @@ namespace Covary.Numerics.Regression;
 /// <summary>
 /// The straight line closest to some points by least squares, which makes the sum of the squared residuals as small as
 /// possible. With several inputs it is $y = b_0 + b_1 x_1 + b_2 x_2 + \dots$, where $b_0$ is the intercept and the
-/// others are the slopes.
+/// others are the slopes: $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0.
 /// </summary>
 /// <remarks>
 /// To fit a curve such as $a + bx + cx^2$, use $x$ and $x^2$ as two inputs. For one such as $a e^{-bx}$, use

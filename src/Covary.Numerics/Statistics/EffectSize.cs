@@ -19,7 +19,8 @@ public readonly record struct EffectSize(double Value, ConfidenceInterval Interv
 {
     /// <summary>
     /// Cohen's $d = (\bar{x}_1 - \bar{x}_2) / s$ for two independent groups: the first mean minus the second, in
-    /// standard deviations of one value. Each group needs at least two values.
+    /// standard deviations of one value, where $s$ is estimated from both groups together. Each group needs at least two
+    /// values.
     /// </summary>
     /// <remarks>
     /// It assumes that both populations are normal with the same variance. If readers know the units, the difference

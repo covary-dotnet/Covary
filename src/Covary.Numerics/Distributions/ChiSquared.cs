@@ -24,7 +24,7 @@ public sealed record ChiSquared : IContinuousDistribution
         _gamma = new Gamma(shape: degreesOfFreedom / 2, rate: 0.5);
     }
 
-    /// <summary>The degrees of freedom $k$, the number of squares that are added up.</summary>
+    /// <summary>The degrees of freedom $k$. If it is whole, it is the number of squares that are added up.</summary>
     public double DegreesOfFreedom { get; }
 
     /// <summary>The mean, $k$.</summary>

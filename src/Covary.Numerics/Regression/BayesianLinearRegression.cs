@@ -11,7 +11,7 @@ namespace Covary.Numerics.Regression;
 /// <summary>
 /// A straight line $y = b_0 + b_1 x_1 + b_2 x_2 + \dots$ through some points, where you say beforehand what you expect
 /// of each slope, its prior: $b_1 \sim N(2, 1)$ is 2 marks for an hour of study, give or take 1. The points correct it,
-/// and every answer is a distribution, the posterior.
+/// and every answer is a distribution, the posterior. Inputs are counted from 0, so $b_1$ is slope 0.
 /// </summary>
 /// <remarks>
 /// If you expect nothing, use <see cref="LinearRegression"/>: its 95% confidence interval for a slope then holds the

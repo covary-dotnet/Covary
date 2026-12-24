@@ -10,8 +10,9 @@ namespace Covary.Numerics.Regression;
 /// <summary>
 /// A straight line for readings that belong to groups, such as pupils in schools or several readings of each patient.
 /// Every group has a line of its own around that of an average group: in group $j$, $y = (b_0 + u_j) + (b_1 + v_j) x$
-/// plus noise. Here $u_j$, and $v_j$ if you let the slope vary, are normal with a mean of 0. This is a linear
-/// mixed-effects model, also called multilevel or hierarchical, fitted by REML.
+/// plus noise. Here $b_0$ and $b_1$ are the intercept and the slope of an average group, and $u_j$, and $v_j$ if you
+/// let the slope vary, are normal with a mean of 0. This is a linear mixed-effects model, also called multilevel or
+/// hierarchical, fitted by REML.
 /// </summary>
 /// <remarks>
 /// There is one kind of group. For classes inside schools, pass the largest that shares an input: the schools, if each

@@ -136,7 +136,7 @@ public sealed class Variable : ITapeStep
     /// <inheritdoc cref="Dual.Abs" />
     public static Variable Abs(Variable x) => x.Map(Dual.Abs);
 
-    /// <summary>The larger of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The larger of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Max(Variable a, Variable b)
     {
         if (a == b) return a / 2 + b / 2;
@@ -144,7 +144,7 @@ public sealed class Variable : ITapeStep
         return a > b || double.IsNaN(a.Value) ? a : b;
     }
 
-    /// <summary>The smaller of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The smaller of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Min(Variable a, Variable b) => -Max(-a, -b);
 
     /// <summary>At 0 the derivative is infinite.</summary>

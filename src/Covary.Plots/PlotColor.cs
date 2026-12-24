@@ -15,13 +15,13 @@ namespace Covary.Plots;
 /// <param name="B">The amount of blue, from 0 to 255.</param>
 public readonly record struct PlotColor(byte R, byte G, byte B)
 {
-    /// <summary>The colour of the first series, if it is not given one.</summary>
+    /// <summary>The first colour that a plot picks for a series without one.</summary>
     public static PlotColor Blue { get; } = new(47, 69, 184);
 
-    /// <summary>The colour of the second series, if it is not given one.</summary>
+    /// <summary>The second colour that a plot picks for a series without one.</summary>
     public static PlotColor Rust { get; } = new(176, 76, 6);
 
-    /// <summary>The colour of the third series, if it is not given one.</summary>
+    /// <summary>The third colour that a plot picks for a series without one.</summary>
     public static PlotColor Green { get; } = new(18, 128, 102);
 
     /// <summary>A very dark blue, for text, axes, and any shape or arrow that is not given a colour.</summary>

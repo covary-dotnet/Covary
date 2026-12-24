@@ -9,8 +9,9 @@ namespace Covary.Numerics.Regression;
 
 /// <summary>
 /// The probability $p$ of a yes or no at each $x$, such as whether a patient recovers after a dose. It is the logistic
-/// function $p = 1 / (1 + e^{-z})$ of a line $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood. This
-/// is a generalised linear model with a logit link: the line is the log of the odds, $z = \log(p / (1 - p))$.
+/// function $p = 1 / (1 + e^{-z})$ of a line $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood. Here
+/// $b_0$ is the intercept, and $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0. This is a generalised
+/// linear model with a logit link: the line is the log of the odds, $z = \log(p / (1 - p))$.
 /// </summary>
 /// <remarks>
 /// When an input goes up by 1, the odds $p / (1 - p)$ are multiplied by $e^b$, where $b$ is its slope. The points must

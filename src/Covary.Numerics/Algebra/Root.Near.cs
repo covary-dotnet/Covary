@@ -26,8 +26,8 @@ public static partial class Root
     /// </para>
     /// <para>
     /// From 0, rounding inside $f$ can hide a root at 0, and then this throws: <c>0.6 + 0.3 - 0.9</c> is
-    /// $-10^{-16}$ in doubles.
-    /// Start away from 0, where the terms with $x$ are about as large as the other numbers in $f$.
+    /// $-10^{-16}$ in doubles. Start away from 0, where the terms with $x$ are about as large as the other numbers in
+    /// $f$.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

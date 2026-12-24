@@ -86,7 +86,7 @@ public sealed class VariableCholesky
         });
     }
 
-    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $b$.</summary>
+    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $B$.</summary>
     public VariableMatrix SolveLower(VariableMatrix b)
     {
         CheckFinite(b.Values, nameof(b));

@@ -5,7 +5,7 @@ namespace Covary.Numerics.Signals;
 
 /// <summary>
 /// How alike a signal $x$ and a reference $y$ are when one is moved along the other, to find the delay between them. At
-/// a lag of $l$ it is $\sum_t x_{t+l}\,y_t$, once both have a mean of 0 and a length of 1. Of a signal with itself it
+/// a lag of $l$ it is $\sum_t x_{t+l}\,y_t$, once both have a mean of 0 and a norm of 1. Of a signal with itself it
 /// is the autocorrelation, which has a peak at each period.
 /// </summary>
 /// <remarks>

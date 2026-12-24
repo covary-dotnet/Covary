@@ -11,7 +11,8 @@ namespace Covary.Numerics.Regression;
 /// <summary>
 /// The mean count $\mu$ at each $x$, such as the accidents in a month. It is $\mu = e^z$ for a line
 /// $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood as if each count were a <see cref="Poisson"/>.
-/// This is a generalised linear model with a log link: the line is the log of the mean, $z = \log \mu$.
+/// Here $b_0$ is the intercept, and $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0. This is a
+/// generalised linear model with a log link: the line is the log of the mean, $z = \log \mu$.
 /// </summary>
 /// <remarks>
 /// When an input goes up by 1, the mean is multiplied by $e^b$, where $b$ is its slope. The points must be independent.

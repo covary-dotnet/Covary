@@ -35,9 +35,10 @@ public sealed class BicubicSpline
     /// <remarks>
     /// The edges are those of <see cref="CubicSpline.Through"/>, so two rows give straight lines along $x$, and three
     /// give parabolas.
-    /// <para>If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c>
-    /// is
-    /// <c>values[0, 1]</c>.</para>
+    /// <para>
+    /// If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
+    /// <c>values[0, 1]</c>.
+    /// </para>
     /// </remarks>
     public static BicubicSpline Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y, Matrix<double> values)
     {
