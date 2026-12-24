@@ -5,6 +5,8 @@
   <PropertyGroup>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType> <!-- xUnit v3 runs a test project as a program -->
+    <!-- to test the same packages as part of a program on a newer .NET: dotnet test -p:TestFramework=net11.0 -->
+    <TargetFramework Condition="'$(TestFramework)' != ''">$(TestFramework)</TargetFramework>
   </PropertyGroup>
 
   <ItemGroup>

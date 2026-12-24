@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Covary.Answers/Covary.Answers.csproj" />
     <Project Path="benchmarks/Covary.Benchmarks/Covary.Benchmarks.csproj" />
     <Project Path="benchmarks/Covary.Comparison/Covary.Comparison.csproj" />
   </Folder>

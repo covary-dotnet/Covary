@@ -33,7 +33,7 @@ Covary is a maths and statistics library for C# and .NET. Use it to fit data, so
 
 ## Install
 
-Covary needs .NET 10. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
+Covary needs .NET 10 or 11. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
 
 ```sh
 git clone https://github.com/covary-dotnet/Covary ../Covary

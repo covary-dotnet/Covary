@@ -57,7 +57,7 @@ public static class SavitzkyGolay
         for (var t = 0; t < answers.Length; t++)
         {
             var start = Math.Clamp(t - middle, 0, samples.Length - window);
-            var curve = new Polynomial(qr.SolveClosest(samples.Slice(start, window)).AsSpan());
+            var curve = new Polynomial(qr.SolveOnce(samples.Slice(start, window)).AsSpan());
             answers[t] = read(curve, t - start - middle);
         }
 
