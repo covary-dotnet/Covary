@@ -16,24 +16,20 @@ public abstract class Posterior
         "The noise variance is too small for these observations, as when two are very close together. Use a larger " +
         "one. If you wrote the kernel, check that it gives valid covariances";
 
+    // on an even grid several observations are equally near, though rounding can make one of them seem nearer
+    private const double EquallyNear = 1 + 1e-6;
+
     private readonly double[] _y;
     private readonly double[]? _standardErrors;
 
     private protected Posterior(
-        GaussianProcess model,
-        Matrix<double> x,
-        ReadOnlySpan<double> y,
-        double[]? standardErrors,
-        Vector<double> alpha,
-        double logMarginalLikelihood)
+        GaussianProcess model, Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         Model = model;
         X = x.Copy();
         _y = [.. y];
         _standardErrors = standardErrors;
         Noise = new ObservationNoise(Model, X, standardErrors);
-        Alpha = alpha;
-        LogMarginalLikelihood = logMarginalLikelihood;
     }
 
     private protected GaussianProcess Model { get; }
@@ -41,13 +37,13 @@ public abstract class Posterior
     private protected ObservationNoise Noise { get; }
 
     /// <summary>Ky^-1 * (y - m(x)), where Ky is the covariance of the observations with their noise.</summary>
-    internal Vector<double> Alpha { get; }
+    internal abstract Vector<double> Alpha { get; }
 
     /// <summary>
     /// The log of the density that the prior, noise included, gives to these observations. Higher is better when
     /// comparing settings, or standard errors, for the same $x$ and $y$.
     /// </summary>
-    public double LogMarginalLikelihood { get; }
+    public abstract double LogMarginalLikelihood { get; }
 
     /// <summary>
     /// The noise that Fit used for each observation, in the units of $y$ squared: NoiseVariance of the model plus the
@@ -62,7 +58,7 @@ public abstract class Posterior
     /// If it is false, the band is too narrow: use a shorter length scale, or start training from one. True does not
     /// prove that the curve is right. With fewer than about 10 observations it is nearly always true, and with fewer
     /// than about 50, or more than 4 inputs, it misses many bad curves. Even with many, it does not see a miss below a
-    /// third of the noise. It is worked out each time, which takes longer than Fit.
+    /// third of the noise. It is worked out each time, which can take longer than Fit.
     /// </remarks>
     public bool FollowsReadings
     {
@@ -96,6 +92,8 @@ public abstract class Posterior
     /// <summary>For each observation, the average value at the nearest other ones.</summary>
     private Vector<double> AtNearest(Vector<double> values)
     {
+        if (X.Columns == 1) return AtNearestOnALine(values);
+
         // divide each input by its spread, so hours and metres can be compared
         var points = Matrix<double>.FromColumns(
         [
@@ -109,11 +107,37 @@ public abstract class Posterior
             int[] others = [.. Enumerable.Range(0, values.Length).Where(j => j != i)];
             double[] distances = [.. others.Select(j => TensorPrimitives.Distance(points.Row(i), points.Row(j)))];
 
-            // on an even grid several are equally near, though rounding can make one of them seem nearer
-            var nearest = distances.Min() * (1 + 1e-6);
+            var nearest = distances.Min() * EquallyNear;
 
             return others.Where((_, k) => distances[k] <= nearest).Average(j => values[j]);
         });
+    }
+
+    /// <summary>The same for one input. In the order of x, the nearest ones are just before and just after.</summary>
+    private Vector<double> AtNearestOnALine(Vector<double> values)
+    {
+        double[] x = [.. X.Column(0)];
+        int[] order = [.. Enumerable.Range(0, x.Length)];
+        Array.Sort(x, order);
+
+        var averages = new Vector<double>(x.Length);
+        for (var i = 0; i < x.Length; i++)
+        {
+            var before = i > 0 ? x[i] - x[i - 1] : double.PositiveInfinity;
+            var after = i < x.Length - 1 ? x[i + 1] - x[i] : double.PositiveInfinity;
+            var nearest = Math.Min(before, after) * EquallyNear;
+
+            // there can be several on each side, if they have the same x
+            var (first, last) = (i, i);
+            while (first > 0 && x[i] - x[first - 1] <= nearest) first--;
+            while (last < x.Length - 1 && x[last + 1] - x[i] <= nearest) last++;
+
+            averages[order[i]] = Enumerable.Range(first, last - first + 1)
+                .Where(j => j != i)
+                .Average(j => values[order[j]]);
+        }
+
+        return averages;
     }
 
     /// <summary>Predicts the function value at a point, not including observation noise.</summary>
@@ -217,14 +241,15 @@ public abstract class Posterior
             throw new ArgumentException(
                 $"The number of inputs is {X.Columns} in the observations, but {points.Columns} here", nameof(points));
         Model.CheckPoints(points, nameof(points));
+        GaussianProcess.CheckRoomForPairs(points, nameof(points));
 
         var priorMean = Model.MeanAt(points);
         var (shift, covariance) = CurveAt(points);
         var mean = Vector<double>.Create(points.Rows, i => CheckPredictionIsFinite(priorMean[i] + shift[i], i));
 
-        // the covariance came from a subtraction, so its rounding errors are about 1e-16 of the prior variances
-        // near an observation the answer can be a million times smaller than those, and judging the errors against that
-        // small answer would reject good models
+        // with the Cholesky, the covariance came from a subtraction, so its rounding errors are about 1e-16 of the
+        // prior variances. Near an observation the answer can be a million times smaller than those, and judging the
+        // errors against that small answer would reject good models
         var priorVariances = Vector<double>.Create(
             points.Rows, i => Model.Kernel.Covariance(points.Row(i), points.Row(i)));
 

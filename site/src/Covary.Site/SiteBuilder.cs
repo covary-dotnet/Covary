@@ -9,11 +9,16 @@ using Markdig.Syntax.Inlines;
 namespace Covary.Site;
 
 /// <param name="Pages">The HTML of each page, by its address. Empty if there are mistakes.</param>
-/// <param name="Drafts">The addresses of the lessons that Index.md does not list, and of a draft accuracy page.</param>
+/// <param name="Drafts">
+/// The addresses of the lessons that Index.md does not list, and of a draft accuracy page, whether they are built or
+/// not.
+/// </param>
+/// <param name="EmptySubjects">The names of the subjects that no page shows, because they have no lesson.</param>
 /// <param name="Mistakes">Everything to fix first.</param>
 public sealed record SiteResult(
     IReadOnlyDictionary<string, string> Pages,
     IReadOnlyList<string> Drafts,
+    IReadOnlyList<string> EmptySubjects,
     IReadOnlyList<Mistake> Mistakes);
 
 /// <summary>Turns the content folder and the library into pages.</summary>
@@ -87,12 +92,14 @@ public sealed class SiteBuilder
             return new SiteResult(
                 new Dictionary<string, string>(),
                 [],
+                [],
                 [.. _mistakes.OrderBy(mistake => mistake.File).ThenBy(mistake => mistake.Line)]);
 
-        var drafts = published.Where(IsDraft).Select(file => file.Address).ToList();
-        if (withDrafts && AccuracyPage.IsDraft) drafts.Add(AccuracyPage.Address);
+        List<string> drafts = _withLessons ? [.. _content.Files.Where(IsDraft).Select(file => file.Address)] : [];
+        if (AccuracyPage.IsDraft) drafts.Add(AccuracyPage.Address);
+        string[] empty = _withLessons ? [.. _contents.EmptySubjects.Select(subject => subject.Name)] : [];
 
-        return new SiteResult(WritePages(published, withDrafts || !AccuracyPage.IsDraft), drafts, []);
+        return new SiteResult(WritePages(published, withDrafts || !AccuracyPage.IsDraft), drafts, empty, []);
     }
 
     private bool IsLesson(MarkdownFile file) => file != _content.Home;
