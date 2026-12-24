@@ -41,6 +41,18 @@ public class CoverageTests
     }
 
     [Fact]
+    public void ContinuousDistributions_AreAllDrawnByTheRules()
+    {
+        var drawn = DistributionRules.Distribution.Sample(500, seed: 1).Select(sample => sample.Distribution.GetType());
+        var missing = typeof(Normal).Assembly.GetExportedTypes()
+            .Where(type => type.IsClass && type.IsAssignableTo(typeof(IContinuousDistribution)))
+            .Except(drawn);
+
+        Assert.True(
+            !missing.Any(), $"Add to DistributionRules: {string.Join(", ", missing.Select(type => type.Name))}");
+    }
+
+    [Fact]
     public void Distributions_HaveATestedFitOrAReasonForNone()
     {
         string[] notYet = ["BetaBinomial", "Cauchy", "Dirichlet", "Logistic", "NegativeBinomial"];

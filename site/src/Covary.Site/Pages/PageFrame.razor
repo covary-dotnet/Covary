@@ -13,7 +13,20 @@
     {
         <link rel="canonical" href="@(SiteSetup.Home + Address)">
     }
+    @if (HasText)
+    {
+        <link rel="alternate" type="text/markdown" href="@TextPages.AddressOf(Address)">
+    }
+    @if (HasTree)
+    {
+        @* draws nothing before the tree is there, with its lists open *@
+        <link rel="expect" href="#main:text" blocking="render">
+    }
+    @* a message with a link to the page shows the title and the icon *@
+    <meta property="og:title" content="@Title">
+    <meta property="og:site_name" content="Covary">
     <link rel="icon" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
     <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin>
     @if (HasEquations)
     {
@@ -97,6 +110,10 @@
     /// <summary>Only a page with an equation loads the style sheet and the fonts of KaTeX.</summary>
     [Parameter]
     public bool HasEquations { get; set; }
+
+    /// <summary>TextPages writes the page as Markdown too.</summary>
+    [Parameter]
+    public bool HasText { get; set; }
 
     /// <summary>Something in it has the id main:text. No heading gives a name with a colon.</summary>
     [Parameter, EditorRequired]

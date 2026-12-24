@@ -197,6 +197,30 @@ public class LibraryPagesTests
         Assert.Contains("content=\"The area is pi r^2, which", page);
     }
 
+    [Fact]
+    public void Build_WhenAnExampleHasSeveralLines_StartsThemAllAtTheLeft()
+    {
+        var site = BuildLibrary("""
+            namespace Covary.Shapes;
+
+            /// <summary>A disc.</summary>
+            /// <example>
+            /// <code>
+            /// // two of them
+            /// if (one)
+            /// {
+            ///     Add();
+            /// }
+            /// </code>
+            /// </example>
+            public class Disc { }
+            """);
+
+        Assert.Contains(
+            "<pre><code>// two of them\nif (one)\n{\n    Add();\n}</code></pre>",
+            site.Pages["/library/shapes/disc/"].ReplaceLineEndings("\n"));
+    }
+
     private static SiteResult BuildLibrary(string code) => TestSite.Build(
         [("Index.md", "# Learn maths")],
         withDrafts: false,
