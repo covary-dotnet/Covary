@@ -24,6 +24,12 @@ internal sealed record ProvedProgram(
     /// </summary>
     public double Digits { get; init; } = 2e-15;
 
+    /// <summary>
+    /// The same for two constraints that are nearly equal, as a share of the largest input: the last digits of their
+    /// limits, divided by what the two are apart.
+    /// </summary>
+    public double PairDigits { get; init; }
+
     private int Inputs => Costs.Length;
 
     /// <summary>
@@ -95,19 +101,19 @@ internal sealed record ProvedProgram(
         Fraction At(int row, int i) => (Fraction)constraints[row].Factors[i];
     }
 
-    /// <summary>The value, the prices, and the position if only one is lowest.</summary>
+    /// <summary>The position, the value and the prices. Where more than one is right, any of them will do.</summary>
     public IEnumerable<Question> Questions()
     {
         var hessian = Matrix<double>.From(Hessian);
         var program = new { hessian, costs = Costs, rows = Constraints, lower = Lower, upper = Upper };
         double[] lowest = [.. Lowest.Select(x => x.ToDouble())];
 
-        if (HasOnePosition())
-        {
-            yield return Ask(
-                program, q => QuadraticProgram.Minimize(q.hessian, q.costs, q.rows, q.lower, q.upper).Position,
-                known: lowest, Within, isRight: found => AreClose(found, lowest, PositionRooms()));
-        }
+        double[][] mean = [.. Hessian.Select((row, i) => row.Select((_, j) => Bend(i, j).ToDouble()).ToArray())];
+        var known = new KnownProgram(mean, Costs, Constraints, Lower, Upper, lowest);
+        yield return Ask(
+            program, q => QuadraticProgram.Minimize(q.hessian, q.costs, q.rows, q.lower, q.upper).Position,
+            known: lowest, Within,
+            isRight: HasOnePosition() ? found => AreClose(found, lowest, PositionRooms()) : known.IsLowest);
 
         var (value, room) = ValueAndRoom();
         yield return Ask(
@@ -156,11 +162,17 @@ internal sealed record ProvedProgram(
         return Eliminate([.. rows], free.Length) == free.Length;
     }
 
-    // a * x + b * y = c gives x from b * y / a, in the unit of x. So does a slope of 0
     private double[] PositionRooms()
     {
+        var pair = PairDigits * Lowest.Max(x => Math.Abs(x.ToDouble()));
+        return [.. Lengths().Select(length => pair + Digits * length)];
+    }
+
+    // a * x + b * y = c gives x from b * y / a, in the unit of x. So does a slope of 0
+    private double[] Lengths()
+    {
         var rows = Constraints.Select(constraint => constraint.Factors.ToArray()).ToArray();
-        return [.. Enumerable.Range(0, Inputs).Select(i => Digits * rows.Append(Hessian[i])
+        return [.. Enumerable.Range(0, Inputs).Select(i => rows.Append(Hessian[i])
             .Where(row => row[i] != 0)
             .SelectMany(row => row.Select((factor, j) => Math.Abs(factor * Lowest[j].ToDouble() / row[i])))
             .Append(Math.Abs(Lowest[i].ToDouble())).Max())];
@@ -187,10 +199,16 @@ internal sealed record ProvedProgram(
         var explained = this with { Prices = [.. prices.Select(price => (Fraction)price)] };
         for (var i = 0; i < Inputs; i++)
         {
-            var terms = Math.Abs(Costs[i]);
+            // prices far above the right ones do not get more room for being so large
+            var (terms, found) = (Math.Abs(Costs[i]), 0.0);
             for (var j = 0; j < Inputs; j++) terms += Math.Abs(Hessian[i][j] * Lowest[j].ToDouble());
-            for (var k = 0; k < prices.Length; k++) terms += Math.Abs(prices[k] * Constraints[k].Factors[i]);
-            var room = 1e-12 * terms;
+            for (var k = 0; k < prices.Length; k++)
+            {
+                terms += Math.Abs(Prices[k].ToDouble() * Constraints[k].Factors[i]);
+                found += Math.Abs(prices[k] * Constraints[k].Factors[i]);
+            }
+
+            var room = 1e-12 * (terms + Math.Min(found, 100 * terms));
             for (var j = 0; j < Inputs; j++) room += Math.Abs(Hessian[i][j] * rooms[j]);
 
             var push = explained.Push(i).ToDouble();
@@ -221,6 +239,11 @@ internal sealed record ProvedProgram(
             var terms = Lowest.Select((x, i) => Math.Abs(Constraints[k].Factors[i] * x.ToDouble())).Sum();
             room += 1e-15 * Math.Abs(Prices[k].ToDouble()) * terms;
         }
+
+        // where the lowest value is 0, the last digits of the inputs still add their squares
+        double[] digits = [.. Lengths().Select(length => Digits * length)];
+        for (var i = 0; i < Inputs; i++)
+            for (var j = 0; j < Inputs; j++) room += Math.Abs(Hessian[i][j]) * digits[i] * digits[j];
 
         return (value.ToDouble(), room);
 

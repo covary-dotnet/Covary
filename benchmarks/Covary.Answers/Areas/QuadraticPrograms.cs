@@ -60,6 +60,11 @@ internal sealed class QuadraticPrograms : IArea
         foreach (var question in Portfolios(random)) yield return question;
         foreach (var question in LargeAmounts(random)) yield return question;
         foreach (var question in KnownFaults()) yield return question;
+
+        // met: many limits in one point. Repeated: constraints given again. Nearly equal: two that agree to 6 to 11
+        // digits. Huge prices: up to 1e11, which cancel between two of those. Large constant: up to 3e10 in the inputs.
+        // Cancel: large inputs that cancel in H x, beside tiny costs. Halves: those of the hessian differ. Units: from
+        // 1e-7 to 1e7
         foreach (var family in new[]
             { "met", "repeated", "nearly equal", "huge prices", "large constant", "cancel", "halves", "units" })
         {
@@ -70,6 +75,8 @@ internal sealed class QuadraticPrograms : IArea
         }
 
         foreach (var question in Cash(random)) yield return question;
+        for (var i = 0; i < 150; i++) yield return WithoutEnd(random);
+        for (var i = 0; i < 150; i++) yield return Conflict(random);
     }
 
     private static Question Lowest(KnownProgram p, Func<double[], bool>? isRight = null) => Ask(
@@ -243,7 +250,7 @@ internal sealed class QuadraticPrograms : IArea
                     LinearConstraint.AtMost([-1.875, 2.2499999403953552, 2.625, 1.125, -0.75], 17.343749806284904),
                     LinearConstraint.Between([-0.625, 0.75, 0.875, 0.375, -0.25], 4.78125, 5.78125)
                 ],
-                new double[5], [7, 5, 5, 7, 5], [2.25, 3.75, 5, 0, 0]) with { Digits = 1e-6 },
+                new double[5], [7, 5, 5, 7, 5], [2.25, 3.75, 5, 0, 0]) with { PairDigits = 1e-6 },
 
             new([[15, 6, -1], [6, 20, -3], [-1, -3, 2.5]], [-43.25, -164.8125, 10.500000000043656],
                 [
@@ -370,7 +377,7 @@ internal sealed class QuadraticPrograms : IArea
             [.. rows.Select(row => (Fraction)row.Price)])
         {
             // both of a pair can hold it, and then the last digits of their limits are divided by what they are apart
-            Digits = closest < 1 ? 1e-14 / closest : 2e-15
+            PairDigits = closest < 1 ? 1e-14 / closest : 0
         };
 
         void Add(double[] factors, double price, bool isEqual, double slack)
@@ -423,12 +430,24 @@ internal sealed class QuadraticPrograms : IArea
             var isOnlyBest = wanted == returns[best] && returns.Count(paid => paid == wanted) == 1;
             if (isOnlyBest || (wanted <= returns[^1] && variance <= 1e-20))
             {
-                double[] all = [.. returns.Select((_, j) => j == (isOnlyBest ? best : n - 1) ? money : 0)];
+                var to = isOnlyBest ? best : n - 1;
+                double[] all = [.. returns.Select((_, j) => j == to ? money : 0)];
                 yield return Ask(
                     new { hessian = Matrix<double>.From(hessian), costs, rows, lower, upper },
                     q => QuadraticProgram.Minimize(q.hessian, q.costs, q.rows, q.lower, q.upper).Position,
                     known: all,
                     isRight: found => found.Zip(all).All(pair => Math.Abs(pair.First - pair.Second) <= 1e-14 * money));
+
+                // p for each 1 of money and q for each 1 of return pay for the slopes H x: p + return * q is the slope
+                // of what is held, and no more than that of the others. A tiny variance is then beside the rounding
+                double Slope(int j) => hessian[j][to] * money;
+                var paid = Enumerable.Range(0, n).Where(j => returns[j] < returns[to])
+                    .Select(j => (Slope(to) - Slope(j)) / (returns[to] - returns[j])).Append(0).Max();
+                var held = new ProvedProgram(
+                    hessian, costs, rows, lower, upper, [.. all.Select(x => (Fraction)x)],
+                    [(Fraction)(Slope(to) - returns[to] * paid), (Fraction)paid])
+                { Digits = 1e-14 };
+                foreach (var question in held.Questions().Skip(1)) yield return question;
                 continue;
             }
 
@@ -441,4 +460,75 @@ internal sealed class QuadraticPrograms : IArea
             }
         }
     }
+
+    /// <summary>
+    /// Along a way d the squares are 0, the costs go down, and no limit is ahead. So from any position that keeps the
+    /// limits, the value falls without end.
+    /// </summary>
+    private static Question WithoutEnd(Random random)
+    {
+        var n = random.Next(2, 6);
+        int[] Whole(int most) => [.. Enumerable.Range(0, n).Select(_ => random.Next(-most, most + 1))];
+        static int Dot(int[] a, int[] b) => a.Zip(b, (x, y) => x * y).Sum();
+
+        int[] way = [.. Enumerable.Range(0, n).Select(_ => random.Next(0, 4))];
+        if (way.All(step => step == 0)) way[0] = 1;
+        int[] start = [.. Enumerable.Range(0, n).Select(_ => random.Next(0, 5))];
+
+        // z_j * e_i - z_i * e_j is at a right angle to z
+        int[][] squares = [.. Enumerable.Range(0, random.Next(0, n + 1)).Select(_ =>
+        {
+            var (square, i, j) = (new int[n], random.Next(n), random.Next(n));
+            if (i != j) (square[i], square[j]) = (way[j], -way[i]);
+            return square;
+        })];
+        var costs = Whole(5);
+        if (Dot(costs, way) >= 0) costs[Array.FindIndex(way, step => step > 0)] -= Dot(costs, way) + 1;
+        LinearConstraint[] rows = [.. Enumerable.Range(0, random.Next(0, 4)).Select(_ =>
+        {
+            var row = Whole(3);
+            double[] factors = [.. row];
+            var ahead = Dot(row, way);
+            return ahead == 0 ? LinearConstraint.Exactly(factors, Dot(row, start))
+                : ahead > 0 ? LinearConstraint.AtLeast(factors, Dot(row, start) - random.Next(0, 3))
+                : LinearConstraint.AtMost(factors, Dot(row, start) + random.Next(0, 3));
+        })];
+
+        return NoLowest(
+            Endless,
+            [.. Enumerable.Range(0, n).Select(i => Enumerable.Range(0, n).Select(j =>
+                (double)squares.Sum(square => square[i] * square[j])).ToArray())],
+            [.. costs], rows, [.. way.Zip(start, (step, at) => step > 0 ? double.PositiveInfinity : at + 1)]);
+    }
+
+    /// <summary>
+    /// Constraints a . x >= b add up to 0 >= gap: the last one is what the others leave, and asks for a little more.
+    /// </summary>
+    private static Question Conflict(Random random)
+    {
+        var n = random.Next(2, 6);
+        var (sum, limit) = (new double[n], 0.0);
+        var rows = new List<LinearConstraint>();
+        for (var k = random.Next(1, 4); k > 0; k--)
+        {
+            double[] row = [.. Enumerable.Range(0, n).Select(_ => (double)random.Next(-4, 5))];
+            var (least, times) = (random.Next(-5, 6), random.Next(1, 4));
+            rows.Add(LinearConstraint.AtLeast(row, least));
+            for (var i = 0; i < n; i++) sum[i] -= times * row[i];
+            limit -= times * least;
+        }
+
+        // 2^-20 is about 1e-6
+        rows.Add(LinearConstraint.AtLeast(sum, limit + Math.ScaleB(1, -random.Next(0, 21))));
+        rows.Insert(0, LinearConstraint.AtMost([.. sum.Select(_ => 1.0)], 100));
+        return NoLowest(
+            Impossible,
+            [.. Enumerable.Range(0, n).Select(i => sum.Select((_, j) => i == j ? random.Next(0, 3) : 0.0).ToArray())],
+            [.. sum.Select(_ => (double)random.Next(-5, 6))], [.. rows], [.. sum.Select(_ => double.PositiveInfinity)]);
+    }
+
+    private static Question NoLowest(
+        string why, double[][] hessian, double[] costs, LinearConstraint[] rows, double[] upper) => Ask(
+        new { hessian = Matrix<double>.From(hessian), costs, rows, lower = new double[costs.Length], upper },
+        q => QuadraticProgram.Minimize(q.hessian, q.costs, q.rows, q.lower, q.upper).Position, known: why);
 }
