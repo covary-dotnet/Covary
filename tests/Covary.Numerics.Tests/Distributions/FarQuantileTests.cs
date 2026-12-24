@@ -68,5 +68,8 @@ public class FarQuantileTests
         Assert.Equal(0, new Binomial(1, 1e-7).Quantile(0.9999999));
         Assert.Equal(0, new Categorical([0.9999999, 1e-7]).Quantile(0.9999999));
         Assert.Equal(8, trials.Quantile(0.9999999 + 1e-15));
+
+        // 2.6e-16 stays above 0, which is more than 1 - p = 2.2e-16, although 1 - 2.6e-16 rounds to p
+        Assert.Equal(1, new Poisson(2.6e-16).Quantile(1 - Math.ScaleB(1, -52)));
     }
 }
