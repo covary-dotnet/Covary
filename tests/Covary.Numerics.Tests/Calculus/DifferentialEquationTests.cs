@@ -329,6 +329,26 @@ public class DifferentialEquationTests
     }
 
     [Fact]
+    public void SolveAdaptively_WhenSlopeJumps_IsOnlyExactIfItStartsAgainThere()
+    {
+        // a heater pulls y towards 1 from t = c on, so y = 1 - exp(-k * (t - c)) after that
+        const double k = 57.99409253916901, c = 1.6882834675201603, tolerance = 1e-5;
+        double Exact(double t) => 1 - Math.Exp(-k * (t - c));
+
+        // in the step over this c the terms of the estimated error almost cancel, and the real one is 0.018
+        var over = DifferentialEquation.SolveAdaptively((t, y) => -k * (y - (t > c ? 1 : 0)), 0, (0, 2), tolerance);
+        var after = Array.FindIndex(over.Times, t => t > c);
+        Assert.InRange(Math.Abs(over.Values[after] - Exact(over.Times[after])), 1000 * tolerance, 0.02);
+
+        var before = DifferentialEquation.SolveAdaptively((_, y) => -k * y, 0, (0, c), tolerance);
+        var path = DifferentialEquation.SolveAdaptively((_, y) => -k * (y - 1), before.Values[^1], (c, 2), tolerance);
+        for (var i = 0; i < path.Times.Length; i++)
+        {
+            Assert.Equal(Exact(path.Times[i]), path.Values[i], 3 * tolerance);
+        }
+    }
+
+    [Fact]
     public void SolveAdaptively_WhenNothingHappensForALongTime_StillSeesAShortChange()
     {
         // on from 50.3 to 51.5, which is just over 1/100 of the range
