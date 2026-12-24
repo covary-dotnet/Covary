@@ -84,6 +84,38 @@ jobs:
           dotnet run --project site/src/Covary.Site --configuration Release -- published
           test ! -e published/learn
           dotnet run site/tests/TestInBrowser.cs published
+      - name: Keep the tested pages for the job that publishes them
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: website
+          path: published
+          if-no-files-found: error
+          retention-days: 7
+
+  # Puts exactly the pages that were tested on covary.org, after each merge into main
+  # It is skipped until the repository has the variable CLOUDFLARE_ACCOUNT_ID
+  publish-site:
+    needs: [test, site]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: website # it holds the token, and only main may use it
+      url: https://covary.org
+    concurrency: website
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: website
+          path: published
+      - run: >
+          npx --yes wrangler@4.177.0 pages deploy published
+          --project-name covary --branch main --commit-hash "$GITHUB_SHA"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
   # Rounding, line endings and cultures differ between systems and processors
   # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
