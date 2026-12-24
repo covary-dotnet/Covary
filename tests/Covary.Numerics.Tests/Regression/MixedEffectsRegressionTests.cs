@@ -157,6 +157,16 @@ public class MixedEffectsRegressionTests
             var effect = group.Select((other, i) => other != g ? 0
                 : (height + together * (0.7 + x[i, 0]) + slope * 0.7 * x[i, 0]) * weights[i]).Sum();
             Assert.Equal(effect, fit.Predict(at, $"{g}") - fit.Predict(at), 1e-9);
+
+            // a new y of the group has its own noise, what the readings do not say about the effect, and the part of
+            // the error of the line that does not cancel. 1.833 is the 95% point of Student's t for 9 degrees
+            var shared = Vector<double>.Create(y.Length, i => group[i] != g ? 0
+                : height + together * (0.7 + x[i, 0]) + slope * 0.7 * x[i, 0]);
+            var unexplained = height + 2 * together * 0.7 + slope * 0.7 * 0.7 - shared.Dot(v.Solve(shared));
+            var left = Vector<double>.From([1, .. at]) - design.Transpose() * v.Solve(shared);
+            var deviation = Math.Sqrt(noiseVariance + unexplained + left.Dot(covariance * left));
+            var interval = fit.PredictionIntervalAt(at, $"{g}", 0.9);
+            Assert.Equal(2 * 1.833 * deviation, interval.Upper - interval.Lower, 1e-3 * deviation);
         }
 
         // nothing near these variances is more likely. A height and a slope cannot vary together by more than
@@ -259,6 +269,93 @@ public class MixedEffectsRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenAllLinesNearlyMeetInOnePoint_KnowsTheErrorOfTheSlope()
+    {
+        // near (1.5, 0). The slopes are -2, 2, 4 and -6, with a mean of -0.5 and a variance of 59 / 3
+        double[] x = [1, 2, 3, 1, 2, 3, 1, 2, 3, 1, 2, 3];
+        double[] y =
+        [
+            0.999998, -1.000002, -3.000001, -1, 1.000002, 3.000003,
+            -2, 1.999999, 5.999997, 3.000002, -2.999997, -8.999997
+        ];
+
+        var fit = MixedEffectsRegression.Fit(x, y, [.. x.Select((_, i) => $"{i / 3}")], varyingSlopes: [0]);
+
+        Assert.Equal(-0.5, fit.Slopes[0], 1e-5);
+        Assert.Equal(Math.Sqrt(59 / 3.0 / 4), fit.StandardErrorOfSlope(0), 1e-4);
+    }
+
+    [Theory]
+    [InlineData(1e-1)]
+    [InlineData(1e-4)]
+    [InlineData(1e-6)]
+    [InlineData(1e-7)]
+    [InlineData(1e-8)]
+    [InlineData(1e-10)]
+    public void Fit_WhenEveryGroupHasTheSameX_IsTheClosedForm(double noise)
+    {
+        double[] at = [1, 2, 3, 4, 6];
+        double[] x = [.. Enumerable.Repeat(at, 8).SelectMany(values => values)];
+        string[] groups = [.. x.Select((_, i) => $"{i / 5}")];
+        for (var seed = 1; seed <= 3; seed++)
+        {
+            // the lines come within 20 * noise of (1.5, 0), and their slopes are about 1 apart
+            var random = new Random(seed);
+            var draws = Normal.FromStandardDeviation(0, 1);
+            var slopes = draws.Sample(random, 8);
+            var heights = draws.Sample(random, 8);
+            double[] y =
+            [
+                .. x.Select((value, i) => slopes[i / 5] * (value - 1.5)
+                    + noise * (20 * heights[i / 5] + draws.Sample(random)))
+            ];
+
+            var fit = MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [0]);
+
+            // the average line is the mean of the 8 lines, and the noise is what they miss by, with 8 * (5 - 2) degrees
+            // of freedom. At any x the lines vary by the sample variance, less what noise makes of that
+            var lines = y.Chunk(5).Select(readings => LinearRegression.Fit(at, readings)).ToArray();
+            var variance = lines.Sum(line => line.Residuals.SquaredNorm) / 24;
+            var error = lines.Select(line => line.Slopes[0]).ToArray().SampleStandardDeviation() / Math.Sqrt(8);
+            Assert.Equal(1, fit.ResidualStandardDeviation / Math.Sqrt(variance), 1e-4);
+            Assert.Equal(1, fit.StandardErrorOfSlope(0) / error, 1e-4);
+            foreach (var place in new[] { 0, 1.5, 5 })
+            {
+                var ofLines = lines.Select(line => line.Predict(place)).ToArray().SampleVariance();
+                var ofNoise = variance * (1 / 5.0 + Math.Pow(place - 3.2, 2) / 14.8);
+                Assert.Equal(1, fit.GroupStandardDeviationAt(place) / Math.Sqrt(ofLines - ofNoise), 1e-4);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Fit_WhenLinesNearlyMeetAndGroupsAreUnequal_HasTheErrorOfAMeanOfSlopes(int inputs)
+    {
+        // each group has 4 to 9 readings of its own, and its slopes are a number for the group times (1, -2). Beside
+        // noise of 1e-8 those are known to 8 digits, so the groups are a sample of 6 slopes
+        var random = new Random(1);
+        var draws = Normal.FromStandardDeviation(0, 1);
+        int[] group = [.. Enumerable.Range(0, 6).SelectMany(g => Enumerable.Repeat(g, 4 + g))];
+        var factors = draws.Sample(random, 6);
+        var x = Matrix<double>.Create(group.Length, inputs, (_, _) => draws.Sample(random));
+        double[] y =
+        [
+            .. group.Select((g, i) => factors[g] * (x[i, 0] - 2 * (inputs == 2 ? x[i, 1] : 0) + 3)
+                + 1e-8 * draws.Sample(random))
+        ];
+
+        var fit = MixedEffectsRegression.Fit(
+            x, y, [.. group.Select(g => $"{g}")], [.. Enumerable.Range(0, inputs)]);
+
+        var deviation = factors.SampleStandardDeviation();
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / (deviation / Math.Sqrt(6)), 1e-4);
+        Assert.Equal(1, fit.GroupStandardDeviationAt(new double[inputs]) / (3 * deviation), 1e-4);
+        Assert.InRange(fit.ResidualStandardDeviation, 0.7e-8, 1.3e-8);
+    }
+
+    [Fact]
     public void Fit_WhenALessLikelyRatioLeadsToTheLowestPoint_FindsIt()
     {
         // from the best ratio alone the search ends 0.9 higher, with an error of half the size
@@ -272,6 +369,130 @@ public class MixedEffectsRegressionTests
                 -0.5, 0.7, -0.9, 0.8, 2.3, 0.4, 2, 3.4, 0.1, -1.7, -0.1, 0
             ],
             slope: 0.07745, standardError: 0.48582, noise: 0.81453);
+    }
+
+    [Theory]
+    [InlineData(1, 1, 0)]
+    [InlineData(1e-3, 1e-6, 0)]
+    [InlineData(1e-5, 1e6, 0)]
+    [InlineData(1e-5, 1, 1e3)]
+    [InlineData(1e-7, 1, 0)]
+    [InlineData(1e-9, 1, 0)]
+    public void Fit_WhenTwoInputsAreNearlyTheSame_IsTheClosedForm(double size, double unit, double constant)
+    {
+        for (var seed = 1; seed <= 2; seed++)
+        {
+            var (a, b, x, y, groups) = NearlySameInputs(seed, size, unit, constant);
+
+            var fit = MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [0, 1]);
+
+            // each group's own line in a and b misses by noise alone, with 8 * (6 - 3) degrees of freedom. The slope of
+            // b is size * unit times that of the second input, and its error is that of a mean of 8
+            // at a = b = 0 the lines vary by their sample variance, less a sixth of that of the noise, as 1, a and b
+            // are orthogonal
+            var design = Matrix<double>.FromColumns(a, b);
+            var lines = y.Chunk(6).Select(readings => LinearRegression.Fit(design, readings)).ToArray();
+            var variance = lines.Sum(line => line.Residuals.SquaredNorm) / 24;
+            var error = lines.Select(line => line.Slopes[1]).ToArray().SampleStandardDeviation() / Math.Sqrt(8);
+            var ofLines = lines.Select(line => line.Intercept).ToArray().SampleVariance();
+            var spread = Math.Sqrt(ofLines - variance / 6);
+            Assert.Equal(1, fit.ResidualStandardDeviation / Math.Sqrt(variance), 1e-4);
+            Assert.Equal(1, fit.StandardErrorOfSlope(1) * size * unit / error, 1e-4);
+            Assert.Equal(1, fit.GroupStandardDeviationAt([constant, constant]) / spread, 1e-4);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 1e-6, 0)]
+    [InlineData(0, 1, 1e6)]
+    [InlineData(0, 1e6, 0)]
+    [InlineData(1e-11, 1e-6, 0)]
+    [InlineData(1e-11, 1, 0)]
+    [InlineData(1e-11, 1e6, 0)]
+    public void Fit_WhenRoundingHidesHowInputsDiffer_Throws(double size, double unit, double constant)
+    {
+        // the summary promises an error below 1e-10
+        var (_, _, x, y, groups) = NearlySameInputs(seed: 1, size, unit, constant);
+
+        var error = Assert.Throws<CalculationException>(
+            () => MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [0, 1]));
+
+        Assert.Contains("a linear combination of the others", error.Message);
+    }
+
+    /// <summary>
+    /// The inputs a and a + size * b, the same in all 8 groups, in some unit and from some constant. In each group y is
+    /// a line of its own in a and b, with noise.
+    /// </summary>
+    private static (double[] A, double[] B, Matrix<double> X, double[] Y, string[] Groups) NearlySameInputs(
+        int seed, double size, double unit, double constant)
+    {
+        double[] a = [-2, -1, 0, 0, 1, 2];
+        double[] b = [1, -2, 1, 1, -2, 1];
+        var random = new Random(seed);
+        var draws = Normal.FromStandardDeviation(0, 1);
+        var own = Matrix<double>.Create(8, 3, (_, _) => draws.Sample(random));
+        var x = Matrix<double>.Create(
+            48, 2, (i, j) => constant + unit * (j == 0 ? a[i % 6] : a[i % 6] + size * b[i % 6]));
+        double[] y =
+        [
+            .. Enumerable.Range(0, 48).Select(i =>
+                own[i / 6, 0] + own[i / 6, 1] * a[i % 6] + own[i / 6, 2] * b[i % 6] + draws.Sample(random))
+        ];
+
+        return (a, b, x, y, [.. y.Select((_, i) => $"{i / 6}")]);
+    }
+
+    [Fact]
+    public void Fit_WhenLinesAreLikelyToMeetAndDifferByFarMoreThanTheNoise_FindsThatPlace()
+    {
+        // from lines through a point that differ as little as the noise, the search ends 0.1 higher, with an error of
+        // 0.18161
+        CheckIsTheBestOfManySearches(
+            [
+                -0.5, 0.2, -0.5, 4, 4.3, 4.6, -0.7, -1.1, 0.8, -0.1, 1, 0.5,
+                2.9, 2.9, 2.5, 2.4, 5.4, 0.5, 5.8, 6.1, 6.8, 0, 1.2, 0.2
+            ],
+            [
+                0.5, 0.3, 1, 0.2, 0.5, 0.4, -0.2, 0, -0.4, -1.6, -1.5, -2.3,
+                -5.2, -4.4, -4.7, 0.8, 0.5, 0.2, 0.8, 0.9, -0.2, 3.5, 2.7, 3.7
+            ],
+            slope: 0.05323, standardError: 0.22446, noise: 0.36666);
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyOneGroupIsFarAway_FindsTheLowestPoint()
+    {
+        // the groups then differ in one direction alone. A search whose steps are 0 in the other ends at an error of
+        // 2064.6, which is far less likely. The expected values are the best of 60 searches in Python with NumPy
+        double[] x = [1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1];
+        double[] y =
+        [
+            9999.1, 9999.6, -0.2, 0.9, -0.4, -1.8, -0.6, 0.3, -0.1, -0.1,
+            -1.2, -0.4, 0.6, 0.6, -0.8, -0.7, -1, 0.9, -0.7, -0.3
+        ];
+        string[] groups = [.. "aabbbbcccccddddeeeee".Select(c => $"{c}")];
+
+        var fit = MixedEffectsRegression.Fit(x, y, groups, varyingSlopes: [0]);
+
+        Assert.Equal(1, fit.StandardErrorOfSlope(0) / 2498.2032, 1e-6);
+        Assert.Equal(0.73395, fit.ResidualStandardDeviation, 1e-5);
+    }
+
+    [Fact]
+    public void Fit_WhenGroupsHardlyDiffer_FindsTheLowestPoint()
+    {
+        // a search whose first steps are as large as the noise ends 0.15 higher, with an error 1.6 times as large
+        CheckIsTheBestOfManySearches(
+            [
+                1.7, 1.5, 1.3, -4.8, -2.8, -2.2, 1.9, 1.2, -0.6, 1.4, 0.3, -2,
+                0.9, -0.9, -0.7, 0.1, 2, 0.4, -1, 0.4, 0.3, -0.6, -0.8, -1.8
+            ],
+            [
+                -0.9, -2.3, -0.3, 0.3, 0, -0.9, 0.1, 0.8, -3, -0.1, 0.6, 0.8,
+                1.6, 1.3, 0.5, 0.2, 0.8, -0.6, -0.3, 0.6, 1.7, -0.1, 0, 0.3
+            ],
+            slope: 0.04394, standardError: 0.13848, noise: 0.98095);
     }
 
     /// <summary>
@@ -325,6 +546,20 @@ public class MixedEffectsRegressionTests
         Assert.Equal(line.Slopes[0], fit.Slopes[0], 1e-14);
         Assert.Equal(line.StandardErrorOfSlope(0), fit.StandardErrorOfSlope(0), 1e-14);
         Assert.Equal(fit.Predict(2), fit.Predict(2, "3"));
+    }
+
+    [Fact]
+    public void Fit_WhenSlopesMayVaryButDoNot_IsTheLineThroughAllReadings()
+    {
+        double[] x = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2];
+        double[] y = [1, 3, 4, 2, 2, 4, 1.5, 2, 4.5, 1, 2.5, 4.5];
+
+        var fit = MixedEffectsRegression.Fit(x, y, [.. x.Select((_, i) => $"{i / 3}")], varyingSlopes: [0]);
+
+        var line = LinearRegression.Fit(x, y);
+        Assert.Equal(0, fit.GroupStandardDeviationAt(0), 1e-5);
+        Assert.Equal(0, fit.GroupStandardDeviationAt(2), 1e-5);
+        Assert.Equal(line.StandardErrorOfSlope(0), fit.StandardErrorOfSlope(0), 1e-9);
     }
 
     [Fact]
@@ -517,6 +752,28 @@ public class MixedEffectsRegressionTests
         Assert.Equal(2.25 - reach * deviation, known.Lower, 1e-6);
         Assert.Equal(2.25 + reach * deviation, known.Upper, 1e-6);
         Assert.Equal(0.5, known.Probability);
+    }
+
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1e-6)]
+    [InlineData(1e-9)]
+    public void PredictionIntervalAt_WhenTheGroupIsKnownAlmostExactly_IsThatOfItsOwnLine(double noise)
+    {
+        // groups differ by far more than the noise, so only the readings of the group itself say something about it
+        var random = new Random(1);
+        var draws = Normal.FromStandardDeviation(0, 1);
+        double[] x = [.. Enumerable.Range(0, 40).Select(i => i % 5)];
+        double[] lines = [.. draws.Sample(random, 16)];
+        double[] y = [.. x.Select((at, i) => lines[i / 5] + lines[8 + i / 5] * at + noise * draws.Sample(random))];
+
+        var fit = MixedEffectsRegression.Fit(x, y, [.. x.Select((_, i) => $"{i / 5}")], varyingSlopes: [0]);
+
+        // at x = 7 a line through 0 to 4 has a variance of 1/5 + (7 - 2)^2 / 10 times that of the noise
+        // 1.943 is the 95% point of Student's t with 6 degrees of freedom, from a printed table
+        var interval = fit.PredictionIntervalAt(7, "3", 0.9);
+        var reach = 1.943 * fit.ResidualStandardDeviation * Math.Sqrt(1 + 1 / 5.0 + 25 / 10.0);
+        Assert.Equal(1, (interval.Upper - interval.Lower) / (2 * reach), 1e-3);
     }
 
     [Fact]

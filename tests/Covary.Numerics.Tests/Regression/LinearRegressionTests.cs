@@ -1,7 +1,9 @@
+using Covary.Numerics.Arithmetic;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
 using Covary.Numerics.Statistics;
+using Covary.Numerics.Tests.LinearAlgebra;
 using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
@@ -30,6 +32,48 @@ public class LinearRegressionTests
 
         // the squared distances of y from its mean add up to 4 + 1 + 9 = 14
         Assert.Equal(1 - 1.5 / 14, fit.RSquared, 1e-14);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(200)]
+    [InlineData(2000)] // years
+    public void Fit_WhenPowersOfAYearAreInputs_MatchesExactFractions(double start)
+    {
+        // y = 1 + x + x^2 + x^3, in whole numbers, and then with noise. The three inputs are almost dependent, and at
+        // the year 2000 the intercept is a ten-billionth of y
+        var random = new Random(1);
+        var powers = Matrix<double>.Create(25, 3, (i, j) => Math.Pow(start + i, j + 1));
+        var withOnes = Matrix<double>.Create(25, 4, (i, j) => Math.Pow(start + i, j));
+        foreach (var noise in new[] { 0, 1e-3, 1, 1e3 })
+        {
+            var y = Vector<double>.Create(
+                25, i => withOnes.Row(i).ToArray().Sum() + noise * (random.NextDouble() - 0.5));
+
+            var line = LinearRegression.Fit(powers, y);
+
+            var exact = new NormalEquations(withOnes, y).Solve()!;
+            double[] found = [line.Intercept, .. line.Slopes.ToArray()];
+            for (var j = 0; j < 4; j++) Assert.Equal(1, found[j] / exact[j].ToDouble(), 1e-4);
+            if (noise == 0) continue;
+
+            // the residuals and the size of the noise belong to these coefficients. y holds 1e-6 of rounding
+            var misses = Enumerable.Range(0, 25).Select(i => ((Fraction)y[i] - Enumerable.Range(0, 4)
+                .Aggregate((Fraction)0, (sum, j) => sum + (Fraction)withOnes[i, j] * exact[j])).ToDouble()).ToArray();
+            AssertClose(misses, line.Residuals, 1e-5);
+            Assert.Equal(Math.Sqrt(misses.Sum(miss => miss * miss) / 21), line.ResidualStandardDeviation, 1e-5);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenPointsHaveErrorsAndTheLineIsExact_FindsTheInterceptOfAFarCubic()
+    {
+        // every point is on the curve, so its error cannot move it
+        var powers = Matrix<double>.Create(25, 3, (i, j) => Math.Pow(2000 + i, j + 1));
+        double[] y = [.. Enumerable.Range(0, 25).Select(i => 1 + powers.Row(i).ToArray().Sum())];
+        double[] errors = [.. Enumerable.Range(0, 25).Select(i => (double)(1 << i % 4))];
+
+        Assert.Equal(1, LinearRegression.Fit(powers, y, errors).Intercept, 1e-3);
     }
 
     [Fact]

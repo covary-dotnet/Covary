@@ -293,17 +293,82 @@ public class HypothesisTestCountTests
                 }
             }
         }
+    }
 
-        // the number of ways is a whole number, so ties are exact
-        static double ExactPValue(int a, int b, int c, int d)
+    /// <summary>The number of ways is a whole number, so ties are exact.</summary>
+    private static double ExactPValue(int a, int b, int c, int d)
+    {
+        var ways = Enumerable.Range(0, a + Math.Min(b, c) + 1)
+            .Select(k => WholeNumbers.Combinations(a + b, k) * WholeNumbers.Combinations(c + d, a + c - k))
+            .ToArray();
+        var asExtreme = ways.Where(count => count <= ways[a]).Aggregate((x, y) => x + y);
+
+        return new Fraction(asExtreme, WholeNumbers.Combinations(a + b + c + d, a + c)).ToDouble();
+    }
+
+    [Fact]
+    public void FisherExact_WhenCountsAreRandom_MatchesExactFractions()
+    {
+        // the last table has rows with the same total, so each table has a mirror image that is exactly as likely
+        var random = new Random(1);
+        for (var i = 0; i < 40; i++)
         {
-            var ways = Enumerable.Range(0, a + Math.Min(b, c) + 1)
-                .Select(k => WholeNumbers.Combinations(a + b, k) * WholeNumbers.Combinations(c + d, a + c - k))
-                .ToArray();
-            var asExtreme = ways.Where(count => count <= ways[a]).Aggregate((x, y) => x + y);
+            var (a, b, c) = (random.Next(60), random.Next(60), random.Next(60));
+            foreach (var d in new[] { random.Next(60), Math.Max(0, a + b - c) })
+            {
+                var expected = ExactPValue(a, b, c, d);
 
-            return new Fraction(asExtreme, WholeNumbers.Combinations(a + b + c + d, a + c)).ToDouble();
+                Assert.Equal(
+                    expected, HypothesisTest.FisherExact(Matrix<int>.From([[a, b], [c, d]])).PValue, 1e-11 * expected);
+            }
         }
+    }
+
+    [Theory]
+    [InlineData(0, 4, 4, 7, 2, 2, 2, 9, 0.5164835164835165)]
+    [InlineData(0, 6, 7, 4, 5, 1, 2, 9, 0.034502262443438916)]
+    [InlineData(10, 20, 45, 74, 12, 18, 43, 76, 0.8326346166824365)]
+    public void FisherExact_WhenTwoTablesAreExactlyAsLikely_CountsBothForEither(
+        int a, int b, int c, int d, int a2, int b2, int c2, int d2, double pValue)
+    {
+        // the totals are the same, but the tables are no mirror images. For the first two, there are
+        // C(4, 0) * C(11, 4) = 330 = C(4, 2) * C(11, 2) ways. The p-values are from fractions in Python
+        Assert.Equal(pValue, HypothesisTest.FisherExact(Matrix<int>.From([[a, b], [c, d]])).PValue, 1e-12);
+        Assert.Equal(pValue, HypothesisTest.FisherExact(Matrix<int>.From([[a2, b2], [c2, d2]])).PValue, 1e-12);
+    }
+
+    [Fact]
+    public void FisherExact_WhenTwoTablesAreAlmostAsLikely_CountsTheOtherOnlyIfItIsLessLikely()
+    {
+        // the second is 2.6e-8 more likely than the first, and the next one towards the middle far more
+        // the p-values are from fractions in Python
+        var lessLikely = HypothesisTest.FisherExact(Matrix<int>.From([[279, 862], [441, 1_285]]));
+        var moreLikely = HypothesisTest.FisherExact(Matrix<int>.From([[294, 847], [426, 1_300]]));
+
+        Assert.Equal(0.5097621355280008, lessLikely.PValue, 1e-11);
+        Assert.Equal(0.5379910953494917, moreLikely.PValue, 1e-11);
+        Assert.Equal(moreLikely.PValue - lessLikely.PValue, lessLikely.NullDistribution.Probability(294), 1e-11);
+    }
+
+    [Fact]
+    public void FisherExact_WhenCountsAreAtTheEnds_StillAnswers()
+    {
+        // only the mirror image is as unlikely, and each is 1 of the C(1000, 500) ways
+        var apart = HypothesisTest.FisherExact(Matrix<int>.From([[500, 0], [0, 500]])).PValue;
+        var expected = new Fraction(2, WholeNumbers.Combinations(1_000, 500)).ToDouble();
+
+        Assert.Equal(1, apart / expected, 1e-10);
+        Assert.Equal(1, HypothesisTest.FisherExact(Matrix<int>.From([[int.MaxValue, 0], [0, 0]])).PValue);
+    }
+
+    [Fact]
+    public void FisherExact_WhenCountsAreInTheTenThousands_CountsTheMirrorImage()
+    {
+        // both rows have the same total, so the p-value is twice the smaller tail
+        var result = HypothesisTest.FisherExact(Matrix<int>.From([[20_000, 19_700], [19_700, 20_000]]));
+        var tail = result.NullDistribution.ProbabilityAbove(20_000 - 1);
+
+        Assert.Equal(2 * tail, result.PValue, 1e-10 * tail);
     }
 
     [Fact]

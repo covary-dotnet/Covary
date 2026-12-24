@@ -1,0 +1,17 @@
+# SmLs02: the certified values and the data of NIST, Standard Reference Database 140, from
+# https://www.itl.nist.gov/div898/strd/anova/SmLs02.dat, read on 23 December 2026.
+# The next two are what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0), and SciPy 1.18.1 in December 2026.
+
+about: 9 groups of 201 values such as 1.4, made to test software
+F: 2.01000000000000E+02
+F of the doubles: 201.00000000000002368
+F of SciPy 1.18.1: 201
+group 1: 1.4 100 x (1.3 1.5)
+group 2: 1.3 100 x (1.2 1.4)
+group 3: 1.5 100 x (1.4 1.6)
+group 4: 1.3 100 x (1.2 1.4)
+group 5: 1.5 100 x (1.4 1.6)
+group 6: 1.3 100 x (1.2 1.4)
+group 7: 1.5 100 x (1.4 1.6)
+group 8: 1.3 100 x (1.2 1.4)
+group 9: 1.5 100 x (1.4 1.6)

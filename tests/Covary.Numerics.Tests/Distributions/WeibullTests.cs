@@ -97,6 +97,29 @@ public class WeibullTests
     }
 
     [Theory]
+    [InlineData(1e6, 3, 3.000007, 0.99996677574675982, 3.3224253240178681e-5, 4.7379961176523142)]
+    [InlineData(1e6, 3, 2.99999, 0.035044984853020942, 0.96495501514697906, 9.3478889185542498)]
+    [InlineData(1e6, 3e-6, 3.000007e-6, 0.9999667757467474, 3.3224253252604183e-5, 18.553506675954311)]
+    [InlineData(1e6, 3e6, 3000007, 0.99996677574674951, 3.3224253250487675e-5, -9.0775144400317637)]
+    [InlineData(1e10, 3, 3.0000000005, 0.99498083041284843, 0.0050191695871515657, 18.299414665685891)]
+    [InlineData(1000, 3, 2.8, 1.0883701509771614e-30, 1, -63.114735625150536)]
+    [InlineData(5, 3, 1.4999, 0.030756670637627223, 0.96924332936237278, -2.2932693587518708)]
+    [InlineData(5, 3, 1.5001, 0.030776862996830619, 0.96922313700316938, -2.2927568587512659)]
+    [InlineData(5, 3, 4.4999, 0.99949598588659595, 0.000504014113404047, -5.4603091211770781)]
+    [InlineData(5, 3, 4.5001, 0.99949683569318719, 0.00050316430681281476, -5.4618188434009342)]
+    public void Probabilities_WhenTheShapeIsLarge_MatchHighPrecisionValues(
+        double shape, double scale, double x, double below, double above, double logDensity)
+    {
+        // from mpmath with 60 digits, for the doubles as they are. The last four are on both sides of the two places
+        // where the formula changes, half a scale from the scale
+        var weibull = new Weibull(shape, scale);
+
+        Assert.Equal(below, weibull.CumulativeProbability(x), 1e-13 * below);
+        Assert.Equal(above, weibull.ProbabilityAbove(x), 1e-13 * above);
+        Assert.Equal(logDensity, weibull.LogDensity(x), 1e-13 * Math.Abs(logDensity));
+    }
+
+    [Theory]
     [InlineData(0.5, double.PositiveInfinity)]
     [InlineData(1, 0.25)] // 1 / scale
     [InlineData(1.5, 0)]

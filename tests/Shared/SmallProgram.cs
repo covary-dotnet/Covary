@@ -16,8 +16,8 @@ internal sealed record Limit(string Kind, double[] Factors, double Value);
 /// </remarks>
 internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] Limits)
 {
-    // 2^-20 is about 1e-6. Limits that differ by less than 2^-10 are left out, as QuadraticProgram can still refuse
-    // those, or miss the lowest value a little
+    // 2^-20 is about 1e-6. Limits that differ by less than 2^-10 are left out, as LinearProgram and QuadraticProgram
+    // can still refuse those, or miss the lowest value a little
     private const int SmallestFactor = 20;
     private const int ClosestToParallel = 10;
 

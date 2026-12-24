@@ -39,7 +39,9 @@ public sealed record Weibull : IContinuousDistribution
     /// <remarks>
     /// Few values give a shape that is too large: typically 1.5 times the true one for 3 values, and 1.1 times for 10.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The logs of the values do not vary by more than rounding, which is about $10^{-15}$ for values near 1.
+    /// </exception>
     public static Weibull Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));
@@ -108,27 +110,25 @@ public sealed record Weibull : IContinuousDistribution
     /// <summary>The log of the density, even where the density rounds to 0. It is minus infinity below 0.</summary>
     public double LogDensity(double x)
     {
-        var scaled = x / Scale; // it can overflow where x does not
-        if (x < 0 || double.IsPositiveInfinity(scaled)) return double.NegativeInfinity;
+        if (x < 0 || double.IsPositiveInfinity(x / Scale)) return double.NegativeInfinity; // x / scale can overflow
 
         // at 0 the power in Density is infinite for a shape below 1, 1 for a shape of 1, and 0 above that
         if (x == 0) return Math.Log(Shape / Scale * Math.Pow(0, Shape - 1));
 
-        // x / scale can also round to 0 where x does not, or lose digits close to it. Take its log in two parts there
-        var logScaled = double.IsNormal(scaled) ? Math.Log(scaled) : Math.Log(x) - Math.Log(Scale);
+        var (logScaled, power) = LogAndPower(x);
 
-        return Math.Log(Shape / Scale) + (Shape - 1) * logScaled - Math.Pow(scaled, Shape);
+        return Math.Log(Shape / Scale) + (Shape - 1) * logScaled - power;
     }
 
     /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         // 1 - exp(-(x / scale)^shape)
-        return x <= 0 ? 0 : Wait.CumulativeProbability(Math.Pow(x / Scale, Shape));
+        return x <= 0 ? 0 : Wait.CumulativeProbability(LogAndPower(x).Power);
     }
 
     /// <summary>The probability of more than $x$.</summary>
-    public double ProbabilityAbove(double x) => x <= 0 ? 1 : Wait.ProbabilityAbove(Math.Pow(x / Scale, Shape));
+    public double ProbabilityAbove(double x) => x <= 0 ? 1 : Wait.ProbabilityAbove(LogAndPower(x).Power);
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a shape of 2
@@ -140,6 +140,25 @@ public sealed record Weibull : IContinuousDistribution
     public double Sample(Random random) => Scale * Math.Pow(Wait.Sample(random), 1 / Shape);
 
     public double[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
+
+    /// <summary>log(x / scale) and (x / scale)^shape, for x above 0.</summary>
+    private (double LogScaled, double Power) LogAndPower(double x)
+    {
+        // a large shape multiplies the rounding of x / scale. Close to the scale x - scale has none, so take the log of
+        // x / scale = 1 + (x - scale) / scale, as in 3.000007 / 3 = 1 + 0.000007 / 3
+        var distance = (x - Scale) / Scale;
+        if (Math.Abs(distance) < 0.5)
+        {
+            var log = LogOnePlus(distance);
+            return (log, Math.Exp(Shape * log));
+        }
+
+        // x / scale can also round to 0 where x does not, or lose digits close to it. Take its log in two parts there
+        var scaled = x / Scale;
+        var logScaled = double.IsNormal(scaled) ? Math.Log(scaled) : Math.Log(x) - Math.Log(Scale);
+
+        return (logScaled, Math.Pow(scaled, Shape));
+    }
 
     /// <summary>The mean of x^shape, and the mean of log(x) with x^shape as the weights.</summary>
     private static (double MeanPower, double MeanLog) WeightByPower(double[] logs, double shape)
