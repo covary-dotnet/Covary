@@ -8,8 +8,13 @@ namespace Covary.Numerics.Statistics;
 // the tests of a whole distribution, and not only of its mean or its variance
 public static partial class HypothesisTest
 {
-    // the two-sample Kolmogorov-Smirnov p-value is exact up to this, with a step for each pair of values
-    private const long LargestExactSteps = 10_000_000;
+    // an exact two-sample Kolmogorov-Smirnov test takes a step for each pair of values: up to the first limit without
+    // being asked, and up to the second if the caller asks for exact
+    private const long QuickSteps = 100_000_000;
+    private const long LargestExactSteps = 1_000_000_000;
+
+    // the same for one sample, where the time grows with about the square of the values
+    private const int LargestExactValues = 5_000;
 
     // what Royston (1992) adds to the two outer weights of the Shapiro-Wilk test, as a polynomial in 1 / root(n)
     // he fitted them to weights that were worked out from the covariances of sorted normal values
@@ -26,23 +31,34 @@ public static partial class HypothesisTest
     /// </summary>
     /// <param name="values">Not the values that the distribution was fitted to.</param>
     /// <param name="cumulativeProbability">Such as Normal.FromStandardDeviation(170, 10).CumulativeProbability.</param>
+    /// <param name="method">If you pass nothing, Exact up to 1,000 values, and Asymptotic beyond.</param>
     /// <returns>
     /// D, the largest distance between the cumulative probability and the share of the values up to there, and its
     /// p-value.
     /// </returns>
     /// <remarks>
-    /// The p-value is exact up to 1,000 values, and beyond that within about 3% for p-values down to 0.00001. For whole
-    /// numbers, or values rounded coarsely, use <see cref="ChiSquaredGoodnessOfFit"/>.
+    /// For more than 1,000 values, an asymptotic p-value is within about 3% down to 0.00001. You can ask for an
+    /// exact one up to 5,000. For whole numbers, or values rounded coarsely, use <see cref="ChiSquaredGoodnessOfFit"/>.
     /// </remarks>
-    public static HypothesisTestResult KolmogorovSmirnov(
-        ReadOnlySpan<double> values, Func<double, double> cumulativeProbability)
+    public static NonparametricTestResult KolmogorovSmirnov(
+        ReadOnlySpan<double> values, Func<double, double> cumulativeProbability, PValueMethod? method = null)
     {
         CheckValues(values, nameof(values));
         ArgumentNullException.ThrowIfNull(cumulativeProbability);
 
-        var distance = LargestDistance(values, cumulativeProbability);
+        var chosen = ExactOrAsymptotic(
+            method,
+            isQuick: values.Length <= KolmogorovDistribution.QuickCount,
+            canCount: values.Length <= LargestExactValues,
+            $"An exact p-value for {values.Length} values would take too long");
 
-        return new HypothesisTestResult(distance, new KolmogorovDistribution(values.Length).ProbabilityAbove(distance));
+        var distance = LargestDistance(values, cumulativeProbability);
+        var distribution = new KolmogorovDistribution(values.Length);
+        var pValue = chosen == PValueMethod.Exact
+            ? distribution.ExactProbabilityAbove(distance)
+            : distribution.AsymptoticProbabilityAbove(distance);
+
+        return new NonparametricTestResult(distance, pValue, chosen);
     }
 
     /// <summary>
@@ -53,10 +69,13 @@ public static partial class HypothesisTest
     /// D, the largest distance between the shares of the two groups up to any value, and its p-value.
     /// </returns>
     /// <remarks>
-    /// The p-value is exact, with ties too, if the sizes of the groups multiply to at most 10 million. Beyond that it
-    /// is close if there are few ties, and too large if there are many.
+    /// The p-value is exact, with ties too, if the sizes of the groups multiply to at most 100 million, or to 1 billion
+    /// if you ask for that. Otherwise it is asymptotic, which is close if there are few ties, and too large if there
+    /// are many: 0.0059 instead of 0.0010 for two groups of 10,000 answers from 1 to 5. For small groups
+    /// it can be far off either way, and is 0 if they do not overlap.
     /// </remarks>
-    public static HypothesisTestResult KolmogorovSmirnov(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
+    public static NonparametricTestResult KolmogorovSmirnov(
+        ReadOnlySpan<double> first, ReadOnlySpan<double> second, PValueMethod? method = null)
     {
         CheckValues(first, nameof(first));
         CheckValues(second, nameof(second));
@@ -83,14 +102,21 @@ public static partial class HypothesisTest
         }
 
         var distance = furthest / ((double)n * m);
-        if (n * m <= LargestExactSteps)
-            return new HypothesisTestResult(distance, ShareOfPathsAsFar(pooled, n, second.Length, furthest));
+        var chosen = ExactOrAsymptotic(
+            method,
+            isQuick: n * m <= QuickSteps,
+            canCount: n * m <= LargestExactSteps,
+            $"Counting every split of {n} and {m} values would take too long");
+        if (chosen == PValueMethod.Exact)
+            return new NonparametricTestResult(
+                distance, ShareOfPathsAsFar(pooled, n, second.Length, furthest), chosen);
 
         // two large groups are as far apart as one of n * m / (n + m) values is from its distribution
         // if the second is far larger than the first, it is as good as the distribution, and this is n
-        var count = (int)Math.Round((double)n * m / (n + m));
+        var count = Math.Max(1, (int)Math.Round((double)n * m / (n + m)));
 
-        return new HypothesisTestResult(distance, new KolmogorovDistribution(count).ProbabilityAbove(distance));
+        return new NonparametricTestResult(
+            distance, new KolmogorovDistribution(count).ProbabilityAbove(distance), chosen);
     }
 
     /// <summary>

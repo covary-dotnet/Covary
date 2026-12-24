@@ -170,7 +170,7 @@
       <circle cx="732.53" cy="163.29" r="4" fill="#2f45b8" />
       <circle cx="742.85" cy="117.78" r="4" fill="#2f45b8" />
       <circle cx="753.17" cy="154.47" r="4" fill="#2f45b8" />
-      <path d="M-1000000000 204.07L1000000000 204.07" fill="none" stroke="#b04c06" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="M-944.4 204.07L1780 204.07" fill="none" stroke="#b04c06" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <path d="M55.6 112V268H780" fill="none" stroke="#1b2140" />
     <text x="82.43" y="286" text-anchor="middle" font-size="12" fill="#1b2140">1960</text>

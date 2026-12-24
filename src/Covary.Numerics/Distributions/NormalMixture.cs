@@ -35,9 +35,11 @@ internal sealed class NormalMixture(double[] weights, Normal[] parts) : IContinu
         return largest + Math.Log(weights.Zip(logs, (weight, log) => weight * Math.Exp(log - largest)).Sum());
     }
 
-    public double CumulativeProbability(double x) => Average(parts, part => part.CumulativeProbability(x));
+    // rounded weights can add up to just above 1
+    public double CumulativeProbability(double x) =>
+        Math.Min(Average(parts, part => part.CumulativeProbability(x)), 1);
 
-    public double ProbabilityAbove(double x) => Average(parts, part => part.ProbabilityAbove(x));
+    public double ProbabilityAbove(double x) => Math.Min(Average(parts, part => part.ProbabilityAbove(x)), 1);
 
     public double Quantile(double probability)
     {
@@ -50,15 +52,19 @@ internal sealed class NormalMixture(double[] weights, Normal[] parts) : IContinu
         // below the lowest quantile of the parts, each of them has less than this probability, and so has the mixture
         // rounding can put the answer just outside, so begin a little further out
         var quantiles = centered.Select(part => part.Quantile(probability)).ToArray();
+        var (lowest, highest) = (quantiles.Min(), quantiles.Max());
         var room = 1e-6 * StandardDeviation;
+
+        // if all parts have the same quantile, so has the mixture, and there is no range to search
+        if (lowest == highest) return mean + lowest;
 
         // take the smaller side, because a probability close to 1 has lost digits
         var distance = Root.Between(
             x => probability < 0.5
                 ? Average(centered, part => part.CumulativeProbability(x)) - probability
                 : 1 - probability - Average(centered, part => part.ProbabilityAbove(x)),
-            quantiles.Min() - room,
-            quantiles.Max() + room);
+            lowest - room,
+            highest + room);
 
         return mean + distance;
     }

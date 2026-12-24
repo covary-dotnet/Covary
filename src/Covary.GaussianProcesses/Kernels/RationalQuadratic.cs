@@ -29,6 +29,7 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;
+    internal override bool IsKnownSymmetric => true;
     public override int SettingCount => _distance.InputCount + 2;
     public override Vector<double> LogSettings => [.. _distance.Logs, Math.Log(Alpha), Math.Log(Variance)];
     private protected override string WhatToDo => Distance.WhatToDo;

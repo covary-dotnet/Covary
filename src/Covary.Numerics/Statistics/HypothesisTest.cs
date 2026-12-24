@@ -38,6 +38,17 @@ public static partial class HypothesisTest
         return asExtreme / (draws + 1.0);
     }
 
+    /// <summary>The method asked for, or without one, exact if that is quick.</summary>
+    private static PValueMethod ExactOrAsymptotic(PValueMethod? method, bool isQuick, bool canCount, string tooLarge)
+    {
+        if (method is not (null or PValueMethod.Exact or PValueMethod.Asymptotic))
+            throw new ArgumentException($"This test has no {method} method. Use Exact or Asymptotic", nameof(method));
+        if (method == PValueMethod.Exact && !canCount)
+            throw new ArgumentException($"{tooLarge}. Use Asymptotic", nameof(method));
+
+        return method ?? (isQuick ? PValueMethod.Exact : PValueMethod.Asymptotic);
+    }
+
     internal static HypothesisTestResult<ChiSquared> AboveChiSquared(double chiSquared, int degreesOfFreedom)
     {
         // it adds up squares, so too high and too low both make it larger, and only the upper tail is extreme

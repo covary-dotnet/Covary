@@ -9,14 +9,14 @@ public class DrawsTests
     [Fact]
     public void Quantile_WhenDrawsAreEnoughForTheMean_StillNeeds50BeyondIt()
     {
-        // 4,000 draws of one unknown are worth about 900 independent ones, and only 22 of those lie below 2.5%
+        // 4,000 draws of one unknown are worth about 830 independent ones, and only 21 of those lie below 2.5%
         var draws = StandardNormal(seed: 1, drawsPerChain: 1_000);
 
         Assert.Equal(0, draws.Mean(First), 0.2);
         Assert.Equal(0, draws.Quantile(First, 0.5), 0.2);
         var error = Assert.Throws<CalculationException>(() => draws.Quantile(First, 0.025));
 
-        Assert.Contains("2000 are needed. Try drawsPerChain: ", error.Message);
+        Assert.Matches("2000 are needed. Try drawsPerChain: [0-9]+, and then a longer warmUpPerChain", error.Message);
         Assert.Contains("? too few draws lie beyond this end", draws.ToString());
     }
 
@@ -40,7 +40,7 @@ public class DrawsTests
     {
         // two peaks 40 deviations apart. A chain stays on the one where it starts, and these four do not all agree
         double LogDensity(Vector<double> p) => -p[0] * p[0] / 2 - Math.Pow(Math.Abs(p[1]) - 20, 2) / 2;
-        var draws = Metropolis.Sample(LogDensity, [0, 0], [1, 20], new Random(1), 1_000);
+        var draws = Metropolis.Sample(LogDensity, [0, 0], [1, 20], new Random(1), 1_000, warmUpPerChain: 1_000);
 
         var error = Assert.Throws<CalculationException>(() => draws.Mean(First));
 
@@ -113,5 +113,5 @@ public class DrawsTests
     private static double First(Vector<double> p) => p[0];
 
     private static Draws StandardNormal(int seed, int drawsPerChain) =>
-        Metropolis.Sample(p => -p[0] * p[0] / 2, [0], [1], new Random(seed), drawsPerChain);
+        Metropolis.Sample(p => -p[0] * p[0] / 2, [0], [1], new Random(seed), drawsPerChain, warmUpPerChain: 1_000);
 }

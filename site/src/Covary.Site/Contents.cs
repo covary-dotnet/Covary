@@ -129,7 +129,7 @@ public sealed class Contents
         subject.Lessons.Add(new ContentsEntry(subject, lesson, ReadSummary(links[0]), needs));
     }
 
-    private static string ReadSummary(LinkInline lesson)
+    private string ReadSummary(LinkInline lesson)
     {
         var words = lesson.Parent!
             .SkipWhile(inline => inline != lesson)
@@ -137,7 +137,13 @@ public sealed class Contents
             .TakeWhile(inline => inline is not LinkInline)
             .Select(MarkdownFile.TextOf);
 
-        return string.Concat(words).Split(" Needs ")[0].Trim();
+        var parts = string.Concat(words).Split(" Needs ");
+
+        // words between Needs and a link would be in neither the summary nor the list of what to read first
+        if (parts.Skip(1).Any(part => !string.IsNullOrWhiteSpace(part)))
+            Report(lesson, "the summary ends at Needs, so a link must follow it");
+
+        return parts[0].Trim();
     }
 
     private MarkdownFile? FileAt(LinkInline link) => _content.Follow(_content.Home, link.Url ?? "");

@@ -4,7 +4,7 @@ using Covary.Numerics.Statistics;
 using Covary.Plots;
 
 // how fast is carbon dioxide in the air rising? These are the means of each year at Mauna Loa, in parts per million
-using var file = File.OpenText(Path.Combine(AppContext.BaseDirectory, "co2.csv"));
+var file = Path.Combine(AppContext.BaseDirectory, "co2.csv");
 var rows = Csv.Read(file, row => (Year: row.Double("year"), Level: row.Double("mean"))).ToArray();
 double[] years = [.. rows.Select(row => row.Year)];
 double[] levels = [.. rows.Select(row => row.Level)];
@@ -42,4 +42,4 @@ bottom.FillBetween(riseYears, lower, upper, label: "95% interval for the line", 
 bottom.Function(trend.Predict, years[1], years[^1], label: "Line through the rises", color: PlotColor.Green);
 bottom.Scatter(riseYears, rises, label: "Rise since the year before", color: PlotColor.Blue);
 bottom.LineAtY(line.Slopes[0], label: "Slope of the line above", color: PlotColor.Rust);
-File.WriteAllText("co2.svg", new Figure([top], [bottom]).ToSvg());
+new Figure([top], [bottom]).Save("co2.svg");

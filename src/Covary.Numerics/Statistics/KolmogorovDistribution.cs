@@ -7,14 +7,15 @@ namespace Covary.Numerics.Statistics;
 /// <param name="n">The number of values.</param>
 internal sealed class KolmogorovDistribution(int n)
 {
-    // up to this many values the probabilities are exact. The time grows with about the square of the count
-    private const int LargestExactCount = 1_000;
+    // up to this many values the probabilities are exact without being asked. The time grows with about the square of n
+    public const int QuickCount = 1_000;
 
     /// <summary>The probability of a distance of at least this much.</summary>
-    public double ProbabilityAbove(double distance)
-    {
-        if (n <= LargestExactCount) return ExactProbabilityAbove(distance);
+    public double ProbabilityAbove(double distance) =>
+        n <= QuickCount ? ExactProbabilityAbove(distance) : AsymptoticProbabilityAbove(distance);
 
+    public double AsymptoticProbabilityAbove(double distance)
+    {
         // Kolmogorov's limit for many values is 2 * (exp(-2 * x^2) - exp(-8 * x^2) + exp(-18 * x^2) - ...)
         // with x = root(n) * distance. The two small terms are Stephens's correction for a finite n
         var root = Math.Sqrt(n);
@@ -32,7 +33,7 @@ internal sealed class KolmogorovDistribution(int n)
         return sum;
     }
 
-    private double ExactProbabilityAbove(double distance)
+    public double ExactProbabilityAbove(double distance)
     {
         // the cumulative probabilities of the values are uniform between 0 and 1, whatever the distribution
         // so ask how often n uniform values stray. In order, the kth is too early below k / n - distance, and too late

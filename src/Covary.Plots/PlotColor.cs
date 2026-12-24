@@ -5,7 +5,11 @@ namespace Covary.Plots;
 /// colour takes Blue, Rust, Green or Ink. Each of those is easy to read on white or cream, and any two of them look
 /// different to a colour-blind reader.
 /// </summary>
-/// <remarks>Any colour is allowed anywhere, so check that a pale one can be seen against what is behind it.</remarks>
+/// <remarks>
+/// When a second line, set of points or area has to take the same one, it is drawn with dashes, rings or a dashed
+/// outline. A third looks like the second, so with more than eight, give them colours of your own. Any colour is
+/// allowed anywhere, so check that a pale one can be seen against what is behind it.
+/// </remarks>
 public readonly record struct PlotColor(byte R, byte G, byte B)
 {
     public static PlotColor Blue { get; } = new(47, 69, 184);

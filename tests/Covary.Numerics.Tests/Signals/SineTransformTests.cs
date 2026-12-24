@@ -98,9 +98,9 @@ public class SineTransformTests
     {
         var bad = Matrix<double>.From([[1, double.NaN]]);
 
-        Assert.Throws<ArgumentException>("signal", () => SineTransform.Forward([]));
+        Assert.Throws<ArgumentException>("signal", () => SineTransform.Forward(Array.Empty<double>()));
         Assert.Throws<ArgumentException>("signal", () => SineTransform.Forward([1, double.NaN]));
-        Assert.Throws<ArgumentException>("transform", () => SineTransform.Inverse([]));
+        Assert.Throws<ArgumentException>("transform", () => SineTransform.Inverse(Array.Empty<double>()));
         Assert.Throws<ArgumentException>("transform", () => SineTransform.Inverse([1, double.NaN]));
         Assert.Throws<ArgumentException>("grid", () => SineTransform.Forward(bad));
         Assert.Throws<ArgumentException>("transform", () => SineTransform.Inverse(bad));

@@ -266,13 +266,25 @@ public class PlotBarTests
     public void Histogram_WhenValuesAreEqual_DrawsOneBarAroundThem(double[] values)
     {
         var plot = new Plot();
-        plot.Histogram(values, bins: 5);
+        plot.Histogram(values);
 
         // 10% of 7 on each side
         var series = Assert.Single(plot.Series);
         Assert.Equal(7, Assert.Single(series.X), precision: 12);
         Assert.Equal(1.4, series.BarWidth, precision: 12);
         Assert.Equal(values.Length, Assert.Single(series.Upper));
+    }
+
+    [Fact]
+    public void Histogram_WhenValuesAreEqualAndBinsAreGiven_KeepsThatManyBins()
+    {
+        var plot = new Plot();
+        plot.Histogram([10, 10, 10, 10], bins: 5, density: true);
+
+        // 10% of 10 on each side is 9 to 11, so each bin is 0.4 wide, and the middle one has a height of 1 / 0.4
+        var series = Assert.Single(plot.Series);
+        Assert.Equal([9.2, 9.6, 10, 10.4, 10.8], series.X.Select(x => Math.Round(x, 12)));
+        Assert.Equal([0, 0, 2.5, 0, 0], series.Upper.Select(height => Math.Round(height, 12)));
     }
 
     [Theory]

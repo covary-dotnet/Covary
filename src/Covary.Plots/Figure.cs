@@ -38,4 +38,12 @@ public sealed class Figure
     /// </summary>
     public string ToSvg(int width = 800, int? height = null) =>
         FigureRenderer.Render(this, width, height ?? 300 * Rows.Count);
+
+    /// <summary>
+    /// Saves the picture of <see cref="ToSvg"/> to a file, such as figure.svg, which a browser can open. A file that is
+    /// already there is replaced.
+    /// </summary>
+    /// <inheritdoc cref="Plot.Save" path="/exception" />
+    public void Save(string path, int width = 800, int? height = null) =>
+        SvgFile.Write(path, () => ToSvg(width, height));
 }

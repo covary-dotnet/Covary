@@ -24,10 +24,10 @@ public sealed class GaussianProcessTrainer(
     /// Trains from each starting model and keeps the result with the lowest Optimization.Value, even if it did not
     /// converge. That is the highest log marginal likelihood, unless the optimiser adds a term of its own, such as a
     /// prior. Training can stop at a local maximum, so several starts are safer than one. A start that fails
-    /// numerically is left out.
+    /// numerically is left out, and Starts of the result says why.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, or the mean of one is not finite at an observation.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -38,7 +38,7 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, or the mean of one is not finite at an observation.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -57,7 +57,7 @@ public sealed class GaussianProcessTrainer(
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, or the mean of one is not finite at an observation.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
     public TrainingResult Train(
         ReadOnlySpan<double> x,
@@ -68,7 +68,7 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, or the mean of one is not finite at an observation.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
     public TrainingResult Train(
         Matrix<double> x,
@@ -91,25 +91,28 @@ public sealed class GaussianProcessTrainer(
         // curve with much. The optimiser usually climbs to one nearby, so try each start and keep the best
         TrainingResult? best = null;
         CalculationException? problem = null;
-        foreach (var start in starts)
+        var outcomes = new TrainingStart[starts.Length];
+        for (var i = 0; i < starts.Length; i++)
         {
             try
             {
-                if (TryTrain(start, x, y, standardErrors) is not { } result) continue;
+                var (model, posterior, optimization) = TrainFrom(starts[i], x, y, standardErrors);
+                outcomes[i] = new TrainingStart(optimization, Failure: null);
 
                 // compare what each run minimised: -log(likelihood), and any prior that the optimiser added to it
                 // the value is right wherever the run stopped, so one that did not converge can still win
-                if (best is null || result.Optimization.Value < best.Optimization.Value) best = result;
+                if (best is null || optimization.Value < best.Optimization.Value)
+                    best = new TrainingResult(model, posterior, optimization, outcomes, BestStart: i);
             }
             catch (CalculationException exception)
             {
-                problem = exception; // such as a run that stopped early, with almost no noise for noisy observations
+                outcomes[i] = new TrainingStart(Optimization: null, exception.Message);
+                problem = exception;
             }
         }
 
-        return best ?? throw new CalculationException("Training failed from every start. " + (problem?.Message ??
-            "The log marginal likelihood or its gradient was not finite. Start with a larger noise variance, or use " +
-            "a smaller learning rate if the optimiser has one"), problem);
+        return best ?? throw new CalculationException(
+            $"Training failed from every start. {problem!.Message}", problem);
     }
 
     /// <summary>Checks every start first, so a long run is not lost to a mistake in a later one.</summary>
@@ -124,11 +127,11 @@ public sealed class GaussianProcessTrainer(
                     "tenth of the variance of y", nameof(starts));
 
             starts[i].CheckObservations(x, y, standardErrors);
+            starts[i].CheckKernelIsSymmetric(x);
         }
     }
 
-    /// <summary>Trains from one start, or returns null if the optimiser failed numerically.</summary>
-    private TrainingResult? TryTrain(
+    private (GaussianProcess Model, Posterior Posterior, OptimizationResult<double> Optimization) TrainFrom(
         GaussianProcess start, Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         var objective = new NegativeLogMarginalLikelihood(start, x, y, standardErrors);
@@ -136,11 +139,17 @@ public sealed class GaussianProcessTrainer(
         var result = optimizer.Minimize(objective.Evaluate, start.LogSettings);
 
         // an optimiser may not report a value of NaN as a failure, and nothing is lower than NaN
-        if (result.Reason == TerminationReason.NumericalFailure || !double.IsFinite(result.Value)) return null;
+        if (result.Reason == TerminationReason.NumericalFailure || !double.IsFinite(result.Value))
+            throw new CalculationException(
+                "The log marginal likelihood or its gradient was not finite. Start with a larger noise variance, or " +
+                "use a smaller learning rate if the optimiser has one");
 
         var trainedModel = start.WithLogSettings(result.Position);
         trainedModel.NeedsStandardErrors = standardErrors is not null;
 
-        return new TrainingResult(trainedModel, trainedModel.Condition(x, y, standardErrors), result);
+        // this throws too, such as after a run that stopped early, with almost no noise for noisy observations
+        var posterior = trainedModel.Condition(x, y, standardErrors);
+
+        return (trainedModel, posterior, result);
     }
 }
