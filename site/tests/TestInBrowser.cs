@@ -32,7 +32,7 @@ server.Use((context, next) =>
 });
 server.Use(async (context, next) =>
 {
-    if (isSlow && context.Request.Path.Value!.EndsWith(".js")) await Task.Delay(300);
+    if (isSlow && Path.GetExtension(context.Request.Path) is ".js" or ".woff2") await Task.Delay(300);
     await next(context);
 });
 server.UseFileServer(new FileServerOptions
@@ -55,7 +55,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
-    ("The tree is never drawn before its lists are open, even if a script comes late", TreeIsReadyAtOnce),
+    ("The tree is never drawn before its lists are open, and does not move when a script or a font comes late", TreeIsReadyAtOnce),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
@@ -237,7 +237,7 @@ async Task TreeIsReadyAtOnce()
     foreach (var page in new[] { "/library/numerics/time-series/", "/library/gaussian-processes/", "/library/data/" })
     {
         await chrome.Open(page);
-        await chrome.Run("new Promise(done => setTimeout(done, 100))");
+        await chrome.Run("document.fonts.ready.then(() => new Promise(done => setTimeout(done, 100)))");
         var drawn = (string)(await chrome.Run("[...new Set(drawn)].join('; then ')"))!;
         if (drawn == "" || drawn.Contains("then")) chrome.Errors.Add($"{page} drew the tree with {drawn}");
     }
