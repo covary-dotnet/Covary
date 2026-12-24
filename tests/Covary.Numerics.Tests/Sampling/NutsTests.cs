@@ -468,33 +468,11 @@ public class NutsTests
         Assert.Contains("but the values nearby say", error.Message);
     }
 
-    [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1000, 1e-3)]
-    [InlineData(1.7e9, 1)]
-    [InlineData(1.7e9, 1e-3)] // only 4,000 doubles in one width
-    [InlineData(1.7e12, 1)]
-    public void Sample_WhenAGradientIsOffByAFactor_RefusesItFromAbout1Percent(double centre, double width)
-    {
-        // a Student's t again, whose log density has the derivative -4z / (3 + z^2) / width
-        Draws Draw(double factor) => Nuts.Sample(
-            p =>
-            {
-                var z = (p[0] - centre) / width;
-                return new(-2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
-            },
-            [centre], [width], new Random(1), 100);
-
-        Assert.Equal(400, Draw(1).Values(p => p[0]).Length);
-        Assert.Equal(400, Draw(1.005).Values(p => p[0]).Length);
-        Assert.All([1.03, 0.97, -1, 0], factor => Assert.Throws<CalculationException>(() => Draw(factor)));
-    }
-
     [Fact]
     public void Sample_ForEveryCentreWidthAndSpread_TakesTheRightGradientAndNoOther()
     {
-        // the same Student's t. The chains start within a few widths of the centre, or nearly all far out in the tails
-        // doubles near 1.7e12 are 2.4e-4 apart, so hardly any fit into a width of 1e-3
+        // the chains start within a few widths of the centre, or nearly all far out in the tails. Doubles near 1.7e12
+        // are 2.4e-4 apart, so hardly any fit into a width of 1e-3
         var peaks =
             from centre in new[] { 0, 1.7e9, 1.7e12 }
             from width in new[] { 1e-3, 1, 1e3 }
@@ -505,37 +483,35 @@ public class NutsTests
         Assert.All(peaks, peak =>
         {
             var (centre, width, spreadInWidths) = peak;
+            bool TakesTimes(double factor, int seed) =>
+                Takes(StudentT(centre, width, factor), centre, spreadInWidths * width, seed);
 
-            Assert.True(Takes(1, seed: 1), "The right gradient was refused");
+            // an error of 1% is allowed, for rounding
+            Assert.True(TakesTimes(1, seed: 1), "The right gradient was refused");
+            Assert.True(TakesTimes(1.005, seed: 1), "1.005 times the gradient was refused");
 
             // where a check takes a wrong one by chance, it is from about one start in ten, so try 20 of them
             foreach (var factor in new[] { 0.97, 1.03, -1, 0 })
             {
                 for (var seed = 1; seed <= 20; seed++)
                 {
-                    Assert.False(Takes(factor, seed), $"{factor} times the gradient was taken, with seed {seed}");
-                }
-            }
-
-            bool Takes(double factor, int seed)
-            {
-                try
-                {
-                    Nuts.Sample(
-                        p =>
-                        {
-                            var z = (p[0] - centre) / width;
-                            return new(-2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
-                        },
-                        [centre], [spreadInWidths * width], new Random(seed), 100, warmUpPerChain: 100);
-                    return true;
-                }
-                catch (CalculationException)
-                {
-                    return false;
+                    Assert.False(TakesTimes(factor, seed), $"{factor} times the gradient was taken, with seed {seed}");
                 }
             }
         });
+    }
+
+    [Fact]
+    public void Sample_WhenAConstantIsAddedToTheLogDensity_AllowsForItsRoundingAndNoMore()
+    {
+        // doubles near 1e10 are 2e-6 apart, which can hide the small change of a value close to the peak. Near 1e5 they
+        // are 1.5e-11 apart, which hides no error of 3%
+        for (var seed = 1; seed <= 20; seed++)
+        {
+            Assert.True(Takes(StudentT(constant: -1e10), 0, 1, seed), $"Refused the right gradient with seed {seed}");
+            Assert.False(
+                Takes(StudentT(factor: 1.03, constant: -1e5), 0, 1, seed), $"Took a wrong gradient with seed {seed}");
+        }
     }
 
     [Theory]
@@ -546,12 +522,8 @@ public class NutsTests
         double centre, double width, double constant)
     {
         Draws Draw(double factor) => Nuts.Sample(
-            p =>
-            {
-                var z = (p[0] - centre) / width;
-                return new(constant - 2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
-            },
-            [centre], [width], new Random(1), 100, lower: [centre == 0 ? double.NegativeInfinity : 0]);
+            StudentT(centre, width, factor, constant),
+            [centre], [width], new Random(1), 100, lower: [centre == 0 ? None : 0]);
 
         Assert.Equal(400, Draw(1).Values(p => p[0]).Length);
         Assert.Throws<CalculationException>(() => Draw(-1));
@@ -563,12 +535,11 @@ public class NutsTests
     [InlineData(-1)]
     public void Sample_WhenTheSpreadIsFarWiderThanThePeak_StillRefusesAWrongGradient(double factor)
     {
-        // a Student's t of width 1. Two points on the two sides of its peak can fit a wrong gradient by chance
+        // two points on the two sides of the peak can fit a wrong gradient by chance
         for (var seed = 1; seed <= 200; seed++)
         {
             Assert.Throws<CalculationException>(() => Nuts.Sample(
-                p => new(-2 * Math.Log(1 + p[0] * p[0] / 3), [factor * -4 * p[0] / (3 + p[0] * p[0])]),
-                [0], [seed % 2 == 0 ? 10 : 1000], new Random(seed), 100));
+                StudentT(factor: factor), [0], [seed % 2 == 0 ? 10 : 1000], new Random(seed), 100));
         }
     }
 
@@ -588,6 +559,32 @@ public class NutsTests
     }
 
     private static Evaluation<double> Normal2(Vector<double> p) => new(-p.Dot(p) / 2, -p);
+
+    /// <summary>
+    /// The log density of a Student's t with 3 degrees of freedom, plus a constant. Its derivative is
+    /// -4z / (3 + z^2) / width, and any factor but 1 makes that wrong.
+    /// </summary>
+    private static Func<Vector<double>, Evaluation<double>> StudentT(
+        double centre = 0, double width = 1, double factor = 1, double constant = 0) => p =>
+    {
+        var z = (p[0] - centre) / width;
+        return new(constant - 2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
+    };
+
+    /// <summary>Whether Nuts samples with this gradient, and does not refuse it.</summary>
+    private static bool Takes(
+        Func<Vector<double>, Evaluation<double>> logDensity, double initial, double spread, int seed)
+    {
+        try
+        {
+            Nuts.Sample(logDensity, [initial], [spread], new Random(seed), 100, warmUpPerChain: 100);
+            return true;
+        }
+        catch (CalculationException error) when (error.Message.StartsWith("The gradient by "))
+        {
+            return false;
+        }
+    }
 
     private static Func<Vector<double>, Evaluation<double>> WithGradient(Func<VariableVector, Variable> logDensity) =>
         p => Gradient.ByReverseMode(logDensity, p);
