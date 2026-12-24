@@ -356,7 +356,7 @@ public class PageTests
         }
 
         // two scripts write these, and no test runs them
-        return link.StartsWith("https://")
+        return link.StartsWith("https://") || link.StartsWith("mailto:")
             || link is "/site.css" or "/_framework/dotnet.js"
             || File.Exists(AppContext.BaseDirectory + "assets" + link.Split('#')[0]);
     }
@@ -365,6 +365,7 @@ public class PageTests
     [InlineData("Library/Numerics.md", "/library/numerics/")]
     [InlineData("Learn/Learn.md", "/learn/")]
     [InlineData("Search.md", "/search/")]
+    [InlineData("Privacy.md", "/privacy/")]
     public void Build_WhenALessonTakesAnAddressOfTheSite_NamesTheLesson(string file, string address)
     {
         var site = TestSite.Build([("Index.md", "# Learn maths"), (file, "# Numerics")], withDrafts: true);

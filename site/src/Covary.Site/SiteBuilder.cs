@@ -109,6 +109,7 @@ public sealed class SiteBuilder
                 (nameof(SearchPage.Index), SearchIndex.Write(lessons, _contents, _library)),
                 (nameof(Contents), _contents)),
             [NotFoundPage.Address] = _writer.Write<NotFoundPage>(),
+            [PrivacyPage.Address] = _writer.Write<PrivacyPage>(),
         };
 
         if (_withLessons) WriteLessons(pages, lessons);
@@ -296,7 +297,7 @@ public sealed class SiteBuilder
     private void CheckAddresses(IEnumerable<MarkdownFile> published)
     {
         var taken = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
-        taken.UnionWith([LearnPage.Address, SearchPage.Address, GettingStartedPage.Address]);
+        taken.UnionWith([LearnPage.Address, SearchPage.Address, GettingStartedPage.Address, PrivacyPage.Address]);
         bool IsTaken(string address) => taken.Contains(address) || address.StartsWith(LibraryPage.Address);
 
         foreach (var file in published.Where(file => IsTaken(file.Address)))

@@ -33,7 +33,7 @@ public class ContentsTests
             [
                 "/", "/404.html", "/getting-started/", "/learn/", "/library/", "/library/shapes/",
                 "/numbers/", "/numbers/counting/",
-                "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",
+                "/privacy/", "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",
                 "/search/",
             ],
             site.Pages.Keys.Order(StringComparer.Ordinal));
