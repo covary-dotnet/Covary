@@ -16,6 +16,9 @@ public sealed class GaussianProcess(
     double noiseVariance,
     IMeanFunction? mean = null)
 {
+    // the most rows of a square matrix, as an array can have 2^31 entries: 46,341^2 is just above that
+    private const int MostRows = 46_340;
+
     public Kernel Kernel { get; } = kernel ?? throw new ArgumentNullException(nameof(kernel));
 
     /// <summary>
@@ -89,8 +92,9 @@ public sealed class GaussianProcess(
     /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
     /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
     /// <para>
-    /// The time grows with the cube of the number of observations. With one input, Matern12, Matern32 and Matern52 are
-    /// worked out another way, by a Kalman filter: the answer is the same, but the time grows only with the number.
+    /// The time grows with the cube of the number of observations, and more than 46,340 are an error. With one input,
+    /// Matern12, Matern32 and Matern52 are worked out another way, by a Kalman filter: the answer is the same, but the
+    /// time grows only with the number, and there is no limit.
     /// </para>
     /// <para>
     /// If some observations are surer than others, pass the standard error of each as a third argument.
@@ -237,6 +241,11 @@ public sealed class GaussianProcess(
         if (x.Rows != y.Length)
             throw new ArgumentException($"x has {x.Rows} observations, but y has {y.Length}", nameof(y));
         CheckPoints(x, nameof(x));
+        if (x.Rows > MostRows && Kernel.StateSpace() is null)
+            throw new ArgumentException(
+                $"{x.Rows} observations need a covariance for every pair, and a matrix has room for {MostRows} " +
+                "observations at most. With one input, use a Matern kernel alone, which needs no matrix. Otherwise " +
+                "use fewer observations", nameof(x));
 
         for (var i = 0; i < y.Length; i++)
         {
