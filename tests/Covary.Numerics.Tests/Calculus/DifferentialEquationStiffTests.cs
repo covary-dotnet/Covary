@@ -462,6 +462,60 @@ public class DifferentialEquationStiffTests
     }
 
     [Fact]
+    public void SolveStiff_ForTheLogOfADyingValue_IsNeverWrong()
+    {
+        // log(y) falls from log(start) to L = log(1e-300) at a steady rate, and stays there. So the area under it is
+        // L * end, and a triangle above that
+        const double end = 3000;
+        var limit = Math.Log(1e-300);
+        var (wrong, refused) = (0, 0);
+        foreach (var rate in new[] { 0.3, 1000 })
+        {
+            foreach (var start in new[] { 0, 1e-200, 1 - 1e-16, 1, 1 + 3e-16 })
+            {
+                var untilLimit = start == 0 ? 0 : (Math.Log(start) - limit) / rate;
+                var area = limit * end + rate * untilLimit * untilLimit / 2;
+                for (var digits = 6.0; digits < 10; digits += 1.3)
+                {
+                    try
+                    {
+                        var path = DifferentialEquation.SolveStiff(
+                            (_, y) => [-rate * y[0], Math.Log(Math.Max(1e-300, y[0]))],
+                            [start, 0],
+                            range: (0, end),
+                            tolerance: Math.Pow(10, -digits));
+                        if (Math.Abs(path.Values[^1][1] / area - 1) > 0.001) wrong++;
+                    }
+                    catch (CalculationException)
+                    {
+                        refused++;
+                    }
+                }
+            }
+        }
+
+        Assert.Equal((0, 0), (wrong, refused));
+    }
+
+    [Fact]
+    public void SolveStiff_WhenSlopeIsNotSmoothAtTheStart_StillLeavesZero()
+    {
+        // jumps from 0 up to 1e9, where y then grows on a straight line, and roots, where it settles
+        AssertEnds(100, y => y > 0 ? 10 : 1);
+        AssertEnds(30, y => 5 - 2 * Math.Sign(y));
+        AssertEnds(1e10, y => 2e9 - 1e9 * Math.Sign(y));
+        AssertEnds(4, y => 1e6 * (2 - Math.Sqrt(y)));
+        AssertEnds(8, y => 1e4 * (2 - Math.Cbrt(y)));
+        AssertEnds(1e-3, y => 1 - 2 * y / (1e-3 + y));
+
+        static void AssertEnds(double expected, Func<double, double> slope)
+        {
+            var path = DifferentialEquation.SolveStiff((_, y) => slope(y), initial: 0, range: (0, 10), 1e-8);
+            Assert.Equal(1, path.Values[^1] / expected, 1e-7);
+        }
+    }
+
+    [Fact]
     public void SolveStiff_WhenSlopeReusesItsVector_GivesTheSamePath()
     {
         Vector<double> reused = [0, 0];
