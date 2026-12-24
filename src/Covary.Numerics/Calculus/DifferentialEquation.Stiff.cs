@@ -15,35 +15,37 @@ public static partial class DifferentialEquation
         "passes a value, and holds y there";
 
     /// <summary>
-    /// Solves a stiff equation, where a part of y settles far faster than the rest, such as heat in a rod or a chemical
-    /// reaction. SolveAdaptively then needs tiny steps to the end, and this does not. It uses the implicit Euler
-    /// method, with Richardson extrapolation.
+    /// Solves a stiff equation, where a part of $y$ settles far faster than the rest, such as heat in a rod or a
+    /// chemical reaction. SolveAdaptively then needs tiny steps to the end, and this does not. It uses the implicit
+    /// Euler method, with Richardson extrapolation.
     /// </summary>
-    /// <param name="slope">How fast y changes, from the time t and the value of y then.</param>
-    /// <param name="initial">What y is at the start of range.</param>
+    /// <param name="slope">How fast $y$ changes, from the time $t$ and the value of $y$ then.</param>
+    /// <param name="initial">What $y$ is at the start of range.</param>
     /// <param name="range">
-    /// The time where y is known and the time to stop at, in the units of t in slope. (5, 0) goes backwards in time.
+    /// The time where $y$ is known and the time to stop at, in the units of $t$ in slope. <c>(5, 0)</c> goes backwards
+    /// in time.
     /// </param>
     /// <param name="tolerance">
-    /// The error to allow in each step, in the units of y, or as a share of |y| where that is above 1. Try 1e-8 first.
+    /// The error to allow in each step, in the units of $y$, or as a share of $|y|$ where that is above 1. Try
+    /// $10^{-8}$ first.
     /// </param>
     /// <param name="until">
-    /// Ends the path at the first time when this becomes true, such as (t, y) => y &lt; 1. It works as in
+    /// Ends the path at the first time when this becomes true, such as <c>(t, y) => y &lt; 1</c>. It works as in
     /// SolveAdaptively.
     /// </param>
     /// <remarks>
-    /// Where slope jumps as y passes a value, end there with until and start again, because no tolerance notices that
+    /// Where slope jumps as $y$ passes a value, end there with until and start again, because no tolerance notices that
     /// jump. A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve
     /// again with a tolerance 100 times smaller to see how many digits are right.
     /// <para>
-    /// Each step solves simultaneous equations, one for each value of y, so its time grows with the cube of their
-    /// number. A few hundred is about the most that is practical. slope has to give a number a little beside y too, not
-    /// only at y.
+    /// Each step solves simultaneous equations, one for each value of $y$, so its time grows with the cube of their
+    /// number. A few hundred is about the most that is practical. slope has to give a number a little beside $y$ too,
+    /// not only at $y$.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The steps become too short, as where y' = y^2 blows up, 100,000 of them are not enough, slope has no value close
-    /// to y, or until has not become true by the end of range.
+    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, slope has no value
+    /// close to $y$, or until has not become true by the end of range.
     /// </exception>
     public static Trajectory<double> SolveStiff(
         Func<double, double, double> slope,
@@ -75,8 +77,8 @@ public static partial class DifferentialEquation
     /// Func{double, double, bool})"
     /// path="/remarks" />
     /// <exception cref="CalculationException">
-    /// The steps become too short, as where y' = y^2 blows up, 100,000 of them are not enough, slope has no value close
-    /// to y, or until has not become true by the end of range.
+    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, slope has no value
+    /// close to $y$, or until has not become true by the end of range.
     /// </exception>
     public static Trajectory<Vector<double>> SolveStiff(
         Func<double, Vector<double>, Vector<double>> slope,

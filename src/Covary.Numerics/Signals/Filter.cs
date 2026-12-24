@@ -12,8 +12,8 @@ namespace Covary.Numerics.Signals;
 /// So it is for a whole recording, and not for a live stream, which <see cref="Butterworth"/> can filter. For the waves
 /// between two frequencies (band pass), use HighPass on the result of LowPass.
 /// <para>
-/// Beyond its ends the signal counts as mirrored, which puts a corner into a drift. Within about 1 / width of an end a
-/// large drift can leave errors larger than the waves. So subtract a line first: filter the Residuals of a
+/// Beyond its ends the signal counts as mirrored, which puts a corner into a drift. Within about <c>1 / width</c> of an
+/// end a large drift can leave errors larger than the waves. So subtract a line first: filter the Residuals of a
 /// <see cref="Regression.LinearRegression"/>.
 /// </para>
 /// </remarks>

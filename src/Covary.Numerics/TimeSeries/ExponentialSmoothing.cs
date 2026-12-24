@@ -15,8 +15,8 @@ namespace Covary.Numerics.TimeSeries;
 /// is too narrow if the series grows and its level drifts: two years ahead, with three years of months, 95% held about
 /// 80% of the time.
 /// <para>
-/// Logarithms need every value above 0. After them, Math.Exp(Predict(step)) is the median, and Math.Exp of both ends is
-/// the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
+/// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
+/// ends is the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
 /// </para>
 /// </remarks>
 public sealed class ExponentialSmoothing
@@ -54,8 +54,8 @@ public sealed class ExponentialSmoothing
 
     /// <summary>How much the forecast rises with each step, or 0 if the values do not show a trend.</summary>
     /// <remarks>
-    /// With fewer than period + 7 values it is always 0, and with few more only a steep trend shows. Without a season,
-    /// the period is 1.
+    /// With fewer than $m + 7$ values, for a period $m$, it is always 0, and with few more only a steep trend shows.
+    /// Without a season, the period is 1.
     /// </remarks>
     public double Trend => _smoothed.End.Trend;
 
@@ -73,8 +73,9 @@ public sealed class ExponentialSmoothing
     /// Fits a series with a season. It finds the weights by itself, and has a trend only if the values show one.
     /// </summary>
     /// <remarks>
-    /// With fewer than period + 7 values there is no <see cref="Trend"/>, so the forecast is too low if the series
-    /// grows. One more value can change the choice, and the forecast then jumps, often by a good part of the interval.
+    /// With fewer than $m + 7$ values, for a period $m$, there is no <see cref="Trend"/>, so the forecast is too low if
+    /// the series grows. One more value can change the choice, and the forecast then jumps, often by a good part of the
+    /// interval.
     /// </remarks>
     /// <param name="values">
     /// The oldest first, at equal steps and without gaps. It needs two periods, and at least 5 values.

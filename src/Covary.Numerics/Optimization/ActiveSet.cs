@@ -45,6 +45,10 @@ internal sealed class ActiveSet
     private double[] _slopes = [];
     private bool _isStuck;
 
+    // since the last real step: what was let go, and which of those a limit stopped again
+    private readonly HashSet<int> _letGo = [];
+    private readonly HashSet<int> _cameBack = [];
+
     public ActiveSet(SimplexTable table, Matrix<double> hessian, Vector<double> costs)
     {
         _table = table;
@@ -99,7 +103,7 @@ internal sealed class ActiveSet
             (slopes, sizes) = Slopes();
         }
 
-        var best = ChooseToLetGo(slopes, sizes);
+        var best = ChooseToLetGo(slopes, sizes, PathOf);
         if (best < 0)
         {
             // rounding of a price of 0 can have the wrong sign, as if a limit on the other side held the answer back
@@ -108,10 +112,7 @@ internal sealed class ActiveSet
             return SimplexOutcome.Optimal;
         }
 
-        // when it moves, the slopes of the free ones change. So they move along, by just enough to keep them at 0
-        var direction = -Math.Sign(slopes[best]);
-        var path = Path(free, -direction * cholesky.Solve(bends * Moves([best]).Column(0)));
-        path[best] = direction;
+        var path = PathOf(best);
 
         // rounding makes 1e-17 of a 0, and along a flat path of any length that would meet a limit far away. So leave
         // out an amount that alone would bend the value by almost nothing, beside the others
@@ -122,22 +123,39 @@ internal sealed class ActiveSet
             if (parts[k] <= Rounded * largest) path[free[k]] = 0;
         }
 
-        _isFree[_table.Held[best]] = true;
+        var released = _table.Held[best];
+        _isFree[released] = true;
         var (distance, _) = Follow(path, DistanceToFlat(path, slopes));
         if (double.IsInfinity(distance))
         {
-            _isFree[_table.Held[best]] = false;
+            _isFree[released] = false;
             var all = Rates(path);
             Blamed = Enumerable.Range(0, _n).Where(i => all[i] != 0);
             return SimplexOutcome.Unbounded;
         }
 
+        if (distance > 0 && !_cameBack.Contains(released))
+        {
+            _letGo.Clear();
+            _cameBack.Clear();
+        }
+
+        _letGo.Add(released);
         _isStuck = distance == 0;
         return null;
+
+        // when it moves, the slopes of the free ones change. So they move along, by just enough to keep them at 0
+        double[] PathOf(int column)
+        {
+            var direction = -Math.Sign(slopes[column]);
+            var path = Path(free, -direction * cholesky.Solve(bends * Moves([column]).Column(0)));
+            path[column] = direction;
+            return path;
+        }
     }
 
     /// <summary>The column of a held variable that lowers the value if it moves off its limit, or -1.</summary>
-    private int ChooseToLetGo(double[] slopes, double[] sizes)
+    private int ChooseToLetGo(double[] slopes, double[] sizes, Func<int, double[]> pathOf)
     {
         var best = -1;
         for (var j = 0; j < _n; j++)
@@ -147,10 +165,25 @@ internal sealed class ActiveSet
             if (slopes[j] < 0 ? _table.Values[v] >= _table.High[v] : _table.Values[v] <= _table.Low[v]) continue;
 
             // the steepest, or the first after a step that did not move, for the reason in Simplex
-            if (best < 0 || (_isStuck ? v < _table.Held[best] : Math.Abs(slopes[j]) > Math.Abs(slopes[best]))) best = j;
+            var isNext = best < 0 || (_isStuck ? v < _table.Held[best] : Math.Abs(slopes[j]) > Math.Abs(slopes[best]));
+            if (!isNext) continue;
+
+            // one that came back may go round in a circle for a slope that is only rounding
+            if (!_cameBack.Contains(v) || IsAboveRounding(slopes, pathOf(j))) best = j;
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// Inputs that are wrong by e change the slope along d by (H * d) . e, which is 0 where the value is flat.
+    /// </summary>
+    private bool IsAboveRounding(double[] slopes, double[] path)
+    {
+        var rounding = InputRounding();
+        var bend = _hessian * Vector<double>.From(Rates(path).AsSpan(0, _n));
+        var least = Enumerable.Range(0, _n).Sum(i => Math.Abs(bend[i]) * rounding[i]);
+        return TensorPrimitives.Dot<double>(slopes, path) < -least;
     }
 
     /// <summary>How far to go along a path until its slope is 0, or infinity if it stays the same.</summary>
@@ -204,6 +237,7 @@ internal sealed class ActiveSet
 
         _table.Values[first] = limit;
         _isFree[first] = false;
+        if (_letGo.Contains(first)) _cameBack.Add(first);
         return (distance, true);
     }
 
@@ -272,6 +306,26 @@ internal sealed class ActiveSet
         return (_hessian * x + _costs, sizes + Vector<double>.Create(_n, i => Math.Abs(_costs[i])));
     }
 
+    /// <summary>
+    /// The rounding of each input that a constraint gives. If x is (3 - y) / 2 and y is 3, x may be 2e-16 and not 0,
+    /// and where the slope of x is x / 5, that looks like a slope to follow.
+    /// </summary>
+    private Vector<double> InputRounding()
+    {
+        var rounding = new double[_n];
+        foreach (var v in _table.Summed.Where(v => v < _n))
+        {
+            // a held constraint gives x to about 1e-16 of its largest term, divided by the factor of x
+            double[] sizes = [.. _table.Held
+                .Where(k => k >= _n && !_isFree[k] && _table.Rows[k - _n, v] != 0)
+                .Select(k => Enumerable.Range(0, _n).Max(j => Math.Abs(_table.Rows[k - _n, j] * _table.Values[j]))
+                    / Math.Abs(_table.Rows[k - _n, v]))];
+            if (sizes.Length > 0) rounding[v] = 1e-15 * sizes.Min();
+        }
+
+        return Vector<double>.From(rounding);
+    }
+
     /// <summary>From an amount for each input alone to one for each column, which moves several inputs.</summary>
     private double[] AlongColumns(Vector<double> amounts, Func<double, double> use)
     {
@@ -328,7 +382,7 @@ internal sealed class ActiveSet
         // the inputs are only known to 1e-16 of the largest, so one that should be 0 can be 1e-17. This is what it does
         // to the slopes and the prices. Without it, a portfolio that is all in a deposit without risk was refused
         var known = 1e-15 * Math.Abs(TensorPrimitives.MaxMagnitude<double>(_table.Values.AsSpan(0, _n)));
-        var rounding = _hessianSizes * Vector<double>.Create(_n, _ => known);
+        var rounding = _hessianSizes * (Vector<double>.Create(_n, _ => known) + InputRounding());
         var priceRounding = AlongColumns(rounding, Math.Abs);
 
         for (var i = 0; i < _n; i++)

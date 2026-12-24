@@ -1,0 +1,59 @@
+@* For a reader who is new to Covary: how to add it, a first program, what is in it and where to go from there. *@
+<PageFrame Address="@Address" Title="Getting started" Description="@LibraryWords.Opening">
+    <DocsPage Page="@Address">
+        <Top>
+            <div class="space-y-4">
+                <h1>Getting started</h1>
+                <p class="max-w-reading text-lead leading-body">
+                    Covary is a maths library for .NET. Use it to solve equations, fit models, test data and draw charts,
+                    all in plain C#. Its code is written to be read, so you can see the maths behind each answer.
+                </p>
+            </div>
+        </Top>
+        <ChildContent>
+            <div class="divide-y divide-line">
+                <section class="@($"{Step} pb-12")">
+                    <h2>Add it to a project</h2>
+                    <div class="min-w-0 space-y-4">
+                        <p>You need Git and the .NET 10 SDK.</p>
+                        <AddPackage Name="@Library[0].Name" NewProject="true" />
+                    </div>
+                </section>
+                <section class="@($"{Step} py-12")">
+                    <h2>Write your first program</h2>
+                    <div class="min-w-0 space-y-4">
+                        <p>Replace what is in <code>Program.cs</code> with this, then run <code>dotnet run</code>. The comments show what it prints.</p>
+                        <pre><code><ColoredCode Parts="CSharpColors.Split(Library[0].Example)" /></code></pre>
+                        <p>Most methods take a plain array, so you can pass <code>[1, 2, 3]</code> straight in.</p>
+                    </div>
+                </section>
+                <section class="space-y-5 py-12">
+                    <h2>What is in it</h2>
+                    <p>Each package is added in the same way, with its own name at the end of the last command.</p>
+                    <PackageCards Library="Library" Link="@(package => package.Address)" />
+                </section>
+                <section class="@($"{Step} pt-12")">
+                    <h2>Where to go next</h2>
+                    <ul class="list-disc space-y-2 pl-6">
+                        <li><a href="@LibraryPage.Address">The library</a> lists every type, and where to start for common jobs.</li>
+                        <li><a href="@SearchPage.Address">Search</a> finds a type or a method by name.</li>
+                        <li>
+                            If you know Math.NET, NumPy or SciPy, read
+                            <a href="https://github.com/covary-dotnet/Covary/blob/main/src/Covary.Numerics/ComingFrom.md">the same lines side by side</a>.
+                        </li>
+                    </ul>
+                </section>
+            </div>
+        </ChildContent>
+    </DocsPage>
+</PageFrame>
+
+@code {
+    public const string Address = "/getting-started/";
+
+    // the name of a step at the left, where there is room, and what to do beside it
+    private const string Step = "grid grid-cols-1 gap-x-gutter gap-y-4 lg:grid-cols-[15rem_minmax(0,1fr)]";
+
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+}
