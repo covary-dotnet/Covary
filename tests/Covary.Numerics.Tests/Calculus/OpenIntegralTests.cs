@@ -203,6 +203,20 @@ public class OpenIntegralTests
     }
 
     [Fact]
+    public void Between_WhenBothEndsAreInfinite_HasGapsOfTwoHundredthsNearZero()
+    {
+        var points = new List<double>();
+        Integral.Between(x =>
+        {
+            points.Add(x);
+            return 1 / (1 + x * x);
+        }, -Infinity, Infinity);
+
+        var near = points.Where(x => Math.Abs(x) < 0.1).Distinct().Order().ToArray();
+        Assert.InRange(near.Zip(near.Skip(1), (left, right) => right - left).Max(), 0.015, 0.022);
+    }
+
+    [Fact]
     public void Between_WhenPeakIsATenthOfItsDistanceWide_FindsItFromAnyStart()
     {
         // a decay at the start and a peak further out, each with an area of 1

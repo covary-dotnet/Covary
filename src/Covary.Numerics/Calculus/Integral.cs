@@ -24,10 +24,10 @@ public static class Integral
     /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
     /// An end can be infinite, and f can be infinite at an end, as 1 / root(x) is at 0. The gaps between the first
-    /// points are then up to a tenth of the distance to the nearest finite end, or to 0 if there is none, and more
-    /// beyond 1000. Split the range at a narrower peak. Once f has faded, it counts as 0 where it is NaN or infinite
-    /// further out. Work out the slow tail of a distribution directly, because 1 - F(x) rounds to 0 once F(x) is
-    /// within 1e-16 of 1.
+    /// points are then up to a tenth of the distance to the nearest finite end, and more beyond 1000. If both ends are
+    /// infinite, they are about 0.02 near 0, and up to a tenth of x further out. Split the range at a narrower peak.
+    /// Once f has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
+    /// distribution directly, because 1 - F(x) rounds to 0 once F(x) is within 1e-16 of 1.
     /// </para>
     /// </remarks>
     /// <example>
