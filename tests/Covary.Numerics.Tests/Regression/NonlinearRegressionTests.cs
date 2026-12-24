@@ -1026,7 +1026,7 @@ public class NonlinearRegressionTests
         var error = Assert.Throws<CalculationException>(() => FitS(58, 6.7, [2.1, 63.8, 6.6], unit));
 
         Assert.StartsWith("The points do not settle parameter 1: [", error.Message);
-        Assert.EndsWith("Add points where the curve changes, or fix a parameter", error.Message);
+        Assert.EndsWith("or hold a parameter at a value that you know", error.Message);
     }
 
     [Theory]
@@ -1038,10 +1038,13 @@ public class NonlinearRegressionTests
     {
         // with the middle at 6.5, the S is 2 * exp(-rate / 2) from its ends at both 6 and 7. That is 4e-9 for 40, and
         // the numbers near 100 are 1.4e-14 apart
-        foreach (var start in new[] { 0.9, 1.1 })
+        foreach (var unit in new[] { 1e-6, 1, 1e6 })
         {
-            var fit = FitS(rate, 6.5, [2.1, rate * start, 6.4]);
-            AssertClose([2, rate, 6.5], fit.Parameters, 1e-4);
+            foreach (var start in new[] { 0.9, 1.1 })
+            {
+                var p = FitS(rate, 6.5, [2.1, rate * start, 6.4], unit).Parameters;
+                AssertClose([2, rate, 6.5], [p[0], p[1] * unit, p[2] / unit], 1e-4);
+            }
         }
     }
 
