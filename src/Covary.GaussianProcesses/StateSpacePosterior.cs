@@ -4,7 +4,7 @@ using static Covary.GaussianProcesses.StateMatrix;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// The same posterior as ExactPosterior, for a Matern kernel of one input. A Kalman filter goes through the
+/// The same posterior as CholeskyPosterior, for a Matern kernel of one input. A Kalman filter goes through the
 /// observations in the order of x, and a smoother goes back, so the time grows with their number and not with its cube.
 /// </summary>
 internal sealed class StateSpacePosterior : Posterior

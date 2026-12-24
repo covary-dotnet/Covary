@@ -190,7 +190,7 @@ public sealed class GaussianProcess(
         var alpha = cholesky.Solve(residuals);
         var score = Score(residuals, alpha, cholesky);
 
-        posterior = new ExactPosterior(this, x, y, standardErrors, cholesky, alpha, score);
+        posterior = new CholeskyPosterior(this, x, y, standardErrors, cholesky, alpha, score);
         return true;
     }
 

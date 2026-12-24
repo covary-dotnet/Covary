@@ -50,7 +50,7 @@ public class StateSpacePosteriorTests
         var expected = new GaussianProcess(kernel.On(0), 0.01, new ConstantMean(3)).Fit(X, Y, StandardErrors);
 
         Assert.IsType<StateSpacePosterior>(actual);
-        Assert.IsType<ExactPosterior>(expected);
+        Assert.IsType<CholeskyPosterior>(expected);
         AssertClose([expected.LogMarginalLikelihood], [actual.LogMarginalLikelihood]);
         AssertClose(expected.Alpha, actual.Alpha);
         AssertClose(expected.ScoreGradient(), actual.ScoreGradient());

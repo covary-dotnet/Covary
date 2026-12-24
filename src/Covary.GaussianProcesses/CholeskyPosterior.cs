@@ -4,7 +4,7 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses;
 
 /// <summary>The posterior from the Cholesky factorisation of Ky, the covariances of the observations.</summary>
-internal sealed class ExactPosterior(
+internal sealed class CholeskyPosterior(
     GaussianProcess model,
     Matrix<double> x,
     ReadOnlySpan<double> y,
