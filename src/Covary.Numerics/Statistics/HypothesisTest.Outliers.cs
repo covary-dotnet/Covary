@@ -10,8 +10,8 @@ public static partial class HypothesisTest
     /// three values.
     /// </summary>
     /// <returns>
-    /// G, how many sample standard deviations the furthest value is from the mean, and a two-sided p-value, which is a
-    /// little too large unless it is small.
+    /// $G$, how many sample standard deviations the furthest value is from the mean, and a two-sided p-value, which is
+    /// a little too large unless it is small.
     /// </returns>
     /// <remarks>
     /// Correct a mistake if you find one. If not, report the result with the value and without it. If large values are

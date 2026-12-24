@@ -4,11 +4,12 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.LinearAlgebra;
 
-/// <summary>Finds R where R * R^T = A, for a covariance matrix that ordinary Cholesky may refuse.</summary>
+/// <summary>Finds $R$ where $R R^T = A$, for a covariance matrix $A$ that ordinary Cholesky may refuse.</summary>
 /// <remarks>
-/// A covariance is only semidefinite when some of its values are fully determined by others. In [1, 1; 1, 1] the
-/// second value always equals the first, so once the first is known, the second has no variance left. Ordinary
-/// Cholesky divides by the root of what is left, in later rows and in every solve, so it refuses a 0.
+/// A covariance is only semidefinite when some of its values are fully determined by others. In
+/// $\begin{pmatrix} 1 &amp; 1 \\ 1 &amp; 1 \end{pmatrix}$ the second value always equals the first, so once the first
+/// is known, the second has no variance left. Ordinary Cholesky divides by the root of what is left, in later rows and
+/// in every solve, so it refuses a 0.
 /// </remarks>
 public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
 {
@@ -20,11 +21,11 @@ public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
         _root = root;
     }
 
-    /// <summary>The number of columns in R: how many independent values are enough to produce every row.</summary>
+    /// <summary>The number of columns in $R$: how many independent values are enough to produce every row.</summary>
     public int Rank => _root.Columns;
 
     /// <summary>
-    /// Finds R where R * R^T = a, with every entry on and below the diagonal within 10 * tolerance, apart from
+    /// Finds $R$ where $RR^T = A$, with every entry on and below the diagonal within 10 times the tolerance, apart from
     /// rounding. A matrix that close to a covariance may be accepted too.
     /// </summary>
     /// <param name="a">
@@ -33,14 +34,14 @@ public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
     /// </param>
     /// <param name="tolerance">
     /// The variance that is small enough to ignore. If it is below the rounding error, a valid covariance can be
-    /// refused, so for a double start with 1e-12 times the largest variance.
+    /// refused, so for a double start with $10^{-12}$ times the largest variance.
     /// </param>
     /// <remarks>
-    /// If a came from a subtraction, take 1e-12 times the largest variance before it as the tolerance, because the
-    /// rounding errors are about 1e-16 of that variance. One tolerance only suits values in the same units, so divide
-    /// each by its standard deviation first if they differ.
+    /// If $A$ came from a subtraction, take $10^{-12}$ times the largest variance before it as the tolerance, because
+    /// the rounding errors are about $10^{-16}$ of that variance. One tolerance only suits values in the same units, so
+    /// divide each by its standard deviation first if they differ.
     /// </remarks>
-    /// <exception cref="CalculationException">a is not a covariance: it is not positive semidefinite.</exception>
+    /// <exception cref="CalculationException">$A$ is not a covariance: it is not positive semidefinite.</exception>
     public static PivotedCholesky<T> Factorize(Matrix<T> a, T tolerance) => Factorize(a, tolerance, nameof(a));
 
     /// <summary>An error uses the given name for the matrix, so a caller can report its own parameter.</summary>
@@ -85,8 +86,8 @@ public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Finds R * z, in the original row order, from the first Rank values of z. If they are independent draws from a
-    /// standard normal, R * z is a draw with the covariance that was factorised.
+    /// Finds $Rz$, in the original row order, from the first Rank values of $z$. If they are independent draws from a
+    /// standard normal, $Rz$ is a draw with the covariance that was factorised.
     /// </summary>
     public Vector<T> Multiply(ReadOnlySpan<T> z)
     {

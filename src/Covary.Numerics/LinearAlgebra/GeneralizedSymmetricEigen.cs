@@ -5,17 +5,18 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Solves the generalised eigenvalue problem A * x = value * B * x, for a symmetric A and a symmetric, positive
-/// definite B. It gives the ways in which weights on springs can vibrate: A is their stiffness, and B their mass.
+/// Solves the generalised eigenvalue problem $Ax = \lambda Bx$, for a symmetric $A$ and a symmetric, positive definite
+/// $B$. It gives the ways in which weights on springs can vibrate: $A$ is their stiffness, and $B$ their mass.
 /// </summary>
 /// <remarks>
-/// Hang 2 kg on a spring of 4 N/m, and 1 kg below it on one of 2 N/m. Then A = [6, -2; -2, 2] and B = [2, 0; 0, 1].
-/// For x = [1, 2], A * x = [2, 2] = 1 * B * x, and for x = [1, -1], A * x = [8, -4] = 4 * B * x. So the weights can
-/// swing together, or against each other at twice the frequency, which is the root of the value: 1 and 2 radians
-/// per second.
-/// <para>Every motion must move some weight. For one that moves none there is no value, and B is singular.</para>
+/// Hang 2 kg on a spring of 4 N/m, and 1 kg below it on one of 2 N/m. Then
+/// $A = \begin{pmatrix} 6 &amp; -2 \\ -2 &amp; 2 \end{pmatrix}$ and
+/// $B = \begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 1 \end{pmatrix}$. For $x = (1, 2)$, $Ax = (2, 2) = Bx$, and for
+/// $x = (1, -1)$, $Ax = (8, -4) = 4Bx$. So $\lambda$ is 1 or 4, and the weights can swing together, or against each
+/// other at twice the frequency, which is $\sqrt{\lambda}$: 1 and 2 radians per second.
+/// <para>Every motion must move some weight. For one that moves none there is no $\lambda$, and $B$ is singular.</para>
 /// <para>Linear discriminant analysis is the same problem, with the spread between groups and that within them.</para>
-/// <para>With B = I it is <see cref="SymmetricEigen{T}"/>. The time grows with n^3, as it does there.</para>
+/// <para>With $B = I$ it is <see cref="SymmetricEigen{T}"/>. The time grows with $n^3$, as it does there.</para>
 /// </remarks>
 public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754<T>
 {
@@ -27,14 +28,14 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
 
     /// <summary>The eigenvalues, from the largest to the smallest, so the slowest vibration comes last.</summary>
     /// <remarks>
-    /// Rounding moves each by about 1e-16 of the largest, so one that is far smaller has fewer digits. All of them have
-    /// fewer if B is nearly singular.
+    /// Rounding moves each by about $10^{-16}$ of the largest, so one that is far smaller has fewer digits. All of them
+    /// have fewer if $B$ is nearly singular.
     /// </remarks>
     public Vector<T> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) belongs to Values[k]. Each is scaled so that x^T * B * x = 1, and
-    /// x^T * B * y = 0 for two of them. So V^T * B * V = I, and V^T * A * V has Values on its diagonal.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> belongs to <c>Values[k]</c>. Each is scaled so that $x^TBx = 1$, and
+    /// $x^TBy = 0$ for two of them. So $V^TBV = I$, and $V^TAV$ has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// They are not at right angles, and not of length 1. As in <see cref="SymmetricEigen{T}"/>, the largest entry is
@@ -42,12 +43,12 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
     /// </remarks>
     public Matrix<T> Vectors { get; }
 
-    /// <summary>Finds the values and the vectors where A * x = value * B * x.</summary>
+    /// <summary>Finds the values and the vectors where $Ax = \lambda Bx$.</summary>
     /// <param name="a">A symmetric matrix, such as a stiffness.</param>
     /// <param name="b">A symmetric, positive definite matrix of the same size, such as a mass or a covariance.</param>
     /// <exception cref="CalculationException">
-    /// b is not positive definite, or so close to singular that rounding decides the answer: for n rows, under
-    /// 10 * n * epsilon of a variance is left once the other variables are known.
+    /// $B$ is not positive definite, or so close to singular that rounding decides the answer: for $n$ rows, under
+    /// $10n$ epsilon of a variance is left once the other variables are known.
     /// </exception>
     public static GeneralizedSymmetricEigen<T> Factorize(Matrix<T> a, Matrix<T> b)
     {

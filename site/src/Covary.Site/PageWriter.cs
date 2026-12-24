@@ -10,10 +10,14 @@ namespace Covary.Site;
 /// </summary>
 internal sealed class PageWriter : IDisposable
 {
-    private readonly ServiceProvider _services = new ServiceCollection().AddLogging().BuildServiceProvider();
+    private readonly ServiceProvider _services;
     private readonly HtmlRenderer _renderer;
 
-    public PageWriter() => _renderer = new HtmlRenderer(_services, _services.GetRequiredService<ILoggerFactory>());
+    public PageWriter(SiteSetup setup)
+    {
+        _services = new ServiceCollection().AddLogging().AddCascadingValue(_ => setup).BuildServiceProvider();
+        _renderer = new HtmlRenderer(_services, _services.GetRequiredService<ILoggerFactory>());
+    }
 
     /// <param name="parameters">The [Parameter] properties of the component, by name.</param>
     public string Write<TComponent>(params (string Name, object Value)[] parameters)

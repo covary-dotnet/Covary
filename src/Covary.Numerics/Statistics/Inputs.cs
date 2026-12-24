@@ -16,6 +16,7 @@ public sealed class Inputs<T>
     private readonly T[] _records;
     private readonly Input[] _inputs;
 
+    /// <param name="records">The records to learn the categories from, one for each row of the matrix.</param>
     public Inputs(IReadOnlyList<T> records)
     {
         ArgumentNullException.ThrowIfNull(records);
@@ -111,7 +112,7 @@ public sealed class Inputs<T>
 
     /// <summary>
     /// The columns of an input, counted from 0, to pass to TestSlopes of a regression. For a month with 11 columns that
-    /// comes after one number it is 1..12, a range that leaves out its end, so columns 1 to 11.
+    /// comes after one number it is <c>1..12</c>, a range that leaves out its end, so columns 1 to 11.
     /// </summary>
     /// <exception cref="ArgumentException">There is no input with this name.</exception>
     public Range ColumnsOf(string name)

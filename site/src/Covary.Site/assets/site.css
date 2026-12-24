@@ -13,11 +13,12 @@
 @theme static {
     --*: initial;
 
-    --color-navy: #142344;
+    --color-navy: #1f2b48;
     --color-blue: #2b51b7;
     --color-apricot: #ffce98;
     --color-rust: #ac4c21;
     --color-wash: #e9eef8;
+    --color-cream: #f4ead7;
 
     /* these say what a colour is for. A navy area changes them, and everything inside it follows */
     --color-ground: #fcfcfa;
@@ -82,10 +83,11 @@
     /* only on a screen: a printer leaves out the background, and pale text would vanish */
     @media screen {
         --color-ground: var(--color-navy);
-        --color-ink: #fffaf1;
-        --color-quiet: #c4cde0;
+        --color-ink: #e8e5dc;
+        --color-quiet: #b7c0d5;
         --color-link: #a9caff;
-        --color-line: #394966;
+        --color-line: #3c4a68;
+        --color-wash: #2b3755;
         --color-focus: var(--color-apricot);
         --color-keyword: #a9caff;
         --color-type: #8fdccb;
@@ -146,6 +148,12 @@
 
     /* only Inter is set closer together. The letters of code all have one width, and maths has its own spacing */
     code, samp, .katex { letter-spacing: 0; }
+
+    /* an equation or a bit of code goes to the next line whole. Only one that is wider than the page is split */
+    .katex, .whole {
+        display: inline-block;
+        max-width: 100%;
+    }
 
     :is(h1, h2, h3) code { font-weight: var(--font-weight-medium); }
 
@@ -210,12 +218,33 @@
     }
 }
 
+/* a new page fades in over the old one, and the menu and the tree stay where they are */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    /* a colour under the mouse changes gently, but a press shows at once */
+    @layer base {
+        a, button, summary, li {
+            transition: 150ms ease;
+            transition-property: color, background-color, border-color, text-decoration-color;
+
+            &:active { transition-duration: 0s; }
+        }
+    }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: 140ms;
+}
+
 /* ---- what several pages have ---- */
 
 @layer components {
     .button {
         @apply inline-block rounded-box border border-apricot bg-apricot px-6 py-3 text-base font-semibold text-navy
-            no-underline hover:border-ink hover:bg-ink hover:text-ground;
+            no-underline hover:bg-apricot/85;
     }
 }
 

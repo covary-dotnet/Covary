@@ -24,8 +24,9 @@ public static class Metropolis
     /// Runs four chains, and gives their draws. Each draw holds a value for every unknown, in the order of initial.
     /// </summary>
     /// <param name="logDensity">
-    /// The log of the density, up to a constant, so log(prior) + log(likelihood) will do for a posterior. Where a value
-    /// is impossible, return minus infinity. It is called from this thread, one call at a time.
+    /// The log of the density, up to a constant, so the log of the prior plus the log of the likelihood will do for a
+    /// posterior. Where a value is impossible, return minus infinity. It is called from this thread, one call at a
+    /// time.
     /// </param>
     /// <param name="initial">A guess for each unknown, inside its limits.</param>
     /// <param name="initialSpread">

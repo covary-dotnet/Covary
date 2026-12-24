@@ -18,7 +18,7 @@ public static class Csv
     /// the file can have others. The file is opened when you enumerate, and closed when you reach the end or stop.
     /// </summary>
     /// <param name="path">Such as "readings.csv". The text has to be UTF-8.</param>
-    /// <param name="map">Makes your type from a record, such as row => row.Double("time").</param>
+    /// <param name="map">Makes your type from a record, such as <c>row => row.Double("time")</c>.</param>
     /// <param name="missing">Texts that stand for a missing field, such as n/a.</param>
     /// <remarks>
     /// Each time you enumerate, the file is read again, so call ToList() if you need the records more than once. For
