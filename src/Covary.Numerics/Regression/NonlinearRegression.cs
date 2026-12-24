@@ -88,10 +88,13 @@ public sealed class NonlinearRegression
     /// plot of the points shows them. A wave needs more: the right number of waves across the points, to within about
     /// half of one.
     /// </param>
-    /// <remarks>It needs more points than parameters. Dual gives the exact derivatives of the curve.</remarks>
+    /// <remarks>
+    /// It needs more points than parameters. Dual gives the exact derivatives of the curve. Work the curve out in
+    /// double throughout, because the rounding of a float can look like an answer.
+    /// </remarks>
     /// <exception cref="CalculationException">
-    /// The curve is not finite at the initial guess, the search does not converge, or two parameters do the same to the
-    /// curve, such as $a$ and $b$ in $abx$.
+    /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
+    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
