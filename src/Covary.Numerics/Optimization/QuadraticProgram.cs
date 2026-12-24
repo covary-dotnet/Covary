@@ -16,6 +16,10 @@ namespace Covary.Numerics.Optimization;
 /// <para>
 /// If the value stays the same along a line, many positions are as low, and this gives one of them.
 /// </para>
+/// <para>
+/// A cost below about 1e-14 of the terms of hessian . x can be lost in rounding, and the answer may then not be the
+/// lowest. An example is a cost of 1e-9 beside 50x^2, where x is 1e5.
+/// </para>
 /// </remarks>
 public sealed class QuadraticProgram
 {

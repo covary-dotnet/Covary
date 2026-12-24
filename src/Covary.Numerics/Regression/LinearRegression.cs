@@ -261,7 +261,8 @@ public sealed class LinearRegression
     /// or less in 30% of samples. To ask whether a longer model is better, test the inputs that it adds.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The line passes through every point, so there is no noise to compare with.
+    /// The line passes through every point, to within 1e-15 of the terms that it adds up, so there is no noise to
+    /// compare with.
     /// </exception>
     public HypothesisTestResult<FisherF> TestSlopes(Range inputs)
     {
