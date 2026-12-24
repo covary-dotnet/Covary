@@ -48,10 +48,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A value that throws puts the slider back, and the next value works", ValueThatThrows),
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
+    ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
-if (!pages.Contains(Lesson)) tests = [.. tests.Where(test => test.Run == EveryPage || test.Run == Search)];
+if (!pages.Contains(Lesson))
+    tests = [.. tests.Where(test => test.Run != Slider && test.Run != ValueThatThrows && test.Run != LostConnection)];
 
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -155,6 +157,34 @@ async Task Search()
     await chrome.Expect("location.pathname.endsWith('/cholesky/') && document.querySelector('h1') !== null");
     await chrome.Run("history.back()");
     await chrome.Expect($"location.pathname === '/search/' && {Found}");
+}
+
+async Task TreeStaysStill()
+{
+    // every package is open, and at 700 pixels the tree does not fit
+    await chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = 700, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+    await chrome.Open("/library/");
+    await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
+
+    foreach (var package in new[] { "numerics", "gaussian-processes" })
+    {
+        var places = new HashSet<double>();
+        foreach (var page in pages.Where(page => page.StartsWith($"/library/{package}/")).Take(12))
+        {
+            await chrome.Open(page);
+            places.Add((double)(await chrome.Run($$"""
+                document.querySelector("a[data-part='{{package}}']").getBoundingClientRect().top
+                """))!);
+            await chrome.Expect("""
+                [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
+                    const box = link.getBoundingClientRect();
+                    return box.top >= 64 && box.bottom <= innerHeight;
+                })
+                """);
+        }
+        if (places.Count != 1) chrome.Errors.Add($"{package} is at {string.Join(", ", places)} pixels");
+    }
 }
 
 async Task OpenLesson()
