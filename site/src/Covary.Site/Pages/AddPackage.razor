@@ -1,33 +1,50 @@
 @* How to add a package to a project. README.md has the same notice: change both on the day that the packages are on NuGet. *@
-<div class="space-y-3 text-base">
+<div class="max-w-reading space-y-3 text-base">
     <p>
         Covary is not on NuGet yet, so add it from source.
         @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
     </p>
-    <ul class="space-y-2">
-        @foreach (var command in Commands)
-        {
-            @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
-            <li class="@Command" data-copy="@command" title="Click to copy">
-                <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
-                <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
-                        aria-label="Copy @command"></button>
-                <span class="@Copied" role="status"></span>
-            </li>
-        }
-    </ul>
-    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10.</p>
+    <div class="code-block navy overflow-hidden rounded-box border border-line" data-both="@NewProject">
+        <div class="flex items-stretch justify-between border-b border-line bg-wash pr-2 pl-3 text-small">
+            <div class="flex">
+                @if (NewProject)
+                {
+                    <button type="button" class="@($"noscript:hidden {CodeBlock.Tab}")" data-show="csharp">C#</button>
+                    <button type="button" class="@($"noscript:hidden {CodeBlock.Tab}")" data-show="fsharp">F#</button>
+                }
+                else
+                {
+                    <span class="@CodeBlock.Tab">Terminal</span>
+                }
+            </div>
+            <button type="button" class="@CodeBlock.Copy" data-copy-code aria-live="polite">Copy</button>
+        </div>
+        <ol class="numbered bg-inherit py-3">
+            @foreach (var (command, language) in Commands)
+            {
+                @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
+                <li class="@Command" data-copy="@command" data-language="@language" title="Click to copy">
+                    <code class="min-w-0 text-[1em]">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                    <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
+                            aria-label="Copy @command"></button>
+                    <span class="@Copied" role="status"></span>
+                </li>
+            }
+        </ol>
+    </div>
+    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10 or 11.</p>
     <script src="/copy.js" defer></script>
+    <script type="module" src="/code.js"></script>
 </div>
 
 @code {
     private const string Command =
-        "navy relative cursor-pointer overflow-hidden rounded-box border border-line px-4 py-2.5 " +
-        "hover:border-quiet hover:bg-wash active:border-apricot active:bg-apricot active:text-navy";
+        "line relative flex cursor-pointer items-baseline bg-inherit py-0.5 pr-5 pl-3 font-mono text-[0.875rem] " +
+        "hover:bg-wash active:bg-apricot active:text-navy";
 
-    // over the end of the command, which blurs and fades out below it, so that the box keeps its size
+    // over the end of the command, which blurs and fades out below it, so that the line keeps its size
     private const string Copied =
-        "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 text-small text-apricot " +
+        "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 font-sans text-small text-apricot " +
         "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] " +
         "pointer-events-none empty:opacity-0"; // and not hidden, or a screen reader may miss the word when it comes
 
@@ -39,10 +56,18 @@
     [Parameter]
     public bool NewProject { get; set; }
 
-    private string[] Commands =>
+    /// <summary>In both languages, or in one where they differ.</summary>
+    private (string Command, string? Language)[] Commands =>
     [
-        .. NewProject ? (string[])["dotnet new console -o MyMaths", "cd MyMaths"] : [],
-        "git clone https://github.com/covary-dotnet/Covary ../Covary",
-        $"dotnet add reference ../Covary/src/{Name}",
+        .. NewProject
+            ? ((string, string?)[])
+            [
+                ("dotnet new console -o MyMaths", "csharp"),
+                ("dotnet new console --language F# -o MyMaths", "fsharp"),
+                ("cd MyMaths", null),
+            ]
+            : [],
+        ("git clone https://github.com/covary-dotnet/Covary ../Covary", null),
+        ($"dotnet add reference ../Covary/src/{Name}", null),
     ];
 }

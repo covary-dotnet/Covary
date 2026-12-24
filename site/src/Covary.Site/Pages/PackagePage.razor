@@ -16,6 +16,10 @@
             </div>
         </Top>
         <ChildContent>
+            <section class="mb-12 space-y-4">
+                <h2>A first program</h2>
+                <CodeBlock CSharp="@Package.Example" FSharp="@FSharpExamples.Find(Package.Name)" />
+            </section>
             <div class="space-y-8">
                 @foreach (var area in Package.Areas)
                 {

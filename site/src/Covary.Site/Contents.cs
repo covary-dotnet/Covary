@@ -89,7 +89,8 @@ public sealed class Contents
         // the address is also a folder on the disk, and ../ would lead out of the site
         if (!Regex.IsMatch(id, "^[A-Za-z0-9-]+$"))
             Report(heading, $"{address} cannot be an address. Use letters, digits and -, as in {{#linear-algebra}}");
-        if (address is LearnPage.Address or LibraryPage.Address or SearchPage.Address)
+        if (address is LearnPage.Address or LibraryPage.Address or SearchPage.Address
+            or GettingStartedPage.Address or GuidesPage.Address or PrivacyPage.Address)
             Report(heading, $"a page of the site already has the address {address}");
 
         _subjects.Add(new Subject(MarkdownFile.TextOf(heading.Inline!), address));

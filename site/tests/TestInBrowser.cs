@@ -56,6 +56,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("The search finds a type, and Back returns to the results", Search),
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
     ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
+    ("The examples switch to F#, and the next page starts with it", ExamplesSwitch),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
@@ -246,6 +247,42 @@ async Task TreeIsReadyAtOnce()
     await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = false });
     await chrome.Send("Page.removeScriptToEvaluateOnNewDocument",
         new() { ["identifier"] = (string)watcher["identifier"]! });
+}
+
+async Task ExamplesSwitch()
+{
+    const string Shown = """
+        [...document.querySelectorAll('.code-block pre')].filter(code => code.offsetParent)
+            .map(code => code.dataset.language).join()
+        """;
+    await chrome.Open("/library/plots/");
+    await chrome.Expect($"{Shown} === 'csharp'");
+    await chrome.Run("document.querySelector('[data-show=fsharp]').click()");
+    await chrome.Expect($"{Shown} === 'fsharp'");
+
+    await chrome.Open("/library/data/");
+    await chrome.Expect($"{Shown} === 'fsharp' && document.querySelector('[data-show=fsharp]').ariaPressed === 'true'");
+    await chrome.Run("document.querySelector('[data-show=csharp]').click()");
+    await chrome.Expect($"{Shown} === 'csharp'");
+
+    // the switch of the page changes the commands too, and Copy takes all that are shown
+    const string KeepCopies = "navigator.clipboard.writeText = async text => { window.copied = text; };";
+    await chrome.Open("/getting-started/");
+    await chrome.Run(
+        $"{KeepCopies} document.querySelector('[data-show=fsharp]').click();" +
+        "document.querySelector('[data-copy-code]').click()");
+    await chrome.Expect(
+        "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 4");
+    await chrome.Run("document.querySelector('[data-copy^=git] button').click()");
+    await chrome.Expect("window.copied === 'git clone https://github.com/covary-dotnet/Covary ../Covary'");
+
+    // each of several examples follows, and Copy takes its own
+    await chrome.Open("/guide/fit-data/");
+    await chrome.Expect($"{Shown} === 'fsharp,fsharp,fsharp'");
+    await chrome.Run($"{KeepCopies} document.querySelectorAll('[data-copy-code]')[1].click()");
+    await chrome.Expect(
+        "window.copied === document.querySelectorAll('.code-block')[1]" +
+        ".querySelector('[data-language=fsharp]').textContent");
 }
 
 async Task OpenLesson()

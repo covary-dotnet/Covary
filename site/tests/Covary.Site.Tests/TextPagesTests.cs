@@ -85,6 +85,12 @@ public class TextPagesTests
     [Fact]
     public void Write_ForEveryType_LeavesNoHtmlAndNoBrokenLink()
     {
+        // an area has no text of its own, and the guide has pictures
+        var others = TestSite.Library.SelectMany(package => package.Areas).Select(area => area.Address)
+            .Concat(Directory.GetFiles(Path.Combine(AppContext.BaseDirectory, "assets", "guide"))
+                .Select(file => $"/guide/{Path.GetFileName(file)}"));
+        var places = Pages.Keys.Concat(others).ToHashSet();
+
         Assert.All(Pages, page =>
         {
             var text = Regex.Replace(page.Value, "```.*?```|`[^`\n]*`", "`", RegexOptions.Singleline);
@@ -92,7 +98,7 @@ public class TextPagesTests
 
             foreach (Match link in Regex.Matches(page.Value, @"\]\(https://covary\.org([^)]*)\)"))
             {
-                Assert.Contains(link.Groups[1].Value, Pages.Keys);
+                Assert.Contains(link.Groups[1].Value, places);
             }
         });
     }

@@ -1,0 +1,23 @@
+@* Every page of the guide, with its first sentence. *@
+<PageFrame Address="@Address" Title="Guide" Description="How to solve equations, fit data, compare groups and draw charts in C# and F#.">
+    <DocsPage Page="@Address">
+        <Top>
+            <div class="space-y-4">
+                <h1>Guide</h1>
+                <p class="max-w-reading text-lead leading-body">
+                    How to do common things with Covary, and how to read the answers. Each program is complete, so you
+                    can copy it and run it.
+                </p>
+            </div>
+        </Top>
+        <ChildContent>
+            <GuideCards />
+        </ChildContent>
+    </DocsPage>
+</PageFrame>
+
+@code {
+    public const string Address = "/guide/";
+
+    public static readonly (string Name, string Address) Step = ("Guide", Address);
+}
