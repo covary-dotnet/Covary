@@ -5,11 +5,7 @@
         <div class="max-w-reading space-y-4.5 md:col-span-2">
             <Breadcrumb Steps="@([LibraryPage.Step])" />
             <h1>Accuracy</h1>
-            <p class="text-lead leading-body">
-                We compare the answers of Covary with answers from outside it, and count the digits that agree, up to the
-                16 that a double can show. At least half of the cases reach the typical number. The worst is the lowest
-                of these cases, on the computer named below.
-            </p>
+            <p class="text-lead leading-body">@AccuracyChecks.Introduction @Report.PythonWords</p>
             <p class="flex flex-wrap gap-x-7 gap-y-1">
                 <a href="#digits">What the digits mean</a>
                 <a href="#limits">What is weak, or not checked</a>
@@ -20,8 +16,9 @@
         <section class="space-y-7">
             <div class="space-y-2">
                 <h2>Results</h2>
-                <p class="max-w-reading">
-                    The weakest result of each area comes first. Measured on
+                <p class="max-w-reading">@AccuracyChecks.PythonRule</p>
+                <p class="max-w-reading text-base text-quiet">
+                    Covary is measured again for each version of this page, here on
                     <time datetime="@($"{Report.Date:yyyy-MM-dd}")">@($"{Report.Date:d MMMM yyyy}")</time>, with
                     @Report.System, @Report.Runtime and commit
                     @if (Report.Version.IsPushed)
@@ -32,49 +29,39 @@
                     {
                         @Report.Version.ShortCommit
                     }
-                    of Covary@(Report.Version.Remark).
+                    of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
                 </p>
-                <p class="max-w-reading text-base text-quiet">@AccuracyChecks.Stored</p>
-                <p class="max-w-reading text-base text-quiet">@AccuracyChecks.PythonRule</p>
+                <p class="text-base"><a href="@($"{Address}index.md")">See the Python calls, and the worst case of each library</a></p>
             </div>
             @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
             {
                 <section class="space-y-3">
                     <h3><PlainLink Address="@area.Address">@area.Name</PlainLink></h3>
                     <ul class="border-b border-line text-base">
-                        @foreach (var check in WeakestFirst(Checks.Where(check => check.Area == area.Name)))
+                        @foreach (var check in Checks.Where(check => check.Area == area.Name).OrderBy(check => check.Worst.Digits))
                         {
-                            <li class="grid grid-cols-1 gap-x-gutter gap-y-2 border-t border-line py-3.5 md:grid-cols-[minmax(0,42rem)_minmax(20rem,1fr)]">
+                            <li class="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-line py-5 md:grid-cols-[minmax(0,1fr)_38rem]">
                                 <div>
                                     <p class="font-semibold">@check.What</p>
-                                    <p class="text-quiet">@check.Kind.Title: <a href="@check.Url">@check.From</a></p>
+                                    <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
+                                    <p class="pt-2">
+                                        @check.Cases.Count.ToString("N0") cases. @check.Note
+                                        @* Razor drops the space before an if, so each sentence brings its own *@
+                                        @if (check.Worst.Digits == AgreeingDigits.Most)
+                                        {
+                                            @($" Every case has all {AgreeingDigits.Most} digits.")
+                                        }
+                                        else if (check.Worst.Answer is { } answer)
+                                        {
+                                            @(" The lowest is for ")<code>@check.Worst.Name</code>@($", where the answer is about {answer}.")
+                                        }
+                                        else
+                                        {
+                                            @($" The lowest is for {check.Worst.Name}.")
+                                        }
+                                    </p>
                                 </div>
-                                @* beside the title and the first lines of the note, and then come the Python libraries *@
-                                <div class="md:col-start-2 md:row-span-2 md:row-start-1">
-                                    <AccuracyDigits Digits="check.Worst.Digits" />
-                                    <p class="text-small text-quiet">in the worst of @check.Cases.Count.ToString("N0") cases</p>
-                                    <p class="text-small text-quiet">@AccuracyCheck.Format(check.Typical) digits in a typical case</p>
-                                    <p class="text-small text-quiet">@check.LimitWords</p>
-                                </div>
-                                @* after the number that it explains, also on a phone *@
-                                <p class="md:col-start-1 md:row-span-2 md:row-start-2">
-                                    @check.Note
-                                    @* Razor drops the space before an if, so each sentence brings its own *@
-                                    @if (check.Worst.Digits == AgreeingDigits.Most)
-                                    {
-                                        @($" Every case has all {AgreeingDigits.Most} digits.")
-                                    }
-                                    else if (check.Worst.Answer is { } answer)
-                                    {
-                                        @(" The lowest is for ")<code>@check.Worst.Name</code>@($", where the answer is about {answer}.")
-                                    }
-                                    else
-                                    {
-                                        @($" The lowest is for {check.Worst.Name}.")
-                                    }
-                                    @($" {check.OtherWords}")
-                                </p>
-                                <PythonLibraries Check="check" />
+                                <AccuracyTable Check="check" />
                             </li>
                         }
                     </ul>
@@ -84,77 +71,29 @@
         <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
             <section class="space-y-4.5" id="digits">
                 <h2>What the digits mean</h2>
+                <p>@AccuracyChecks.Meaning</p>
                 <p>
-                    Divide the difference between two answers by the reference. One part in 100 is 2 digits, one part in
-                    1,000 is 3 digits, and so on.
+                    22/7 = 3.1428... is close to &pi; = 3.1415... They differ by one part in 2,484, and that is about 3.4
+                    digits. The formula is <code>-log10(|ours - reference| / |reference|)</code>.
                 </p>
                 <p>
-                    As an example, 22/7 = 3.1428... is close to &pi; = 3.1415... Both start with 3.14, and they differ by
-                    one part in 2,484. That is about 3.4 digits.
-                </p>
-                <p class="text-base text-quiet">
-                    The formula is <code>-log10(|ours - reference| / |reference|)</code>. We stop at 16, and at 0.
+                    A <code>double</code> keeps about 16 digits, and most steps of a calculation round a little. Fewer
+                    digits agree where the answer is close to 0, or where the data differs only in its last digits.
                 </p>
             </section>
-            <section class="space-y-4.5">
-                <h2>Why it is not always 16</h2>
-                <p>
-                    A <code>double</code> keeps about 16 digits, so nearly every step of a calculation rounds a little.
-                    Most of that stays small. It grows when we subtract two numbers that are almost the same:
-                </p>
-                <div class="space-y-1.5">
-                    <pre><code>1000000.1 - 1000000</code></pre>
-                    <pre><samp>@(1000000.1 - 1000000)</samp></pre>
-                </div>
-                <p>
-                    The answer should be 0.1, and only 9.6 digits agree. The computer had to round 1000000.1 near its 16th
-                    digit. The subtraction then removed the seven digits in front, and the rounding moved up.
-                </p>
-                <p>
-                    Some data is made to test this. In the hardest sets that NIST has for analysis of variance, every value
-                    starts with the same 13 digits.
-                </p>
+            <section class="space-y-4.5" id="limits">
+                <h2>What is weak, or not checked</h2>
+                <ul class="list-disc space-y-3 pl-6">
+                    <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
+                    <li>@AccuracyChecks.OwnFormulas</li>
+                    <li>@AccuracyChecks.WithoutDigits</li>
+                    @if (Unmeasured.Any())
+                    {
+                        <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
+                    }
+                </ul>
             </section>
         </div>
-        <section class="space-y-4.5">
-            <h2>Three kinds of source</h2>
-            <dl class="border-b border-line text-base">
-                @foreach (var kind in AccuracyChecks.Kinds)
-                {
-                    <div class="grid grid-cols-1 gap-x-gutter border-t border-line py-3 md:grid-cols-[14rem_minmax(0,1fr)]">
-                        <dt class="font-semibold">@kind.Title</dt>
-                        <dd class="max-w-reading">@kind.Meaning</dd>
-                    </div>
-                }
-            </dl>
-        </section>
-        <section class="space-y-4.5" id="limits">
-            <h2>What is weak, or not checked</h2>
-            <ul class="list-disc gap-x-gutter pl-6 md:columns-2 [&>li]:mb-3 [&>li]:break-inside-avoid">
-                @foreach (var check in WeakestFirst(Checks.Where(check => check.LosesDigits)))
-                {
-                    <li>
-                        <strong class="font-semibold">Covary loses digits here:</strong> @check.What, against
-                        @check.From. @AccuracyCheck.Format(check.Worst.Digits) digits agree. @check.LimitWords
-                    </li>
-                }
-                @if (Unmeasured.Any())
-                {
-                    <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
-                }
-                <li>An answer close to 0 often has fewer digits, such as a polynomial or the integral Ei where it crosses 0.</li>
-                <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
-                <li>
-                    A <code>float</code> keeps about 7 digits, so with <code>float</code> fewer digits can agree than you
-                    see here.
-                </li>
-                <li>@AccuracyChecks.Rounding</li>
-                <li>
-                    The tests of Covary also compare other answers with NIST, mpmath and SciPy. Nobody has counted the
-                    digits of those for this page, so they are not in the results.
-                </li>
-            </ul>
-        </section>
     </div>
 </PageFrame>
 
@@ -178,8 +117,12 @@
 
     private IEnumerable<(string Name, string Address)> Areas => ReadAreas(Library);
 
-    private IEnumerable<string> Unmeasured => Areas.Select(area => area.Name).Except(Checks.Select(check => check.Area));
+    /// <summary>The areas that WithoutDigits is about, and those that only draw or hold data.</summary>
+    public static readonly IReadOnlyList<string> NothingToMeasure =
+        ["Arithmetic", "Sampling", "Bayesian optimisation", "Plots", "Data"];
 
-    private static IEnumerable<AccuracyCheck> WeakestFirst(IEnumerable<AccuracyCheck> checks) =>
-        checks.OrderBy(check => check.Worst.Digits);
+    private IEnumerable<string> Unmeasured => Areas
+        .Select(area => area.Name)
+        .Except(NothingToMeasure)
+        .Except(Checks.Select(check => check.Area));
 }
