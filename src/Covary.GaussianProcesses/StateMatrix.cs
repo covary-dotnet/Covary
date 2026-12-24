@@ -35,6 +35,31 @@ internal struct StateMatrix(int rows, int columns)
         return identity;
     }
 
+    /// <summary>Two square matrices on the diagonal of a larger one, with zeros beside them.</summary>
+    public static StateMatrix Blocks(in StateMatrix a, in StateMatrix b)
+    {
+        var blocks = new StateMatrix(a.Rows + b.Rows, a.Rows + b.Rows);
+        for (var i = 0; i < blocks.Rows; i++)
+        {
+            var (block, start) = i < a.Rows ? (a, 0) : (b, a.Rows);
+            for (var j = 0; j < block.Rows; j++) blocks[i, start + j] = block[i - start, j];
+        }
+
+        return blocks;
+    }
+
+    /// <summary>One of those again: the square block whose first row and column are at the start.</summary>
+    public readonly StateMatrix Block(int start, int size)
+    {
+        var block = new StateMatrix(size, size);
+        for (var i = 0; i < size; i++)
+        {
+            for (var j = 0; j < size; j++) block[i, j] = this[start + i, start + j];
+        }
+
+        return block;
+    }
+
     public static StateMatrix operator *(in StateMatrix a, in StateMatrix b)
     {
         // row i of the product is sum_k(a_{i,k} * row k of b). Independent curves have many a_{i,k} = 0

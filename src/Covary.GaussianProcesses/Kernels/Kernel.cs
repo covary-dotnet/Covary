@@ -90,8 +90,11 @@ public abstract class Kernel
     /// <summary>True for the kernels of the library. Fit checks any other by swapping the points.</summary>
     internal virtual bool IsKnownSymmetric => false;
 
-    /// <summary>The kernel as a state that moves along x, or null if it has none or reads several inputs.</summary>
-    internal virtual MaternStateSpace? StateSpace() => null;
+    /// <summary>
+    /// For points with this many inputs, the one that the kernel reads and its curves as a state that moves along it.
+    /// Null if they have no such state, or the kernel reads several inputs.
+    /// </summary>
+    internal virtual (int Input, StateSpace Curve)? StateSpace(int inputs) => null;
 
     /// <summary>Checks that the kernel reads points with this many inputs. A composed one asks its parts.</summary>
     internal virtual void CheckInputCount(int count)

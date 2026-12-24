@@ -4,12 +4,13 @@ using static Covary.GaussianProcesses.StateMatrix;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// The same posterior as CholeskyPosterior, for a Matern kernel of one input. A Kalman filter goes through the
+/// The same posterior as CholeskyPosterior, for Matern kernels along one input. A Kalman filter goes through the
 /// observations in the order of x, and a smoother goes back, so the time grows with their number and not with its cube.
 /// </summary>
 internal sealed class StateSpacePosterior : Posterior
 {
-    private readonly MaternStateSpace _curve;
+    private readonly StateSpace _curve;
+    private readonly int _input;
 
     // the observations from left to right, and which of the caller's each one is
     private readonly double[] _x;
@@ -39,14 +40,16 @@ internal sealed class StateSpacePosterior : Posterior
     /// <summary>The residuals are y minus the prior mean.</summary>
     public StateSpacePosterior(
         GaussianProcess model,
-        MaternStateSpace curve,
+        StateSpace curve,
+        int input,
         Matrix<double> x,
         ReadOnlySpan<double> y,
         double[]? standardErrors,
         Vector<double> residuals) : base(model, x, y, standardErrors)
     {
         _curve = curve;
-        _x = [.. x.Column(0)];
+        _input = input;
+        _x = [.. x.Column(input)];
         _order = [.. Enumerable.Range(0, _x.Length)];
         Array.Sort(_x, _order);
 
@@ -131,7 +134,7 @@ internal sealed class StateSpacePosterior : Posterior
 
     private protected override (double Shift, double Variance) CurveAt(ReadOnlySpan<double> x)
     {
-        var (state, later, _) = At(x[0]);
+        var (state, later, _) = At(x[_input]);
         var shift = state.Mean[0, 0] + Dot(state.Covariance.Column(0), later.R);
 
         return (shift, Condition(state.Covariance, later.J)[0, 0]);
@@ -139,7 +142,7 @@ internal sealed class StateSpacePosterior : Posterior
 
     private protected override (Vector<double> Shift, Matrix<double> Covariance) CurveAt(Matrix<double> points)
     {
-        double[] x = [.. points.Column(0)];
+        double[] x = [.. points.Column(_input)];
         int[] order = [.. Enumerable.Range(0, x.Length)];
         Array.Sort(x, order);
 
@@ -185,37 +188,41 @@ internal sealed class StateSpacePosterior : Posterior
         // covariance P after it, and there d score = r . dm + sum(W * dP), with W = 1/2 * (r * r^T - (P + J^-1)^-1)
         // the step takes a mean a and a covariance A to m = F * a and P = F * A * F^T + Q, so
         // d score = sum((r * a^T + 2 * W * F * A) * dF) + sum(W * dQ)
-        var (byLengthScale, byVariance, byNoise) = (0.0, 0.0, 0.0);
+        var gradient = new Vector<double>(Model.Kernel.SettingCount + 1); // +1 for noise
+        var ofKernel = gradient.AsWritableSpan()[..^1];
         for (var t = 0; t < _x.Length; t++)
         {
             var (r, j) = _evidence[t];
             var w = 0.5 * (r * r.Transpose() - Condition(j, _before[t].Covariance));
             if (t == 0)
             {
-                byVariance += Dot(w, _curve.Prior);
+                // the prior is what a step without end leaves: F = 0, and Q is the prior covariance
+                _curve.AddGradient(double.PositiveInfinity, _curve.Prior, Nothing.J, w, ofKernel);
                 continue;
             }
 
             var (mean, covariance) = _after[t - 1];
             var (f, q) = _steps[t];
-            var (df, dq) = _curve.LengthScaleDerivative(_x[t] - _x[t - 1]);
-
-            byLengthScale += Dot(r * mean.Transpose() + 2 * (w * f * covariance), df) + Dot(w, dq);
-            byVariance += Dot(w, q);
+            var byF = r * mean.Transpose() + 2 * (w * f * covariance);
+            _curve.AddGradient(_x[t] - _x[t - 1], q, byF, w, ofKernel);
         }
 
         // noise is only on the diagonal of Ky, so there d score = 1/2 * (alpha_i^2 - (Ky^-1)_{i,i}) * d noise_i
-        // that of rounding is a share of the variance of the kernel, so it moves with that one
+        // that of rounding is a share of the variance of the kernel, so it moves with its settings
+        var ofVariance = Model.Kernel.Gradient(X.Row(0), X.Row(0));
         for (var i = 0; i < _x.Length; i++)
         {
             var weight = 0.5 * (Alpha[i] * Alpha[i] - _inverseDiagonal[i]);
-            if (Noise.IsRounding(i))
-                byVariance += weight * Noise.At(i);
-            else
-                byNoise += weight * Model.NoiseVariance;
+            if (!Noise.IsRounding(i))
+            {
+                gradient[^1] += weight * Model.NoiseVariance;
+                continue;
+            }
+
+            for (var s = 0; s < ofKernel.Length; s++) ofKernel[s] += weight * Noise.RoundingShare * ofVariance[s];
         }
 
-        return [byLengthScale, byVariance, byNoise];
+        return gradient;
     }
 
     /// <summary>

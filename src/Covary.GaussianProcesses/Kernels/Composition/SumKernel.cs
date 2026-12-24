@@ -19,5 +19,12 @@ internal sealed class SumKernel(Kernel left, Kernel right) : BinaryKernel(left, 
         Right.WriteGradient(x1, x2, destination[split..]);
     }
 
+    internal override (int Input, StateSpace Curve)? StateSpace(int inputs) =>
+        Left.StateSpace(inputs) is var (input, left) &&
+        Right.StateSpace(inputs) is var (rightInput, right) &&
+        input == rightInput
+            ? (input, new SumStateSpace(left, right, Left.SettingCount))
+            : null;
+
     protected override Kernel Rebuild(Kernel newLeft, Kernel newRight) => new SumKernel(newLeft, newRight);
 }

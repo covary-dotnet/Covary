@@ -18,8 +18,8 @@ public sealed class Matern52(ReadOnlySpan<double> lengthScales, double variance)
     {
     }
 
-    internal override MaternStateSpace? StateSpace() =>
-        InputCount == 1 ? new MaternStateSpace(size: 3, LengthScales[0], Variance) : null;
+    internal override (int Input, StateSpace Curve)? StateSpace(int inputs) =>
+        InputCount == 1 ? (0, new MaternStateSpace(size: 3, LengthScales[0], Variance)) : null;
 
     private protected override Dual Correlation(Dual squaredDistance)
     {
