@@ -87,7 +87,8 @@ public class PolynomialInterpolationTests
             }
         }
 
-        Assert.InRange(refused, 1, 98);
+        // from -0.98 to -0.66 and from 0.6 to 0.98, where so many weights are lost that the rest no longer add up to 1
+        Assert.Equal(37, refused);
     }
 
     [Theory]
