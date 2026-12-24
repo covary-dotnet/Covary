@@ -50,7 +50,7 @@ public class PosteriorRules
             var expected = OneAtATime.Fit(model.Kernel, x, y, noise, points: [x[i]], skip: i);
             var deviation = Math.Sqrt(expected.Covariance[0, 0] + noise[i]);
 
-            AssertClose(expected.Mean[0], prediction.Mean, readings.UnitY);
+            AssertClose(expected.Mean[0], prediction.Mean, readings.UnitY, limit: 1e-6);
             Assert.Equal(1, prediction.StandardDeviation / deviation, 1e-7);
         }).CheckOn(200);
 
@@ -99,8 +99,8 @@ public class PosteriorRules
         for (var i = 0; i < points.Length; i++)
         {
             var single = actual.Predict(points[i]);
-            AssertClose(expected.Mean[i], single.Mean, size[i]);
-            AssertClose(expected.Mean[i], joint.Mean[i], size[i]);
+            AssertClose(expected.Mean[i], single.Mean, size[i], limit: 1e-6);
+            AssertClose(expected.Mean[i], joint.Mean[i], size[i], limit: 1e-6);
             AssertClose(expected.Covariance[i, i], single.Variance, size[i] * size[i]);
 
             for (var j = 0; j < points.Length; j++)
@@ -110,7 +110,7 @@ public class PosteriorRules
         }
     }
 
-    // noise of 1e-6 of the variance leaves 10 of the 16 digits, and several readings can take 3 more
-    private static void AssertClose(double expected, double actual, double size) =>
-        Assert.Equal(expected, actual, 1e-6 * (size + Math.Abs(expected)));
+    // noise of 1e-6 of the variance leaves 10 of the 16 digits. A mean can lose 3 more, where close readings differ
+    private static void AssertClose(double expected, double actual, double size, double limit = 1e-7) =>
+        Assert.Equal(expected, actual, limit * (size + Math.Abs(expected)));
 }
