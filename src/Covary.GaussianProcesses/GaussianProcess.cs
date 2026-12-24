@@ -43,8 +43,11 @@ public sealed class GaussianProcess(
         : throw new ArgumentOutOfRangeException(
             nameof(noiseVariance), noiseVariance, "noiseVariance must be finite and at least 0");
 
-    /// <summary>True after training with standard errors, as NoiseVariance is then only what is on top.</summary>
-    internal bool NeedsStandardErrors { get; set; }
+    /// <summary>
+    /// True after training with standard errors. NoiseVariance is then only what comes on top of them, so Fit and Train
+    /// throw if the observations have none.
+    /// </summary>
+    public bool RequiresStandardErrors { get; private init; }
 
     /// <summary>The prior mean stays fixed while training the kernel and noise variance.</summary>
     public IMeanFunction Mean { get; } = mean ?? new ZeroMean();
@@ -150,10 +153,11 @@ public sealed class GaussianProcess(
     internal Posterior Condition(Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         CheckObservations(x, y, standardErrors);
+        var residuals = Residuals(x, y);
         CheckKernelIsSymmetric(x);
-        if (TryFit(x, y, standardErrors, out var posterior))
+        if (TryFit(x, y, residuals, standardErrors, out var posterior))
         {
-            new ObservationNoise(this, x, standardErrors).Check(Residuals(x, y), y, posterior.Alpha);
+            new ObservationNoise(this, x, standardErrors).Check(residuals, y, posterior.Alpha);
             return posterior;
         }
 
@@ -164,7 +168,7 @@ public sealed class GaussianProcess(
 
     /// <summary>Fits the model, or returns false if the covariance matrix is not positive definite.</summary>
     internal bool TryFit(
-        Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors,
+        Matrix<double> x, ReadOnlySpan<double> y, Vector<double> residuals, double[]? standardErrors,
         [NotNullWhen(true)] out Posterior? posterior)
     {
         posterior = null;
@@ -173,12 +177,11 @@ public sealed class GaussianProcess(
         var ky = BuildCovarianceMatrix(x, standardErrors);
         if (!Cholesky<double>.TryFactorize(ky, out var cholesky)) return false;
 
-        // Ky alpha = y - m(x). With a zero mean the residuals are just y.
-        var residuals = Residuals(x, y);
+        // Ky alpha = y - m(x)
         var alpha = cholesky.Solve(residuals);
         var score = Score(residuals, alpha, cholesky);
 
-        posterior = new Posterior(this, x, y, standardErrors, cholesky, alpha, score);
+        posterior = new ExactPosterior(this, x, y, standardErrors, cholesky, alpha, score);
         return true;
     }
 
@@ -195,7 +198,11 @@ public sealed class GaussianProcess(
     }
 
     /// <summary>Makes the same model with different settings, in the order of LogSettings.</summary>
-    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings)
+    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings) =>
+        WithLogSettings(logSettings, RequiresStandardErrors);
+
+    /// <summary>The same, for a model that was trained with standard errors or without.</summary>
+    internal GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings, bool requiresStandardErrors)
     {
         if (logSettings.Length != Kernel.SettingCount + 1)
             throw new ArgumentException(
@@ -211,14 +218,14 @@ public sealed class GaussianProcess(
 
         return new GaussianProcess(Kernel.WithLogSettings(kernelSettings), noise, Mean)
         {
-            NeedsStandardErrors = NeedsStandardErrors
+            RequiresStandardErrors = requiresStandardErrors
         };
     }
 
-    /// <summary>Checks the observations first, as one NaN in y or the mean makes every predicted mean NaN.</summary>
+    /// <summary>Checks the observations first, as one NaN in y makes every predicted mean NaN.</summary>
     internal void CheckObservations(Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
-        if (NeedsStandardErrors && standardErrors is null)
+        if (RequiresStandardErrors && standardErrors is null)
             throw new InvalidOperationException(
                 "This model was trained with standard errors. Pass those of these observations too, as in " +
                 "Fit(x, y, standardErrors), or make a new GaussianProcess with the noise variance that you expect");
@@ -230,14 +237,21 @@ public sealed class GaussianProcess(
         {
             if (!double.IsFinite(y[i])) throw new ArgumentException($"y[{i}] is {y[i]}, but must be finite", nameof(y));
         }
+    }
 
-        var residuals = Residuals(x, y);
-        for (var i = 0; i < y.Length; i++)
+    /// <summary>y - m(x), what the prior mean leaves of y. Throws if one is not finite.</summary>
+    internal Vector<double> Residuals(Matrix<double> x, ReadOnlySpan<double> y)
+    {
+        var residuals = Vector<double>.From(y);
+        for (var i = 0; i < residuals.Length; i++)
         {
+            residuals[i] -= Mean.At(x.Row(i));
             if (!double.IsFinite(residuals[i]))
                 throw new CalculationException(
                     $"y[{i}] minus the mean at x[{i}] is {residuals[i]}, but must be finite");
         }
+
+        return residuals;
     }
 
     /// <summary>Asks a kernel of the caller's own for each covariance both ways round.</summary>
@@ -321,17 +335,6 @@ public sealed class GaussianProcess(
 
         return Matrix<double>.CreateSymmetric(
             x.Rows, (i, j) => Kernel.Covariance(x.Row(i), x.Row(j)) + (i == j ? noise.At(i) : 0));
-    }
-
-    private Vector<double> Residuals(Matrix<double> x, ReadOnlySpan<double> y)
-    {
-        var residuals = Vector<double>.From(y);
-        for (var i = 0; i < residuals.Length; i++)
-        {
-            residuals[i] -= Mean.At(x.Row(i));
-        }
-
-        return residuals;
     }
 
     private static double Score(Vector<double> residuals, Vector<double> alpha, Cholesky<double> cholesky)
