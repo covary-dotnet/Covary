@@ -10,12 +10,18 @@ namespace Covary.Plots;
 /// outline. A third looks like the second, so with more than eight, give them colours of your own. Any colour is
 /// allowed anywhere, so check that a pale one can be seen against what is behind it.
 /// </remarks>
+/// <param name="R">The amount of red, from 0 to 255.</param>
+/// <param name="G">The amount of green, from 0 to 255.</param>
+/// <param name="B">The amount of blue, from 0 to 255.</param>
 public readonly record struct PlotColor(byte R, byte G, byte B)
 {
+    /// <summary>The first colour that a plot picks for a series without one.</summary>
     public static PlotColor Blue { get; } = new(47, 69, 184);
 
+    /// <summary>The second colour that a plot picks for a series without one.</summary>
     public static PlotColor Rust { get; } = new(176, 76, 6);
 
+    /// <summary>The third colour that a plot picks for a series without one.</summary>
     public static PlotColor Green { get; } = new(18, 128, 102);
 
     /// <summary>A very dark blue, for text, axes, and any shape or arrow that is not given a colour.</summary>

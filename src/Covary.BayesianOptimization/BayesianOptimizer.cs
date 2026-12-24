@@ -40,7 +40,7 @@ public sealed class BayesianOptimizer
     private ScoreModel? _model;
     private Suggestion? _suggestion;
 
-    /// <summary>Each input i can be anything from lower[i] to upper[i], in its own units.</summary>
+    /// <summary>Each input $i$ can be anything from <c>lower[i]</c> to <c>upper[i]</c>, in its own units.</summary>
     public BayesianOptimizer(ReadOnlySpan<double> lower, ReadOnlySpan<double> upper, Goal goal, Random random)
     {
         CheckBox(lower, upper);

@@ -8,8 +8,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// Fits any curve to some points by least squares, such as a * exp(-b * x) + c with the parameters a, b and c. For a
-/// line, or a sum of known functions of x, use <see cref="LinearRegression"/>, which needs no guess.
+/// Fits any curve to some points by least squares, such as $a e^{-bx} + c$ with the parameters $a$, $b$ and $c$. For a
+/// line, or a sum of known functions of $x$, use <see cref="LinearRegression"/>, which needs no guess.
 /// </summary>
 /// <remarks>
 /// The search goes downhill from the initial guess, so another can find another answer. Plot the curve, and try a few.
@@ -62,14 +62,14 @@ public sealed class NonlinearRegression
     /// <summary>The parameters of the closest curve, in the order of the initial ones.</summary>
     public Vector<double> Parameters { get; }
 
-    /// <summary>How far each y is above the curve, in the order they were given.</summary>
+    /// <summary>How far each $y$ is above the curve, in the order they were given.</summary>
     /// <remarks>If you passed standardErrors, divide each by its error to look for a pattern.</remarks>
     public Vector<double> Residuals { get; }
 
     /// <summary>The number of points, less one for each parameter.</summary>
     public int DegreesOfFreedom => Residuals.Length - Parameters.Length;
 
-    /// <summary>An estimate of the standard deviation of the noise, in the units of y.</summary>
+    /// <summary>An estimate of the standard deviation of the noise, in the units of $y$.</summary>
     /// <remarks>
     /// If you passed standardErrors, it says how many times larger the noise is than they are, so it is near 1 if they
     /// are right. Far above 1, they are too small, or it is the wrong curve.
@@ -77,14 +77,14 @@ public sealed class NonlinearRegression
     public double ResidualStandardDeviation { get; }
 
     /// <summary>
-    /// Fits a curve to the points (x[i], y[i]), with a guess at each parameter to start from. For a * exp(-b * x) + c,
-    /// pass (x, p) => p[0] * Dual.Exp(-p[1] * x) + p[2] and initial values such as [1, 0.5, 0].
+    /// Fits a curve to the points $(x_i, y_i)$, with a guess at each parameter to start from. For $ae^{-bx} + c$, pass
+    /// <c>(x, p) => p[0] * Dual.Exp(-p[1] * x) + p[2]</c> and initial values such as <c>[1, 0.5, 0]</c>.
     /// </summary>
     /// <param name="x">Where each point was measured.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
-    /// <param name="curve">The value of the curve at x, for the parameters p.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
+    /// <param name="curve">The value of the curve at $x$, for the parameters $p$.</param>
     /// <param name="initial">
-    /// A guess at each parameter, in the order of p and in its units. The right size and sign are often enough, and a
+    /// A guess at each parameter, in the order of $p$ and in its units. The right size and sign are often enough, and a
     /// plot of the points shows them. A wave needs more: the right number of waves across the points, to within about
     /// half of one.
     /// </param>
@@ -94,7 +94,7 @@ public sealed class NonlinearRegression
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
-    /// parameters, such as a and b in a * b * x, or b in a * exp(-b * x) + c if every y is the same.
+    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
@@ -108,13 +108,13 @@ public sealed class NonlinearRegression
     /// twice the error counts a quarter as much.
     /// </summary>
     /// <param name="x">Where each point was measured.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
     /// <param name="standardErrors">
-    /// The standard error of each y, in the units of y, and not its variance or its weight. Only their ratios count, so
-    /// if you are sure of their size, see <see cref="StandardErrorOfParameter"/>.
+    /// The standard error of each $y$, in the units of $y$, and not its variance or its weight. Only their ratios
+    /// count, so if you are sure of their size, see <see cref="StandardErrorOfParameter"/>.
     /// </param>
-    /// <param name="curve">The value of the curve at x, for the parameters p.</param>
-    /// <param name="initial">A guess at each parameter, in the order of p and in its units.</param>
+    /// <param name="curve">The value of the curve at $x$, for the parameters $p$.</param>
+    /// <param name="initial">A guess at each parameter, in the order of $p$ and in its units.</param>
     /// <inheritdoc
     ///   cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, Func{double, Vector{Dual}, Dual}, ReadOnlySpan{double})"
     ///   path="/exception" />
@@ -153,7 +153,7 @@ public sealed class NonlinearRegression
         return new NonlinearRegression(curve, parameters, scaledResiduals, jacobian, errors, places);
     }
 
-    /// <summary>The value of the curve at x.</summary>
+    /// <summary>The value of the curve at $x$.</summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows that the curve goes on so.</remarks>
     public double Predict(double x) => At(x).Value;
 
@@ -185,7 +185,8 @@ public sealed class NonlinearRegression
 
     /// <summary>A confidence interval for the true value of a parameter. Parameters are counted from 0.</summary>
     /// <exception cref="CalculationException">
-    /// The curve passes through every point, so there is no noise to compare with.
+    /// The curve passes through every point, to within $10^{-15}$ of its value and its terms, so there is no noise to
+    /// compare with.
     /// </exception>
     public ConfidenceInterval ConfidenceIntervalForParameter(int parameter, double confidence)
     {
@@ -197,12 +198,12 @@ public sealed class NonlinearRegression
         return ConfidenceInterval.Around(_parameters[parameter], standardError, DegreesOfFreedom, confidence);
     }
 
-    /// <summary>How far the curve at x is likely to be from the true curve there.</summary>
+    /// <summary>How far the curve at $x$ is likely to be from the true curve there.</summary>
     public double StandardErrorAt(double x) =>
         ResidualStandardDeviation * Math.Sqrt(_jacobian.Leverage(At(x).Gradient));
 
     /// <summary>
-    /// A confidence interval for the true curve at this x alone. New points often fall outside it: for those, use
+    /// A confidence interval for the true curve at this $x$ alone. New points often fall outside it: for those, use
     /// <see cref="PredictionIntervalAt"/>.
     /// </summary>
     /// <inheritdoc cref="ConfidenceIntervalForParameter" path="/exception" />
@@ -217,8 +218,8 @@ public sealed class NonlinearRegression
     }
 
     /// <summary>
-    /// The range where one new y at x falls with this probability, such as 0.95. It stays wide however many points
-    /// there are, because the new y has noise of its own.
+    /// The range where one new $y$ at $x$ falls with this probability, such as 0.95. It stays wide however many points
+    /// there are, because the new $y$ has noise of its own.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The points have different errors, so that of the new one is not known.

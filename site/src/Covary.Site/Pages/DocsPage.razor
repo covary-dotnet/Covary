@@ -1,0 +1,31 @@
+@*
+    A page of the docs: the tree of the library at the left, the full height of the window, and the page beside it.
+*@
+<div class="grid grid-cols-1 md:grid-cols-[17rem_minmax(0,1fr)]">
+    <DocsNav Page="@Page" Area="Area" />
+    <article class="min-w-0 px-5 pt-8 pb-20 md:px-gutter md:pt-12" id="main:text">
+        <div class="mx-auto max-w-[66rem]">
+            <header class="mb-10">
+                @Top
+            </header>
+            @ChildContent
+        </div>
+    </article>
+</div>
+
+@code {
+    /// <summary>The address of the page.</summary>
+    [Parameter, EditorRequired]
+    public required string Page { get; set; }
+
+    /// <summary>The area that the page is in, or about.</summary>
+    [Parameter]
+    public LibraryArea? Area { get; set; }
+
+    /// <summary>The title and what goes with it.</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment Top { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+}

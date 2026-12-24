@@ -6,20 +6,21 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The convolution of two lists, where entry k adds up a[i] * b[j] for every i + j = k. It multiplies polynomials,
+/// The convolution of two lists $a$ and $b$, with the entries $c_k = \sum_{i+j=k} a_i b_j$. It multiplies polynomials,
 /// gives the probabilities of the sum of two dice, and smooths a signal, as a moving average does, if the other list is
 /// a few weights that add up to 1.
 /// </summary>
 /// <remarks>
-/// It has a.Length + b.Length - 1 entries, as beyond its ends a list counts as 0. So for a signal and 2 * m + 1
-/// weights, [m..^m] lines up with the signal, but is wrong near both ends. [(2 * m)..^(2 * m)] leaves those entries
-/// out, so its first entry belongs to signal[m]. To choose what to keep by its frequency, use <see cref="Filter"/>.
+/// It has <c>a.Length + b.Length - 1</c> entries, as beyond its ends a list counts as 0. So for a signal and $2m + 1$
+/// weights, <c>[m..^m]</c> lines up with the signal, but is wrong near both ends. <c>[(2 * m)..^(2 * m)]</c> leaves
+/// those entries out, so its first entry belongs to <c>signal[m]</c>. To choose what to keep by its frequency, use
+/// <see cref="Filter"/>.
 /// </remarks>
 public static class Convolution
 {
     /// <summary>
-    /// Adds up the products themselves, so small entries keep their digits, and whole numbers stay exact up to 2^53.
-    /// The time grows as a.Length * b.Length.
+    /// Adds up the products themselves, so small entries keep their digits, and whole numbers stay exact up to
+    /// $2^{53}$. The time grows with the length of $a$ times that of $b$.
     /// </summary>
     public static double[] Of(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
@@ -41,12 +42,13 @@ public static class Convolution
     }
 
     /// <summary>
-    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as n * log(n), for n
+    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as $n \log n$, for $n$
     /// entries.
     /// </summary>
     /// <remarks>
-    /// Every entry has an error of a few times 1e-16 of the largest it could be, Norm(a) * Norm(b). So a much smaller
-    /// entry has no correct digits, and can be negative where it should be 0. Whole numbers need rounding.
+    /// Every entry has an error of a few times $10^{-16}$ of the largest it could be,
+    /// $\lVert a \rVert \lVert b \rVert$. So a much smaller entry has no correct digits, and can be negative where it
+    /// should be 0. Whole numbers need rounding.
     /// </remarks>
     public static double[] ByFourierTransform(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {

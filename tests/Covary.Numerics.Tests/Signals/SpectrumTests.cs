@@ -120,6 +120,70 @@ public class SpectrumTests
         Assert.Equal(1e-6, amplitude, 1e-9);
     }
 
+    [Theory]
+    [InlineData(Window.None)]
+    [InlineData(Window.Hann)]
+    public void Peaks_WhenOneWaveFitsAroundAnyMean_GivesOnlyThatWave(Window window)
+    {
+        // rounding moves a sample by up to half a gap between doubles, so an amplitude 2 / n * |sum_t(...)| by up to a
+        // gap. The means are from a thousandth of the wave to 2e14 times it, where the wave is only a few gaps high
+        var random = new Random(1);
+        for (var i = 0; i < 300; i++)
+        {
+            var n = random.Next(10, 100);
+            var repeats = random.Next(1, n / 2 - 1);
+            var mean = Math.Pow(10, -3 + 17.3 * random.NextDouble()) * (i % 2 == 0 ? 1 : -1);
+            var samples = Sample(n, sampleRate: 1, t => mean + Math.Sin(2 * Math.PI * (repeats * t % n) / n));
+
+            var peaks = FourierTransform.AmplitudeSpectrum(samples, sampleRate: n, window).Peaks(5);
+
+            var (frequency, amplitude) = Assert.Single(peaks);
+            Assert.Equal(repeats, frequency, 1e-10);
+            Assert.Equal(1, amplitude, 1e-13 + Math.BitIncrement(Math.Abs(mean)) - Math.Abs(mean));
+        }
+    }
+
+    [Theory]
+    [InlineData(Window.None)]
+    [InlineData(Window.Hann)]
+    [InlineData(Window.FlatTop)]
+    public void Peaks_WhenAConstantHasRoundingErrors_GivesNone(Window window)
+    {
+        // a constant that was worked out in a few steps is often one double too high or too low
+        var random = new Random(1);
+        for (var i = 0; i < 200; i++)
+        {
+            var constant = Math.Pow(10, random.Next(-5, 16)) * (0.5 + random.NextDouble());
+            var samples = Sample(random.Next(2, 400), sampleRate: 1, _ => random.Next(3) switch
+            {
+                0 => Math.BitDecrement(constant),
+                1 => constant,
+                _ => Math.BitIncrement(constant)
+            });
+
+            Assert.Empty(FourierTransform.AmplitudeSpectrum(samples, sampleRate: 1, window).Peaks(3));
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 0, 8, false)] // 1.8e-15 of the mean can be rounding
+    [InlineData(1, 0, 10, true)] // 2.2e-15 cannot
+    [InlineData(0, 1, 40, false)] // 8.9e-15 of the largest wave can
+    [InlineData(0, 1, 50, true)] // 1.1e-14 cannot
+    [InlineData(4, 1, 60, true)] // 1.3e-14 is above both limits, though not above their sum
+    public void Peaks_WhenAWaveIsCloseToRounding_DependsOnTheMeanAndTheLargestWave(
+        double mean, double largest, int gaps, bool isPeak)
+    {
+        // the small wave, at half the sample rate, is a few gaps of 2^-52 high, so every sample is exact
+        var small = gaps * Math.Pow(2, -52);
+        double[] samples = [mean + largest + small, mean - small, mean - largest + small, mean - small];
+
+        var peaks = FourierTransform.AmplitudeSpectrum([.. samples, .. samples], sampleRate: 8).Peaks(3);
+
+        Assert.Equal(isPeak, peaks.Contains((4, small)));
+        Assert.Equal(largest > 0, peaks.Contains((2, largest)));
+    }
+
     [Fact]
     public void Peaks_WhenThereIsOnlyNoise_GivesLowPeaks()
     {

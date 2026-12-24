@@ -1,11 +1,17 @@
 using Covary.Lessons;
 using Covary.Site;
+using Covary.Site.Pages;
+
+// for now the site is about the library alone, and this shows the lessons too, such as while one is written
+var withLessons = args.Contains("--lessons");
+args = [.. args.Where(arg => arg != "--lessons")];
 
 if (args is not ([] or [_] or [_, "--drafts"]))
 {
     Console.Error.WriteLine("""
         To see the site while you write it: dotnet run --project site/src/Covary.Site
         To build it: dotnet run --project site/src/Covary.Site -- <output folder> [--drafts]
+        Add -- --lessons to either, for the lessons too.
         """);
     return 1;
 }
@@ -28,9 +34,11 @@ if (args is not [var output, ..])
 
     try
     {
-        await new Preview("content", library, Folder).Serve(
+        await new Preview("content", library, Folder, withLessons).Serve(
             "http://127.0.0.1:5188",
-            address => Console.WriteLine($"The site is at {address}. Save a lesson, and its page changes"));
+            address => Console.WriteLine($"The site is at {address}. " + (withLessons
+                ? "Save a lesson, and its page changes"
+                : "Add -- --lessons to see the lessons too")));
         return 0;
     }
     catch (IOException problem)
@@ -41,7 +49,19 @@ if (args is not [var output, ..])
     }
 }
 
-var site = SiteBuilder.Build(ContentFolder.Read("content"), Content.Create, library, withDrafts: args.Length > 1);
+// a page that this build does not write, such as a draft, would stay and be published
+if (File.Exists(Path.Combine(output, "index.html")))
+{
+    Console.Error.WriteLine($"{output} has a site in it already. Delete it, or name another folder.");
+    return 1;
+}
+
+var site = SiteBuilder.Build(
+    ContentFolder.Read("content"),
+    Content.Create,
+    library,
+    withDrafts: args.Length > 1,
+    withLessons);
 
 foreach (var mistake in site.Mistakes)
 {
@@ -51,7 +71,8 @@ if (site.Mistakes.Count > 0) return 1;
 
 // these come before the pages, because a page names the version of its style sheets and scripts
 SiteAssets.CopyTo(output);
-if (!SiteAssets.Run("build-css.sh", output) || !SiteAssets.Run("build-browser.sh", output)) return 1;
+if (!SiteAssets.Run("build-css.sh", output)) return 1;
+if (withLessons && !SiteAssets.Run("build-browser.sh", output)) return 1;
 
 foreach (var (address, html) in site.Pages)
 {
@@ -59,6 +80,11 @@ foreach (var (address, html) in site.Pages)
     Directory.CreateDirectory(Path.GetDirectoryName(file)!);
     File.WriteAllText(file, SiteAssets.AddVersions(html, output));
 }
+
+// for search engines, which read a list with one address on each line
+var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != SearchPage.Address);
+File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(address => SiteSetup.Home + address));
+File.WriteAllText(Path.Combine(output, "robots.txt"), $"Sitemap: {SiteSetup.Home}/sitemap.txt\n");
 
 Console.WriteLine($"Wrote {site.Pages.Count} pages to {output}");
 foreach (var address in site.Drafts)

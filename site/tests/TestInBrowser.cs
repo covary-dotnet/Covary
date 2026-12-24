@@ -48,7 +48,12 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A value that throws puts the slider back, and the next value works", ValueThatThrows),
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
+    ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
 };
+
+// the site as it is published has no lessons for now, and so no sliders
+if (!pages.Contains(Lesson))
+    tests = [.. tests.Where(test => test.Run != Slider && test.Run != ValueThatThrows && test.Run != LostConnection)];
 
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -154,6 +159,51 @@ async Task Search()
     await chrome.Expect($"location.pathname === '/search/' && {Found}");
 }
 
+async Task TreeStaysStill()
+{
+    // every package is open, and at 700 pixels the tree does not fit
+    await SetHeight(700);
+    await chrome.Open("/library/");
+    await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
+
+    foreach (var package in new[] { "numerics", "gaussian-processes" })
+    {
+        var places = new HashSet<double>();
+        foreach (var page in pages.Where(page => page.StartsWith($"/library/{package}/")).Take(12))
+        {
+            await chrome.Open(page);
+            places.Add((double)(await chrome.Run($$"""
+                document.querySelector("a[data-part='{{package}}']").getBoundingClientRect().top
+                """))!);
+            await CheckLink(page);
+        }
+        if (places.Count != 1) chrome.Errors.Add($"{package} is at {string.Join(", ", places)} pixels");
+    }
+
+    // the lists that somebody opened are still open
+    if (!(bool)(await chrome.Run("[...document.querySelectorAll('details[data-list]')].every(list => list.open)"))!)
+        chrome.Errors.Add("A list of the tree closed by itself");
+
+    // the end of this package is far below its start, so a low window has to go on to it
+    await SetHeight(400);
+    await chrome.Open("/library/numerics/time-series/");
+    await CheckLink("/library/numerics/time-series/");
+
+    Task SetHeight(int height) => chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = height, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+
+    async Task CheckLink(string page)
+    {
+        var isInSight = (bool)(await chrome.Run("""
+            [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
+                const box = link.getBoundingClientRect();
+                return box.top >= 64 && box.bottom <= innerHeight;
+            })
+            """))!;
+        if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
+    }
+}
+
 async Task OpenLesson()
 {
     await chrome.Open(Lesson);
@@ -184,9 +234,10 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
             ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome";
         var profile = Directory.CreateTempSubdirectory("covary-chrome-").FullName;
 
-        // without the cache, Back opens a page again, as it does for a reader who was away for long
+        // without the cache, Back opens a page again, as it does for a reader who was away for long. With reduced
+        // motion no page fades in, as Chrome reports an error if Back comes in the middle of that
         string[] options = ["--headless=new", "--no-first-run", "--disable-features=BackForwardCache",
-            "--remote-debugging-port=0", $"--user-data-dir={profile}"];
+            "--force-prefers-reduced-motion", "--remote-debugging-port=0", $"--user-data-dir={profile}"];
         var process = Process.Start(new ProcessStartInfo(program, options) { RedirectStandardError = true })!;
 
         // Chrome chooses a free port, and names it: DevTools listening on ws://127.0.0.1:50123/devtools/browser/...

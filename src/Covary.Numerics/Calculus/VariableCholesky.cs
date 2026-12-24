@@ -5,11 +5,12 @@ using static Covary.Numerics.LinearAlgebra.MatrixOperations;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The Cholesky factorisation of a VariableMatrix A, with the lower triangular L where L * L^T = A. Its answers pass
-/// their derivatives back to A.
+/// The Cholesky factorisation of a VariableMatrix $A$, with the lower triangular $L$ where $L L^T = A$. Its answers
+/// pass their derivatives back to $A$.
 /// </summary>
 /// <remarks>
-/// A is symmetric, so (i, j) and (j, i) only move together, and each gets half of the derivative by both.
+/// $A$ is symmetric, so the entries $(i, j)$ and $(j, i)$ only move together, and each gets half of the derivative by
+/// both.
 /// </remarks>
 public sealed class VariableCholesky
 {
@@ -27,7 +28,7 @@ public sealed class VariableCholesky
         _cholesky = Cholesky<double>.Factorize(a.Values);
     }
 
-    /// <summary>log(det(A)).</summary>
+    /// <summary>$\log \det A$.</summary>
     public Variable LogDeterminant
     {
         get
@@ -39,7 +40,7 @@ public sealed class VariableCholesky
         }
     }
 
-    /// <summary>L, with 0s above the diagonal.</summary>
+    /// <summary>$L$, with zeros above the diagonal.</summary>
     public VariableMatrix Lower
     {
         get
@@ -67,7 +68,7 @@ public sealed class VariableCholesky
 
     private Matrix<double> InverseLower => _inverseLower ??= _cholesky.InverseLower();
 
-    /// <summary>Finds x where Ax = b.</summary>
+    /// <summary>Finds $x$ where $Ax = b$.</summary>
     public VariableVector Solve(VariableVector b)
     {
         CheckFinite(b.Values.AsSpan(), nameof(b));
@@ -85,7 +86,7 @@ public sealed class VariableCholesky
         });
     }
 
-    /// <summary>Finds Z where LZ = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $B$.</summary>
     public VariableMatrix SolveLower(VariableMatrix b)
     {
         CheckFinite(b.Values, nameof(b));
