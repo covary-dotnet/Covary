@@ -13,9 +13,10 @@ namespace Covary.Answers.Areas;
 /// </summary>
 internal sealed class Statistics : IArea
 {
-    // the last two are seconds and microseconds since 1970. In microseconds, doubles are 0.25 apart
+    // the last three are seconds, milliseconds and microseconds since 1970. In microseconds, doubles are 0.25 apart,
+    // and 1e-13 of a mean is 170, more than all of the spread. In milliseconds it is 0.17, so an error shows there
     private static readonly (double Start, double Unit)[] Places =
-        [(0, 1), (0, 1e-6), (0, 1e6), (2000, 0.25), (1.7e9, 0.25), (1.7e15, 0.25)];
+        [(0, 1), (0, 1e-6), (0, 1e6), (1.7e9, 0.25), (1.7e12, 0.25), (1.7e15, 0.25)];
 
     public string Name => "Statistics";
 
@@ -161,12 +162,12 @@ internal sealed class Statistics : IArea
             var difference = (steps[..split].Average() - steps[split..].Average()) / stepsPerUnit;
             var share = ShareOfSplits(steps, split);
 
-            // 9,999 shuffles find the share with a standard error of root(share * (1 - share) / 9,999), and count one
+            // 99,999 shuffles find the share with a standard error of root(share * (1 - share) / 99,999), and count one
             // more. Chance hardly ever reaches 5 of these errors. For the difference, the values round far below 1e-9
-            var error = 5 * Math.Sqrt(share * (1 - share) / 9_999) + 1e-4;
+            var error = 5 * Math.Sqrt(share * (1 - share) / 99_999) + 1e-5;
             yield return Test(
                 new { first = values[..split], second = values[split..] },
-                q => HypothesisTest.Permutation(q.first, q.second, new Random(1)),
+                q => HypothesisTest.Permutation(q.first, q.second, new Random(1), 99_999),
                 [difference, share],
                 found => Math.Abs(found[0] - difference) <= 1e-9 * highest / stepsPerUnit
                     && Math.Abs(found[1] - share) <= error);
