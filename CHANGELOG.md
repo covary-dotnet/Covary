@@ -4,7 +4,7 @@ What changes for somebody who uses the packages. They all share one version. Unt
 
 ## 0.1.0
 
-The first version, for .NET 10.
+The first version, for .NET 10 and 11.
 
 **Covary.Numerics**
 

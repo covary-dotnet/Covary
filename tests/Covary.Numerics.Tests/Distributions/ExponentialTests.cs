@@ -103,7 +103,7 @@ public class ExponentialTests
         Assert.Equal(Math.Log(2) / 2, wait.Quantile(0.5), precision: 15);
 
         // one wait in 20 is longer than log(20) / 2 = 1.498
-        Assert.Equal(Math.Log(20) / 2, wait.Quantile(0.95), precision: 14);
+        Assert.Equal(Math.Log(20) / 2, wait.Quantile(0.95), tolerance: 1e-14);
     }
 
     [Theory]
