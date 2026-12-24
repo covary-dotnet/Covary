@@ -51,6 +51,8 @@ dotnet add reference ../Covary/src/Covary.Plots
 
 Coming from Math.NET, NumPy or SciPy? Here is [what everything is called](src/Covary.Numerics/ComingFrom.md).
 
+See [how accurate the answers are](https://covary.org/library/accuracy/), measured against NIST's certified values and calculations with many more digits.
+
 ## Examples
 
 <table>

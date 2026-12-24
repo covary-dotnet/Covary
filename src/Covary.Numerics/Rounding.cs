@@ -18,6 +18,9 @@ internal static class Rounding
         _ => MachineEpsilon<double>()
     };
 
+    /// <summary>The distance from x to the next double, further from 0.</summary>
+    public static double GapAt(double x) => Math.BitIncrement(Math.Abs(x)) - Math.Abs(x);
+
     /// <summary>
     /// Adds x * y to a sum, and what rounding loses in the two steps to lost. Together, sum + lost has about twice the
     /// digits of T.
@@ -39,7 +42,7 @@ internal static class Rounding
     /// <summary>
     /// 16 gaps between doubles at x. In a shorter step, points that should be apart may round to the same double.
     /// </summary>
-    public static double ShortestStep(double x) => 16 * (Math.BitIncrement(Math.Abs(x)) - Math.Abs(x));
+    public static double ShortestStep(double x) => 16 * GapAt(x);
 
     /// <summary>
     /// Whether a standard deviation is so small that rounding values of this size could have caused it.

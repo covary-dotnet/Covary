@@ -1,6 +1,6 @@
 // The search. SearchIndex.cs writes the entries that it looks through, and SearchPage.razor has the look of a result.
 
-const mostResults = 20; // of the lessons, and of the library
+const mostResults = 20; // of the guide and the lessons together, and of the library
 
 // ----- words -----
 

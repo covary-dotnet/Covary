@@ -54,14 +54,31 @@ public class HypothesisTestLimitTests
         // 1.5 + more below. If that is a tie, 2 of the 3 splits are as far apart, and otherwise only 1 is
         foreach (var unit in new[] { 1e-6, 1, 1e6 })
         {
-            foreach (var (more, share) in new[] { (0.5e-14, 2 / 3.0), (2e-14, 1 / 3.0), (0.01, 1 / 3.0) })
+            // these are decimals if 2 * more is at most 1e-12, and sevenths are never decimals
+            foreach (var (more, share) in new[] { (0.4e-12, 2 / 3.0), (0.6e-12, 1 / 3.0), (0.01, 1 / 3.0) })
             {
-                var result = HypothesisTest.Permutation(
-                    [unit * (1 + 2 * more)], [-unit, 0], new Random(1), shuffles: 999);
-
-                // 5 standard errors of 999 shuffles are 0.075
-                Assert.InRange(result.PValue, share - 0.075, share + 0.075);
+                AssertShare(share, unit * (1 + 2 * more), -unit);
             }
+
+            foreach (var (more, share) in new[] { (0.5e-14, 2 / 3.0), (2e-14, 1 / 3.0) })
+            {
+                AssertShare(share, unit / 7 * (1 + 2 * more), -unit / 7);
+            }
+        }
+
+        // 1e-13 of the value away from decimals of 9 digits, and of 10
+        AssertShare(2 / 3.0, 99_999_999.9 * (1 + 1e-13), -99_999_999.9);
+        AssertShare(1 / 3.0, 999_999_999.9 * (1 + 1e-13), -999_999_999.9);
+
+        static void AssertShare(double share, double high, double low)
+        {
+            var result = HypothesisTest.Permutation([high], [low, 0], new Random(1), shuffles: 999);
+
+            // 5 standard errors of 999 shuffles are 0.075
+            Assert.InRange(result.PValue, share - 0.075, share + 0.075);
+
+            // the statistic is that of the values as they were given
+            Assert.Equal(high - low / 2, result.Statistic, 1e-15 * high);
         }
     }
 
