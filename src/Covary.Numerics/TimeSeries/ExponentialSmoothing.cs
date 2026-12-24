@@ -159,11 +159,11 @@ public sealed class ExponentialSmoothing
         // the cost can have several valleys, and a search ends in the one where it starts. So work it out on a grid,
         // and search from each point that has no lower one next to it. No weight starts at 0 or 1: at a level weight
         // of 0 the slope can be 0 although the cost falls further on, and a search would stay there
-        // the level of a long series can learn as slowly as a mean of all n values, with a weight of about 1 / n. So
-        // go down to there, with one point between. The 20 keeps it below 0.05 for few values
         double[] shares = [0.05, 0.15, 0.3, 0.5, 0.75, 0.95];
-        var slowest = 1.0 / (values.Length + 20);
-        double[] levels = [slowest, Math.Sqrt(slowest * shares[0]), .. shares];
+
+        // the level of a long series can learn as slowly as a mean of all n values, with a weight of about 1 / n. So
+        // go down to there. The 20 keeps it below 0.05 for few values
+        double[] levels = [1.0 / (values.Length + 20), .. shares];
         var trends = hasTrend ? shares : [0];
         var seasons = hasSeason ? shares : [0];
         var grid = (
@@ -345,6 +345,7 @@ public sealed class ExponentialSmoothing
     {
         public static Weights<T> From(ReadOnlySpan<T> weights) => new(weights[0], weights[1], weights[2]);
     }
+
     /// <summary>
     /// The misses on the way, the state at the end, where a start of 1 in each unknown ends, the root of U^T * U, the
     /// start, and U itself. Column j of U has the misses from a start of 1 in unknown j.

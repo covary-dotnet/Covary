@@ -226,6 +226,18 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
+    public void Fit_WhenTwoValleysAreAlmostAsLow_GivesTheForecastOfTheLowest()
+    {
+        // the lowest is at a level weight of 0, so the forecast is the mean, 114 / 30. One at 0.156 is 0.2% less likely
+        double[] digits = [4, 4, 4, 1, 1, 1, 7, 3, 1, 6, 5, 4, 7, 4, 4, 9, 7, 4, 3, 3, 2, 3, 6, 5, 1, 2, 0, 5, 3, 5];
+        Assert.Equal(3.8, ExponentialSmoothing.Fit(digits).Predict(1), 1e-6);
+
+        // from a search over every weight: the lowest is at level 0.4411 and season 1. One at 0.7572 and 0 gives -3.96
+        double[] quarters = [1, 5, 7, 8, 4, 6, 4, 9, 1, 3, 2, 5, 1, 0, -3, 1];
+        Assert.Equal(-2.72514, ExponentialSmoothing.Fit(quarters, period: 4).Predict(1), 1e-3);
+    }
+
+    [Fact]
     public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
     {
         // a line with a wave of half the size of the errors. One value says little about so slow a bend, so the best
