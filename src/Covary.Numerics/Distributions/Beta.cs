@@ -16,7 +16,8 @@ namespace Covary.Numerics.Distributions;
 /// <remarks>
 /// For an x between two other ends, use it for the share (x - from) / (to - from), and divide its density by
 /// (to - from). For probabilities, about 12 digits are right, 11 for parameters of a million and 7 for
-/// 1e16. If both are above a million, neither can be above 1e20.
+/// 1e16. For a parameter below 0.1, a small probability is only right to about 13 decimal places. If both are above a
+/// million, neither can be above 1e20.
 /// </remarks>
 public sealed record Beta : IContinuousDistribution
 {

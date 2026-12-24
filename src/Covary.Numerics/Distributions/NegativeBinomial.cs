@@ -10,7 +10,7 @@ namespace Covary.Numerics.Distributions;
 /// <remarks>
 /// Some books count all the trials, which is the number of successes more. For counts with mean m and variance v, where
 /// v is above m, use the successes m^2 / (v - m) and the success probability m / v. For probabilities, about 12 digits
-/// are right.
+/// are right. For fewer than 0.1 successes, a small probability is only right to about 13 decimal places.
 /// </remarks>
 public sealed record NegativeBinomial
 {

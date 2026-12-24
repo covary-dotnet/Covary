@@ -167,6 +167,7 @@ public class MinimumTests
         // 2e308 is infinity, and infinity - infinity is NaN, where this function still has a value
         var search = Task.Run(() => Minimum.Between(x => x > 0 ? 1 : 0, -1e308, 1e308));
 
-        await Assert.ThrowsAsync<ArgumentOutOfRangeException>("to", () => search.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            "to", () => search.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
     }
 }

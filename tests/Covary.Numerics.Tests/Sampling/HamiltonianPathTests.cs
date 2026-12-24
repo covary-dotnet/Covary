@@ -100,4 +100,35 @@ public class HamiltonianPathTests
         Assert.Equal(diverges, path.HasDiverged);
         Assert.InRange(path.Acceptance, diverges ? 0 : 0.8, diverges ? 0.5 : 1);
     }
+
+    [Theory]
+    [InlineData(0.1, false)]
+    [InlineData(0.0001, true)] // 1,023 steps cover a time of 0.1, and the ball turns back after about pi
+    public void Next_WhenStepsAreTooShort_IsCutShort(double stepSize, bool isCutShort)
+    {
+        static Evaluation<double> Normal(Vector<double> x) => new(-x[0] * x[0] / 2, -x);
+        var path = new HamiltonianPath(Normal, Matrix<double>.Identity(1), stepSize, new Random(1));
+
+        path.Next([0], Normal([0]));
+
+        Assert.Equal(isCutShort, path.WasCutShort);
+    }
+
+    [Fact]
+    public void Next_WhenAPathTurnsBackAtItsLastDoubling_IsNotCutShort()
+    {
+        // 1,023 steps of 0.004 cover a time of 4.1, and the ball turns back after about pi
+        var steps = 0;
+        var path = new HamiltonianPath(
+            x =>
+            {
+                steps++;
+                return new Evaluation<double>(-x.Dot(x) / 2, -x);
+            },
+            Matrix<double>.Identity(2), stepSize: 0.004, new Random(3));
+
+        path.Next([1, 0], new Evaluation<double>(-0.5, [-1, 0]));
+
+        Assert.Equal((1023, false), (steps, path.WasCutShort));
+    }
 }

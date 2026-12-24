@@ -8,7 +8,7 @@ public sealed partial class Plot
 {
     /// <summary>
     /// Draws a named box for each group of values, from its lower quartile to its upper quartile, with a line at the
-    /// median. They stand at x = 0, 1, 2 and so on, as named bars do.
+    /// median. They stand at x = 0, 1, 2 and so on, as named bars do. Names that do not fit are left out.
     /// </summary>
     /// <remarks>
     /// A whisker ends at the last value within 1.5 times the height of the box, and each value further out, an outlier,
@@ -37,16 +37,15 @@ public sealed partial class Plot
             (x[i], boxes[i]) = (i, BoxSummary.Of(groups[i]));
         }
 
-        var boxColor = color ?? LeastUsedColor();
-        Add(
+        var series = Add(
             SeriesKind.Boxes,
             x,
             [.. boxes.Select(box => box.LowerQuartile)],
             [.. boxes.Select(box => box.UpperQuartile)],
             label,
-            boxColor,
+            color,
             BarLayout.BoxWidth);
-        _marks.Add(new BoxPlot(boxes, boxColor));
+        _marks.Add(new BoxPlot(boxes, series.Color));
         PlaceNames = names.ToArray();
     }
 }

@@ -5,6 +5,8 @@ namespace Covary.Numerics.LinearAlgebra;
 /// <summary>The checks a method makes on a matrix it is given. The name is that of its own parameter.</summary>
 internal static class MatrixChecks
 {
+    private const string PassTheMean = ". If they should be equal, pass the mean of the matrix and its transpose";
+
     /// <summary>Checks that T has fractions. In whole numbers 1 / 2 is 0, which would give wrong answers.</summary>
     public static void CheckCanDivide<T>(Matrix<T> matrix, string name) where T : INumberBase<T>
     {
@@ -79,19 +81,58 @@ internal static class MatrixChecks
     public static void CheckSymmetric<T>(Matrix<T> matrix, string name, Func<int, int, T>? rounding = null)
         where T : IFloatingPointIeee754<T>
     {
+        CheckHalves(matrix, name, (i, j) => T.Max(
+            UsualRounding(matrix[i, i], matrix[j, j]), rounding is null ? T.Zero : rounding(i, j)));
+    }
+
+    /// <summary>
+    /// Allows (i, j) and (j, i) to differ by the tolerance of the caller, and by the last digits of the largest entry.
+    /// The matrix must be square and finite.
+    /// </summary>
+    public static void CheckSymmetricWithin<T>(Matrix<T> matrix, T tolerance, string name)
+        where T : IFloatingPointIeee754<T>
+    {
+        // F * P * F^T is only symmetric to a few epsilon, and the tolerance can be 0
+        var rounding = T.CreateChecked(10) * Rounding.MachineEpsilon<T>() * matrix.LargestMagnitude;
+        CheckHalves(matrix, name, (_, _) => T.Max(tolerance, rounding), PassTheMean);
+    }
+
+    /// <summary>
+    /// The mean of a square, finite matrix and its transpose, for a type that says so in its summary. They may only
+    /// differ by the rounding of an inverse, or by rounding(i, j) if the caller knows a larger error.
+    /// </summary>
+    public static Matrix<double> MeanOfHalves(
+        Matrix<double> matrix, string name, Func<int, int, double>? rounding = null)
+    {
+        CheckSquare(matrix, name);
+        CheckFinite(matrix, name);
+
+        // A^-1 loses as many digits as the condition number has. Allow half of the 16: 1.5e-8 of the deviations
+        var share = Math.Sqrt(Rounding.MachineEpsilon<double>());
+        CheckHalves(
+            matrix,
+            name,
+            (i, j) => Math.Max(
+                share * Math.Sqrt(Math.Abs(matrix[i, i])) * Math.Sqrt(Math.Abs(matrix[j, j])),
+                rounding?.Invoke(i, j) ?? 0),
+            PassTheMean);
+
+        return MatrixOperations.Symmetric(matrix);
+    }
+
+    private static void CheckHalves<T>(
+        Matrix<T> matrix, string name, Func<int, int, T> allowed, string advice = "")
+        where T : IFloatingPointIeee754<T>
+    {
         for (var i = 0; i < matrix.Rows; i++)
         {
             for (var j = 0; j < i; j++)
             {
                 var difference = T.Abs(matrix[i, j] - matrix[j, i]);
-                if (difference == T.Zero) continue;
-
-                var allowed = T.Max(
-                    UsualRounding(matrix[i, i], matrix[j, j]), rounding is null ? T.Zero : rounding(i, j));
-                if (difference > allowed)
+                if (difference != T.Zero && difference > allowed(i, j))
                     throw new ArgumentException(
                         $"Matrix is not symmetric: entry ({i}, {j}) is {matrix[i, j]}, " +
-                        $"but ({j}, {i}) is {matrix[j, i]}", name);
+                        $"but ({j}, {i}) is {matrix[j, i]}{advice}", name);
             }
         }
     }

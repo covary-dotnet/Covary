@@ -8,8 +8,9 @@ namespace Covary.Numerics.Distributions;
 /// ratio far above 1 suggests that the variances are not the same. Also called Fisher's or Snedecor's F.
 /// </summary>
 /// <remarks>
-/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at 1e16. If both are above
-/// two million, neither can be above 2e20.
+/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at 1e16. Below 0.2 degrees, a
+/// small probability is only right to about 13 decimal places. If both are above two million, neither can be above
+/// 2e20.
 /// </remarks>
 public sealed record FisherF : IContinuousDistribution
 {
@@ -123,10 +124,12 @@ public sealed record FisherF : IContinuousDistribution
     /// <summary>The share of the top sum when the ratio is x, and 1 minus it, both with all their digits.</summary>
     private (double Share, double OneMinusShare) ShareAt(double x)
     {
-        // top / bottom = x * n / m, for n degrees of freedom on top and m below
-        // share = top / (top + bottom) = 1 / (1 + bottom / top)
-        var topToBottom = x * (NumeratorDegrees / DenominatorDegrees);
+        if (double.IsPositiveInfinity(x)) return (1, 0);
 
-        return (1 / (1 + 1 / topToBottom), 1 / (1 + topToBottom));
+        // top / bottom = x * n / m, for n degrees of freedom on top and m below
+        // share = top / (top + bottom) = x / (x + m / n), which cannot overflow, as bottom / top can for an x near 0
+        var ratio = DenominatorDegrees / NumeratorDegrees;
+
+        return (x / (x + ratio), ratio / (x + ratio));
     }
 }

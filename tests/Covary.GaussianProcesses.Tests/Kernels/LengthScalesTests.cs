@@ -8,11 +8,11 @@ public class LengthScalesTests
 {
     public static TheoryData<Func<double[], Kernel>> Create =>
     [
-        scales => new Rbf(scales, 1.5),
-        scales => new Matern12(scales, 1.5),
-        scales => new Matern32(scales, 1.5),
-        scales => new Matern52(scales, 1.5),
-        scales => new RationalQuadratic(scales, 0.7, 1.5)
+        new(scales => new Rbf(scales, 1.5)),
+        new(scales => new Matern12(scales, 1.5)),
+        new(scales => new Matern32(scales, 1.5)),
+        new(scales => new Matern52(scales, 1.5)),
+        new(scales => new RationalQuadratic(scales, 0.7, 1.5))
     ];
 
     [Theory]

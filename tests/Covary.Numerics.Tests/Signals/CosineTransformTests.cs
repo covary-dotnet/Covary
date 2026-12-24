@@ -134,9 +134,9 @@ public class CosineTransformTests
     {
         var bad = Matrix<double>.From([[1, double.NaN]]);
 
-        Assert.Throws<ArgumentException>("signal", () => CosineTransform.Forward([]));
+        Assert.Throws<ArgumentException>("signal", () => CosineTransform.Forward(Array.Empty<double>()));
         Assert.Throws<ArgumentException>("signal", () => CosineTransform.Forward([1, double.NaN]));
-        Assert.Throws<ArgumentException>("transform", () => CosineTransform.Inverse([]));
+        Assert.Throws<ArgumentException>("transform", () => CosineTransform.Inverse(Array.Empty<double>()));
         Assert.Throws<ArgumentException>("transform", () => CosineTransform.Inverse([1, double.NaN]));
         Assert.Throws<ArgumentException>("grid", () => CosineTransform.Forward(bad));
         Assert.Throws<ArgumentException>("transform", () => CosineTransform.Inverse(bad));

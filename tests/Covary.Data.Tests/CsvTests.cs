@@ -130,6 +130,17 @@ public class CsvTests
     }
 
     [Fact]
+    public void Read_WhenTheRecordsAreReadTwice_ThrowsAskingForAList()
+    {
+        var times = Csv.Read(new StringReader("time\n5\n6\n"), row => row.Double("time"));
+
+        Assert.Equal(5, times.First());
+        var error = Assert.Throws<InvalidOperationException>(() => times.Sum());
+
+        Assert.Equal("These records can be read only once. Call ToList() first", error.Message);
+    }
+
+    [Fact]
     public void Read_WhenALaterRecordIsBad_ReturnsTheRecordsBeforeIt()
     {
         var times = Csv.Read(new StringReader("time\n5\nbad\n"), row => row.Double("time"));
@@ -141,8 +152,9 @@ public class CsvTests
     public void Read_WhenArgumentsAreBad_ThrowsBeforeEnumerating()
     {
         var input = new StringReader("time\n5\n");
+        TextReader none = null!;
 
-        Assert.Throws<ArgumentNullException>("input", () => { Csv.Read(null!, row => row.Double("time")); });
+        Assert.Throws<ArgumentNullException>("input", () => { Csv.Read(none, row => row.Double("time")); });
         Assert.Throws<ArgumentNullException>("map", () => { Csv.Read<double>(input, null!); });
         Assert.Throws<ArgumentNullException>("missing", () => { Csv.Read(input, row => row.Double("time"), null!); });
     }
@@ -199,6 +211,65 @@ public class CsvTests
 
         // a closed reader would throw here
         Assert.Equal(-1, input.Read());
+    }
+
+    [Fact]
+    public void Read_WhenGivenAPath_ReadsTheFileEachTimeAndClosesIt()
+    {
+        WithFile("time\n5\n6\n"u8, path =>
+        {
+            var times = Csv.Read(path, row => row.Double("time"));
+
+            Assert.Equal(5, times.First());
+            Assert.Equal([5, 6], times);
+
+            // this fails if the file is still open, after stopping early or at the end
+            using var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+        });
+    }
+
+    [Fact]
+    public void Read_WhenThereIsNoFile_ThrowsAtOnceNamingIt()
+    {
+        var error = Assert.Throws<FileNotFoundException>(() => Csv.Read("nothing.csv", row => row.Double("time")));
+
+        Assert.Equal(Path.GetFullPath("nothing.csv"), error.FileName);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("\ufeff")] // the byte order mark that Excel puts first
+    public void Read_WhenAFileIsNotUtf8_ThrowsInsteadOfChangingTheText(string mark)
+    {
+        // e9 is an e with an accent in Western European files, and no letter on its own in UTF-8
+        WithFile([.. Encoding.UTF8.GetBytes($"{mark}name\ncaf"), 0xe9, .. "\n"u8], path =>
+        {
+            var error = Assert.Throws<InvalidDataException>(() => Csv.Read(path, row => row.String("name")).ToList());
+
+            Assert.Contains("readings.csv is not UTF-8", error.Message);
+        });
+    }
+
+    [Fact]
+    public void Read_WhenAFileStartsWithAByteOrderMark_FindsTheFirstColumn()
+    {
+        WithFile(Encoding.UTF8.GetBytes("\ufeffname\ncaf\u00e9\n"), path =>
+            Assert.Equal(["caf\u00e9"], Csv.Read(path, row => row.String("name"))));
+    }
+
+    private static void WithFile(ReadOnlySpan<byte> content, Action<string> test)
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(folder.FullName, "readings.csv");
+            File.WriteAllBytes(path, content);
+            test(path);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     private static Reading[] ReadReadings(string file) =>

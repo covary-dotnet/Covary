@@ -204,30 +204,41 @@ public class TestSlopesTests
     // ----- counts ------
 
     [Fact]
-    public void TestSlopes_WhenGivenTwoGroupsOfCounts_DividesByTheDispersion()
+    public void TestSlopes_WhenGivenTwoGroupsOfCounts_AgreesWithTheFormulas()
     {
         // the means are 4 and 16, and 10 without the groups. The totals are 8 and 32, so the log likelihood loses
         // 8 * log(4 / 10) + 32 * log(16 / 10). These counts have a dispersion of 2
         var fit = PoissonRegression.Fit([0, 0, 1, 1], [2, 6, 12, 20]);
 
-        var test = fit.TestSlopes(0..1);
+        var plain = fit.TestSlopes(0..1);
+        var test = fit.AsQuasiPoisson().TestSlopes(0..1);
+
+        var lost = 2 * (8 * Math.Log(0.4) + 32 * Math.Log(1.6));
+        Assert.Equal(lost, plain.Statistic, 1e-8);
+        Assert.Equal(new ChiSquared(1), plain.NullDistribution);
 
         // the root of an F with 1 and 2 degrees of freedom is a StudentT, whose tails are 1 - t / root(2 + t^2)
-        var f = 2 * (8 * Math.Log(0.4) + 32 * Math.Log(1.6)) / 2;
+        var f = lost / 2;
         Assert.Equal(f, test.Statistic, 1e-8);
         Assert.Equal(1 - Math.Sqrt(f / (2 + f)), test.PValue, 1e-9);
         Assert.Equal(new FisherF(1, 2), test.NullDistribution);
     }
 
     [Fact]
-    public void TestSlopes_WhenGivenDobsonsTrial_AgreesWithManyDigits()
+    public void TestSlopes_WhenGivenDobsonsTrial_AgreesWithRAndManyDigits()
     {
         // the counts of the example for glm in the manual of R, with 3 outcomes and 3 treatments
-        // expected values from Newton's method with 40 digits, in mpmath
+        // anova(glm, test = "Chisq") in R gives 5.4523 and 0.06547, and test = "F" for quasipoisson 2.1079 and 0.237
+        // the values with more digits are from Newton's method with 40 digits, in mpmath
         var x = Matrix<double>.Create(9, 4, (i, j) => (j < 2 ? i % 3 == j + 1 : i / 3 == j - 1) ? 1 : 0);
         var fit = PoissonRegression.Fit(x, [18, 17, 15, 20, 10, 20, 25, 13, 12]);
 
-        var outcome = fit.TestSlopes(0..2);
+        var plain = fit.TestSlopes(0..2);
+        Assert.Equal(5.4523, plain.Statistic, 5e-5);
+        Assert.Equal(0.06547, plain.PValue, 5e-6);
+        Assert.Equal(new ChiSquared(2), plain.NullDistribution);
+
+        var outcome = fit.AsQuasiPoisson().TestSlopes(0..2);
 
         Assert.Equal(1.29330040527, fit.Dispersion, 1e-9);
         Assert.Equal(2.10790345558, outcome.Statistic, 1e-9);
@@ -239,13 +250,14 @@ public class TestSlopesTests
     }
 
     [Fact]
-    public void TestSlopes_WhenCountsVaryLessThanAPoisson_TakesTheDispersionAsOne()
+    public void TestSlopes_WhenCountsVaryLessThanAPoisson_DividesByTheDispersionOnlyIfAsked()
     {
-        // means of 10 and 12, and a dispersion near 0.1, which is mostly chance in 4 counts
+        // means of 10 and 12, so the dispersion is (1^2 / 10 + 1^2 / 10) / 2 = 0.1
         var fit = PoissonRegression.Fit([0, 0, 1, 1], [9, 11, 12, 12]);
 
-        var f = 2 * (20 * Math.Log(10 / 11.0) + 24 * Math.Log(12 / 11.0));
-        Assert.Equal(f, fit.TestSlopes(..).Statistic, 1e-9);
+        var lost = 2 * (20 * Math.Log(10 / 11.0) + 24 * Math.Log(12 / 11.0));
+        Assert.Equal(lost, fit.TestSlopes(..).Statistic, 1e-9);
+        Assert.Equal(lost / 0.1, fit.AsQuasiPoisson().TestSlopes(..).Statistic, 1e-8);
     }
 
     [Fact]
@@ -262,13 +274,13 @@ public class TestSlopesTests
     }
 
     [Fact]
-    public void TestSlopes_WhenCountsVaryFourTimesAsMuch_IsRarelySmall()
+    public void TestSlopes_WhenCountsVaryFourTimesAsMuch_NeedsTheDispersion()
     {
         const int Samples = 1_000;
         var normal = Normal.FromStandardDeviation(0, 1);
         var random = new Random(1);
 
-        var falseAlarms = 0;
+        var (falseAlarms, asAPoisson) = (0, 0);
         for (var sample = 0; sample < Samples; sample++)
         {
             // a negative binomial with a mean of 20 * exp(0.3 * x0), and four times the variance of a Poisson
@@ -276,11 +288,13 @@ public class TestSlopesTests
             var y = Enumerable.Range(0, 60).Select(i => NegativeBinomial
                 .CountingFailures(20 * Math.Exp(0.3 * x[i, 0]) / 3, 0.25).Sample(random)).ToArray();
 
-            if (PoissonRegression.Fit(x, y).TestSlopes(1..4).PValue <= 0.05) falseAlarms++;
+            var fit = PoissonRegression.Fit(x, y);
+            if (fit.AsQuasiPoisson().TestSlopes(1..4).PValue <= 0.05) falseAlarms++;
+            if (fit.TestSlopes(1..4).PValue <= 0.05) asAPoisson++;
         }
 
-        // taken for a Poisson, it would be in more than half of them
         AssertShare(0.05, falseAlarms, Samples);
+        Assert.InRange(asAPoisson, 0.5 * Samples, Samples);
     }
 
     // ----- all three ------

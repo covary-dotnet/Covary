@@ -2,6 +2,7 @@ using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
+using static Covary.Numerics.Tests.LinearAlgebra.HardMatrices;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.Distributions;
@@ -314,15 +315,61 @@ public class MultivariateNormalTests
     }
 
     [Fact]
-    public void LogDensity_WhenASubtractionLeavesTheHalvesFarApart_UsesTheLowerOne()
+    public void LogDensity_WhenASubtractionLeavesTheHalvesFarApart_UsesTheirMean()
     {
-        // both variances were 1 before a subtraction left 1e-10, so an entry can be wrong by 1e-14
-        var covariance = Matrix<double>.From([[1e-10, 1e-14], [0, 1e-10]]);
+        // both variances were 1 before a subtraction left 1e-10, so an entry can be wrong by 1e-12
+        var covariance = Matrix<double>.From([[1e-10, 8e-13], [0, 1e-10]]);
 
         var normal = MultivariateNormal.FromSubtraction([0, 0], covariance, [1, 1]);
 
-        // at the mean, the density of two independent values is 1 / (2 * pi * variance)
-        Assert.Equal(-Math.Log(2 * Math.PI * 1e-10), normal.LogDensity(new Vector<double>(2)), 1e-12);
+        // the correlation is 0.004, and at the mean the density is 1 / (2 * pi * variance * root(1 - 0.004^2))
+        AssertRows(normal.Covariance, [1e-10, 4e-13], [4e-13, 1e-10]);
+        var expected = -Math.Log(2 * Math.PI * 1e-10 * Math.Sqrt(1 - 0.004 * 0.004));
+        Assert.Equal(expected, normal.LogDensity(new Vector<double>(2)), 1e-12);
+    }
+
+    [Fact]
+    public void FromSubtraction_WhenTheHalvesDifferByMoreThanItsRounding_Throws()
+    {
+        // up to 1e-12 of the variances before
+        var covariance = Matrix<double>.From([[1e-10, 1.2e-12], [0, 1e-10]]);
+
+        Assert.Throws<ArgumentException>(
+            "covariance", () => MultivariateNormal.FromSubtraction([0, 0], covariance, [1, 1]));
+    }
+
+    [Fact]
+    public void Constructor_WhenGivenInverses_TakesTheMeanOfTheHalves()
+    {
+        for (var seed = 0; seed < 100; seed++)
+        {
+            var random = new Random(seed);
+            var covariance = InverseByLu(CovarianceWithCondition(Math.Pow(10, 1 + seed % 7), 2 + seed % 9, random));
+            var x = Vector<double>.Create(covariance.Rows, i => random.NextDouble() * Math.Sqrt(covariance[i, i]));
+            var mean = new double[x.Length];
+
+            var normal = new MultivariateNormal(mean, covariance);
+            var transposed = new MultivariateNormal(mean, covariance.Transpose());
+
+            Assert.Equal(normal.LogDensity(x), transposed.LogDensity(x));
+            Assert.Equal(normal.Sample(new Random(1)).ToArray(), transposed.Sample(new Random(1)).ToArray());
+            AssertClose((covariance + covariance.Transpose()) / 2, normal.Covariance, 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(1.4e-8, true)]
+    [InlineData(1.6e-8, false)]
+    [InlineData(-1.6e-8, false)]
+    public void Constructor_WhenTheHalvesDiffer_OnlyAcceptsWhatAnInverseCanLose(double difference, bool expected)
+    {
+        // the limit is a share of the two deviations, 1e5 and 1e-5 here, whose product is 1
+        var covariance = Matrix<double>.From([[1e10, 0.5 + difference], [0.5, 1e-10]]);
+
+        var error = Record.Exception(() => new MultivariateNormal([0, 0], covariance));
+
+        if (expected) Assert.Null(error);
+        else Assert.Contains("pass the mean", Assert.IsType<ArgumentException>(error).Message);
     }
 
     [Fact]
