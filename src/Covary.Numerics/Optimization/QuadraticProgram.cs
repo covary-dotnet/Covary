@@ -56,8 +56,9 @@ public sealed class QuadraticProgram
 
     /// <summary>Finds the lowest value of x . hessian . x / 2 + costs . x.</summary>
     /// <param name="hessian">
-    /// The second derivatives, which are 2 times the factors of the squares. For x^2 + 3y^2 it is [2, 0; 0, 6]. The
-    /// value may not bend down in any direction, so a covariance is always right.
+    /// The second derivatives, which are 2 times the factors of the squares: [2, 0; 0, 6] for x^2 + 3y^2. The value may
+    /// not bend down in any direction, so a covariance is always right. If its two halves differ by rounding, their
+    /// mean is used, which gives the same value.
     /// </param>
     /// <param name="costs">
     /// What each 1 of an input adds, or zeros. For 3 * variance - return, pass 3 * 2 * covariance, and the returns with
@@ -83,6 +84,9 @@ public sealed class QuadraticProgram
         CheckSquare(hessian, costs.Length, nameof(hessian));
         CheckFinite(hessian, nameof(hessian));
         CheckSymmetric(hessian, nameof(hessian));
+
+        // x . H . x is the same for H and for the mean of H and H^T, but only the mean has the slopes H * x + c
+        hessian = MatrixOperations.Symmetric(hessian);
 
         // without costs, the simplex method stops at the first corner that keeps every limit
         var inputs = costs.Length;

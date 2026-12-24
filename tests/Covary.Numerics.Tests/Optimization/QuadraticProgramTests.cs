@@ -629,6 +629,72 @@ public class QuadraticProgramTests
                 () => QuadraticProgram.Minimize(hessian, costs, constraints, lower)).Message);
     }
 
+    [Theory]
+    [InlineData(0.999999, 0.999995)]
+    [InlineData(0.999995, 0.999999)]
+    [InlineData(0.999997, 0.999997)]
+    public void Minimize_WhenTheHalvesDifferByRounding_FindsTheLowestOfTheirMean(double above, double below)
+    {
+        // x^2 / 2 + y^2 / 2 + m * x * y - x - 2y, where 2m is above + below. Both slopes are 0 at
+        // x = (1 - 2m) / (1 - m^2) and y = (2 - m) / (1 - m^2), and the value there is -(x + 2y) / 2
+        var program = QuadraticProgram.Minimize(Matrix<double>.From([[1, above], [below, 1]]), [-1, -2], [], []);
+
+        const double m = 0.999997;
+        var (x, y) = ((1 - 2 * m) / (1 - m * m), (2 - m) / (1 - m * m));
+        Assert.Equal(x, program.Position[0], 1e-4);
+        Assert.Equal(y, program.Position[1], 1e-4);
+        Assert.Equal(-(x + 2 * y) / 2, program.Value, 1e-4);
+    }
+
+    [Fact]
+    public void Minimize_WhenRandomHalvesDifferByRounding_MeetsTheConditionsOfTheirMean()
+    {
+        var random = new Random(1);
+        for (var trial = 0; trial < 500; trial++)
+        {
+            // whole numbers, and a little on the diagonal, so that some of them hardly bend
+            var root = Matrix<double>.Create(3, 3, (_, _) => random.Next(-2, 3));
+            var mean = root.Transpose() * root + Math.Pow(10, -trial % 6) * Matrix<double>.Identity(3);
+            var share = 6e-6 * random.NextDouble();
+            var hessian = Matrix<double>.Create(3, 3, (i, j) =>
+                mean[i, j] + Math.Sign(i - j) * share / 2 * Math.Sqrt(mean[i, i] * mean[j, j]));
+            double[] costs = [random.Next(-9, 10), random.Next(-9, 10), random.Next(-9, 10)];
+            LinearConstraint[] constraints = [AtMost([1, random.Next(-3, 4), random.Next(-3, 4)], 2)];
+
+            var program = QuadraticProgram.Minimize(hessian, costs, constraints, [0, 0, 0], [1e4, 1e4, 1e4]);
+
+            AssertIsLowest(program, mean, costs, constraints, [0, 0, 0], [1e4, 1e4, 1e4]);
+            var expected = program.Position.Dot(mean * program.Position) / 2
+                + Vector<double>.From(costs).Dot(program.Position);
+            Assert.Equal(expected, program.Value, 1e-9 * (1 + Math.Abs(expected)));
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Minimize_WhenTheHalvesDifferByMore_Throws(double size)
+    {
+        // they may differ by the cube root of 2^-52, which is 6.06e-6, of the size of the diagonal
+        QuadraticProgram.Minimize(WithHalves(0.5, 0.5 + 6.05e-6), [-size, -size], [], []);
+        Assert.Throws<ArgumentException>(
+            () => QuadraticProgram.Minimize(WithHalves(0.5, 0.5 + 6.07e-6), [-size, -size], [], []));
+
+        // x^2 / 2 + y^2 / 2 + m * x * y bends down where m is above 1, and that is the mean, and not one of the halves
+        AssertClose([0.5, 0.5], QuadraticProgram.Minimize(
+            WithHalves(1 - 1e-6, 1 + 1e-6), [-size, -size], [Exactly([1, -1], 0)], []).Position);
+        foreach (var (above, below) in new[] { (1 - 1e-6, 1 + 3e-6), (1 + 3e-6, 1 - 1e-6) })
+        {
+            var error = Assert.Throws<CalculationException>(
+                () => QuadraticProgram.Minimize(WithHalves(above, below), [-size, -size], [], []));
+            Assert.Contains("bends down in some direction", error.Message);
+        }
+
+        Matrix<double> WithHalves(double above, double below) =>
+            size * Matrix<double>.From([[1, above], [below, 1]]);
+    }
+
     [Fact]
     public void Minimize_WhenAnArgumentIsNotValid_SaysWhichOne()
     {
