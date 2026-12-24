@@ -30,13 +30,15 @@ public static class NonNegativeLeastSquares
         CheckFinite(a, nameof(a));
         CheckFinite(b, nameof(b));
 
-        // divide each column, and b, by its largest value, so that a square cannot overflow
+        // to choose the columns, divide each by its largest value, so that a square cannot overflow
+        // the fits use them as they are, and b divided by a power of 2, which rounds nothing
         var columns = a.Transpose();
-        var scales = Qr<T>.DivideByLargest(columns);
+        Qr<T>.DivideByLargest(columns);
         var scaled = columns.Transpose();
         var largest = T.Abs(TensorPrimitives.MaxMagnitude(b));
         if (largest == T.Zero) largest = T.One;
-        var target = Vector<T>.From(b) / largest;
+        var power = T.ScaleB(T.One, T.ILogB(largest));
+        var target = Vector<T>.From(b) / power;
 
         // the method of Lawson and Hanson: each x is held at 0, or free. Begin with all of them held
         // 1. let go of the held one that brings A * x closest to b
@@ -63,11 +65,11 @@ public static class NonNegativeLeastSquares
                         string.Join(", ", tied));
                 }
 
-                return Vector<T>.Create(a.Columns, j => x[j] / scales[j] * largest);
+                return x * power;
             }
 
             free.Add(next.Value);
-            FitFree(scaled, target, free, x);
+            FitFree(a, target, free, x);
         }
 
         throw new CalculationException(
@@ -115,7 +117,7 @@ public static class NonNegativeLeastSquares
     {
         while (free.Count > 0)
         {
-            var fit = Factorize(a, free).SolveOnce(b);
+            var fit = Factorize(a, free).WithCopy(ColumnsOf(a, free)).SolveClosest(b);
 
             // from x towards the fit, x[j] reaches 0 after the share x[j] / (x[j] - fit[k]) of the way
             var (share, first) = (T.One, -1);

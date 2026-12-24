@@ -7,8 +7,8 @@ namespace Covary.Numerics.Tests.LinearAlgebra;
 /// rounding, in whole numbers or powers of 2.
 /// </summary>
 /// <remarks>
-/// Not here, as it goes wrong without an error: Qr for a line far from 0, such as y = x + 5 for x near 1.7e9, and
-/// Cholesky for two variables that are nearly equal and have units far apart.
+/// Not here, as it goes wrong without an error: Cholesky for two variables that are nearly equal and have units far
+/// apart.
 /// </remarks>
 public class SolverLimitTests
 {

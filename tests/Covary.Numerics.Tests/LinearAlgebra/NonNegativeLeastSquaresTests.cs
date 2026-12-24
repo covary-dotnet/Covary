@@ -21,6 +21,19 @@ public class NonNegativeLeastSquaresTests
         Assert.Equal(0, x[1]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2000)] // years
+    [InlineData(1.7e9)] // seconds since 1970
+    public void SolveClosest_ForALineFarFromZero_FindsItsIntercept(double start)
+    {
+        // y = 5 + x, in whole numbers, so nothing is rounded before. The 5 is a tiny part of y
+        var a = Matrix<double>.Create(20, 2, (i, j) => j == 0 ? 1 : start + i);
+        double[] y = [.. Enumerable.Range(0, 20).Select(i => start + i + 5)];
+
+        AssertClose([5, 1], NonNegativeLeastSquares.SolveClosest(a, y), 1e-6);
+    }
+
     [Fact]
     public void SolveClosest_OfAMixture_FindsHowMuchOfEachDye()
     {

@@ -53,15 +53,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
     /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
-    public static Qr<T> Factorize(Matrix<T> a)
-    {
-        var qr = FactorizeWithoutCopy(a);
-
-        qr._powers = Vector<T>.Create(a.Columns, j => T.ScaleB(T.One, T.ILogB(qr._scales[j])));
-        qr._columns = Matrix<T>.Create(a.Columns, a.Rows, (j, i) => a[i, j] / qr._powers[j]);
-
-        return qr;
-    }
+    public static Qr<T> Factorize(Matrix<T> a) => FactorizeWithoutCopy(a).WithCopy(a);
 
     /// <summary>Factorize, without the copy of A that SolveClosest needs. Use SolveOnce on it.</summary>
     internal static Qr<T> FactorizeWithoutCopy(Matrix<T> a)
@@ -80,7 +72,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// <summary>
     /// Gives null if a column is a linear combination of the others, and says which one, so a caller can explain it in
     /// its own terms. If there are several, it names the one with the least left. It does not check the size or the
-    /// entries. Use SolveOnce on the result.
+    /// entries. Use SolveOnce on the result, or WithCopy first.
     /// </summary>
     internal static Qr<T>? TryFactorize(Matrix<T> a, out int dependent)
     {
@@ -156,6 +148,15 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         return qr;
     }
 
+    /// <summary>Keeps the matrix that was factorised, which SolveClosest needs, and returns this.</summary>
+    internal Qr<T> WithCopy(Matrix<T> a)
+    {
+        _powers = Vector<T>.Create(a.Columns, j => T.ScaleB(T.One, T.ILogB(_scales[j])));
+        _columns = Matrix<T>.Create(a.Columns, a.Rows, (j, i) => a[i, j] / _powers[j]);
+
+        return this;
+    }
+
     /// <summary>
     /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
@@ -202,7 +203,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
     /// <summary>
     /// SolveClosest without the refinement, which takes about a tenth of the time. An unknown whose part of A * x is
-    /// small can then be all rounding error.
+    /// small can then be all rounding error. That does no harm where only A * x is used, where a next step corrects x,
+    /// or where making A has rounded it as much.
     /// </summary>
     internal Vector<T> SolveOnce(ReadOnlySpan<T> b)
     {
