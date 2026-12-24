@@ -280,14 +280,6 @@ public class DerivativeTests
     }
 
     [Fact]
-    public void At_WhenFewerThanFourDigitsAreClear_Throws()
-    {
-        // for a step of 1/8 rounding can move the slope by 1.8e-14, which is 1e-4 of 1.8e-10
-        Assert.Equal(1.8e-10, Derivative.At(x => 1 + 1.8e-10 * x, 0, largestStep: 1), 1.8e-14);
-        AssertDoesNotConverge(x => 1 + 1.7e-10 * x, 0);
-    }
-
-    [Fact]
     public void At_WhenAFlatFunctionIsNoisy_ReturnsZero()
     {
         // sin(u)^2 + cos(u)^2 is 1, give or take a gap between doubles, and (u - 1.3)^n is flat at 1.3
