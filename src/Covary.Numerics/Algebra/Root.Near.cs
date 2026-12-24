@@ -24,6 +24,10 @@ public static partial class Root
     /// terms can count as touching. A function that only tends to 0 can round to it: 1 - tanh(x) is exactly 0 from
     /// about 20, and that counts as a root.
     /// </para>
+    /// <para>
+    /// From 0, rounding inside f can hide a root at 0, and then this throws: 0.6 + 0.3 - 0.9 is -1e-16 in doubles.
+    /// Start away from 0, where the terms with x are about as large as the other numbers in f.
+    /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The steps from initial lead to no root, or to a point where f or its derivatives are not finite.
@@ -51,7 +55,10 @@ public static partial class Root
             x = closer;
         }
 
-        return IsRoot(f, x, start) ? x : throw NotFound($"The steps end at {x}, which is not a root");
+        if (IsRoot(f, x, start)) return x;
+
+        var hidden = start.AsSpan().Contains(0) ? ", or is one that rounding hides from a start at 0" : "";
+        throw NotFound($"The steps end at {x}, which is not a root{hidden}");
     }
 
     /// <summary>The size of each unknown, or a millionth of its initial value if larger, as a root can be 0.</summary>

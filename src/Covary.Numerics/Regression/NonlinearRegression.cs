@@ -28,13 +28,15 @@ public sealed class NonlinearRegression
     // which is 1 unless one was given
     private readonly Qr<double> _jacobian;
     private readonly Vector<double> _errors;
+    private readonly bool _isExact;
 
     private NonlinearRegression(
         Func<double, Vector<Dual>, Dual> curve,
         Vector<double> parameters,
         Vector<double> scaledResiduals,
         Qr<double> jacobian,
-        Vector<double> errors)
+        Vector<double> errors,
+        double[] x)
     {
         _curve = curve;
         _parameters = parameters[..]; // use this from now on, because the caller may change Parameters
@@ -45,6 +47,16 @@ public sealed class NonlinearRegression
 
         // variance = sum_i((residual_i / error_i)^2) / degrees of freedom, as in LinearRegression
         ResidualStandardDeviation = scaledResiduals.Norm / Math.Sqrt(DegreesOfFreedom);
+
+        // rounding a parameter moves the curve by up to about 1e-16 * parameter * its derivative. So compare the noise
+        // with those terms too, as in LinearRegression: a circle has the value 0 at every point, but large terms
+        _isExact = Enumerable.Range(0, x.Length).Any(i =>
+        {
+            var curveAt = At(x[i]);
+            var terms = curveAt.Gradient.PointwiseMultiply(_parameters).AsSpan().ToArray().Sum(Math.Abs);
+
+            return Rounding.IsOnlyRounding(ResidualStandardDeviation, (Math.Abs(curveAt.Value) + terms) / errors[i]);
+        });
     }
 
     /// <summary>The parameters of the closest curve, in the order of the initial ones.</summary>
@@ -76,10 +88,13 @@ public sealed class NonlinearRegression
     /// plot of the points shows them. A wave needs more: the right number of waves across the points, to within about
     /// half of one.
     /// </param>
-    /// <remarks>It needs more points than parameters. Dual gives the exact derivatives of the curve.</remarks>
+    /// <remarks>
+    /// It needs more points than parameters. Dual gives the exact derivatives of the curve. Work the curve out in
+    /// double throughout, because the rounding of a float can look like an answer.
+    /// </remarks>
     /// <exception cref="CalculationException">
-    /// The curve is not finite at the initial guess, the search does not converge, or two parameters do the same to
-    /// the curve, such as a and b in a * b * x.
+    /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
+    /// parameters, such as a and b in a * b * x, or b in a * exp(-b * x) + c if every y is the same.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
@@ -135,7 +150,7 @@ public sealed class NonlinearRegression
             Vector<double>.Create(values.Length, i => values[i] / errors[i]),
             Vector<double>.From(initial));
 
-        return new NonlinearRegression(curve, parameters, scaledResiduals, jacobian, errors);
+        return new NonlinearRegression(curve, parameters, scaledResiduals, jacobian, errors, places);
     }
 
     /// <summary>The value of the curve at x.</summary>
@@ -169,9 +184,16 @@ public sealed class NonlinearRegression
     }
 
     /// <summary>A confidence interval for the true value of a parameter. Parameters are counted from 0.</summary>
+    /// <exception cref="CalculationException">
+    /// The curve passes through every point, to within 1e-15 of its value and its terms, so there is no noise to
+    /// compare with.
+    /// </exception>
     public ConfidenceInterval ConfidenceIntervalForParameter(int parameter, double confidence)
     {
+        CheckInsideZeroToOne(confidence, nameof(confidence));
+
         var standardError = StandardErrorOfParameter(parameter);
+        CheckNoise();
 
         return ConfidenceInterval.Around(_parameters[parameter], standardError, DegreesOfFreedom, confidence);
     }
@@ -184,23 +206,44 @@ public sealed class NonlinearRegression
     /// A confidence interval for the true curve at this x alone. New points often fall outside it: for those, use
     /// <see cref="PredictionIntervalAt"/>.
     /// </summary>
-    public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>
-        ConfidenceInterval.Around(Predict(x), StandardErrorAt(x), DegreesOfFreedom, confidence);
+    /// <inheritdoc cref="ConfidenceIntervalForParameter" path="/exception" />
+    public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence)
+    {
+        CheckInsideZeroToOne(confidence, nameof(confidence));
+
+        var standardError = StandardErrorAt(x);
+        CheckNoise();
+
+        return ConfidenceInterval.Around(Predict(x), standardError, DegreesOfFreedom, confidence);
+    }
 
     /// <summary>
     /// The range where one new y at x falls with this probability, such as 0.95. It stays wide however many points
     /// there are, because the new y has noise of its own.
     /// </summary>
-    /// <inheritdoc cref="LinearRegression.PredictionIntervalAt(double, double)" path="/exception" />
+    /// <exception cref="InvalidOperationException">
+    /// The points have different errors, so that of the new one is not known.
+    /// </exception>
+    /// <inheritdoc cref="ConfidenceIntervalForParameter" path="/exception" />
     public PredictionInterval PredictionIntervalAt(double x, double probability)
     {
         CheckInsideZeroToOne(probability, nameof(probability));
 
         // the noise of the new y and the error of the curve are independent, so their variances add
         var deviation = double.Hypot(ResidualStandardDeviation * OfNewPoint(_errors), StandardErrorAt(x));
+        CheckNoise();
+
         var interval = ConfidenceInterval.Around(Predict(x), deviation, DegreesOfFreedom, probability);
 
         return new PredictionInterval(interval.Lower, interval.Upper, probability);
+    }
+
+    /// <summary>Checks that the residuals are more than the rounding of the curve.</summary>
+    private void CheckNoise()
+    {
+        if (_isExact)
+            throw new CalculationException(
+                "The curve passes through every point, to within rounding, so there is no noise to compare with");
     }
 
     /// <summary>The curve at x, and how fast it moves with each parameter there.</summary>

@@ -5,7 +5,14 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;
 
-/// <summary>Several normal values that vary together. Some may be fixed, or fully determined by others.</summary>
+/// <summary>
+/// Several normal values that vary together. Some may be fixed, or fully determined by others. If the two halves of the
+/// covariance differ by rounding, it takes their mean.
+/// </summary>
+/// <remarks>
+/// Rounding is up to 1.5e-8 of the product of the two standard deviations, which is about what the inverse of a matrix
+/// with a condition number of 1e8 can lose. If they differ by more, it throws.
+/// </remarks>
 public sealed class MultivariateNormal
 {
     // the share of a variance that may be ignored. Rounding errors are near 1e-16 of it, and many can add up
@@ -50,26 +57,18 @@ public sealed class MultivariateNormal
         CheckFinite(variancesBefore, nameof(variancesBefore));
 
         _mean = Vector<double>.From(mean);
-        _covariance = covariance.Copy();
 
         // a variance of 1e-3 beside one of 1e10 is not rounding error if the two have different units
         // dividing each value by its standard deviation removes the units, and leaves the correlations:
         // correlation_{i,j} = covariance_{i,j} / (deviation_i * deviation_j)
         // after a subtraction, the deviations from before it show how large the rounding errors are
-        _scales = StandardDeviations(Vector<double>.From(variancesBefore), _covariance);
-        CheckSymmetric(_covariance, nameof(covariance), (i, j) => Tolerance * _scales[i] * _scales[j]);
+        _scales = StandardDeviations(Vector<double>.From(variancesBefore), covariance);
+        _covariance = MeanOfHalves(covariance, nameof(covariance), (i, j) => Tolerance * _scales[i] * _scales[j]);
         var scaled = Matrix<double>.Create(
             covariance.Rows, covariance.Columns, (i, j) => _covariance[i, j] / (_scales[i] * _scales[j]));
 
         _root = PivotedCholesky<double>.Factorize(scaled, Tolerance, nameof(covariance));
-
-        // the two halves can differ by the rounding of a subtraction, so use the lower one for both, as _root does
-        _cholesky = new(() =>
-        {
-            var symmetric = Matrix<double>.CreateSymmetric(_mean.Length, (i, j) => _covariance[i, j]);
-
-            return Cholesky<double>.TryFactorize(symmetric, out var cholesky) ? cholesky : null;
-        });
+        _cholesky = new(() => Cholesky<double>.TryFactorize(_covariance, out var cholesky) ? cholesky : null);
     }
 
     /// <summary>

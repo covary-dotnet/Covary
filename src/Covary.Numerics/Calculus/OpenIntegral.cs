@@ -6,7 +6,8 @@ internal static class OpenIntegral
     // here x is as far out as 1e137, or as close as 1e-137 to an end at 0. Then even 1 / x^1.1 has almost no area left
     private const double LastT = 6;
 
-    // halved at once, these are 200, with points about 0.02 apart near 0, and 100 apart near 1000
+    // halved at once, these are 200, with points about 0.02 apart at a distance of 1 from the finite end, and 100 apart
+    // at 1000. Without a finite end, the distance is from 0, and they are 0.02 apart near 0 too
     private const int FirstStrips = 100;
 
     public static double Between(Func<double, double> f, double from, double to)

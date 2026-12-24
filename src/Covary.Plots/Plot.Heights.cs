@@ -26,7 +26,8 @@ public sealed partial class Plot
 
     /// <summary>
     /// Draws contours, the lines of equal height of a function of x and y, each labelled where there is room. The
-    /// heights are round numbers, and over a heat map of the same function they are the ones on its key.
+    /// heights are round numbers, and over a heat map of the same function they are the ones on its key. The very
+    /// lowest and highest heights have no line.
     /// </summary>
     /// <remarks>Sampled in the same way as a heat map.</remarks>
     public void Contours(Func<double, double, double> f, (double Min, double Max) x, (double Min, double Max) y)

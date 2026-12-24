@@ -29,16 +29,24 @@ public readonly record struct ConfidenceInterval(double Lower, double Upper, dou
     /// For pairs, such as each person before and after a treatment, pass the differences: this is then the interval of
     /// <see cref="HypothesisTest.PairedT"/>. For how many values to draw, see <see cref="SampleSize.ForMean"/>.
     /// </remarks>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static ConfidenceInterval ForMean(ReadOnlySpan<double> values, double confidence)
     {
         CheckInsideZeroToOne(confidence, nameof(confidence));
 
+        var variance = values.SampleVariance();
+        var mean = values.Mean();
+        if (Rounding.IsOnlyRounding(Math.Sqrt(variance), mean))
+            throw new CalculationException("values do not vary enough to show how far off their mean may be");
+
         // the mean of n values has a variance of only variance / n, as high and low values partly cancel
         // the root of that is the standard error. For a deviation of 10 and 25 values, it is 10 / 5 = 2
-        var standardError = Math.Sqrt(values.SampleVariance() / values.Length);
+        var standardError = Math.Sqrt(variance / values.Length);
 
         // it is estimated from the sample variance, so it has the same n - 1 degrees of freedom
-        return Around(values.Mean(), standardError, values.Length - 1, confidence);
+        return Around(mean, standardError, values.Length - 1, confidence);
     }
 
     /// <summary>

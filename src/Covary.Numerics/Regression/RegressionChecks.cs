@@ -1,9 +1,11 @@
 using Covary.Numerics.LinearAlgebra;
+using static Covary.Numerics.Statistics.CategoryNames;
 
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// What the regressions share: their checks, and leaving inputs out. A row of x is a point, and a column is an input.
+/// What the regressions share: their checks, the rows of each group, and leaving inputs out. A row of x is a point, and
+/// a column is an input.
 /// </summary>
 internal static class RegressionChecks
 {
@@ -12,6 +14,27 @@ internal static class RegressionChecks
     {
         if (x.Rows != y.Length)
             throw new ArgumentException($"x has {x.Rows} points, but y has {y.Length} values", nameof(y));
+    }
+
+    /// <summary>The rows of each group, in the order of their first rows, once the names are checked.</summary>
+    public static Dictionary<string, int[]> RowsOfGroups<T>(ReadOnlySpan<string> groups, ReadOnlySpan<T> y)
+    {
+        if (groups.Length != y.Length)
+            throw new ArgumentException(
+                $"y has {y.Length} values, but groups has {groups.Length}. Give one for each reading", nameof(groups));
+
+        for (var i = 0; i < groups.Length; i++)
+        {
+            if (string.IsNullOrWhiteSpace(groups[i]))
+                throw new ArgumentException($"groups[{i}] is missing", nameof(groups));
+        }
+
+        var rows = groups.ToArray().Index()
+            .GroupBy(reading => reading.Item, reading => reading.Index)
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        CheckNoneAlike(rows.Keys, nameof(groups), nameof(groups));
+
+        return rows;
     }
 
     /// <summary>Checks that the inputs and the intercept are linearly independent.</summary>

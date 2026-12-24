@@ -111,6 +111,39 @@ public class MetropolisTests
         Assert.Equal(0.0493, both, 0.01);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void Sample_WhenEachUnknownStepsOnFromTheLast_MatchesTheMomentsOfTheWalk(int unknowns)
+    {
+        // each is 1 above the one before, give or take 1. So p[i] has a mean and a variance of i + 1
+        static double LogDensity(Vector<double> p) =>
+            -Enumerable.Range(0, p.Length).Sum(i => Math.Pow(p[i] - (i == 0 ? 0 : p[i - 1]) - 1, 2)) / 2;
+
+        var draws = Metropolis.Sample(
+            LogDensity, new double[unknowns], [.. Enumerable.Repeat(1.0, unknowns)], new Random(1), 10_000);
+
+        // over 30 seeds the means were at most 0.11 deviations off, and the deviations 5%
+        for (var i = 0; i < unknowns; i++)
+        {
+            var (values, deviation) = (draws.Values(p => p[i]), Math.Sqrt(i + 1));
+            Assert.Equal(i + 1, values.Average(), 0.12 * deviation);
+            Assert.Equal(deviation, values.SampleStandardDeviation(), 0.07 * deviation);
+        }
+    }
+
+    [Fact]
+    public void Sample_WhenSevenUnknownsAreIndependent_HasNoBiasInTheFirst()
+    {
+        // seven standard normals. With steps from new Random(seed), the mean of the first is about -0.04
+        var draws = Metropolis.Sample(
+            p => -p.Dot(p) / 2, new double[7], [1, 1, 1, 1, 1, 1, 1], new Random(1), 120_000);
+
+        // over 40 seeds this has a deviation of 0.008. Allow nearly 4
+        Assert.Equal(0, draws.Values(p => p[0]).Average(), 0.03);
+    }
+
     [Fact]
     public void Sample_WhenEightSchoolsShareTwoUnknowns_MatchesAnIntegral()
     {
@@ -148,6 +181,49 @@ public class MetropolisTests
         Assert.Equal(1, draws.StandardDeviation(p => p[0]), 0.1);
     }
 
+    [Theory]
+    [InlineData(0, double.MaxValue, 1)]
+    [InlineData(-double.MaxValue, 0, -1)]
+    public void Sample_WhenTheSecondLimitIsVeryFarAway_StillReachesTheFirst(double lower, double upper, double mean)
+    {
+        // e^-|x| on one side of 0. A share of 1 - e^-0.1 = 0.095 lies within 0.1 of it
+        var draws = Metropolis.Sample(
+            p => -Math.Abs(p[0]), [mean], [1], new Random(1), 5_000, lower: [lower], upper: [upper]);
+
+        Assert.Equal(mean, draws.Mean(p => p[0]), 0.1);
+        Assert.Equal(0.095, draws.Probability(p => Math.Abs(p[0]) < 0.1), 0.03);
+    }
+
+    [Theory]
+    [InlineData(0, double.PositiveInfinity, 0.798, 0.603)] // root(2 / pi) and root(1 - 2 / pi)
+    [InlineData(-0.5, 2, 0.446, 0.614)]
+    [InlineData(-1.9e12, 1.9e12, 0, 1)]
+    [InlineData(-1.9e12, double.PositiveInfinity, 0, 1)]
+    public void Sample_WhenLimitsCutANormal_MatchesTheMomentsOfWhatIsLeft(
+        double lower, double upper, double mean, double deviation)
+    {
+        // from the formulas of a truncated normal: the mean is (f(lower) - f(upper)) / (F(upper) - F(lower))
+        var draws = Metropolis.Sample(
+            p => -p[0] * p[0] / 2, [0.5], [1], new Random(1), 10_000, lower: [lower], upper: [upper]);
+
+        Assert.Equal(mean, draws.Mean(p => p[0]), 0.04);
+        Assert.Equal(deviation, draws.StandardDeviation(p => p[0]), 0.04);
+    }
+
+    [Theory]
+    [InlineData(-1e16, 1e16)]
+    [InlineData(-1e16, double.PositiveInfinity)]
+    [InlineData(-double.MaxValue, double.MaxValue)]
+    public void Sample_WhenEveryLimitIsTooFarForTheSpread_Throws(double lower, double upper)
+    {
+        // near 0 the draws would be steps of 2 or more apart, for a normal with a deviation of 1
+        var error = Assert.Throws<ArgumentException>(
+            "initialSpread",
+            () => Metropolis.Sample(p => -p[0] * p[0] / 2, [0], [1], new Random(1), lower: [lower], upper: [upper]));
+
+        Assert.Contains("infinity for none", error.Message);
+    }
+
     [Fact]
     public void Sample_WhenAnUnknownHasTwoLimits_IsUniformBetweenThem()
     {
@@ -175,7 +251,9 @@ public class MetropolisTests
     public void Sample_WhenUnitsChange_ChangesOnlyTheUnits(double unit)
     {
         double[] Draw(double size) => Metropolis
-            .Sample(p => -Math.Pow(p[0] / size, 2) / 2, [2 * size], [3 * size], new Random(1), 500)
+            .Sample(
+                p => -Math.Pow(p[0] / size, 2) / 2,
+                [2 * size], [3 * size], new Random(1), 500, warmUpPerChain: 1_000)
             .Values(p => p[0] / size);
 
         var expected = Draw(1);
@@ -192,6 +270,51 @@ public class MetropolisTests
 
         Assert.Equal(Draw(1), Draw(1));
         Assert.NotEqual(Draw(1), Draw(2));
+    }
+
+    [Fact]
+    public void Sample_WhenTheCallerBringsAnotherGenerator_DependsOnItAlone()
+    {
+        double[] Draw(Random random) =>
+            Metropolis.Sample(p => -p[0] * p[0], [0], [1], random, 100).Values(p => p[0]);
+
+        Assert.Equal(Draw(new PhiloxRandom(1)), Draw(new PhiloxRandom(1)));
+        Assert.NotEqual(Draw(new PhiloxRandom(1)), Draw(new PhiloxRandom(1, stream: 1)));
+
+        // a second call goes on where the first stopped
+        var shared = new Random(1);
+        Assert.NotEqual(Draw(shared), Draw(shared));
+    }
+
+    [Fact]
+    public void Sample_WhenTheWarmUpIsLonger_TakesThatManyMoreStepsInEachChain()
+    {
+        int CallsWith(int warmUpPerChain)
+        {
+            var calls = 0;
+            Metropolis.Sample(
+                p =>
+                {
+                    calls++;
+                    return -p[0] * p[0] / 2;
+                },
+                [0], [1], new Random(1), 100, warmUpPerChain: warmUpPerChain);
+            return calls;
+        }
+
+        Assert.Equal(4 * 200, CallsWith(300) - CallsWith(100));
+    }
+
+    [Fact]
+    public void Sample_WhenThereAreFourChains_NoneFollowsAnother()
+    {
+        var draws = Metropolis.Sample(p => -p[0] * p[0] / 2, [0], [1], new Random(1), 2_000);
+
+        // a chain is worth some 400 independent draws, so chance gives a correlation of about 1 / root(400) = 0.05
+        var chains = draws.Values(p => p[0]).Chunk(2_000).ToArray();
+        for (var c = 1; c < chains.Length; c++)
+            for (var other = 0; other < c; other++)
+                Assert.InRange(chains[c].Correlation(chains[other]), -0.25, 0.25);
     }
 
     [Fact]
@@ -294,5 +417,7 @@ public class MetropolisTests
         Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [1, 2], [1, 1], random, upper: [3]));
         Assert.Throws<ArgumentOutOfRangeException>(
             () => Metropolis.Sample(_ => 0, [1], [1], random, drawsPerChain: 99));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Metropolis.Sample(_ => 0, [1], [1], random, warmUpPerChain: 99));
     }
 }

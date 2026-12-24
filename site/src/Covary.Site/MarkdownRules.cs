@@ -19,6 +19,7 @@ internal static class MarkdownRules
             .. CheckTags(document),
             .. CheckDetails(document),
             .. CheckLinks(document),
+            .. CheckAddresses(document),
             .. CheckNames(document),
         ];
 
@@ -117,6 +118,12 @@ internal static class MarkdownRules
         .Descendants<LinkInline>()
         .Where(link => string.IsNullOrWhiteSpace(MarkdownFile.TextOf(link)))
         .Select(link => ((MarkdownObject)link, "this link has no words"));
+
+    /// <summary>An address in angle brackets is a link on the page, but has no words for a title or a search.</summary>
+    private static IEnumerable<(MarkdownObject, string)> CheckAddresses(MarkdownDocument document) => document
+        .Descendants<AutolinkInline>()
+        .Select(link => ((MarkdownObject)link,
+            $"a heading or a search would leave out {link.Url}. Write [words]({link.Url})"));
 
     private static IEnumerable<(MarkdownObject, string)> CheckNames(MarkdownDocument document) => document
         .Descendants()

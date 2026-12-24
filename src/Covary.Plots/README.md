@@ -9,7 +9,7 @@ var plot = new Plot { Title = "Sine and cosine", XLabel = "x", YLabel = "y" };
 plot.Function(Math.Sin, 0, 2 * Math.PI, label: "sin(x)");
 plot.Function(Math.Cos, 0, 2 * Math.PI, label: "cos(x)");
 
-File.WriteAllText("plot.svg", plot.ToSvg());
+plot.Save("plot.svg");
 ```
 
 Data:
@@ -24,7 +24,7 @@ var plot = new Plot();
 plot.Scatter(x, y, label: "Data");
 plot.Function(t => t * t, 0, 5, label: "x^2", color: PlotColor.Rust);
 
-File.WriteAllText("data.svg", plot.ToSvg());
+plot.Save("data.svg");
 ```
 
 A function of two variables, with its gradient:
@@ -39,7 +39,7 @@ map.HeatMap(F, (-2, 2), (-2, 2));
 map.Contours(F, (-2, 2), (-2, 2));
 map.VectorField((x, y) => (-2 * x * F(x, y), -4 * y * F(x, y)), (-2, 2), (-2, 2), PlotColor.White);
 
-File.WriteAllText("map.svg", map.ToSvg(width: 640, height: 560));
+map.Save("map.svg", width: 640, height: 560);
 ```
 
 | To draw | Use |

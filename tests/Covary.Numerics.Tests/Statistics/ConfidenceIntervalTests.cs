@@ -56,6 +56,25 @@ public class ConfidenceIntervalTests
     }
 
     [Fact]
+    public void ForMean_WhenTheValuesVaryOnlyByRounding_Throws()
+    {
+        // 0.1 + 0.2 is 0.30000000000000004
+        Assert.Throws<CalculationException>(() => ConfidenceInterval.ForMean([5, 5, 5], 0.95));
+        Assert.Throws<CalculationException>(() => ConfidenceInterval.ForMean([0, 0, 0], 0.95));
+        Assert.Throws<CalculationException>(() => ConfidenceInterval.ForMean([0.1 + 0.2, 0.3, 0.3], 0.95));
+    }
+
+    [Fact]
+    public void ForMean_WhenTheValuesVaryALittle_StillGivesTheInterval()
+    {
+        // 0 and 2 as in the first test, but a billionth apart and far from 0
+        var interval = ConfidenceInterval.ForMean([1000, 1000 + 2e-9], 0.5);
+
+        Assert.Equal(0, interval.Lower - 1000, tolerance: 1e-12);
+        Assert.Equal(2e-9, interval.Upper - 1000, tolerance: 1e-12);
+    }
+
+    [Fact]
     public void ForMean_WhenGivenOneValue_Throws()
     {
         double[] values = [5];

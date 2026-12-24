@@ -54,6 +54,45 @@ public class PlotTests
     }
 
     [Fact]
+    public void Save_WhenTheFileIsThere_ReplacesItWithTheSvg()
+    {
+        var plot = new Plot();
+        plot.Line([0, 1], [0, 1]);
+        var figure = new Figure([plot], [plot]);
+        var folder = Directory.CreateTempSubdirectory();
+
+        try
+        {
+            var path = Path.Combine(folder.FullName, "plot.svg");
+            figure.Save(path);
+            Assert.Equal(figure.ToSvg(), File.ReadAllText(path));
+
+            plot.Save(path, width: 400, height: 300);
+            Assert.Equal(plot.ToSvg(400, 300), File.ReadAllText(path));
+
+            // a plot that cannot be drawn leaves the file as it was
+            Assert.Throws<InvalidOperationException>(() => new Plot().Save(path));
+            Assert.Equal(plot.ToSvg(400, 300), File.ReadAllText(path));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Save_WhenThePathIsForAnotherFormat_ThrowsBeforeWriting()
+    {
+        var plot = new Plot();
+        plot.Line([0, 1], [0, 1]);
+
+        var error = Assert.Throws<ArgumentException>(() => plot.Save("plot.png"));
+
+        Assert.Equal("path", error.ParamName);
+        Assert.False(File.Exists("plot.png"));
+    }
+
+    [Fact]
     public void ToSvg_WhenPlotIsEmpty_Throws()
     {
         Assert.Throws<InvalidOperationException>(() => new Plot().ToSvg());
