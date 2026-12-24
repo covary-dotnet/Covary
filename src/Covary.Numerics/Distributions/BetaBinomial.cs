@@ -96,8 +96,8 @@ public sealed record BetaBinomial
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For 100 flips of a coin with a Beta(8, 4),
-    /// Quantile(0.975) is 90, and with a probability of exactly 2/3 it is 76.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For 100 flips of a coin
+    /// with a Beta(8, 4), Quantile(0.975) is 90, and with a probability of exactly 2/3 it is 76.
     /// </summary>
     /// <param name="probability">From 0 to 1. 1 gives Trials.</param>
     public int Quantile(double probability)

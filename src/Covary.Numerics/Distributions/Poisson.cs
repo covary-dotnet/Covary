@@ -94,7 +94,8 @@ public sealed record Poisson
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For a mean of 3, Quantile(0.95) is 6.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For a mean of 3,
+    /// Quantile(0.95) is 6.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public int Quantile(double probability)

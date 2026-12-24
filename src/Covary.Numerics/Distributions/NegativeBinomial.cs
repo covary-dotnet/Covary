@@ -29,7 +29,9 @@ public sealed record NegativeBinomial
                 nameof(successes), successes, $"The mean must be at most {LargestMean}, but it is {Mean}");
     }
 
-    /// <param name="successes">The number of successes to wait for. Must be above 0, and need not be whole.</param>
+    /// <param name="successes">
+    /// The number of successes to wait for. Must be above 0, and need not be whole. The mean can be at most a million.
+    /// </param>
     /// <param name="successProbability">The probability of success in each trial, from 2e-8 to 1.</param>
     public static NegativeBinomial CountingFailures(double successes, double successProbability) =>
         new(successes, successProbability);
@@ -88,8 +90,8 @@ public sealed record NegativeBinomial
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. Before the third 6 on a die, Quantile(0.95)
-    /// is 33 other rolls.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. Before the third 6 on a
+    /// die, Quantile(0.95) is 33 other rolls.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public int Quantile(double probability)

@@ -50,7 +50,7 @@ public sealed record ChiSquared : IContinuousDistribution
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the x with this probability below it. With 1 degree of
-    /// freedom, Quantile(0.95) is 3.84, the square of the 1.96 of a standard normal.
+    /// freedom, Quantile(0.95) is 3.84, the square of the 1.96 of a standard normal. An answer below 2e-307 is 0.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability) => _gamma.Quantile(probability);

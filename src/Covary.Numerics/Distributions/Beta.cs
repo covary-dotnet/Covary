@@ -158,7 +158,7 @@ public sealed record Beta : IContinuousDistribution
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the x with this probability below it. For Beta(8, 4),
-    /// Quantile(0.05) is 0.436: the share is above 0.436 with a probability of 95%.
+    /// Quantile(0.05) is 0.436: the share is above 0.436 with a probability of 95%. An answer below 1e-307 is 0.
     /// </summary>
     /// <param name="probability">From 0 to 1. 0 gives 0 and 1 gives 1.</param>
     public double Quantile(double probability)

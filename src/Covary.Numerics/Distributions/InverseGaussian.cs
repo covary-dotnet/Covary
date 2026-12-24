@@ -13,7 +13,7 @@ namespace Covary.Numerics.Distributions;
 /// shape d^2 / s^2. SciPy's invgauss takes mean / shape, with the shape as its scale.
 /// <para>
 /// For probabilities, about 12 digits are right. A shape far below the mean gives a heavy tail, which loses some of
-/// them: for a shape of mean / 10,000, 9 are left at its far end.
+/// them: for a shape of mean / 10,000, 9 are left at its far end, and for mean / 1e8 only 5.
 /// </para>
 /// </remarks>
 public sealed record InverseGaussian : IContinuousDistribution
@@ -37,7 +37,9 @@ public sealed record InverseGaussian : IContinuousDistribution
     /// <remarks>
     /// Few values give a shape that is too large: typically twice the true one for 3 values, and 1.2 times for 10.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary, or by at most 1e-15 of their mean.
+    /// </exception>
     public static InverseGaussian Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));
@@ -103,7 +105,7 @@ public sealed record InverseGaussian : IContinuousDistribution
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the x with this probability below it. For a mean of 1 and a
-    /// shape of 1, Quantile(0.5) is 0.68: half of the walks arrive well before the mean.
+    /// shape of 1, Quantile(0.5) is 0.68: half of the walks arrive well before the mean. An answer below 1e-307 is 0.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

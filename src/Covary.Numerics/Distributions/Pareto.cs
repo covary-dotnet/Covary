@@ -34,7 +34,9 @@ public sealed record Pareto : IContinuousDistribution
     /// The smallest value that was possible, such as the income from which tax is due. If you do not know it,
     /// values.Min() is the most likely one.
     /// </param>
-    /// <exception cref="CalculationException">The values are all equal to min, so no shape is large enough.</exception>
+    /// <exception cref="CalculationException">
+    /// The values are all equal to min, or at most 1e-15 of it above it on average, so no shape is large enough.
+    /// </exception>
     public static Pareto Fit(ReadOnlySpan<double> values, double min)
     {
         CheckValues(values, nameof(values));

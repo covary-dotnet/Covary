@@ -97,7 +97,8 @@ public sealed record FisherF : IContinuousDistribution
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the x with this probability below it. With 3 and 16
-    /// degrees of freedom, Quantile(0.95) is 3.24: a ratio above 3.24 comes up only 5% of the time.
+    /// degrees of freedom, Quantile(0.95) is 3.24: a ratio above 3.24 comes up only 5% of the time. It is 0 where the
+    /// two sums have a ratio below 1e-307.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

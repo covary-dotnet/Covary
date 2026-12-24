@@ -68,7 +68,8 @@ public sealed class Categorical
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For [0.2, 0.5, 0.3], Quantile(0.6) is 1.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For [0.2, 0.5, 0.3],
+    /// Quantile(0.6) is 1.
     /// </summary>
     /// <param name="probability">From 0 to 1. 1 gives the last option that can happen.</param>
     public int Quantile(double probability)

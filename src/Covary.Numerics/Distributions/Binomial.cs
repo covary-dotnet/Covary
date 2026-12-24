@@ -95,8 +95,8 @@ public sealed record Binomial
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For 100 flips of a coin, Quantile(0.975)
-    /// is 60.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For 100 flips of a
+    /// coin, Quantile(0.975) is 60.
     /// </summary>
     /// <param name="probability">From 0 to 1. 1 gives the largest value that can happen.</param>
     public int Quantile(double probability)

@@ -13,7 +13,8 @@ namespace Covary.Numerics.Distributions;
 /// <remarks>
 /// Create it from the distribution of its log: new LogNormal(Normal.FromStandardDeviation(0, 0.5)). A value with a mean
 /// of m and a standard deviation of s has a log with the variance log(1 + (s / m)^2) and the mean
-/// log(m) - variance / 2. For probabilities, about 12 digits are right.
+/// log(m) - variance / 2. For probabilities, about 12 digits are right, or 8 if the log has a standard deviation of
+/// 1e-6, where rounding it costs more.
 /// </remarks>
 public sealed record LogNormal : IContinuousDistribution
 {
@@ -26,7 +27,12 @@ public sealed record LogNormal : IContinuousDistribution
 
     /// <summary>Fits by maximum likelihood: no other log-normal makes the values more likely.</summary>
     /// <param name="values">Independent values above 0, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <remarks>
+    /// If the values vary by only 1e-12 of their size, 2 digits of the variance are right, because logs are rounded.
+    /// </remarks>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: the standard deviation of their logs is at most 1e-15, or 1e-15 of the mean of the logs.
+    /// </exception>
     public static LogNormal Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));

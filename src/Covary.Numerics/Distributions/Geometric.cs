@@ -102,7 +102,8 @@ public sealed record Geometric
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For a 6 on a die, Quantile(0.95) is 17.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For a 6 on a die,
+    /// Quantile(0.95) is 17.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public int Quantile(double probability)

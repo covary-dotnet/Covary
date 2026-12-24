@@ -94,8 +94,8 @@ public sealed record Hypergeometric
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For the aces among 5 cards, Quantile(0.95)
-    /// is 1.
+    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For the aces among 5
+    /// cards, Quantile(0.95) is 1.
     /// </summary>
     /// <param name="probability">From 0 to 1. 1 gives the largest value that can happen.</param>
     public int Quantile(double probability)

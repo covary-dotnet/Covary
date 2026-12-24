@@ -13,7 +13,8 @@ namespace Covary.Numerics.Distributions;
 /// </summary>
 /// <remarks>
 /// Create it with named arguments, as in new Gamma(shape: 3, rate: 2), because some books and libraries give a scale in
-/// place of the rate. The scale is 1 / rate. For probabilities, about 12 digits are right.
+/// place of the rate. The scale is 1 / rate. For probabilities, about 12 digits are right, or 9 for a shape of 1e10,
+/// where rounding Rate * x costs more.
 /// <para>
 /// An inverse gamma with a shape a and a scale b, the posterior of an unknown variance, is 1 / x for an x from
 /// Gamma(a, b). So its Quantile(p) is 1 / Quantile(1 - p).
@@ -143,7 +144,8 @@ public sealed record Gamma : IContinuousDistribution
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the x with this probability below it. At 2 events an
-    /// hour, Quantile(0.95) for a shape of 3 is 3.15: the third event comes within 3.15 hours 95% of the time.
+    /// hour, Quantile(0.95) for a shape of 3 is 3.15: the third event comes within 3.15 hours 95% of the time. An
+    /// answer below 1e-307, at a rate of 1, is given as 0.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

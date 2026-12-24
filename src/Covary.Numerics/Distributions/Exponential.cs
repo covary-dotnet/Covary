@@ -24,7 +24,9 @@ public sealed record Exponential : IContinuousDistribution
     /// Independent times of at least 0. If you leave out waits that are not over yet, the others are too short on
     /// average.
     /// </param>
-    /// <exception cref="CalculationException">The values are all 0, so no rate is large enough.</exception>
+    /// <exception cref="CalculationException">
+    /// The values are all 0, or below 5.6e-309 on average, so no rate is large enough.
+    /// </exception>
     public static Exponential Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));

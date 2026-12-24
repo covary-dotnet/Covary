@@ -12,7 +12,7 @@ namespace Covary.Numerics.Distributions;
 /// shape below 0 has a highest value, Threshold - Scale / Shape. With a shape above 0 and a threshold of Scale / Shape
 /// it is a <see cref="Pareto"/> with a shape of 1 / Shape.
 /// <para>
-/// For probabilities, about 12 digits are right.
+/// For probabilities, about 12 digits are right. Next to an upper end, rounding x costs some of them.
 /// </para>
 /// </remarks>
 public sealed record GeneralizedPareto : IContinuousDistribution
@@ -42,7 +42,8 @@ public sealed record GeneralizedPareto : IContinuousDistribution
     /// High enough that only the tail is above it, and low enough to leave 50 values or more.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The values do not vary, or have no most likely shape. That happens to about 1 in 4 samples of 10 values.
+    /// The values are at most 1e-15 of the threshold above it, or have no most likely shape between -1 and 10. The
+    /// second happens to about 1 in 4 samples of 10 values.
     /// </exception>
     public static GeneralizedPareto Fit(ReadOnlySpan<double> values, double threshold)
     {

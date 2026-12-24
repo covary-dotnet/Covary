@@ -53,7 +53,9 @@ public sealed record Normal : IContinuousDistribution
     /// Normal.FromVariance(values.Mean(), values.SampleVariance()). No other normal makes the values more likely.
     /// </summary>
     /// <param name="values">Independent values, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean, which is only rounding.
+    /// </exception>
     public static Normal Fit(ReadOnlySpan<double> values)
     {
         // maximum likelihood: multiply the densities of all n values, and take the parameters with the largest product

@@ -58,7 +58,7 @@ public sealed record Bernoulli
 
     /// <summary>
     /// The inverse of the cumulative distribution function: 0 if its <see cref="CumulativeProbability"/> is at least
-    /// this probability, and 1 otherwise.
+    /// this probability, to within 1e-12 of it, and 1 otherwise.
     /// </summary>
     public int Quantile(double probability)
     {
