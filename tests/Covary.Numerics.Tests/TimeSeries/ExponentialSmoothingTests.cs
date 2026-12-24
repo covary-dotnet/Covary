@@ -57,7 +57,7 @@ public class ExponentialSmoothingTests
         // little, and the range of a year ahead is about 7 each way
         double[] book = [76.10, 51.60, 63.97, 68.37, 78.90, 54.41, 66.77, 71.18];
 
-        var fit = ExponentialSmoothing.Fit(Visitors, period: 4);
+        var fit = ExponentialSmoothing.Fit(Visitors, period: 4, trend: true);
 
         Assert.All(book, (expected, i) => Assert.Equal(expected, fit.Predict(i + 1), 0.2));
         Assert.Equal(0.70, fit.Trend, 0.01);
@@ -137,14 +137,17 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
-    public void Trend_WhenSalesGrow_IsAboutTheirGrowth()
+    public void Trend_WhenSalesGrow_IsTheirGrowthOnlyIfAskedFor()
     {
         var random = new Random(1);
-        double[] Sales(double growth) => [.. Enumerable.Range(0, 60)
-            .Select(i => 100 + growth * i + 8 * Math.Sin(i * Math.PI / 6) + random.NextDouble())];
+        double[] sales = [.. Enumerable.Range(0, 60)
+            .Select(i => 100 + 0.5 * i + 8 * Math.Sin(i * Math.PI / 6) + random.NextDouble())];
 
-        Assert.Equal(0.5, ExponentialSmoothing.Fit(Sales(growth: 0.5), period: 12).Trend, 0.05);
-        Assert.Equal(0, ExponentialSmoothing.Fit(Sales(growth: 0), period: 12).Trend);
+        Assert.Equal(0.5, ExponentialSmoothing.Fit(sales, period: 12, trend: true).Trend, 0.05);
+
+        var level = ExponentialSmoothing.Fit(sales, period: 12);
+        Assert.Equal(0, level.Trend);
+        Assert.Equal(level.Predict(1), level.Predict(13)); // the same month a year later
     }
 
     [Fact]
@@ -172,20 +175,62 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
-    public void Trend_WhenAShortSeriesRisesUnevenly_CountsWhatItCosts()
+    public void Aicc_WhenAShortSeriesRisesUnevenly_CountsWhatATrendCosts()
     {
-        // AICc is 33.63 without a trend and 39.34 with one, by a separate program with dense matrices. A trend fits
-        // these closer, and wins if the price leaves out the unknown start
-        Assert.Equal(0, ExponentialSmoothing.Fit([11, 11, 15, 18, 18, 18, 18, 23, 18, 23, 20, 22]).Trend);
+        // from a separate program with dense matrices. A trend fits these closer, and wins if the price leaves out the
+        // unknown start
+        double[] values = [11, 11, 15, 18, 18, 18, 18, 23, 18, 23, 20, 22];
+
+        Assert.Equal(33.63, ExponentialSmoothing.Fit(values).Aicc, 0.01);
+        Assert.Equal(39.34, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.01);
     }
 
     [Fact]
-    public void Trend_WhenThereAreFewerThanEightYears_IsAlwaysZero()
+    public void Aicc_WhenYearsRiseSteadily_IsLowerWithATrend()
     {
         double[] years = [100, 111, 119, 130, 141, 149, 160, 170];
 
-        Assert.Equal(0, ExponentialSmoothing.Fit(years[..7]).Trend);
-        Assert.Equal(10, ExponentialSmoothing.Fit(years).Trend, 0.5);
+        Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc < ExponentialSmoothing.Fit(years).Aicc);
+        var six = ExponentialSmoothing.Fit(years[..6], trend: true);
+        Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc).Message);
+    }
+
+    [Fact]
+    public void Fit_WhenEightQuartersRise_NeedsANinthForATrendAndASeason()
+    {
+        double[] quarters = [10, 21, 29, 42, 50, 61, 69, 82, 91];
+
+        // a level, 3 quarters, a trend and 3 weights are 8 numbers, so 8 values would leave no error to judge by
+        var error = Assert.Throws<ArgumentException>(
+            "values", () => ExponentialSmoothing.Fit(quarters[..8], period: 4, trend: true));
+        Assert.StartsWith("At least 9 values are required with a trend, but there are 8", error.Message);
+
+        Assert.Equal(10, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Trend, 0.5);
+        Assert.Equal(10, ExponentialSmoothing.Fit(quarters[..8], trend: true).Trend, 0.5);
+        Assert.Equal(0, ExponentialSmoothing.Fit(quarters[..8], period: 4).Trend);
+    }
+
+    [Theory]
+    [InlineData(1, 5)]
+    [InlineData(4, 9)]
+    public void PredictionIntervalAt_WhenATrendHasTheFewestValues_StillHoldsAsOftenAsItSays(int period, int count)
+    {
+        var random = new Random(1);
+        var noise = Normal.FromStandardDeviation(0, 1);
+        var held = 0;
+        for (var trial = 0; trial < 60; trial++)
+        {
+            var values = noise.Sample(random, count + 1)
+                .Select((error, i) => 2 * i + 5 * (i % period) + error).ToArray();
+            var fit = period == 1
+                ? ExponentialSmoothing.Fit(values[..count], trend: true)
+                : ExponentialSmoothing.Fit(values[..count], period, trend: true);
+
+            var interval = fit.PredictionIntervalAt(1, 0.95);
+            if (values[count] >= interval.Lower && values[count] <= interval.Upper) held++;
+        }
+
+        Assert.InRange(held / 60.0, 0.95, 1);
     }
 
     [Fact]
@@ -195,7 +240,7 @@ public class ExponentialSmoothingTests
         // weight of 0 the trend is the average step, -94 / 14, which is 2.4 times less likely
         double[] values = [21, 16, 9, 3, -1, -6, -14, -22, -32, -40, -44, -49, -52, -61, -73];
 
-        var fit = ExponentialSmoothing.Fit(values);
+        var fit = ExponentialSmoothing.Fit(values, trend: true);
 
         Assert.Equal(-12, fit.Trend, 1e-9);
         Assert.Equal(-73 - 12, fit.Predict(1), 1e-9);
@@ -219,15 +264,17 @@ public class ExponentialSmoothingTests
                 step += random.Next(-bend, bend + 1);
                 return Math.Round(height + 5 * (i % period) + 4 * random.NextDouble());
             }).ToArray();
-            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+            var hasTrend = trial % 2 == 0;
+            var fit = period == 1
+                ? ExponentialSmoothing.Fit(values, hasTrend)
+                : ExponentialSmoothing.Fit(values, period, hasTrend);
 
-            // whether there is a trend is for another test
             var shares = Enumerable.Range(0, 21).Select(i => i / 20.0).ToArray();
             var expected = (
                 from level in shares
-                from trend in fit.Trend == 0 ? [0] : shares
+                from trend in hasTrend ? shares : [0]
                 from season in period == 1 ? [0] : shares
-                select CostAndForecast(values, period, fit.Trend != 0, [level, trend, season]))
+                select CostAndForecast(values, period, hasTrend, [level, trend, season]))
                 .MinBy(found => found.Cost).Forecast;
 
             // the best weights lie between those of the grid, which moves the forecast a little
@@ -421,8 +468,9 @@ public class ExponentialSmoothingTests
     [InlineData(1, -1e10)]
     public void Fit_WhenTheUnitsChange_GivesTheSameForecast(double scale, double shift)
     {
-        var plain = ExponentialSmoothing.Fit(Visitors, period: 4);
-        var other = ExponentialSmoothing.Fit([.. Visitors.Select(value => value * scale + shift)], period: 4);
+        var plain = ExponentialSmoothing.Fit(Visitors, period: 4, trend: true);
+        var other = ExponentialSmoothing.Fit(
+            [.. Visitors.Select(value => value * scale + shift)], period: 4, trend: true);
 
         var expected = plain.PredictionIntervalAt(5, 0.9);
         var actual = other.PredictionIntervalAt(5, 0.9);
@@ -445,8 +493,8 @@ public class ExponentialSmoothingTests
             double[] values =
                 [.. Enumerable.Range(0, 20).Select(i => trial % 2 * 3 * i + 5 * (i % period) + random.Next(12))];
 
-            var plain = Fit(values);
-            var moved = Fit([.. values.Select(value => value + constant)]);
+            var plain = Fit(values, trend: trial % 2 == 1);
+            var moved = Fit([.. values.Select(value => value + constant)], trend: trial % 2 == 1);
 
             Assert.Equal(plain.Trend, moved.Trend);
             Assert.Equal(plain.Residuals.ToArray(), moved.Residuals.ToArray());
@@ -458,8 +506,8 @@ public class ExponentialSmoothingTests
             Assert.Equal(expected.Upper, actual.Upper - 3 * constant, 0.02);
         }
 
-        ExponentialSmoothing Fit(double[] values) =>
-            period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+        ExponentialSmoothing Fit(double[] values, bool trend) =>
+            period == 1 ? ExponentialSmoothing.Fit(values, trend) : ExponentialSmoothing.Fit(values, period, trend);
     }
 
     [Theory]
@@ -473,11 +521,11 @@ public class ExponentialSmoothingTests
         double[] Values(double scatter) =>
             [.. Enumerable.Range(0, 11).Select(i => first + rise * i / 10 + (i % 2 == 0 ? scatter : -scatter))];
 
-        var fit = ExponentialSmoothing.Fit(Values(real));
+        var fit = ExponentialSmoothing.Fit(Values(real), trend: rise != 0);
 
         Assert.Equal(rise / 10, fit.Trend, 1e-4);
         Assert.Equal(real, Math.Sqrt(fit.Residuals.SquaredNorm / 11), 0.2 * real);
-        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(Values(rounding)));
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(Values(rounding), trend: rise != 0));
     }
 
     [Theory]
@@ -535,7 +583,8 @@ public class ExponentialSmoothingTests
     {
         var values = Enumerable.Range(0, 36).Select(i => level + slope * i + slope * (i % 12)).ToArray();
 
-        var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, period: 12));
+        var error = Assert.Throws<CalculationException>(
+            () => ExponentialSmoothing.Fit(values, period: 12, trend: true));
 
         Assert.Contains("no errors to learn from", error.Message);
         Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([0, 0, 0, 0, 0]));
