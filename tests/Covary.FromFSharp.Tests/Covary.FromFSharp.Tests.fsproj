@@ -26,6 +26,7 @@
     <Compile Include="Plots.fs" />
     <Compile Include="Data.fs" />
     <Compile Include="Readmes.fs" />
+    <Compile Include="EveryMember.fs" />
   </ItemGroup>
 
   <ItemGroup>
