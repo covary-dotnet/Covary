@@ -1,0 +1,73 @@
+@* How to do one common thing. The text comes from site/guide. *@
+@using Markdig.Extensions.Mathematics
+@using Markdig.Syntax.Inlines
+
+<PageFrame Address="@Guide.Address" Title="@Guide.Title" Description="@Guide.Opening"
+           HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
+    <DocsPage Page="@Guide.Address">
+        <Top>
+            <Breadcrumb Steps="@([GuidesPage.Step])" />
+            <h1>@Guide.Title</h1>
+        </Top>
+        <ChildContent>
+            <div class="markdown">
+                @foreach (var part in Parts)
+                {
+                    @if (part is [FencedCodeBlock first, ..])
+                    {
+                        <CodeBlock CSharp="@(first.Info == "csharp" ? first.Lines.ToString() : null)"
+                                   FSharp="@((part[^1] as FencedCodeBlock)?.Info == "fsharp" ? ((FencedCodeBlock)part[^1]).Lines.ToString() : null)" />
+                    }
+                    else
+                    {
+                        @((MarkupString)MarkdownFile.ToHtml(part))
+                    }
+                }
+            </div>
+            <nav class="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 print:hidden" aria-label="Previous and next page of the guide">
+                @if (Place > 0)
+                {
+                    <a rel="prev" href="@Covary.Site.Guide.All[Place - 1].Address">@Covary.Site.Guide.All[Place - 1].Title</a>
+                }
+                @if (Place < Covary.Site.Guide.All.Count - 1)
+                {
+                    <a class="ml-auto" rel="next" href="@Covary.Site.Guide.All[Place + 1].Address">@Covary.Site.Guide.All[Place + 1].Title</a>
+                }
+            </nav>
+        </ChildContent>
+    </DocsPage>
+</PageFrame>
+
+@code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Guide Guide { get; set; }
+
+    private int Place => Covary.Site.Guide.All.ToList().FindIndex(guide => guide.Name == Guide.Name);
+
+    /// <summary>The blocks of the page. A program in C# is together with the same one in F# below it.</summary>
+    private List<List<Block>> Parts
+    {
+        get
+        {
+            var file = Guide.Open();
+            foreach (var equation in file.Equations.OfType<MathInline>())
+            {
+                equation.ReplaceBy(new HtmlInline(Setup.Equations.Write(equation)));
+            }
+
+            var parts = new List<List<Block>>();
+            foreach (var block in file.Document)
+            {
+                var follows = block is FencedCodeBlock { Info: "fsharp" }
+                    && parts is [.., [FencedCodeBlock { Info: "csharp" }]];
+                if (follows) parts[^1].Add(block);
+                else parts.Add([block]);
+            }
+
+            return parts;
+        }
+    }
+}

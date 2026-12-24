@@ -1,4 +1,8 @@
+using System.Numerics;
+using System.Runtime.InteropServices;
+using Covary.Numerics.Calculus;
 using Covary.Numerics.Statistics;
+using Microsoft.FSharp.Core;
 
 namespace Covary.Numerics.Tests.Statistics;
 
@@ -30,13 +34,50 @@ public class MissingValuesTests
     public void SkipMissing_ForEachKindOfValue_CountsOnlyNullNaNAndBlankTextsAsMissing()
     {
         // infinity is a mistake and not a gap, so it stays, and the calculation refuses it
-        object?[] there = [0, 0.0, Half.Zero, false, double.PositiveInfinity, "n/a", new DateOnly(2024, 2, 29), 1.5m];
-        object?[] missing = [null, double.NaN, float.NaN, Half.NaN, "", " \t", DBNull.Value];
+        object?[] there =
+        [
+            0, 0.0, Half.Zero, new NFloat(0), Complex.Zero, false, double.PositiveInfinity, Complex.Infinity,
+            new Dual(1, double.NaN), "n/a", new DateOnly(2024, 2, 29), 1.5m
+        ];
+        object?[] missing =
+        [
+            null, double.NaN, float.NaN, Half.NaN, NFloat.NaN, Complex.NaN, new Complex(double.NaN, 1),
+            new Complex(1, double.NaN), new Dual(double.NaN, 1), "", " \t", DBNull.Value
+        ];
 
         var (kept, skipped) = there.Concat(missing).SkipMissing(value => value);
 
         Assert.Equal(there, kept);
         Assert.Equal(missing, skipped);
+    }
+
+    [Fact]
+    public void SkipMissing_WhenAGapIsInsideAnotherValue_KeepsTheRecord()
+    {
+        // a tuple and an array, which it does not look inside
+        object[] values = [(1.0, double.NaN), new[] { double.NaN }];
+
+        Assert.Empty(values.SkipMissing(value => value).Skipped);
+    }
+
+    [Fact]
+    public void SkipMissing_WhenAValueIsAnOptionOfFSharp_ThrowsSayingWhatToUse()
+    {
+        object[] options =
+        [
+            FSharpOption<double>.Some(1), FSharpOption<double>.Some(double.NaN), FSharpOption<string>.Some(""),
+            FSharpValueOption<double>.Some(double.NaN), FSharpValueOption<double>.None
+        ];
+
+        foreach (var option in options)
+        {
+            var error = Assert.Throws<ArgumentException>("value", () => new[] { 1 }.SkipMissing(_ => option));
+            Assert.Contains("Option.toNullable", error.Message);
+            Assert.Throws<ArgumentException>("more", () => new[] { 1 }.SkipMissing(record => record, _ => option));
+        }
+
+        // None is null once it is an object
+        Assert.Single(new[] { 1 }.SkipMissing(_ => FSharpOption<double>.None).Skipped);
     }
 
     [Fact]

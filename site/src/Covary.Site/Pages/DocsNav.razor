@@ -1,4 +1,4 @@
-@* Every package and area. It is the same on every page, so that it does not move under the pointer. *@
+@* The guide, and every package and area. It is the same on every page, so that it does not move under the pointer. *@
 <div class="border-line max-md:border-b md:border-r">
     <details class="@Tree">
         <summary class="min-h-11 px-5 md:supports-[selector(::details-content)]:hidden">Contents</summary>
@@ -7,13 +7,17 @@
                 <li>
                     <a class="@Link" href="@GettingStartedPage.Address" aria-current="@At(GettingStartedPage.Address)">Getting started</a>
                 </li>
-                <li>
-                    <a class="@Link" href="@LibraryPage.Address" aria-current="@At(LibraryPage.Address)"
-                       data-part="overview">Overview</a>
+                <li class="relative">
+                    <a class="@($"{Link} mr-10")" href="@GuidesPage.Address" aria-current="@At(GuidesPage.Address)">Guide</a>
+                    @List("guide", "the guide", Page.StartsWith(GuidesPage.Address), Guide.All.Select(guide => (guide.Title, guide.Address, (string?)null)))
                 </li>
             </ul>
             <p class="mt-7 mb-2 px-3 text-quiet">Packages</p>
             <ul class="space-y-0.5">
+                <li>
+                    <a class="@($"{Link} font-semibold text-ink")" href="@LibraryPage.Address" aria-current="@At(LibraryPage.Address)"
+                       data-part="overview">Overview</a>
+                </li>
                 @foreach (var package in Setup.Library)
                 {
                     var areas = package.Areas.Where(area => area.Name != "").ToList();
@@ -23,21 +27,8 @@
                            data-part="@Part(package)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
                         @if (areas.Count > 0)
                         {
-                            @* the arrow opens and closes the list, and the name beside it stays a link *@
-                            <details data-list="@Part(package)" open="@(Area?.Package.Name == package.Name)">
-                                <summary class="absolute top-0 right-0 size-9 justify-center rounded-box hover:bg-wash">
-                                    <span class="sr-only">Show what is in @package.Name</span>
-                                </summary>
-                                <ul class="ml-3 space-y-0.5 overflow-hidden border-l border-line py-1 pl-2">
-                                    @foreach (var area in areas)
-                                    {
-                                        <li>
-                                            <a class="@($"{Link} text-quiet")" href="@area.Address" aria-current="@At(area.Address)"
-                                               data-part="@($"{Part(package)}-{area.Address.Split('/')[^2]}")">@area.Title</a>
-                                        </li>
-                                    }
-                                </ul>
-                            </details>
+                            @List(Part(package), package.Name, Area?.Package.Name == package.Name,
+                                areas.Select(area => (area.Title, area.Address, (string?)$"{Part(package)}-{area.Address.Split('/')[^2]}")))
                         }
                     </li>
                 }
@@ -60,6 +51,19 @@
     // wider font that stands in until Inter arrives, and then the tree would move
     private const string Link =
         "block rounded-box px-3 py-2 whitespace-nowrap no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";
+
+    /// <summary>A list that an arrow opens and closes. The name beside it stays a link.</summary>
+    private RenderFragment List(string name, string of, bool isOpen, IEnumerable<(string Title, string Address, string? Part)> links) => @<details data-list="@name" open="@isOpen">
+        <summary class="absolute top-0 right-0 size-9 justify-center rounded-box hover:bg-wash">
+            <span class="sr-only">Show what is in @of</span>
+        </summary>
+        <ul class="ml-3 space-y-0.5 overflow-hidden border-l border-line py-1 pl-2">
+            @foreach (var (title, address, part) in links)
+            {
+                <li><a class="@($"{Link} text-quiet")" href="@address" aria-current="@At(address)" data-part="@part">@title</a></li>
+            }
+        </ul>
+    </details>;
 
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
