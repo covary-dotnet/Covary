@@ -22,7 +22,9 @@ public static partial class HypothesisTest
     /// deviations too high in 92% of samples, and two of them in 4%.
     /// </para>
     /// </remarks>
-    /// <exception cref="CalculationException">The other values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The other values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult Grubbs(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));

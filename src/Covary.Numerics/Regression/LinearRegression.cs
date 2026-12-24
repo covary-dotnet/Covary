@@ -133,7 +133,8 @@ public sealed class LinearRegression
     /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, so many answers are equally close.
+    /// An input does not vary, or is a linear combination of the others, so many answers are equally close. It throws
+    /// if rounding the inputs can move a slope by about a tenth or more.
     /// </exception>
     public static LinearRegression Fit(Matrix<double> x, ReadOnlySpan<double> y) => Fit(x, y, AllOne(y.Length));
 

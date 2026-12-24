@@ -30,7 +30,9 @@ public sealed class DensityEstimate
     /// A larger one gives a smoother curve. The default is Silverman's rule of thumb, which suits a population with one
     /// peak. If there are several, it makes them too wide and too low, so try a smaller one.
     /// </param>
-    /// <exception cref="CalculationException">There is no bandwidth, and the values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// There is no bandwidth, and the values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static DensityEstimate Fit(ReadOnlySpan<double> values, double? bandwidth = null)
     {
         CheckValues(values, nameof(values));

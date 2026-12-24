@@ -61,8 +61,10 @@ public sealed class LogisticRegression
     /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The inputs separate true from false, so a steeper curve is always more likely, and none is the most likely. Or
-    /// an input does not vary, or is a linear combination of the others.
+    /// The inputs separate true from false, so a steeper curve is always more likely, and none is the most likely. An
+    /// overlap of less than about 1e-12 of the spread of the inputs counts as none. Or an input does not vary, or is a
+    /// linear combination of the others. Or the search does not end, which can happen if one point is over a million
+    /// times further away than the others.
     /// </exception>
     public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y)
     {

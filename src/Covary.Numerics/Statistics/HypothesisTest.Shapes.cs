@@ -188,7 +188,9 @@ public static partial class HypothesisTest
     /// from random draws.
     /// </para>
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult ShapiroWilk(ReadOnlySpan<double> values, Random random, int draws = 9_999)
     {
         CheckSample(values, draws);

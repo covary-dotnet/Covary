@@ -58,7 +58,9 @@ public readonly record struct ConfidenceInterval(double Lower, double Upper, dou
     /// <see cref="HypothesisTest.WelchT"/> is below 1 - confidence. The two groups must be independent. For pairs, see
     /// <see cref="ForMean"/>. The assumptions are those of ForMean, for each group.
     /// </remarks>
-    /// <exception cref="CalculationException">Neither group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group.
+    /// </exception>
     public static ConfidenceInterval ForDifferenceOfMeans(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, double confidence)
     {

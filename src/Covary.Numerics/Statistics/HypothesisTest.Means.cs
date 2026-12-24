@@ -16,7 +16,9 @@ public static partial class HypothesisTest
     /// NullDistribution.ProbabilityAbove(Statistic) if you predicted a positive t, or
     /// NullDistribution.CumulativeProbability(Statistic) for a negative one.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult<StudentT> OneSampleT(ReadOnlySpan<double> values, double mean)
     {
         CheckFinite(mean, nameof(mean));
@@ -42,7 +44,10 @@ public static partial class HypothesisTest
     /// Assumes that the differences have a normal distribution. The values themselves can have any. For how large the
     /// mean difference is, give the differences to <see cref="ConfidenceInterval.ForMean"/>.
     /// </remarks>
-    /// <exception cref="CalculationException">Every pair has the same difference.</exception>
+    /// <exception cref="CalculationException">
+    /// Every pair has the same difference: the differences have a standard deviation of at most 1e-15 of the largest
+    /// value.
+    /// </exception>
     public static HypothesisTestResult<StudentT> PairedT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckPairs(first, second);
@@ -67,7 +72,9 @@ public static partial class HypothesisTest
     /// </summary>
     /// <returns>t, which is the first mean minus the second in standard errors, and a two-sided p-value.</returns>
     /// <remarks>For how large the difference is, see <see cref="ConfidenceInterval.ForDifferenceOfMeans"/>.</remarks>
-    /// <exception cref="CalculationException">Neither group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group.
+    /// </exception>
     public static HypothesisTestResult<StudentT> WelchT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckGroups(first, second);
@@ -86,7 +93,9 @@ public static partial class HypothesisTest
     /// If the smaller group varies more, the p-value is small too often: for 20 values of standard deviation 1 and 10
     /// of 3, it is 0.05 or less in about 15% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">Neither group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group.
+    /// </exception>
     public static HypothesisTestResult<StudentT> PooledT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckGroups(first, second);
@@ -114,7 +123,9 @@ public static partial class HypothesisTest
     /// for small groups of very different sizes. With many small groups the p-value is small a little too often: for 10
     /// groups of 5 it is 0.05 or less in about 8% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">A group does not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// A group does not vary: its standard deviation is at most 1e-15 of its mean.
+    /// </exception>
     public static HypothesisTestResult<FisherF> WelchAnova(ReadOnlySpan<double[]> groups)
     {
         CheckSeveralGroups(groups, fewest: 2);
@@ -162,7 +173,9 @@ public static partial class HypothesisTest
     /// often: for groups of 20, 20 and 10 with standard deviations of 1, 1 and 3, it is 0.05 or less in about 17% of
     /// samples. Assumes normal distributions, but other shapes matter little.
     /// </remarks>
-    /// <exception cref="CalculationException">No group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// No group varies: the standard deviation within them is at most 1e-15 of the largest value.
+    /// </exception>
     public static HypothesisTestResult<FisherF> OneWayAnova(ReadOnlySpan<double[]> groups)
     {
         CheckSeveralGroups(groups, fewest: 2);
@@ -200,7 +213,8 @@ public static partial class HypothesisTest
     /// <returns>The first mean minus the second, and a two-sided p-value, at least 1 / (shuffles + 1).</returns>
     /// <remarks>
     /// To compare only the means, use <see cref="WelchT"/>. If the means are equal but the variances are not, this
-    /// p-value can be small too often, as for <see cref="PooledT"/>.
+    /// p-value can be small too often, as for <see cref="PooledT"/>. Differences count as equal within 1e-14 of the
+    /// largest value, so subtract a common start from values such as microseconds since 1970.
     /// </remarks>
     public static HypothesisTestResult Permutation(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, Random random, int shuffles = 9_999)

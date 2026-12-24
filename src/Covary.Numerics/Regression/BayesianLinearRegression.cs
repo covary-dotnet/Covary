@@ -128,8 +128,8 @@ public sealed class BayesianLinearRegression
     /// [price, .. Enumerable.Repeat(month, 11)]. The prior of a month is for its difference from the one left out.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The points lie exactly on a line, so nothing shows the size of the noise. Or one prior is so wide that rounding
-    /// hides the other inputs.
+    /// The points lie on a line, to within 1e-15 of its terms, so nothing shows the size of the noise. Or one prior is
+    /// so wide that rounding hides the other inputs.
     /// </exception>
     public static BayesianLinearRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<Normal> slopes)

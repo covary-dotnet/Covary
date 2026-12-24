@@ -14,7 +14,9 @@ public sealed class Scaling
     /// <summary>The mean of the values.</summary>
     public double Offset { get; }
 
-    /// <summary>The sample standard deviation of the values, or 1 if they do not vary enough to measure.</summary>
+    /// <summary>
+    /// The sample standard deviation of the values, or 1 if it is at most 1e-15 of their mean, as only rounding is.
+    /// </summary>
     public double Scale { get; }
 
     /// <summary>

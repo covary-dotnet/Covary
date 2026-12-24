@@ -163,7 +163,7 @@ public sealed class PoissonRegression
     /// rarely right, because with few points or small counts it is mostly chance.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The curve passes through every count, so there is nothing to estimate the dispersion from.
+    /// The curve passes through every count, so there is nothing to estimate the dispersion from: it is below 1e-10.
     /// </exception>
     public PoissonRegression AsQuasiPoisson()
     {
