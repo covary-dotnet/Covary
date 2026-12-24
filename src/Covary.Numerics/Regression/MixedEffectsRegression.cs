@@ -131,8 +131,9 @@ public sealed class MixedEffectsRegression
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, or nearly. Or the readings do not scatter
-    /// around the lines of their groups, or the search for how the groups differ does not end.
+    /// An input does not vary, or is a linear combination of the others, or nearly: to within 1e-10 of its standard
+    /// deviation if their slopes vary. Or the readings do not scatter around the lines of their groups, or the search
+    /// for how the groups differ does not end.
     /// </exception>
     public static MixedEffectsRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<string> groups, ReadOnlySpan<int> varyingSlopes)
@@ -326,16 +327,16 @@ public sealed class MixedEffectsRegression
     {
         var point = PointAt(x);
         var number = NumberOf(group);
-        var sum = _fit.Sums[number];
+        var svd = _fit.Svds[number];
 
         // the effect of the group at x is weights * miss, as in EffectOf, with its U * s * V^T
         // along V its variance is c^2, and the readings of the group explain s^2 / (1 + s^2) of that. What is not
         // along V does not show in the readings at all
         var varied = SpreadAt(point);
-        var c = sum.RightVectors.Transpose() * varied;
-        var weights = sum.LeftVectors * Shrink(c, sum.Values);
-        var unexplained = (varied - sum.RightVectors * c).SquaredNorm
-            + c.ToArray().Zip(sum.Values.ToArray(), (part, s) => part * part / (1 + s * s)).Sum();
+        var c = svd.RightVectors.Transpose() * varied;
+        var weights = svd.LeftVectors * Shrink(c, svd.Values);
+        var unexplained = (varied - svd.RightVectors * c).SquaredNorm
+            + c.ToArray().Zip(svd.Values.ToArray(), (part, s) => part * part / (1 + s * s)).Sum();
 
         // the miss contains the line of an average group as well, so part of the error of that line cancels
         var inputs = point.Length;
@@ -423,9 +424,9 @@ public sealed class MixedEffectsRegression
         var miss = Vector<double>.Create(line.Values.Rows, k =>
             line.Values[k, inputs] - Vector<double>.From(line.Values.Row(k)[..inputs]).Dot(_fit.Coefficients));
 
-        var sum = _fit.Sums[group];
+        var svd = _fit.Svds[group];
 
-        return _fit.Root * (sum.RightVectors * Shrink(sum.LeftVectors.Transpose() * miss, sum.Values));
+        return _fit.Root * (svd.RightVectors * Shrink(svd.LeftVectors.Transpose() * miss, svd.Values));
     }
 
     /// <summary>Multiplies each value by s / (1 + s^2).</summary>

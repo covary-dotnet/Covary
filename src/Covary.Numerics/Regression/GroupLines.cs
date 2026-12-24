@@ -16,6 +16,9 @@ internal sealed class GroupLines
     // in deviations of the noise. From 0 every direction looks the same, so a search starts a little above it
     private const double SmallestStep = 0.1;
 
+    private readonly Matrix<double> _basis; // of the heights and slopes, with one combination of them in each column
+    private readonly bool _isDependent; // one varying column is a combination of the others, or nearly
+    private readonly Matrix<double>[] _places; // of those combinations, along the directions of each group's own line
     private readonly Matrix<double> _rest;
     private readonly int _readings;
 
@@ -28,6 +31,18 @@ internal sealed class GroupLines
         Lines = [.. groups.Select(rows => Rows(points, rows)).Select(group => Project(Columns(group, varying), group))];
         var rest = Stack(Lines.Select(line => line.Rest));
         _readings = points.Rows;
+
+        // if two inputs are nearly the same, a step that suits their sum is far too short for their difference
+        // so search along combinations of the varying columns that are orthogonal and as long as a column of ones:
+        // with columns = U * S * V^T, those are root(n) * U = columns * (V * S^-1 * root(n))
+        var all = Svd<double>.Factorize(Columns(points, varying));
+        _basis = Matrix<double>.Create(varying.Length, varying.Length, (j, k) =>
+            all.RightVectors[j, k] * Math.Sqrt(points.Rows) / all.Values[k]);
+        _places = [.. Lines.Select(line => line.Columns * _basis)];
+
+        // Project takes a difference between columns below 1e-12 for rounding, and in one group it can be much smaller
+        // than over all readings
+        _isDependent = all.Values[^1] < 1e-10 * Math.Sqrt(points.Rows);
 
         // the slope of the other inputs is the same in every group, so take their part away as well. What y still has
         // left is noise
@@ -55,8 +70,16 @@ internal sealed class GroupLines
     /// <summary>
     /// The line of an average group, for the most likely covariance of the heights and slopes of the groups.
     /// </summary>
+    /// <exception cref="CalculationException">
+    /// Varying columns are nearly dependent, or the search does not end, or rounding spoils it.
+    /// </exception>
     public Fit MostLikely()
     {
+        if (_isDependent)
+            throw new CalculationException(
+                "The inputs whose slopes vary are nearly the same, or one is nearly a linear combination of the " +
+                "others, so rounding hides how each slope differs. Let fewer slopes vary, or leave out an input");
+
         var size = Lines[0].Columns.Columns;
         var identity = Matrix<double>.Identity(size);
 
@@ -65,20 +88,20 @@ internal sealed class GroupLines
         // 1e30 first. Noise below 1e-15 of y is only rounding, so no ratio is larger than that
         double AtPower(double k) => CriterionAt(Math.Pow(2, k / 2) * identity); // 2^k is a variance, so take its root
         var trials = Enumerable.Range(-20, 121).Select(k => (Power: k, Criterion: AtPower(k))).ToArray();
-        var ratios = trials
+        var deviations = trials
             .Where((trial, i) => (i == 0 || trial.Criterion < trials[i - 1].Criterion)
                 && (i == trials.Length - 1 || trial.Criterion <= trials[i + 1].Criterion))
-            .Select(low => Math.Pow(2, Minimum.Between(AtPower, low.Power - 1, low.Power + 1).Position))
+            .Select(low => Math.Pow(2, Minimum.Between(AtPower, low.Power - 1, low.Power + 1).Position / 2))
             .Prepend(0)
             .ToArray();
 
-        // with one height each, that ratio is all there is to find
-        var best = Best(ratios.Select(ratio => TryFit(Math.Sqrt(ratio) * identity)));
-        if (size == 1) return best;
+        // with one height each, that is all there is to find
+        var best = deviations.MinBy(deviation => CriterionAt(deviation * identity));
+        if (size == 1) return FitAt(best * identity);
 
         // a rough search shows which lowest point is the best, and only that one needs all its digits
-        var rough = ratios.Select(ratio => Math.Sqrt(ratio) * identity)
-            .Concat(LinesThroughOnePoint(size, Math.Max(best.Root[0, 0], SmallestStep)))
+        var rough = deviations.Select(deviation => deviation * identity)
+            .Concat(LinesThroughOnePoint(size, Math.Max(best, SmallestStep)))
             .Select(ImproveRoughly)
             .MinBy(CriterionAt)!;
 
@@ -88,11 +111,10 @@ internal sealed class GroupLines
                 "The search for how the groups differ did not end. Let fewer slopes vary, or leave out an input " +
                 "that is nearly the same as another");
 
-        return Best([TryFit(found)]);
+        return FitAt(found);
 
-        static Fit Best(IEnumerable<Fit?> fits) =>
-            fits.OfType<Fit>().MinBy(fit => fit.Criterion) ?? throw new CalculationException(
-                "Rounding hides how the groups differ. Leave out inputs that are nearly the same");
+        Fit FitAt(Matrix<double> root) => TryFit(root) ?? throw new CalculationException(
+            "Rounding hides how the groups differ. Leave out inputs that are nearly the same");
     }
 
     /// <summary>Places to start the search from, where the lines of all groups meet in one point.</summary>
@@ -135,8 +157,9 @@ internal sealed class GroupLines
     /// <summary>Goes downhill in short searches, to about 1% of the units there.</summary>
     private Matrix<double> ImproveRoughly(Matrix<double> root)
     {
-        // the units of a search come from where it starts, so after a short one take new units from what it found. Stop
-        // when that no longer helps
+        // the units of a search come from where it starts, so keep each short, with 50 steps for each row of the root,
+        // and take new units from what it found. Stop when a search gains less than 0.01 in -2 * log likelihood, which
+        // makes the covariance only 0.5% more likely
         while (true)
         {
             var (found, _) = Improve(root, tolerance: 1e-2, maxIterations: 50 * root.Rows);
@@ -174,8 +197,8 @@ internal sealed class GroupLines
     private double CriterionAt(Matrix<double> root) => TryFit(root)?.Criterion ?? double.MaxValue;
 
     /// <summary>
-    /// The line of an average group, if the lines of the groups differ with the covariance root * root^T. Null if
-    /// rounding makes it unusable.
+    /// The line of an average group, if the lines of the groups differ with the covariance root * root^T along the
+    /// basis. Null if rounding makes it unusable.
     /// </summary>
     private Fit? TryFit(Matrix<double> root)
     {
@@ -186,10 +209,10 @@ internal sealed class GroupLines
         // in general the place of a line, T * (height, slopes), varies by S = I + T * root * (T * root)^T, where the
         // I is noise. With T * root = U * s * V^T, S is U * (1 + s^2) * U^T. So along the columns of U the rows are
         // independent, and dividing by root(1 + s^2) gives them the variance of the noise again
-        // S itself is never added up, because it loses the 1 beside an s^2 of 1e16, where groups differ by 1e8 * noise
-        var sums = Lines.Select(line => Svd<double>.Factorize(line.Columns * root)).ToArray();
-        var independent = Lines.Zip(sums, (line, sum) => (sum.LeftVectors.Transpose() * line.Values)
-            .ScaleRows([.. VariancesOf(sum).Select(variance => 1 / Math.Sqrt(variance))]));
+        // S itself is not used, because it loses the 1 beside an s^2 of 1e16, where groups differ by 1e8 * noise
+        var svds = _places.Select(place => Svd<double>.Factorize(place * root)).ToArray();
+        var independent = Lines.Zip(svds, (line, svd) => (svd.LeftVectors.Transpose() * line.Values)
+            .ScaleRows([.. VariancesOf(svd).Select(variance => 1 / Math.Sqrt(variance))]));
 
         // now it is plain least squares
         var rows = Stack([_rest, .. independent]);
@@ -203,15 +226,15 @@ internal sealed class GroupLines
 
         // -2 * log likelihood, without its constants. This is REML: the determinant of X^T * X and N - p count what
         // the line has used up, as n - 1 does in the sample variance. Without them the spread comes out too small
-        var criterion = sums.Sum(sum => VariancesOf(sum).Sum(Math.Log))
+        var criterion = svds.Sum(svd => VariancesOf(svd).Sum(Math.Log))
             + qr.LogDeterminantOfSquare()
             + degreesOfFreedom * Math.Log(squaredMisses);
 
-        return new Fit(criterion, root, sums, qr, coefficients, squaredMisses / degreesOfFreedom);
+        return new Fit(criterion, _basis * root, svds, qr, coefficients, squaredMisses / degreesOfFreedom);
     }
 
     /// <summary>1 + s^2 for each s: how the place of a line varies along each column of U, with its noise.</summary>
-    private static IEnumerable<double> VariancesOf(Svd<double> sum) => sum.Values.ToArray().Select(s => 1 + s * s);
+    private static IEnumerable<double> VariancesOf(Svd<double> svd) => svd.Values.ToArray().Select(s => 1 + s * s);
 
     /// <summary>
     /// Splits values into the part that some combination of the columns gives, and the rest. The part is measured along
@@ -248,12 +271,12 @@ internal sealed class GroupLines
 
     /// <summary>
     /// The line of an average group, if groups differ with the covariance Root * Root^T in units of the variance of the
-    /// noise, and what it was worked out from.
+    /// noise, and what it was worked out from. The Svds are those of T * Root for each group.
     /// </summary>
     internal sealed record Fit(
         double Criterion,
         Matrix<double> Root,
-        Svd<double>[] Sums,
+        Svd<double>[] Svds,
         Qr<double> Qr,
         Vector<double> Coefficients,
         double Variance);
