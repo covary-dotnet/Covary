@@ -218,9 +218,15 @@ public static partial class HypothesisTest
     /// </returns>
     /// <remarks>
     /// To compare only the means, use <see cref="WelchT"/>. If the means are equal but the variances are not, this
-    /// p-value can be small too often, as for <see cref="PooledT"/>. If all values are whole numbers up to $2^{53}$,
-    /// such as microseconds since 1970, differences are compared exactly. If not, they count as equal within 1e-14 of
-    /// the largest value. For seconds since 1970 that is 2e-5, so give microseconds as whole numbers.
+    /// p-value can be small too often, as for <see cref="PooledT"/>.
+    /// <para>
+    /// Whole numbers up to $2^{53}$ are compared exactly, and so are decimals of up to 9 digits with the same number of
+    /// places. Values that are all within 1e-12 of the largest value of such decimals count as those decimals. So
+    /// 75.1 - 74.9, which is 0.19999999999998863, counts as 0.2, but 10000000.000001 also counts as 10000000.
+    /// Otherwise differences count as equal within 1e-14 of the largest value. That is 2e-5 for seconds since 1970, and
+    /// can miss ties between changes that are under 1/4000 of the readings, or were converted, such as from kg to lb.
+    /// In such cases, give whole numbers of the smallest step.
+    /// </para>
     /// </remarks>
     public static HypothesisTestResult Permutation(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, Random random, int shuffles = 9_999)
@@ -236,30 +242,52 @@ public static partial class HypothesisTest
         var exponent = 60 - Math.ILogB(largest);
         long[] units = [.. pooled.Select(value => (long)Math.Round(Math.ScaleB(value, exponent)))];
 
-        // 0.1 + 0.2 is not quite 0.3, and 72.3 - 70.1 is off by more than 2.2 is, as the larger numbers round more
-        // 1e-14 of the largest value leaves room for both. Whole numbers up to 2^53 do not round
-        var isExact = pooled.All(value => double.IsInteger(value) && Math.Abs(value) <= 1L << 53);
-        var rounding = isExact ? 0 : 1e-14 * Math.ScaleB(largest, exponent);
-
         // mean1 - mean2 = sum1 / n1 - (total - sum1) / n2 = (n * sum1 - n1 * total) / (n1 * n2)
         // the last division is the same for every split, so leave it out until the end
         var split = first.Length;
         var divisor = (double)split * second.Length;
-        var total = Sum(units);
-        Int128 Difference() => units.Length * Sum(units.AsSpan(0, split)) - split * total;
+        Int128 Difference(Int128 total) => units.Length * Sum(units.AsSpan(0, split)) - split * total;
 
-        var observed = Difference();
-        var smallestTie = Int128.Abs(observed) - (Int128)(rounding * divisor);
+        var statistic = Math.ScaleB((double)Difference(Sum(units)) / divisor, -exponent);
+
+        // whole numbers up to 2^53 do not round, and decimals are whole numbers of their last place
+        // if the values are neither, 1e-14 of the largest leaves room for the rounding in sums such as 0.1 + 0.2
+        var isWhole = pooled.All(value => double.IsInteger(value) && Math.Abs(value) <= 1L << 53);
+        var decimals = isWhole ? null : AsDecimals(pooled, largest);
+        units = decimals ?? units;
+        var rounding = isWhole || decimals is not null ? 0 : 1e-14 * Math.ScaleB(largest, exponent);
+
+        var total = Sum(units);
+        var smallestTie = Int128.Abs(Difference(total)) - (Int128)(rounding * divisor);
 
         // under the null hypothesis, every way to split the values between the groups was equally likely
         var pValue = ShareAsExtreme(shuffles, () =>
         {
             random.Shuffle(units);
 
-            return Int128.Abs(Difference()) >= smallestTie;
+            return Int128.Abs(Difference(total)) >= smallestTie;
         });
 
-        return new HypothesisTestResult(Math.ScaleB((double)observed / divisor, -exponent), pValue);
+        return new HypothesisTestResult(statistic, pValue);
+    }
+
+    /// <summary>
+    /// The values as whole numbers of the last decimal place, such as 2 and 15 for 0.2 and 1.5, or null if they are not
+    /// decimals of up to 9 digits.
+    /// </summary>
+    private static long[]? AsDecimals(double[] values, double largest)
+    {
+        // 75.1 - 74.9 is 0.19999999999998863 and 74.9 - 74.7 is 0.20000000000000284, as doubles near 75 are 1e-14 apart
+        // 1e-12 of the largest value leaves room for that. The last place is at least 1000 times as large, so values
+        // that are not decimals are very unlikely to fit
+        for (var scale = 1.0; largest * scale <= 1e9; scale *= 10)
+        {
+            var rounding = 1e-12 * largest * scale;
+            if (values.All(value => Math.Abs(value * scale - Math.Round(value * scale)) <= rounding))
+                return [.. values.Select(value => (long)Math.Round(value * scale))];
+        }
+
+        return null;
     }
 
     private static Int128 Sum(ReadOnlySpan<long> values)

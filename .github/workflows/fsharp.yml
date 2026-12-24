@@ -1,0 +1,31 @@
+# Reports which public members have no F# test yet. It fails if there are any, so that GitHub sends an e-mail.
+# No pull request has to wait for them: we add them from time to time
+name: F# tests that are missing
+
+on:
+  schedule:
+    - cron: '41 5 * * 1' # Mondays, and not on the hour, when GitHub is busiest
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build tests/Covary.FromFSharp.Tests --configuration Release
+      - name: List the public members without an F# test
+        shell: bash # which fails if any part of a pipe does
+        # on, and not only: if a test there is no longer explicit, only would run nothing and pass
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release --no-build --no-ansi \
+            --explicit on --filter-class '*EveryMember' | tee -a "$GITHUB_STEP_SUMMARY"

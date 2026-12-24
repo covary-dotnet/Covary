@@ -1,19 +1,19 @@
-@* The docs overview: how to add the library, a card for each package, and every area and type. *@
+@* The overview of the packages: a card for each, and every area and type. *@
 <PageFrame Address="@Address" Title="Library" Description="@LibraryWords.Opening">
     <DocsPage Page="@Address">
         <Top>
-            @* the title and a way to find things, with the commands beside them where there is room *@
-            <div class="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" id="overview">
-                <div class="space-y-5">
-                    <h1>Library</h1>
-                    <form class="flex gap-2" action="@SearchPage.Address" role="search">
-                        <input class="min-w-0 flex-1 rounded-box border border-quiet px-4 py-2.5 text-base"
-                               name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
-                        <button class="button cursor-pointer py-2.5">Search</button>
-                    </form>
-                    <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
-                </div>
-                <AddPackage Name="@Library[0].Name" />
+            <div class="space-y-5" id="overview">
+                <h1>Library</h1>
+                <p class="max-w-reading text-lead leading-body">
+                    Look up a type or a package, or start from what you want to do. If you are new to Covary, begin with
+                    <a href="@GettingStartedPage.Address">Getting started</a>.
+                </p>
+                <form class="flex max-w-reading gap-2" action="@SearchPage.Address" role="search">
+                    <input class="min-w-0 flex-1 rounded-box border border-quiet px-4 py-2.5 text-base"
+                           name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
+                    <button class="button cursor-pointer py-2.5">Search</button>
+                </form>
+                <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
             </div>
         </Top>
         <ChildContent>
