@@ -197,8 +197,13 @@ internal sealed class Calibration
         var first = Array.FindIndex(_dataSets, data => data.Refusal is not null);
         var refusal = first < 0 ? "" : $", the first of them data set {first + 1}: {_dataSets[first].Refusal}";
 
+        // a few data sets with a stuck chain show here. If every one is a little off, this one is as good as any
+        var quantity = Array.IndexOf(Checks, Worst) / 3;
+        var furthest = _dataSets.Index().MaxBy(data => Math.Abs(data.Item.Ranks[quantity] - 0.5));
+
         return $"{_model}, seed {_seed}, {_dataSets.Length} data sets: p = {PValue:G2} for {Checks.Length} checks. " +
-            $"The worst is the {Worst.Quantity}, with p = {Worst.PValue:G2}: of its ranks, {Worst.Finding}. " +
+            $"The worst is the {Worst.Quantity}, with p = {Worst.PValue:G2}: of its ranks, {Worst.Finding}. The one " +
+            $"furthest out is {furthest.Item.Ranks[quantity]:F3}, of data set {furthest.Index + 1}. " +
             $"{Refused} refused{refusal}";
     }
 
