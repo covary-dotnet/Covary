@@ -58,7 +58,8 @@ public sealed class QuadraticProgram
     /// <param name="hessian">
     /// The second derivatives, which are 2 times the factors of the squares. For $x^2 + 3y^2$ it is
     /// $\begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 6 \end{pmatrix}$. The value may not bend down in any direction, so a
-    /// covariance is always right.
+    /// covariance is always right. If its two halves differ by rounding, up to 6e-6 of the diagonal, their mean is
+    /// used, which gives the same value.
     /// </param>
     /// <param name="costs">
     /// What each 1 of an input adds, or zeros. For 3 times the variance less the return, pass <c>3 * 2 * covariance</c>
@@ -85,6 +86,9 @@ public sealed class QuadraticProgram
         CheckSquare(hessian, costs.Length, nameof(hessian));
         CheckFinite(hessian, nameof(hessian));
         CheckSymmetric(hessian, nameof(hessian));
+
+        // x . H . x is the same for H and for the mean of H and H^T, but only the mean has the slopes H * x + c
+        hessian = MatrixOperations.Symmetric(hessian);
 
         // without costs, the simplex method stops at the first corner that keeps every limit
         var inputs = costs.Length;
