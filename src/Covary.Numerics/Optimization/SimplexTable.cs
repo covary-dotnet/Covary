@@ -228,9 +228,9 @@ internal sealed class SimplexTable
                 Values[v] += term;
                 _sizes[v] += Math.Abs(term);
             }
-
-            PutOnLimit(v);
         }
+
+        foreach (var v in Summed) PutOnLimit(v);
     }
 
     /// <summary>
@@ -241,9 +241,19 @@ internal sealed class SimplexTable
     {
         if (v == _n + _m) return; // the cost has no limits
 
+        // 240x - 280y is 0 at (28, 24), and as a sum of other constraints its terms are small. But the inputs are
+        // rounded too, and here its terms are 6720
+        var size = _sizes[v];
+        if (v >= _n)
+        {
+            var terms = 0.0;
+            for (var j = 0; j < _n; j++) terms += Math.Abs(Rows[v - _n, j] * Values[j]);
+            size = Math.Max(size, terms);
+        }
+
         // less room than RoundedLimit, because more would hide the difference between two constraints that are nearly
         // the same
-        var rounding = 1e-14 * _sizes[v];
+        var rounding = 1e-14 * size;
         if (Math.Abs(Values[v] - Low[v]) <= rounding) Values[v] = Low[v];
         else if (Math.Abs(Values[v] - High[v]) <= rounding) Values[v] = High[v];
     }

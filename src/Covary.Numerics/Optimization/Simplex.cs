@@ -332,7 +332,7 @@ internal sealed class Simplex
     {
         var (bound, size) = LowerBound(slopes, new double[_n]);
 
-        return bound > SimplexTable.RoundedLimit * size;
+        return bound > _rounded * size;
     }
 
     /// <summary>

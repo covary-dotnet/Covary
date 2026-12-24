@@ -380,13 +380,66 @@ public class LinearProgramRoundingTests
     }
 
     [Fact]
-    public void Minimize_WhenRoundingLooksLikeAConflict_DoesNotSayThatThereIsOne()
+    public void Minimize_WhenConstraintsAreNearlyParallel_FindsTheAnswer()
     {
-        // (28, 24) keeps all three, but the constraints are nearly parallel, and rounding hides it
-        var error = Assert.Throws<CalculationException>(() => LinearProgram.Minimize(
-            [1, 0],
-            [AtLeast([240, -280], 0), AtLeast([-210, 245], 0), Exactly([257, -300], -4)],
+        // the first two say that 6x is at least 7y and at most 7y, so x = 7t and y = 6t. In the third,
+        // 257 * 7t - 300 * 6t = -t, so t = 4
+        var result = LinearProgram.Minimize(
+            [1, 0], [AtLeast([240, -280], 0), AtLeast([-210, 245], 0), Exactly([257, -300], -4)], lower: [0, 0]);
+
+        Assert.Equal([28, 24], result.Position.AsSpan().ToArray(), new Within(1e-11));
+    }
+
+    [Theory]
+    [InlineData(1e-9, true)]
+    [InlineData(3e-12, true)]
+    [InlineData(1e-13, false)]
+    public void Minimize_WhenTwoLimitsMissEachOtherByALittle_IsAConflictBeyondRounding(double gap, bool isConflict)
+    {
+        // the second says that 3 * (x + y) is at most 3, less the gap
+        LinearProgram Solve() => LinearProgram.Minimize(
+            [1, 2], [AtLeast([1, 1], 1), AtMost([3, 3], 3 * (1 - gap))], lower: [0, 0]);
+
+        if (isConflict)
+        {
+            var error = Assert.Throws<CalculationException>(Solve);
+            Assert.StartsWith("These cannot all be true at once: constraints[0], [1]", error.Message);
+        }
+        else
+        {
+            Assert.Equal([1, 0], Solve().Position.AsSpan().ToArray(), new Within(1e-12));
+        }
+    }
+
+    [Fact]
+    public void Minimize_WhenConstraintsMissEachOtherByTheirLastDigits_SaysSo()
+    {
+        // 1e7 times the first is 9999990000000 * (x + y) >= 59999950000000. The second is y less than 59999940000000,
+        // so y would be at least 1e7, but then its sum is far too large
+        AssertConflict(() => LinearProgram.Minimize(
+            [1, 1],
+            [AtLeast([999999, 999999], 5999995), Exactly([9999990000000, 9999989999999], 59999940000000)],
             lower: [0, 0]));
+
+        // with z at most 5, the last gives x <= 1.9999975, then the second z <= 4.67, and then the last x < 0
+        AssertConflict(() => LinearProgram.Maximize(
+            [-6, -9e7],
+            [AtLeast([6, -4e7], -199999988), AtLeast([4e6, -30], 7999850), AtLeast([-4e5, 3e6], 14200001)],
+            lower: [0, 0],
+            upper: [2, 5]));
+
+        static void AssertConflict(Func<LinearProgram> solve) => Assert.StartsWith(
+            "These cannot all be true at once", Assert.Throws<CalculationException>(solve).Message);
+    }
+
+    [Theory]
+    [InlineData(1e14)]
+    [InlineData(1e15)]
+    public void Minimize_WhenTheLastDigitOfAFactorDecides_DoesNotSayThatThereIsAConflict(double large)
+    {
+        // large * (x - y) + x >= 1 with x <= y holds at (1, 1)
+        var error = Assert.Throws<CalculationException>(() => LinearProgram.Minimize(
+            [1, 0], [AtMost([1, -1], 0), AtLeast([large + 1, -large], 1)], lower: [0, 0]));
 
         Assert.Contains("rounding became too large", error.Message);
     }

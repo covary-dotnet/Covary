@@ -267,6 +267,32 @@ public class LinearProgramTests
         double Factor() => random.Next(-3, 4) * (large > 1 && random.Next(2) == 0 ? large : 1);
     }
 
+    [Fact]
+    public void Minimize_WhenConstraintsAreNearlyParallel_AgreesWithTryingEveryCornerInFractions()
+    {
+        // each row is a few times the first, and then up to 1 beside it. Every limit is met at x, or missed by 1
+        var random = new Random(1);
+        for (var trial = 0; trial < 400; trial++)
+        {
+            double[] first = [random.Next(-999, 1000), random.Next(-999, 1000)];
+            double[] x = [random.Next(0, 6), random.Next(0, 6)];
+            var constraints = Enumerable.Range(0, random.Next(2, 6))
+                .Select(_ => random.Next(-3, 4))
+                .Select(times => (double[])[.. first.Select(factor => times * factor + random.Next(-1, 2))])
+                .Select(row => (Row: row, Limit: row[0] * x[0] + row[1] * x[1] + random.Next(-1, 2)))
+                .Select(c => random.Next(3) switch
+                {
+                    0 => AtMost(c.Row, c.Limit),
+                    1 => AtLeast(c.Row, c.Limit),
+                    _ => Exactly(c.Row, c.Limit)
+                })
+                .ToArray();
+            double[] costs = [random.Next(-3, 4), random.Next(-3, 4)];
+
+            AssertSolves(LowestAtACorner(costs, constraints, upper: 5), costs, constraints, upper: 5);
+        }
+    }
+
     private static void AssertSolves(
         Fraction? expected, double[] costs, LinearConstraint[] constraints, double upper)
     {
