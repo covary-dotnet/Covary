@@ -6,20 +6,20 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Least squares where no answer may be below 0, such as how much of each dye is in a mixture. If they can be below 0,
-/// use <see cref="Qr{T}"/>.
+/// Least squares where no answer may be below 0: the $x \ge 0$ that brings $Ax$ closest to $b$, such as how much of
+/// each dye is in a mixture. If they can be below 0, use <see cref="Qr{T}"/>.
 /// </summary>
 public static class NonNegativeLeastSquares
 {
     /// <summary>
-    /// Finds the x that makes the length of A * x - b as small as possible, with every x[j] at least 0. For a mixture,
-    /// A has a column for each dye alone, and b is the mixture.
+    /// Finds the $x$ that makes the length of $Ax - b$ as small as possible, with every $x_j$ at least 0. For a
+    /// mixture, $A$ has a column for each dye alone, and $b$ is the mixture.
     /// </summary>
     /// <remarks>
     /// An amount that is held at 0 is exactly 0. It does not prove that nothing is there, only that more of it would
-    /// not fit better. Rounding can also leave 1e-16 of one that is not there.
-    /// There are no standard errors, because the limit at 0 spoils them. For an interval, fit many times with
-    /// <see cref="Statistics.Bootstrap"/>.
+    /// not fit better by more than rounding. That is a few $10^{-15}$ of $b$, and more if the columns are nearly
+    /// dependent. Rounding can also leave $10^{-16}$ of one that is not there. There are no standard errors, because
+    /// the limit at 0 spoils them. For an interval, fit many times with <see cref="Statistics.Bootstrap"/>.
     /// </remarks>
     /// <exception cref="CalculationException">Many answers may be equally close, as with two equal columns.</exception>
     public static Vector<T> SolveClosest<T>(Matrix<T> a, ReadOnlySpan<T> b) where T : IFloatingPointIeee754<T>

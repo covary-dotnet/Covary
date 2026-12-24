@@ -4,9 +4,10 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The sine integral Si and the cosine integral Ci, which are areas under sin(t) / t and cos(t) / t, and the Fresnel
-/// integrals S and C. Where a curve jumps from -1 to 1, its Fourier series overshoots to about 2 / pi * Si(pi) = 1.18,
-/// however many terms you add.
+/// The sine integral $\mathrm{Si}(x) = \int_0^x \sin(t) / t\,dt$, the cosine integral
+/// $\mathrm{Ci}(x) = -\int_x^\infty \cos(t) / t\,dt$, and the Fresnel integrals $S(x) = \int_0^x \sin(\pi t^2 / 2)\,dt$
+/// and $C(x)$, with a cosine. Where a curve jumps from -1 to 1, its Fourier series overshoots to about
+/// $\tfrac{2}{\pi} \mathrm{Si}(\pi) \approx 1.18$, however many terms you add.
 /// </summary>
 public static class TrigonometricIntegral
 {
@@ -17,10 +18,11 @@ public static class TrigonometricIntegral
     private const double FresnelTailStart = 1.5;
 
     /// <summary>
-    /// The sine integral Si(x): the area under sin(t) / t for t from 0 to x. Si(pi) = 1.8519, and Si(-x) = -Si(x). The
-    /// curve is not the sinc of signal processing, which is sin(pi * t) / (pi * t).
+    /// The sine integral $\mathrm{Si}(x)$: the area under $\sin(t) / t$ for $t$ from 0 to $x$.
+    /// $\mathrm{Si}(\pi) = 1.8519$, and $\mathrm{Si}(-x) = -\mathrm{Si}(x)$. The curve is not the sinc of signal
+    /// processing, which is $\sin(\pi t) / (\pi t)$.
     /// </summary>
-    /// <param name="x">It can be infinite. Si is pi / 2 at infinity.</param>
+    /// <param name="x">It can be infinite. $\mathrm{Si}$ is $\pi / 2$ at infinity.</param>
     /// <remarks>About 15 digits are right.</remarks>
     public static double Si(double x)
     {
@@ -30,12 +32,14 @@ public static class TrigonometricIntegral
     }
 
     /// <summary>
-    /// The cosine integral Ci(x): minus the area under cos(t) / t for t from x to infinity. Ci(1) = 0.3374.
+    /// The cosine integral $\mathrm{Ci}(x)$: minus the area under $\cos(t) / t$ for $t$ from $x$ to infinity.
+    /// $\mathrm{Ci}(1) = 0.3374$.
     /// </summary>
     /// <param name="x">Above 0. It can be infinity, where Ci is 0.</param>
     /// <remarks>
-    /// For a large x it is a wave of height 1 / x. The error is at most about 3e-15 of that height, or 1e-15 of the
-    /// answer for x below 0.5. Close to a zero, such as 0.6165, it is a larger share of Ci, which is nearly 0.
+    /// For a large $x$ it is a wave of height $1 / x$. The error is at most about $3 \times 10^{-15}$ of that height,
+    /// or $10^{-15}$ of the answer for $x$ below 0.5. Close to a zero, such as 0.6165, it is a larger share of
+    /// $\mathrm{Ci}$, which is nearly 0.
     /// </remarks>
     public static double Ci(double x)
     {
@@ -45,13 +49,14 @@ public static class TrigonometricIntegral
     }
 
     /// <summary>
-    /// The Fresnel integral S(x): the area under sin(pi / 2 * t^2) for t from 0 to x. S(1) = 0.4383, and
-    /// S(-x) = -S(x). With C it draws the spiral that gives the light behind an edge, or a bend that tightens evenly.
+    /// The Fresnel integral $S(x)$: the area under $\sin(\tfrac{\pi}{2} t^2)$ for $t$ from 0 to $x$. $S(1) = 0.4383$,
+    /// and $S(-x) = -S(x)$. With $C$ it draws the spiral that gives the light behind an edge, or a bend that tightens
+    /// evenly.
     /// </summary>
-    /// <param name="x">It can be infinite. S is 1/2 at infinity.</param>
+    /// <param name="x">It can be infinite. $S$ is $1 / 2$ at infinity.</param>
     /// <remarks>
-    /// About 15 digits are right. Some books leave out the pi / 2. The area under sin(t^2) from 0 to x is
-    /// root(pi / 2) * S(x * root(2 / pi)).
+    /// About 15 digits are right. Some books leave out the $\pi / 2$. The area under $\sin(t^2)$ from 0 to $x$ is
+    /// $\sqrt{\pi / 2} S(x \sqrt{2 / \pi})$.
     /// </remarks>
     public static double FresnelS(double x)
     {
@@ -61,11 +66,11 @@ public static class TrigonometricIntegral
     }
 
     /// <summary>
-    /// The Fresnel integral C(x): the area under cos(pi / 2 * t^2) for t from 0 to x. C(1) = 0.7799, and
-    /// C(-x) = -C(x).
+    /// The Fresnel integral $C(x)$: the area under $\cos(\tfrac{\pi}{2} t^2)$ for $t$ from 0 to $x$. $C(1) = 0.7799$,
+    /// and $C(-x) = -C(x)$.
     /// </summary>
-    /// <param name="x">It can be infinite. C is 1/2 at infinity.</param>
-    /// <remarks>As accurate as <see cref="FresnelS"/>, and without the pi / 2 in the same way.</remarks>
+    /// <param name="x">It can be infinite. $C$ is $1 / 2$ at infinity.</param>
+    /// <remarks>As accurate as <see cref="FresnelS"/>, and without the $\pi / 2$ in the same way.</remarks>
     public static double FresnelC(double x)
     {
         CheckNotNaN(x, nameof(x));

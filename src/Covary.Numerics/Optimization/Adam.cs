@@ -9,7 +9,8 @@ namespace Covary.Numerics.Optimization;
 /// for each setting. The first step moves a setting by about the learning rate, unless its gradient is close to 0.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective.
 /// </remarks>
 public sealed class Adam<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>
@@ -23,11 +24,12 @@ public sealed class Adam<T> : IGradientOptimizer<T>
 
     /// <param name="learningRate">
     /// About how far to move each input in one step. Start with 0.1 for inputs of a size near 1. One that is much too
-    /// large jumps over the minimum and back, and one that is too small needs about distance / learningRate steps.
+    /// large jumps over the minimum and back, and one that is too small needs about $d / \eta$ steps, for a distance
+    /// $d$ to the minimum and a learning rate $\eta$.
     /// </param>
     /// <param name="tolerance">
-    /// The norm of the gradient to stop at. Start with 1e-5 if the inputs and the objective are of a size near 1. A
-    /// larger one stops further from the minimum, and a smaller one takes more steps.
+    /// The norm of the gradient to stop at. Start with $10^{-5}$ if the inputs and the objective are of a size near 1.
+    /// A larger one stops further from the minimum, and a smaller one takes more steps.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take. Start with 10,000, as thousands are normal. Too few end with MaximumIterations.
@@ -48,7 +50,7 @@ public sealed class Adam<T> : IGradientOptimizer<T>
     /// <summary>
     /// With other averages than usual, which few problems need. beta1 is the share of the average gradient that each
     /// step keeps, usually 0.9: closer to 1 is smoother, but slower to turn. beta2 is the same for the average squared
-    /// gradient, usually 0.999. epsilon keeps the division by its root away from 0, usually 1e-8.
+    /// gradient, usually 0.999. epsilon keeps the division by its root away from 0, usually $10^{-8}$.
     /// </summary>
     /// <inheritdoc cref="Adam{T}(T, T, int)" path="/param" />
     public Adam(

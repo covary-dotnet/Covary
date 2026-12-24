@@ -25,7 +25,7 @@ public sealed class MonotoneSpline
         _slopes = slopes;
     }
 
-    /// <summary>Finds the curve through (x[0], y[0]), (x[1], y[1]) and so on. Needs increasing x.</summary>
+    /// <summary>Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$.</summary>
     public static MonotoneSpline Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckPoints(x, y);
@@ -33,8 +33,8 @@ public sealed class MonotoneSpline
         return new MonotoneSpline(x.ToArray(), y.ToArray(), FindSlopes(x, y));
     }
 
-    /// <summary>The height of the curve at x.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
+    /// <summary>The height of the curve at $x$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     public double At(double x)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -58,8 +58,8 @@ public sealed class MonotoneSpline
         return Math.Clamp(height, Math.Min(y, yNext), Math.Max(y, yNext));
     }
 
-    /// <summary>The derivative at x, which is the slope of the curve.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
+    /// <summary>The derivative at $x$, which is the slope of the curve.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     public double DerivativeAt(double x)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -73,7 +73,7 @@ public sealed class MonotoneSpline
         return left * left * slope + 2 * left * right * (3 * line - slope - slopeNext) + right * right * slopeNext;
     }
 
-    /// <summary>The exact area between the curve and the x axis. Area below the axis counts as negative.</summary>
+    /// <summary>The exact area between the curve and the $x$ axis. Area below the axis counts as negative.</summary>
     /// <exception cref="ArgumentOutOfRangeException">An end is outside the points.</exception>
     public double Integral(double from, double to) => Gaps.Area(At, _x, from, to);
 

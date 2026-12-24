@@ -8,9 +8,15 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// A Gaussian process with a mean function, a covariance kernel and observation noise.
-/// The mean is 0 if none is given. Fit conditions the process on observations, which gives the Posterior.
+/// A Gaussian process $f \sim \mathcal{GP}(m, k)$, with a mean function $m$ and a covariance kernel $k$. The
+/// observations are $y = f(x) + \varepsilon$, with normal noise $\varepsilon \sim N(0, \sigma^2)$. The mean is 0 if
+/// none is given. Fit conditions the process on observations, which gives the Posterior.
 /// </summary>
+/// <param name="kernel">The covariance kernel $k$.</param>
+/// <param name="noiseVariance">
+/// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
+/// </param>
+/// <param name="mean">The prior mean $m$, or null for 0 everywhere.</param>
 public sealed class GaussianProcess(
     Kernel kernel,
     double noiseVariance,
@@ -19,19 +25,20 @@ public sealed class GaussianProcess(
     // the most rows of a square matrix, as an array can have 2^31 entries: 46,341^2 is just above that
     private const int MostRows = 46_340;
 
+    /// <summary>The covariance kernel $k$.</summary>
     public Kernel Kernel { get; } = kernel ?? throw new ArgumentNullException(nameof(kernel));
 
     /// <summary>
-    /// In the units of y squared. Every observation has this much noise, independent of the others, or what rounding
+    /// In the units of $y$ squared. Every observation has this much noise, independent of the others, or what rounding
     /// makes if that is more. 0 means that the observations are exact, or that their standard errors are all the noise.
     /// </summary>
     /// <remarks>
-    /// This is what others call a white noise kernel. For scatter that observations at the same x share, as when each x
-    /// is a batch measured several times, add an Rbf with a length scale far below the gaps between the x.
-    /// It is added once for each y, so for averages it is scatter that averaging does not remove.
+    /// This is what others call a white noise kernel. For scatter that observations at the same $x$ share, as when each
+    /// $x$ is a batch measured several times, add an Rbf with a length scale far below the gaps between the $x$. It is
+    /// added once for each $y$, so for averages it is scatter that averaging does not remove.
     /// <para>
-    /// For 100 observations, rounding makes noise of 2e-12 of the prior variance. So the deviation at an exact
-    /// observation is tiny, but not 0. NoiseVariances of the Posterior has the noise that Fit used.
+    /// For 100 observations, rounding makes noise of $2 \times 10^{-12}$ of the prior variance. So the deviation at an
+    /// exact observation is tiny, but not 0. NoiseVariances of the Posterior has the noise that Fit used.
     /// </para>
     /// </remarks>
     public double NoiseVariance { get; } = double.IsFinite(noiseVariance) && noiseVariance >= 0
@@ -90,7 +97,7 @@ public sealed class GaussianProcess(
 
     /// <summary>Conditions the model on observations. A GaussianProcessTrainer chooses the settings too.</summary>
     /// <remarks>
-    /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
+    /// Two different observations at the same $x$ need a noise variance above 0. So do observations that the kernel
     /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
     /// <para>
     /// The time grows with the cube of the number of observations, and more than 46,340 are an error. A Matern12,
@@ -104,7 +111,7 @@ public sealed class GaussianProcess(
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of y, counted from the prior mean, as it can be far from
+    /// observations, or rounding is over a tenth of the size of $y$, counted from the prior mean, as it can be far from
     /// the center of a Linear kernel.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -114,12 +121,12 @@ public sealed class GaussianProcess(
         Fit(Matrix<double>.FromColumns(x.ToArray()), y);
 
     /// <summary>
-    /// Conditions the model on observations with several inputs. Each row of x is one observation, and each column an
-    /// input, such as an hour. The kernel needs a length scale for each, as in new Rbf([6, 1000], 50), or On.
+    /// Conditions the model on observations with several inputs. Each row of $x$ is one observation, and each column an
+    /// input, such as an hour. The kernel needs a length scale for each, as in <c>new Rbf([6, 1000], 50)</c>, or On.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of y, counted from the prior mean, as it can be far from
+    /// observations, or rounding is over a tenth of the size of $y$, counted from the prior mean, as it can be far from
     /// the center of a Linear kernel.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -131,16 +138,17 @@ public sealed class GaussianProcess(
     /// Conditions the model on observations that are not equally sure, such as readings of two instruments.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
     /// <param name="standardErrors">
-    /// The standard error of each y, in the units of y, and not its variance. NoiseVariance comes on top. Their size
-    /// counts, and not only their ratios as in LinearRegression. For an exact y, use an error far below the others.
+    /// The standard error of each $y$, in the units of $y$, and not its variance. NoiseVariance comes on top. Their
+    /// size counts, and not only their ratios as in LinearRegression. For an exact $y$, use an error far below the
+    /// others.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors) =>
         Fit(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors)

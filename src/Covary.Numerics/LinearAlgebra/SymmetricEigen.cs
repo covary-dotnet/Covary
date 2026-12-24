@@ -6,16 +6,17 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Finds the eigenvectors of a symmetric matrix, the directions it only stretches, and the eigenvalues, how much it
-/// stretches each one.
+/// Finds the eigenvectors $v$ of a symmetric matrix $A$, the directions it only stretches, and the eigenvalues
+/// $\lambda$, how much it stretches each one: $Av = \lambda v$.
 /// </summary>
 /// <remarks>
-/// [2, 1; 1, 2] sends [1, 1] to [3, 3], which is 3 * [1, 1]. So [1, 1] is an eigenvector, and its eigenvalue is 3.
-/// For the covariance of some data, the eigenvectors are the principal components: the first is the direction in which
-/// the data varies most, and its eigenvalue is the variance in that direction.
+/// $\begin{pmatrix} 2 &amp; 1 \\ 1 &amp; 2 \end{pmatrix}$ sends $(1, 1)$ to $(3, 3)$, which is $3\,(1, 1)$. So $(1, 1)$
+/// is an eigenvector, and its eigenvalue is 3. For the covariance of some data, the eigenvectors are the principal
+/// components: the first is the direction in which the data varies most, and its eigenvalue is the variance in that
+/// direction.
 /// <para><see cref="HermitianEigen"/> takes a complex matrix, and <see cref="Eigen"/> any square one.</para>
-/// <para><see cref="GeneralizedSymmetricEigen{T}"/> compares two matrices, as in A * x = value * B * x.</para>
-/// <para>The time grows with n^3 for n rows, so it suits up to a few hundred.</para>
+/// <para><see cref="GeneralizedSymmetricEigen{T}"/> compares two matrices, as in $Ax = \lambda Bx$.</para>
+/// <para>The time grows with $n^3$ for $n$ rows, so it suits up to a few hundred.</para>
 /// </remarks>
 public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
 {
@@ -32,8 +33,8 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     public Vector<T> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) is the vector that belongs to Values[k]. They are orthonormal
-    /// (of length 1 and at right angles), so A = V * D * V^T, where V is this matrix and D has Values on its diagonal.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. They are orthonormal
+    /// (of length 1 and at right angles), so $A = VDV^T$, where $V$ is this matrix and $D$ has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// The opposite of an eigenvector is one too, so the sign is chosen to make the largest entry positive, or the
@@ -43,9 +44,14 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     public Matrix<T> Vectors { get; }
 
     /// <summary>
-    /// Factorises a symmetric matrix into V * D * V^T, its eigendecomposition. The entries on and below the
-    /// diagonal are used.
+    /// Factorises a symmetric matrix into $VDV^T$, its eigendecomposition. The entries on and below the diagonal are
+    /// used.
     /// </summary>
+    /// <remarks>
+    /// The entries above the diagonal may differ from those by rounding. For a double that is
+    /// $6 \times 10^{-6} \sqrt{|a_{i,i} a_{j,j}|}$, or $10^{-12}$ of the largest entry if that is more. An eigenvalue
+    /// smaller than the difference may have no certain digit.
+    /// </remarks>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static SymmetricEigen<T> Factorize(Matrix<T> a)
     {
