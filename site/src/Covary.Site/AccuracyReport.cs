@@ -10,14 +10,17 @@ public sealed record AccuracyReport(
     IReadOnlyList<AccuracyCheck> Checks, DateOnly Date, string System, string Runtime, SourceVersion Version)
 {
     /// <summary>Asks Covary everything. It takes a second or two.</summary>
-    /// <exception cref="InvalidOperationException">Covary has no answer to a problem, or git does not run.</exception>
+    /// <exception cref="AccuracyException">Covary has no answer, a file is damaged, or git does not run.</exception>
     public static AccuracyReport Measure() => new(
-        AccuracyChecks.Measure(),
+        new AccuracyChecks(Path.Combine(AppContext.BaseDirectory, "accuracy")).Measure(),
         DateOnly.FromDateTime(DateTime.UtcNow),
         $"{RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture})",
         RuntimeInformation.FrameworkDescription,
         SourceVersion.Read());
 }
+
+/// <summary>Why there are no numbers for the accuracy page. The message names the problem or the file.</summary>
+public sealed class AccuracyException(string message, Exception? inner = null) : Exception(message, inner);
 
 /// <summary>Which source of Covary this program was built from.</summary>
 /// <param name="Commit">All 40 characters.</param>
@@ -50,6 +53,6 @@ public sealed record SourceVersion(string Commit, bool IsPushed, bool HasChanges
 
         return git.ExitCode == 0
             ? output
-            : throw new InvalidOperationException($"The accuracy page names a commit, and git {arguments[0]} failed");
+            : throw new AccuracyException($"The accuracy page names a commit, and git {arguments[0]} failed");
     }
 }

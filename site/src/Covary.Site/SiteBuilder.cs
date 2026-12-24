@@ -25,7 +25,7 @@ public sealed class SiteBuilder
     private readonly Contents _contents;
     private readonly Func<string, Lesson> _createLesson;
     private readonly IReadOnlyList<LibraryPackage> _library;
-    private readonly AccuracyReport _accuracy;
+    private readonly AccuracyReport? _accuracy;
     private readonly PageWriter _writer;
     private readonly bool _withLessons;
     private readonly EquationWriter _equations;
@@ -35,7 +35,7 @@ public sealed class SiteBuilder
         ContentFolder content,
         Func<string, Lesson> createLesson,
         IReadOnlyList<LibraryPackage> library,
-        AccuracyReport accuracy,
+        AccuracyReport? accuracy,
         PageWriter writer,
         bool withLessons,
         EquationWriter equations)
@@ -53,14 +53,14 @@ public sealed class SiteBuilder
     /// <param name="content">The Markdown files.</param>
     /// <param name="createLesson">Gives the compiled code of a file, by the name of the file.</param>
     /// <param name="library">The packages, whose types get a page each.</param>
-    /// <param name="accuracy">What the accuracy page shows.</param>
+    /// <param name="accuracy">What the accuracy page shows. Only a preview may leave out the page, with null.</param>
     /// <param name="withDrafts">Also builds lessons that Index.md does not list, and accepts PLACEHOLDER text.</param>
     /// <param name="withLessons">Writes the lessons too. Without them, the home page is about the library.</param>
     public static SiteResult Build(
         ContentFolder content,
         Func<string, Lesson> createLesson,
         IReadOnlyList<LibraryPackage> library,
-        AccuracyReport accuracy,
+        AccuracyReport? accuracy,
         bool withDrafts,
         bool withLessons = true)
     {
@@ -153,9 +153,10 @@ public sealed class SiteBuilder
         pages.Add(GettingStartedPage.Address, _writer.Write<GettingStartedPage>(
             (nameof(GettingStartedPage.Library), _library)));
         pages.Add(LibraryPage.Address, _writer.Write<LibraryPage>((nameof(LibraryPage.Library), _library)));
-        pages.Add(AccuracyPage.Address, _writer.Write<AccuracyPage>(
-            (nameof(AccuracyPage.Library), _library),
-            (nameof(AccuracyPage.Report), _accuracy)));
+        if (_accuracy is not null)
+            pages.Add(AccuracyPage.Address, _writer.Write<AccuracyPage>(
+                (nameof(AccuracyPage.Library), _library),
+                (nameof(AccuracyPage.Report), _accuracy)));
 
         foreach (var package in _library)
         {

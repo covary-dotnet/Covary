@@ -46,8 +46,9 @@ public sealed class PreviewTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(output, "site.css"), "");
 
         var started = new TaskCompletionSource<string>();
+        // without the accuracy page, as when Covary has no answer to one of its problems. The rest has to work then too
         var preview = new Preview(
-            Path.Combine(_folder.FullName, "content"), [TestSite.Package], TestSite.Accuracy, output);
+            Path.Combine(_folder.FullName, "content"), [TestSite.Package], accuracy: null, output);
         _preview = preview.Serve("http://127.0.0.1:0", started.SetResult, _stop.Token);
         await await Task.WhenAny(started.Task, _preview); // the preview only ends first if it fails
         _browser.BaseAddress = new Uri(await started.Task);
@@ -146,6 +147,17 @@ public sealed class PreviewTests : IAsyncLifetime
         var response = await _browser.GetAsync("/nothing/", Cancelled);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Serve_WhenTheAccuracyPageCouldNotBeMeasured_SaysSoOnlyThere()
+    {
+        var response = await _browser.GetAsync("/library/accuracy/", Cancelled);
+
+        Assert.Contains(
+            "The accuracy page could not be measured. The terminal says why",
+            await response.Content.ReadAsStringAsync(Cancelled));
+        Assert.DoesNotContain("role=\"alert\"", await _browser.GetStringAsync(Page, Cancelled));
     }
 
     /// <summary>The page, as soon as it has this text.</summary>

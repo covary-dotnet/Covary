@@ -26,15 +26,15 @@ if (!files.Contains(ContentFolder.HomeName))
 }
 
 var library = LibraryReader.ReadPackages("src");
-AccuracyReport accuracy;
+AccuracyReport? accuracy = null;
 try
 {
     accuracy = AccuracyReport.Measure();
 }
-catch (InvalidOperationException problem)
+catch (Exception problem)
 {
+    // whatever it is, somebody who writes a lesson can go on without this page
     Console.Error.WriteLine(problem.Message);
-    return 1;
 }
 
 if (args is not [var output, ..])
@@ -59,6 +59,9 @@ if (args is not [var output, ..])
         return 1;
     }
 }
+
+// the site is never published without its accuracy page
+if (accuracy is null) return 1;
 
 // a page that this build does not write, such as a draft, would stay and be published
 if (File.Exists(Path.Combine(output, "index.html")))

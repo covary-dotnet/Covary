@@ -15,13 +15,18 @@ namespace Covary.Site;
 /// Asks Covary every problem in the accuracy folder, and counts the digits that agree with the answers there. Each file
 /// says where its answers come from.
 /// </summary>
-public static class AccuracyChecks
+/// <param name="folder">Where the files are.</param>
+public sealed class AccuracyChecks(string folder)
 {
+    /// <summary>Which numbers on the page the build does not work out.</summary>
+    public const string Stored =
+        "Only Covary's answers are new each time that this page is made. NIST publishes its values. The other " +
+        "answers are stored: Arb (FLINT 3.6.0), mpmath 1.3.0, SciPy 1.18.1 and GPyTorch 1.15.2 ran in December 2026, " +
+        "on a Mac with Apple silicon. GPyTorch used double precision, and none of its fast approximations.";
+
     private const string GPyTorch = "GPyTorch 1.15.2";
     private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
     private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
-
-    private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "accuracy");
 
     private static readonly AccuracySource Certified = new(
         "Certified values",
@@ -43,14 +48,14 @@ public static class AccuracyChecks
     /// <summary>From the one that proves most to the one that proves least.</summary>
     public static readonly IReadOnlyList<AccuracySource> Kinds = [Certified, ManyDigits, OtherLibrary];
 
-    /// <exception cref="InvalidOperationException">Covary throws, or gives something that is not a number.</exception>
-    public static IReadOnlyList<AccuracyCheck> Measure() =>
+    /// <exception cref="AccuracyException">Covary has no answer, or a file is missing or damaged.</exception>
+    public IReadOnlyList<AccuracyCheck> Measure() =>
         [.. CheckSamples(), .. CheckTables(), .. CheckFunctions(), .. CheckGaussianProcesses()];
 
     /// <summary>
     /// Covary's answers to a problem. If there is none, the build stops, because the page would look better without it.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Covary throws, or gives something that is not a number.</exception>
+    /// <exception cref="AccuracyException">Covary throws, or gives something that is not a number.</exception>
     public static double[] Ask(string problem, Func<double[]> covary)
     {
         double[] answers;
@@ -60,13 +65,13 @@ public static class AccuracyChecks
         }
         catch (Exception exception)
         {
-            throw new InvalidOperationException(
+            throw new AccuracyException(
                 $"The accuracy page has no result for {problem}. Covary threw: {exception.Message}", exception);
         }
 
         return answers.All(double.IsFinite)
             ? answers
-            : throw new InvalidOperationException(
+            : throw new AccuracyException(
                 $"The accuracy page has no result for {problem}. Covary gave {string.Join(", ", answers)}");
     }
 
@@ -74,22 +79,22 @@ public static class AccuracyChecks
 
     // another collection of NIST, such as its regressions, is one more method like these two, with its files in nist
 
-    private static IEnumerable<AccuracyCheck> CheckSamples()
+    private IEnumerable<AccuracyCheck> CheckSamples()
     {
-        string[] names =
+        (string Name, int Count)[] sets =
         [
-            "PiDigits", "Lottery", "Lew", "Mavro", "Michelso",
-            "NumAcc1", "NumAcc2", "NumAcc3", "NumAcc4",
+            ("PiDigits", 5000), ("Lottery", 218), ("Lew", 200), ("Mavro", 50), ("Michelso", 100),
+            ("NumAcc1", 3), ("NumAcc2", 1001), ("NumAcc3", 1001), ("NumAcc4", 1001),
         ];
-        List<AccuracyCase> means = [], deviations = [], correlations = [];
-        foreach (var name in names)
+        var cases = sets.Select(set => Use($"nist/{set.Name}.txt", lines =>
         {
-            var file = ReadBlocks($"nist/{name}.txt").Single();
+            var file = ReadBlocks(lines).Single();
             var values = ReadNumbers(file["data"]);
+            Expect(set.Count, values.Length, "values");
             var about = string.Join(" ", file["about"]);
 
             // all at once, and one value after the other
-            var answers = Ask($"the statistics of {name}", () =>
+            var answers = Ask($"the statistics of {set.Name}", () =>
             {
                 var running = new RunningStatistics();
                 foreach (var value in values)
@@ -102,46 +107,54 @@ public static class AccuracyChecks
 
             // the values start at lag -(n - 1), so lag 1 is entry n
             var correlation = Ask(
-                $"the autocorrelation of {name}",
+                $"the autocorrelation of {set.Name}",
                 () => [CrossCorrelation.Between(values, values).Values[values.Length]]);
 
-            means.Add(new AccuracyCase(about, CountLowest(answers[..2], file["mean"])));
-            deviations.Add(new AccuracyCase(
-                about,
-                CountLowest(answers[2..], file["standard deviation"]),
-                Limit: CountBetween(file["standard deviation of the doubles"], file["standard deviation"])));
-            correlations.Add(new AccuracyCase(about, CountLowest(correlation, file["autocorrelation"])));
-        }
+            var certified = file["standard deviation"];
+            return (
+                Mean: new AccuracyCase(about, CountLowest(answers[..2], file["mean"])),
+                Deviation: new AccuracyCase(
+                    about,
+                    CountLowest(answers[2..], certified),
+                    Limit: CountBetween(ExpectWhole(file["standard deviation of the doubles"]), certified)),
+                Correlation: new AccuracyCase(about, CountLowest(correlation, file["autocorrelation"])));
+        })).ToList();
 
-        yield return new("Statistics", "Mean", Certified, "NIST", Samples, means);
-        yield return new("Statistics", "Standard deviation", Certified, "NIST", Samples, deviations)
+        yield return new("Statistics", "Mean", Certified, "NIST", Samples, [.. cases.Select(one => one.Mean)]);
+        yield return new(
+            "Statistics", "Standard deviation", Certified, "NIST", Samples, [.. cases.Select(one => one.Deviation)])
         {
             Note = "In some of the sets, values such as 10000000.2 differ only in the last digit. Rounding them to " +
                    "doubles already changes the standard deviation.",
         };
         yield return new(
-            "Signals", "Autocorrelation, of each value with the next", Certified, "NIST", Samples, correlations);
+            "Signals", "Autocorrelation, of each value with the next", Certified, "NIST", Samples,
+            [.. cases.Select(one => one.Correlation)]);
     }
 
-    private static IEnumerable<AccuracyCheck> CheckTables()
+    private IEnumerable<AccuracyCheck> CheckTables()
     {
-        string[] names =
+        (string Name, int Groups, int Count)[] sets =
         [
-            "SiRstv", "AtmWtAg",
-            "SmLs01", "SmLs02", "SmLs03", "SmLs04", "SmLs05", "SmLs06", "SmLs07", "SmLs08", "SmLs09",
+            ("SiRstv", 5, 25), ("AtmWtAg", 2, 48),
+            ("SmLs01", 9, 189), ("SmLs02", 9, 1809), ("SmLs03", 9, 18009),
+            ("SmLs04", 9, 189), ("SmLs05", 9, 1809), ("SmLs06", 9, 18009),
+            ("SmLs07", 9, 189), ("SmLs08", 9, 1809), ("SmLs09", 9, 18009),
         ];
-        var cases = names.Select(name =>
+        var cases = sets.Select(set => Use($"nist/{set.Name}.txt", lines =>
         {
-            var file = ReadBlocks($"nist/{name}.txt").Single();
+            var file = ReadBlocks(lines).Single();
             double[][] groups =
                 [.. file.Where(part => part.Key.StartsWith("group")).Select(part => ReadNumbers(part.Value))];
+            Expect(set.Groups, groups.Length, "groups");
+            Expect(set.Count, groups.Sum(group => group.Length), "values");
 
             return new AccuracyCase(
                 string.Join(" ", file["about"]),
-                CountLowest(Ask($"F of {name}", () => [HypothesisTest.OneWayAnova(groups).Statistic]), file["F"]),
-                Limit: CountBetween(file["F of the doubles"], file["F"]),
+                CountLowest(Ask($"F of {set.Name}", () => [HypothesisTest.OneWayAnova(groups).Statistic]), file["F"]),
+                Limit: CountBetween(ExpectWhole(file["F of the doubles"]), file["F"]),
                 Other: CountBetween(file["F of SciPy 1.18.1"], file["F"]));
-        });
+        }));
 
         yield return new("Statistics", "One-way analysis of variance, F", Certified, "NIST", Tables, [.. cases])
         {
@@ -153,7 +166,7 @@ public static class AccuracyChecks
 
     // ----- Arb -----
 
-    private static IEnumerable<AccuracyCheck> CheckFunctions()
+    private IEnumerable<AccuracyCheck> CheckFunctions()
     {
         const string Special = "Special functions";
         const string Distributions = "Distributions";
@@ -172,11 +185,11 @@ public static class AccuracyChecks
         yield return CompareWithArb(
             Special,
             "Incomplete gamma and beta functions",
-            "Shapes from 0.1 to 100,000 for gamma, and to 10,000 for beta. 141 cases with an answer below 1e-300 are " +
-            "left out.",
+            "For gamma, shapes a from 0.1 to 100,000, and x from a / 2 to 2a. For beta, shapes from 0.1 to 10,000, " +
+            "and x within 3 standard deviations of the mean. 141 cases with an answer below 1e-300 are left out.",
             [
-                .. Check("GammaFunction.RegularizedLower", a => GammaFunction.RegularizedLower(a[0], a[1])),
-                .. Check("GammaFunction.RegularizedUpper", a => GammaFunction.RegularizedUpper(a[0], a[1])),
+                .. Check("GammaFunction.RegularizedLower", a => GammaFunction.RegularizedLower(a[0], a[1]), cases: 958),
+                .. Check("GammaFunction.RegularizedUpper", a => GammaFunction.RegularizedUpper(a[0], a[1]), cases: 901),
                 .. Check("BetaFunction.Regularized", a => BetaFunction.Regularized(a[0], a[1], a[2])),
             ]);
         yield return CompareWithArb(
@@ -190,7 +203,7 @@ public static class AccuracyChecks
         yield return CompareWithArb(
             Special,
             "Bessel functions J, Y, I and K, and the logs of I and K",
-            "Orders 0 to 20, and x up to 1,000 for J and Y, 500 for I and K, and 10,000 for the logs.",
+            "Orders 0, 1, 2.5, 7 and 20, and x up to 1,000 for J and Y, 500 for I and K, and 10,000 for the logs.",
             [
                 .. Check("BesselFunction.J", a => BesselFunction.J(a[0], a[1])),
                 .. Check("BesselFunction.Y", a => BesselFunction.Y(a[0], a[1])),
@@ -202,7 +215,8 @@ public static class AccuracyChecks
         yield return CompareWithArb(
             Special,
             "Elliptic integrals, complete and up to an angle",
-            "m from 0 to 1, and angles up to pi / 2. Larger angles are not measured.",
+            "m from 0 to 1 for the complete ones. Up to an angle, m from 0 to 0.999, and angles from 0.01 to 1.57, " +
+            "just below pi / 2. Larger angles are not measured.",
             [
                 .. Check("EllipticIntegral.K", a => EllipticIntegral.K(a[0])),
                 .. Check("EllipticIntegral.E", a => EllipticIntegral.E(a[0])),
@@ -256,7 +270,8 @@ public static class AccuracyChecks
         yield return CompareWithArb(
             Distributions,
             "Counts: binomial, Poisson and hypergeometric",
-            "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000.",
+            "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000. Each count is within 6 " +
+            "standard deviations of the mean.",
             [
                 .. Check("Binomial.Probability", a => new Binomial((int)a[0], a[1]).Probability((int)a[2])),
                 .. Check(
@@ -268,7 +283,6 @@ public static class AccuracyChecks
                     "Hypergeometric.Probability",
                     a => new Hypergeometric((int)a[0], (int)a[1], (int)a[2]).Probability((int)a[3])),
             ]);
-
     }
 
     private static AccuracyCheck CompareWithArb(
@@ -280,21 +294,28 @@ public static class AccuracyChecks
     /// The compiler gives the text of <paramref name="covary"/>, such as a => ErrorFunction.Erf(a[0]). With the numbers
     /// in it, it names the case.
     /// </param>
-    private static IEnumerable<AccuracyCase> Check(
-        string file, Func<double[], double> covary, [CallerArgumentExpression(nameof(covary))] string code = "")
+    private IReadOnlyList<AccuracyCase> Check(
+        string file,
+        Func<double[], double> covary,
+        int cases = 1000,
+        [CallerArgumentExpression(nameof(covary))] string code = "") => Use($"arb/{file}.txt", lines =>
     {
+        Expect(cases, lines.Length, "cases");
+
         code = code["a => ".Length..].Replace("(int)", "");
-        foreach (var line in ReadLines($"arb/{file}.txt"))
+        return lines.Select(line =>
         {
             var numbers = line.Split(' ');
             var name = Regex.Replace(code, @"a\[(\d)\]", place => numbers[place.Groups[1].Value[0] - '0']);
             var ours = Ask(name, () => [covary(ReadNumbers(numbers[..^1]))]);
             var answer = double.Parse(numbers[^1], CultureInfo.InvariantCulture);
 
-            yield return new AccuracyCase(
-                name, AgreeingDigits.Count(ours[0], numbers[^1]), answer.ToString("g4", CultureInfo.InvariantCulture));
-        }
-    }
+            return new AccuracyCase(
+                name,
+                CountLowest(ours, ExpectWhole(numbers[^1..])),
+                answer.ToString("g4", CultureInfo.InvariantCulture));
+        }).ToList();
+    });
 
     // ----- mpmath and GPyTorch -----
 
@@ -320,8 +341,10 @@ public static class AccuracyChecks
         ["RationalQuadratic"] = new RationalQuadratic([1.5, 4], alpha: 0.7, variance: 2),
     };
 
-    private static IEnumerable<AccuracyCheck> CheckGaussianProcesses()
+    private IEnumerable<AccuracyCheck> CheckGaussianProcesses()
     {
+        const string Note =
+            "Seven kernels and two combinations of them, with 6 and with 60 readings, and with more and less noise.";
         (string Quantity, string What)[] rows =
         [
             ("mean", "Predicted mean"),
@@ -335,11 +358,11 @@ public static class AccuracyChecks
             yield return new("Gaussian processes", what, ManyDigits, "mpmath, 50 digits", "https://mpmath.org",
             [
                 .. problems.Select(problem => new AccuracyCase(
-                    problem.Name, CountLowest(problem.Ours[quantity], problem.File[$"{quantity}, mpmath"]))),
+                    problem.Name,
+                    CountLowest(problem.Ours[quantity], ExpectWhole(problem.File[$"{quantity}, mpmath"])))),
             ])
             {
-                Note = "Seven kernels and two combinations of them, with 6 and with 60 readings, and with more and " +
-                       "less noise.",
+                Note = Note,
             };
         }
 
@@ -353,56 +376,73 @@ public static class AccuracyChecks
                     Other: CountBetween(problem.File[$"{quantity}, GPyTorch"], problem.File[$"{quantity}, mpmath"]))),
             ])
             {
-                Note = "The same cases as with mpmath.",
+                Note = Note,
                 Other = "mpmath",
             };
         }
     }
 
     /// <summary>Every kernel, with much noise and with little, on the same places.</summary>
-    private static IEnumerable<(string Name, Dictionary<string, double[]> Ours, Dictionary<string, string[]> File)>
-        FitAll(int inputs, int readings)
+    private List<GaussianProcessProblem> FitAll(int inputs, int readings)
     {
         var plural = inputs == 1 ? "" : "s";
-        var blocks = ReadBlocks($"gaussian-processes/{inputs}-input{plural}-{readings}-readings.txt");
-        var x = ReadNumbers(blocks[0]["observed at"]).Chunk(inputs).ToArray();
-        var places = ReadNumbers(blocks[0]["predicted at"]).Chunk(inputs).ToArray();
+        var kernels = inputs == 1 ? OneInput : TwoInputs;
 
-        foreach (var file in blocks.Skip(1))
+        return Use($"gaussian-processes/{inputs}-input{plural}-{readings}-readings.txt", lines =>
         {
-            var kernel = string.Join(" ", file["kernel"]);
-            var noise = ReadNumbers(file["noise"])[0];
-            var name = $"the kernel {kernel}, with {readings} readings of {inputs} input{plural} and a noise " +
-                       $"variance of {noise}";
+            var blocks = ReadBlocks(lines);
+            var x = ReadNumbers(blocks[0]["observed at"]).Chunk(inputs).ToArray();
+            var places = ReadNumbers(blocks[0]["predicted at"]).Chunk(inputs).ToArray();
+            Expect(readings, x.Length, "readings");
+            Expect(8, places.Length, "places to predict at");
+            Expect(2 * kernels.Count, blocks.Count - 1, "problems");
 
-            var ours = Ask(name, () =>
+            return blocks.Skip(1).Select(file =>
             {
-                var process = new GaussianProcess((inputs == 1 ? OneInput : TwoInputs)[kernel], noise);
-                var posterior = process.Fit(Matrix<double>.From(x), ReadNumbers(file["y"]));
-                var predictions = places.Select(place => posterior.Predict(place)).ToList();
+                var kernel = string.Join(" ", file["kernel"]);
+                var noise = ReadNumbers(file["noise"])[0];
+                var name = $"the kernel {kernel}, with {readings} readings of {inputs} input{plural} and a noise " +
+                           $"variance of {noise}";
+                var y = ReadNumbers(file["y"]);
+                Expect(readings, y.Length, "values of y");
 
-                return
-                [
-                    .. predictions.Select(prediction => prediction.Mean),
-                    .. predictions.Select(prediction => prediction.Variance),
-                    posterior.LogMarginalLikelihood,
-                ];
-            });
+                var ours = Ask(name, () =>
+                {
+                    var posterior = new GaussianProcess(kernels[kernel], noise).Fit(Matrix<double>.From(x), y);
+                    var predictions = places.Select(place => posterior.Predict(place)).ToList();
 
-            yield return (name, new Dictionary<string, double[]>
-            {
-                ["mean"] = ours[..places.Length],
-                ["variance"] = ours[places.Length..^1],
-                ["log marginal likelihood"] = ours[^1..],
-            }, file);
-        }
+                    return
+                    [
+                        .. predictions.Select(prediction => prediction.Mean),
+                        .. predictions.Select(prediction => prediction.Variance),
+                        posterior.LogMarginalLikelihood,
+                    ];
+                });
+
+                return new GaussianProcessProblem(name, file, new Dictionary<string, double[]>
+                {
+                    ["mean"] = ours[..places.Length],
+                    ["variance"] = ours[places.Length..^1],
+                    ["log marginal likelihood"] = ours[^1..],
+                });
+            }).ToList();
+        });
     }
+
+    private sealed record GaussianProcessProblem(
+        string Name, Dictionary<string, string[]> File, Dictionary<string, double[]> Ours);
 
     // ----- digits -----
 
-    /// <summary>One reference for each answer, or one for all of them.</summary>
-    private static double CountLowest(double[] ours, string[] references) =>
-        ours.Select((answer, i) => AgreeingDigits.Count(answer, references[references.Length == 1 ? 0 : i])).Min();
+    /// <summary>The digits of the worst answer. There is one reference for each, or one for all of them.</summary>
+    private static double CountLowest(double[] ours, string[] references)
+    {
+        if (references.Length != 1) Expect(ours.Length, references.Length, "references");
+
+        return ours
+            .Select((answer, i) => AgreeingDigits.Count(answer, references[references.Length == 1 ? 0 : i]))
+            .Min();
+    }
 
     /// <summary>The digits of a stored answer that is not Covary's.</summary>
     private static double CountBetween(string[] theirs, string[] references) =>
@@ -410,19 +450,51 @@ public static class AccuracyChecks
 
     // ----- files -----
 
+    /// <summary>Reads the lines of a file without its comments, and names the file if it is of no use.</summary>
+    /// <exception cref="AccuracyException">The file is missing or damaged, or Covary has no answer.</exception>
+    private T Use<T>(string file, Func<string[], T> measure)
+    {
+        try
+        {
+            return measure([.. File.ReadLines(Path.Combine(folder, file)).Where(line => !line.StartsWith('#'))]);
+        }
+        catch (Exception exception) when (exception is not AccuracyException)
+        {
+            throw new AccuracyException(
+                $"The accuracy page cannot use the file accuracy/{file}. {exception.Message}", exception);
+        }
+    }
+
+    /// <summary>A file that lost a part would leave out cases, and the page could look better for it.</summary>
+    private static void Expect(int expected, int found, string what)
+    {
+        if (found != expected) throw new FormatException($"It has {found:N0} {what}, and should have {expected:N0}");
+    }
+
+    /// <summary>
+    /// Arb and mpmath wrote 20 digits for every answer, zeros at the end included, so one with fewer was cut short.
+    /// </summary>
+    private static string[] ExpectWhole(string[] answers)
+    {
+        foreach (var answer in answers)
+        {
+            var digits = answer.Split('e')[0].TrimStart('-', '0', '.').Count(char.IsDigit);
+            if (digits != 20) throw new FormatException($"The answer {answer} should have 20 digits, and has {digits}");
+        }
+
+        return answers;
+    }
+
     private static double[] ReadNumbers(string[] words) =>
         [.. words.Select(word => double.Parse(word, CultureInfo.InvariantCulture))];
-
-    private static IEnumerable<string> ReadLines(string file) =>
-        File.ReadLines(Path.Combine(Folder, file)).Where(line => !line.StartsWith('#'));
 
     /// <summary>
     /// The blocks of a file, which have an empty line between them. A part of a block is a name, a colon and words, and
     /// a line that starts with spaces goes on with the part above it. 500 x (1.1 1.3) is that pair 500 times.
     /// </summary>
-    private static List<Dictionary<string, string[]>> ReadBlocks(string file)
+    private static List<Dictionary<string, string[]>> ReadBlocks(string[] lines)
     {
-        var text = string.Join('\n', ReadLines(file)).Replace("\n  ", " ");
+        var text = string.Join('\n', lines).Replace("\n  ", " ");
         text = Regex.Replace(text, @"(\d+) x \((.*?)\)", pair =>
             string.Join(' ', Enumerable.Repeat(pair.Groups[2].Value, int.Parse(pair.Groups[1].Value))));
 
