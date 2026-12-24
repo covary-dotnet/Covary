@@ -158,8 +158,10 @@ public class LinearSystemRules
             Assert.False(_known.Weak == 0, $"{solver} found an answer, but A is singular");
 
             // from here on A can be singular once its entries are rounded, and then x is one answer of many. If b is 0
-            // where terms cancelled, another of them can have only 0s there, and then nothing in it looks rounded
-            if (_lostToRounding >= 1 && (_cancels || lost > 1000)) return;
+            // where terms cancelled, another of them can have only 0s there, and then nothing in it looks rounded.
+            // Lu, SparseLu and BandedLu can also return another one if the rows have different units
+            var unitsDiffer = !inUnits && _known.Units.Distinct().Count() > 1;
+            if (_lostToRounding >= 1 && (_cancels || unitsDiffer || lost > 1000)) return;
 
             // it promises a tenth, but by an estimate that can be a few times too low
             var off = (answer - _x).ToArray().Select(Of).Max();
