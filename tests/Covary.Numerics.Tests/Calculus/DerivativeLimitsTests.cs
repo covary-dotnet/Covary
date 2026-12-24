@@ -1,15 +1,11 @@
 using Covary.Numerics.Calculus;
+using static Covary.Numerics.Tests.UnitSizes;
 
 namespace Covary.Numerics.Tests.Calculus;
 
 /// <summary>Derivative.At along rows of functions with a known slope, and both sides of what it accepts.</summary>
 public class DerivativeLimitsTests
 {
-    private static readonly double[] Units = [1e-6, 1, 1e6];
-
-    private static readonly (double Width, double Height)[] UnitPairs =
-        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
-
     // each with its derivative, at points where it bends gently over a step of 1
     private static readonly (string Name, Func<double, double> F, Func<double, double> Slope)[] Curves =
     [
@@ -50,6 +46,7 @@ public class DerivativeLimitsTests
     [InlineData(1e-6, 1e-6)]
     [InlineData(1e-7, 1e-5)]
     [InlineData(1e-8, 1e-5)]
+    [InlineData(3e-9, 1e-4)]
     public void At_WhenAConstantIsFarLargerThanTheCurve_KeepsTheDigitsOfTheRemarks(double share, double tolerance)
     {
         // the constant makes the slope this share of f(x) / largestStep
@@ -117,7 +114,7 @@ public class DerivativeLimitsTests
             double Found(double slope) =>
                 Derivative.At(u => height * (1 + slope * (u / width)), 0, largestStep: width) * width / height;
 
-            Assert.Equal(1.9e-10, Found(1.9e-10), 1.8e-14);
+            Assert.Equal(1.8e-10, Found(1.8e-10), 1.8e-14);
             Assert.Throws<CalculationException>(() => Found(1.7e-10));
         }
     }

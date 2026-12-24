@@ -1,4 +1,5 @@
 using Covary.Numerics.Calculus;
+using static Covary.Numerics.Tests.UnitSizes;
 
 namespace Covary.Numerics.Tests.Calculus;
 
@@ -6,11 +7,6 @@ namespace Covary.Numerics.Tests.Calculus;
 public class IntegralLimitsTests
 {
     private const double Infinity = double.PositiveInfinity;
-
-    private static readonly double[] Units = [1e-6, 1, 1e6];
-
-    private static readonly (double Width, double Height)[] UnitPairs =
-        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
 
     [Fact]
     public void Between_ForPlainCurvesInAnyUnits_FindsEveryArea()
