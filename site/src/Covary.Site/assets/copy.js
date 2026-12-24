@@ -1,10 +1,13 @@
-// Copies the words of a button when it is pressed, and says so for a moment.
-for (const button of document.querySelectorAll("button[data-copy]")) {
-    const status = button.querySelector("[role=status]");
+// Copies a command when its box is pressed, or the button in it that the keyboard reaches, and says so for a moment.
+for (const box of document.querySelectorAll("[data-copy]")) {
+    const status = box.querySelector("[role=status]");
 
-    button.addEventListener("click", async () => {
+    box.addEventListener("click", async event => {
+        // the end of selecting some of the words is a click too
+        if (event.target.tagName !== "BUTTON" && !getSelection().isCollapsed) return;
+
         try {
-            await navigator.clipboard.writeText(button.dataset.copy);
+            await navigator.clipboard.writeText(box.dataset.copy);
             status.textContent = "Copied";
         } catch {
             status.textContent = "Select to copy";

@@ -162,8 +162,7 @@ async Task Search()
 async Task TreeStaysStill()
 {
     // every package is open, and at 700 pixels the tree does not fit
-    await chrome.Send("Emulation.setDeviceMetricsOverride",
-        new() { ["width"] = 1280, ["height"] = 700, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+    await SetHeight(700);
     await chrome.Open("/library/");
     await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
 
@@ -176,14 +175,32 @@ async Task TreeStaysStill()
             places.Add((double)(await chrome.Run($$"""
                 document.querySelector("a[data-part='{{package}}']").getBoundingClientRect().top
                 """))!);
-            await chrome.Expect("""
-                [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
-                    const box = link.getBoundingClientRect();
-                    return box.top >= 64 && box.bottom <= innerHeight;
-                })
-                """);
+            await CheckLink(page);
         }
         if (places.Count != 1) chrome.Errors.Add($"{package} is at {string.Join(", ", places)} pixels");
+    }
+
+    // the lists that somebody opened are still open
+    if (!(bool)(await chrome.Run("[...document.querySelectorAll('details[data-list]')].every(list => list.open)"))!)
+        chrome.Errors.Add("A list of the tree closed by itself");
+
+    // the end of this package is far below its start, so a low window has to go on to it
+    await SetHeight(400);
+    await chrome.Open("/library/numerics/time-series/");
+    await CheckLink("/library/numerics/time-series/");
+
+    Task SetHeight(int height) => chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = height, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+
+    async Task CheckLink(string page)
+    {
+        var isInSight = (bool)(await chrome.Run("""
+            [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
+                const box = link.getBoundingClientRect();
+                return box.top >= 64 && box.bottom <= innerHeight;
+            })
+            """))!;
+        if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
     }
 }
 

@@ -171,6 +171,16 @@ public class LibraryPagesTests
         Assert.Equal(expected, SiteSetup.ToText(comment));
 
     [Fact]
+    public void Build_WhenACommentHasAMistakeInItsMaths_ShowsTheEquation()
+    {
+        const string Code = @"namespace Covary.Shapes; /// <summary>Half, or $\frac{1$.</summary>
+            public class Disc;";
+
+        var mistake = Assert.Throws<InvalidOperationException>(() => BuildLibrary(Code));
+        Assert.StartsWith(@"A comment in src has $\frac{1$: ", mistake.Message);
+    }
+
+    [Fact]
     public void Build_WhenACommentHasMaths_WritesTheEquationAndLeavesCodeAlone()
     {
         var site = BuildLibrary("""

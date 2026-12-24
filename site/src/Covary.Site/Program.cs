@@ -36,7 +36,9 @@ if (args is not [var output, ..])
     {
         await new Preview("content", library, Folder, withLessons).Serve(
             "http://127.0.0.1:5188",
-            address => Console.WriteLine($"The site is at {address}. Save a lesson, and its page changes"));
+            address => Console.WriteLine($"The site is at {address}. " + (withLessons
+                ? "Save a lesson, and its page changes"
+                : "Add -- --lessons to see the lessons too")));
         return 0;
     }
     catch (IOException problem)
@@ -45,6 +47,13 @@ if (args is not [var output, ..])
         Console.Error.WriteLine(problem.Message);
         return 1;
     }
+}
+
+// a page that this build does not write, such as a draft, would stay and be published
+if (File.Exists(Path.Combine(output, "index.html")))
+{
+    Console.Error.WriteLine($"{output} has a site in it already. Delete it, or name another folder.");
+    return 1;
 }
 
 var site = SiteBuilder.Build(

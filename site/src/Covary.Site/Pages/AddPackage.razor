@@ -7,13 +7,12 @@
     <ul class="space-y-2">
         @foreach (var command in Commands)
         {
-            <li>
-                @* the script copies it. Without one, the words can still be selected *@
-                <button type="button" class="@CopyButton"
-                        data-copy="@command" title="Click to copy">
-                    <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
-                    <span class="@Copied" role="status"></span>
-                </button>
+            @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
+            <li class="@Command" data-copy="@command" title="Click to copy">
+                <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
+                        aria-label="Copy @command"></button>
+                <span class="@Copied" role="status"></span>
             </li>
         }
     </ul>
@@ -22,12 +21,11 @@
 </div>
 
 @code {
-    private const string CopyButton =
-        "navy relative block w-full cursor-pointer select-text overflow-hidden rounded-box border " +
-        "border-line px-4 py-2.5 text-left hover:border-quiet hover:bg-wash active:border-apricot " +
-        "active:bg-apricot active:text-navy";
+    private const string Command =
+        "navy relative cursor-pointer overflow-hidden rounded-box border border-line px-4 py-2.5 " +
+        "hover:border-quiet hover:bg-wash active:border-apricot active:bg-apricot active:text-navy";
 
-    // over the end of the command, which blurs and fades out below it, so that the button keeps its size
+    // over the end of the command, which blurs and fades out below it, so that the box keeps its size
     private const string Copied =
         "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 text-small text-apricot " +
         "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] " +

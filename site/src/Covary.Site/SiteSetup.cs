@@ -13,9 +13,21 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
     /// The HTML of a comment, with its equations written. They are TeX between dollars, as in a lesson, and a dollar
     /// inside code stays a dollar.
     /// </summary>
-    public string WriteMaths(string html) => CodeOrEquation().Replace(html, match => match.Groups["tex"].Success
-        ? Equations.Write(WebUtility.HtmlDecode(match.Groups["tex"].Value), onItsOwn: false)
-        : match.Value);
+    /// <exception cref="InvalidOperationException">KaTeX cannot read an equation.</exception>
+    public string WriteMaths(string html) => CodeOrEquation().Replace(html, match =>
+    {
+        if (!match.Groups["tex"].Success) return match.Value;
+
+        var tex = WebUtility.HtmlDecode(match.Groups["tex"].Value);
+        try
+        {
+            return Equations.Write(tex, onItsOwn: false);
+        }
+        catch (EquationException problem)
+        {
+            throw new InvalidOperationException($"A comment in src has ${tex}$: {problem.Message}", problem);
+        }
+    });
 
     /// <summary>
     /// The same as words alone, for the search and for a search engine: \sqrt{2\pi} is sqrt(2 pi).

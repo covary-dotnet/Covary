@@ -94,7 +94,8 @@ jobs:
           retention-days: 7
 
   # Puts exactly the pages that were tested on covary.org, after each merge into main
-  # It is skipped until the repository has the variable CLOUDFLARE_ACCOUNT_ID
+  # It is skipped until the repository has the variable CLOUDFLARE_ACCOUNT_ID. Create the environment first, open to
+  # main alone, and keep the token in it: as a secret of the repository, any branch could use it
   publish-site:
     needs: [test, site]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
@@ -110,9 +111,16 @@ jobs:
         with:
           name: website
           path: published
-      - run: >
-          npx --yes wrangler@4.177.0 pages deploy published
-          --project-name covary --branch main --commit-hash "$GITHUB_SHA"
+      - name: Publish, unless main has moved on, as an older run would put old pages back
+        shell: bash # stops if git fails, and not only the last command of a line
+        run: |
+          newest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
+          if [ "$newest" != "$GITHUB_SHA" ]; then
+            echo "::notice::Not published, because main is at $newest now, and its own run publishes that"
+            exit 0
+          fi
+          npx --yes wrangler@4.177.0 pages deploy published \
+            --project-name covary --branch main --commit-hash "$GITHUB_SHA"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
