@@ -21,6 +21,9 @@ public sealed class Matern52(ReadOnlySpan<double> lengthScales, double variance)
     {
     }
 
+    internal override MaternStateSpace? StateSpace() =>
+        InputCount == 1 ? new MaternStateSpace(size: 3, LengthScales[0], Variance) : null;
+
     private protected override Dual Correlation(Dual squaredDistance)
     {
         // k = v * c, where c = (1 + z + z^2 / 3) * exp(-z), z = sqrt(5) * r and r is the distance in length scales

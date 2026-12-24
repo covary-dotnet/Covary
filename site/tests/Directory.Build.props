@@ -3,9 +3,11 @@
   <!-- The same settings as the tests of the packages. -->
   <Import Project="../../tests/Directory.Build.props" />
 
-  <!-- The site is not a package, and writes no XML file of its summaries. -->
+  <!-- The site is not a package. It writes no XML file of its summaries, and has no rules. -->
   <ItemGroup>
     <Compile Remove="$(MSBuildThisFileDirectory)../../tests/SummaryTests.cs" />
+    <Compile Remove="$(MSBuildThisFileDirectory)../../tests/Shared/*.cs" />
+    <PackageReference Remove="QuickCheck" />
   </ItemGroup>
 
 </Project>

@@ -239,6 +239,11 @@
     animation-duration: 140ms;
 }
 
+/* the new tree is there at once, as a fade between two that are almost the same can flicker */
+::view-transition-group(site-tree),
+::view-transition-new(site-tree) { animation: none; }
+::view-transition-old(site-tree) { display: none; }
+
 /* ---- what several pages have ---- */
 
 @layer components {

@@ -169,6 +169,50 @@ public class LimitsTests
         Assert.Equal(0, positions.Max());
     }
 
+    [Theory]
+    [InlineData(1000, 1, 0, 0)]
+    [InlineData(1000, 2, 0, 0)]
+    [InlineData(100, 10, 0, -0.5)]
+    public void Minimize_WhenALimitCutsAStepAndTheRestGoesUphill_GoesOnDownhill(
+        double steepness, double slope, double x, double y)
+    {
+        // f = steepness * (x - slope * y)^2 + (y - 2)^2 is a steep valley that falls towards y = 2. With y at most 1
+        // the lowest point is (slope, 1), and f is 1. The search comes within 1e-15 of y = 1, and off the valley
+        var result = Optimizer.Minimize(
+            p => ValleyAt(p, steepness, slope), initial: [x, y], upper: [Infinity, 1]);
+
+        Assert.Equal(TerminationReason.Converged, result.Reason);
+        Assert.Equal(slope, result.Position[0], 1e-8);
+        Assert.Equal(1, result.Position[1]);
+        Assert.Equal(1, result.Value, 1e-12);
+    }
+
+    [Fact]
+    public void Minimize_WhenALimitCutsAStepAndNothingGoesDownhill_Stops()
+    {
+        // f = |x| + y^2, but the gradient of |x| is given as 1 on both sides. So below 0 each step still aims at the
+        // limit of x = -0.5, and at a small y that costs more than y can gain. Forgetting the steps does not help
+        var calls = 0;
+        var result = Optimizer.Minimize(p =>
+        {
+            Assert.True(calls++ < 5000, "It goes on without end");
+            return new Evaluation<double>(Math.Abs(p[0]) + Square(p[1]), Vector<double>.From([1, 2 * p[1]]));
+        }, initial: [2, 1], lower: [-0.5, -Infinity]);
+
+        Assert.Equal(TerminationReason.NoFurtherProgress, result.Reason);
+        Assert.InRange(result.Position[0], -0.5, 0);
+        Assert.InRange(result.Position[1], -0.5, 0.5);
+    }
+
+    private static Evaluation<double> ValleyAt(Vector<double> p, double steepness, double slope)
+    {
+        var off = p[0] - slope * p[1];
+
+        return new Evaluation<double>(
+            steepness * off * off + Square(p[1] - 2),
+            Vector<double>.From([2 * steepness * off, -2 * steepness * slope * off + 2 * (p[1] - 2)]));
+    }
+
     [Fact]
     public void Minimize_WhenAStepOnlyMovedAnInputThatIsNowHeld_ForgetsIt()
     {

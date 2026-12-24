@@ -69,10 +69,20 @@ public class ContentsTests
         (string, string)[] files = [("Index.md", Index), .. Lessons, ("Learn/Probability/Dice.md", "# Dice")];
 
         Assert.DoesNotContain("/probability/dice/", TestSite.Build(files).Pages.Keys);
+        Assert.Contains("/probability/dice/", TestSite.Build(files).Drafts); // so the build can say that it left it out
         Assert.Contains("/probability/dice/", TestSite.Build(files, withDrafts: true).Drafts);
         Assert.Contains(
             "<h1>Dice</h1>",
             TestSite.ReadPage(TestSite.Build(files, withDrafts: true), "/probability/dice/"));
+    }
+
+    [Fact]
+    public void Build_WhenASubjectHasNoLesson_NamesIt()
+    {
+        var site = TestSite.Build([("Index.md", $"{Index}\n\n## Geometry"), .. Lessons]);
+
+        Assert.Equal(["Geometry"], site.EmptySubjects);
+        Assert.DoesNotContain("/geometry/", site.Pages.Keys);
     }
 
     [Fact]

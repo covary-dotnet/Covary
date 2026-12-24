@@ -9,6 +9,9 @@ public static class SiteAssets
 {
     private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "assets");
 
+    /// <summary>What opens the lists of the tree, for inside a page.</summary>
+    public static readonly string TreeScript = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "tree.js"));
+
     public static bool HasDrawing(string name) => File.Exists(Path.Combine(Folder, "drawings", $"{name}.svg"));
 
     public static void CopyTo(string output)

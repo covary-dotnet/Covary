@@ -153,6 +153,45 @@ public class FollowsReadingsTests
     }
 
     [Fact]
+    public void FollowsReadings_WhenRoundingMakesOneNeighborSeemNearer_CountsBoth()
+    {
+        // the runs of 5 from above on a grid of 0.1, where 0.6 - 0.5 is a little more than 0.5 - 0.4. Taking only the
+        // nearer one would give 10 / 20, which is below the limit
+        double[] x = [.. Enumerable.Range(0, 20).Select(i => 0.1 * i)];
+        double[] y = [.. Enumerable.Range(0, 20).Select(i => i / 5 % 2 == 0 ? 2.0 : -2)];
+
+        Assert.False(new GaussianProcess(new Rbf(lengthScale: 0.001, variance: 1), 1).Fit(x, y).FollowsReadings);
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(10, false)]
+    public void FollowsReadings_WithOneInput_IsTheSameAsWithSeveral(double lengthScale, bool expected)
+    {
+        // an even grid, random places, and places that are measured several times
+        var random = new Random(1);
+        double[][] layouts =
+        [
+            [.. Enumerable.Range(0, 60).Select(i => 0.7 * i)],
+            [.. Enumerable.Range(0, 60).Select(_ => 42 * random.NextDouble())],
+            [.. Enumerable.Range(0, 60).Select(_ => 2.1 * random.Next(20))]
+        ];
+        var kernel = new Rbf(lengthScale, variance: 1);
+
+        foreach (var x in layouts)
+        {
+            var y = Noisy([.. x.Select(Math.Sin)], random);
+
+            // a second input that repeats the first makes every distance root(2) times as long, so the nearest
+            // observations stay the same
+            var repeated = Matrix<double>.FromColumns(x, x);
+
+            Assert.Equal(expected, new GaussianProcess(kernel, 0.09).Fit(x, y).FollowsReadings);
+            Assert.Equal(expected, new GaussianProcess(kernel.On(0), 0.09).Fit(repeated, y).FollowsReadings);
+        }
+    }
+
+    [Fact]
     public void Train_WhenItConvergesToAFlatLine_DoesNotFollowTheReadings()
     {
         double[] x = [.. Enumerable.Range(0, 60).Select(i => i / 6.0)];
