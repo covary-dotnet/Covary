@@ -37,7 +37,7 @@ foreach (var (name, answers) in new[] { ("main", main), ("the branch", here) })
 }
 
 var changes = new List<Change>();
-var (rounding, messages) = (0, 0);
+var (small, messages) = (0, 0);
 foreach (var (old, now) in pairs)
 {
     // another message is no change, but an IndexOutOfRangeException in place of a CalculationException is one
@@ -48,8 +48,8 @@ foreach (var (old, now) in pairs)
     }
 
     var size = old.Error is null && now.Error is null ? Distance(old.Numbers, now.Numbers) : double.PositiveInfinity;
-    if (size > now.Within) changes.Add(new(Kind(old, now), old, now, size));
-    else if (size > 0) rounding++;
+    if (size > now.Within || old.IsRight != now.IsRight) changes.Add(new(Kind(old, now), old, now, size));
+    else if (size > 0) small++;
 }
 
 string[] kinds =
@@ -69,7 +69,7 @@ var counts = new[]
     (changes.Count - lost.Length - gained, "others changed"),
 }.Where(count => count.Item1 > 0).Select(count => count.Item1 > 1 ? $"{count.Item1:N0} {count.Item2}"
     : $"1 {count.Item2.Replace("s are", " is").Replace(" errors", " an error").Replace("others", "other")}").ToArray();
-var comment = new StringBuilder("The code of this branch made these numbers, and nobody has checked them.\n\n");
+var comment = new StringBuilder();
 if (missing.Count > 0) comment.AppendLine($"**Some questions were not compared.** {string.Join(' ', missing)}\n");
 if (Run("git", "diff", "--name-only", start, "--", questions) != "")
 {
@@ -77,8 +77,9 @@ if (Run("git", "diff", "--name-only", start, "--", questions) != "")
 }
 
 var areas = string.Join(", ", pairs.Select(pair => pair.Now.Area).Distinct());
-comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : "No answer changed")}**, "
-    + $"of {pairs.Count:N0} about {areas}. Rounding alone changed {rounding:N0} more.");
+var nothing = missing.Count > 0 ? "No other answer changed" : "No answer changed";
+comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : nothing)}**, "
+    + $"of {pairs.Count:N0} about {areas}. {small:N0} more moved by less than their question allows.");
 if (changes.Count > 0)
 {
     // the first of each group before the second of any, so that one fault cannot hide another

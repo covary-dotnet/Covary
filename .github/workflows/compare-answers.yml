@@ -13,6 +13,9 @@ on:
 
 permissions: {}
 
+env:
+  NOTE: The code of this branch made these numbers, and nobody has checked them.
+
 concurrency:
   group: compare-answers-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -33,9 +36,10 @@ jobs:
           dotnet-version: '10.0.x'
       - run: |
           mkdir -p benchmarks/bin/answers
-          timeout 600 dotnet run benchmarks/CompareAnswers.cs ||
+          # HEAD is the branch merged into main, and its first parent is main. After the real merge, origin/main has both
+          timeout 600 dotnet run benchmarks/CompareAnswers.cs -- HEAD^1 HEAD ||
             echo 'The answers could not be compared. The log of the run says why.' > benchmarks/bin/answers/comment.md
-          cat benchmarks/bin/answers/comment.md >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n\n%s\n' "$NOTE" "$(cat benchmarks/bin/answers/comment.md)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: answers
@@ -43,8 +47,8 @@ jobs:
             benchmarks/bin/answers/comment.md
             benchmarks/bin/answers/changes.txt
 
-  # This may write, so it runs nothing from the branch. Only somebody who may push here gets this far: GitHub never lets
-  # a run from a fork or from Dependabot write, so those have the page of the run alone
+  # This may write, so it runs nothing from the branch. GitHub gives a run from a fork no right to write. Dependabot
+  # would get it, so it is left out below. Both have the page of the run alone
   comment:
     needs: compare
     if: >-
@@ -67,7 +71,8 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          printf '<!-- answers -->\n%s\n\nFor %s, from [this run](%s).\n' "$(cat comment.md)" "$SHA" "$RUN_URL" > body.md
+          printf '<!-- answers -->\n%s\n\n%s\n\nFor %s, from [this run](%s).\n' \
+            "$NOTE" "$(cat comment.md)" "$SHA" "$RUN_URL" > body.md
           id=$(gh api --paginate "$PULL_REQUEST/comments" --jq '.[]
             | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- answers -->"))) | .id' | tail -n 1)
           if [ -n "$id" ]; then
