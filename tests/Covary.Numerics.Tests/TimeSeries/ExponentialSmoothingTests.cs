@@ -148,6 +148,30 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
+    public void Aicc_WhenValuesOnlyScatter_IsAsByHand()
+    {
+        // the squares add up to 6, and k = 3 numbers were fitted: the level, its weight and the size of the errors
+        // so 6 * log(6 / 6) + 2 * 3 + 2 * 3 * 4 / (6 - 3 - 1) = 0 + 6 + 12
+        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 1e-9);
+    }
+
+    [Theory]
+    [InlineData(2, 7)]
+    [InlineData(3, 8)]
+    [InlineData(4, 9)]
+    public void Aicc_WhenThereAreTooFewValues_SaysHowManyItNeeds(int period, int fewest)
+    {
+        // k is the period + 3, for a level and each other month, two weights and the size of the errors, and n - k - 1
+        // has to be above 0
+        double[] values = [3, 5, 4, 8, 2, 6, 5, 9, 4];
+
+        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period).Aicc));
+        var fit = ExponentialSmoothing.Fit(values[..(fewest - 1)], period);
+        var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc);
+        Assert.Equal($"Aicc needs at least {fewest} values for this fit, but there are {fewest - 1}", error.Message);
+    }
+
+    [Fact]
     public void Trend_WhenAShortSeriesRisesUnevenly_CountsWhatItCosts()
     {
         // AICc is 33.63 without a trend and 39.34 with one, by a separate program with dense matrices. A trend fits

@@ -40,8 +40,7 @@ public sealed class ExponentialSmoothing
     private readonly double _deviation;
     private readonly int _degreesOfFreedom;
 
-    // Akaike's information criterion for small samples (AICc): lower is better
-    private readonly double _criterion;
+    private readonly double _aicc;
 
     private ExponentialSmoothing(
         double first, State<double> line, Smoothed smoothed, Weights<double> weights, int weightsFitted)
@@ -57,7 +56,7 @@ public sealed class ExponentialSmoothing
         double n = Residuals.Length;
         double k = smoothed.UnitEnds.Length + weightsFitted + 1;
         var sum = Residuals.SquaredNorm;
-        _criterion = n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
+        _aicc = n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
 
         _degreesOfFreedom = Residuals.Length - smoothed.UnitEnds.Length - weightsFitted;
         _deviation = Math.Sqrt(sum / _degreesOfFreedom);
@@ -69,6 +68,26 @@ public sealed class ExponentialSmoothing
     /// Without a season, the period is 1.
     /// </remarks>
     public double Trend => _line.Trend + _smoothed.End.Trend;
+
+    /// <summary>
+    /// Akaike's information criterion, corrected for short series (AICc). Of two fits to the same values, the lower one
+    /// is better: it rewards small misses, and has a price for each number that was fitted.
+    /// </summary>
+    /// <remarks>A difference below 2 says little. The logarithms of a series are not the same values.</remarks>
+    /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
+    public double Aicc
+    {
+        get
+        {
+            // n - k - 1 is 2 less than the degrees of freedom, and AICc divides by it
+            var fewest = Residuals.Length - _degreesOfFreedom + 3;
+            if (Residuals.Length < fewest)
+                throw new InvalidOperationException(
+                    $"Aicc needs at least {fewest} values for this fit, but there are {Residuals.Length}");
+
+            return _aicc;
+        }
+    }
 
     /// <summary>Each value minus its forecast from the ones before it.</summary>
     /// <remarks><see cref="HypothesisTest.LjungBox"/> of them shows whether something is left to forecast.</remarks>
@@ -126,7 +145,7 @@ public sealed class ExponentialSmoothing
 
         var trend = FitWeights(series, first, period, hasTrend: true);
 
-        return trend._criterion < level._criterion ? trend : level;
+        return trend._aicc < level._aicc ? trend : level;
     }
 
     private static void CheckNoGaps(ReadOnlySpan<double> values, int period)
