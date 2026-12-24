@@ -18,6 +18,9 @@ public static class BesselFunction
     // below this, the second term of the series for J and I is less than 1e-16 of the first
     private const double SmallX = 1e-8;
 
+    // up to here the log of gamma(order + 1) comes from its series, with all of its digits
+    private const double SmallOrder = 0.02;
+
     // closer to 0 than this, numbers on the way to Y and K are too large for a double
     private const double SmallestX = 1e-300;
 
@@ -94,21 +97,22 @@ public static class BesselFunction
         CheckNotNegative(x, nameof(x));
         if (x == 0) return order == 0 ? 0 : double.NegativeInfinity;
 
-        // At order 0 and small x, I is close to 1. Sum I(0, x) - 1 directly instead of rounding I to 1.
-        // Its series is z + z^2 / (2!)^2 + z^3 / (3!)^2 + ..., where z = (x / 2)^2.
-        if (order == 0 && x <= 1)
+        // At an order v close to 0 and small x, I is close to 1. Take the logs of its parts instead of rounding I to 1.
+        // It is (x / 2)^v / gamma(v + 1) * (1 + z / (v + 1) + z^2 / (2! * (v + 1) * (v + 2)) + ...), z = (x / 2)^2.
+        if (order < SmallOrder && x <= 1)
         {
             var z = (x / 2) * (x / 2);
-            var term = z;
+            var term = z / (order + 1);
             var sum = term;
             for (var k = 2; term > 1e-17 * sum; k++)
             {
-                term *= z / (k * k);
+                term *= z / (k * (order + k));
                 sum += term;
             }
 
             // For tiny sums, log(1 + sum) rounds to sum; this also avoids halving a subnormal number.
-            return sum < 1e-16 ? sum : SmallArguments.LogOnePlus(sum);
+            var logOfSeries = sum < 1e-16 ? sum : SmallArguments.LogOnePlus(sum);
+            return order * (Math.Log(x) - Math.Log(2)) - GammaFunction.LogNearOne(order) + logOfSeries;
         }
 
         // the same first term as for J
