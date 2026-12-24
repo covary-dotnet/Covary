@@ -16,6 +16,11 @@ public static partial class Root
     /// Finds an x between from and to where f crosses 0, as closely as a double and the rounding inside f allow.
     /// f must be above 0 at one end and below 0 at the other. If it crosses 0 several times, this finds one of them.
     /// </summary>
+    /// <remarks>
+    /// A jump over 0 counts as a root if, on both sides, |f| is at most 1/1000 of the largest that it meets, as beside
+    /// a very steep root. The largest is usually at an end, so a wide range hides a larger jump: where f goes up to
+    /// 1,000,000, one from -900 to 900 is not seen. If f can jump, choose a narrow range, and check f at the answer.
+    /// </remarks>
     /// <exception cref="CalculationException">
     /// f is not finite at a point it uses, or jumps over 0, as tan(x) does at pi / 2.
     /// </exception>
