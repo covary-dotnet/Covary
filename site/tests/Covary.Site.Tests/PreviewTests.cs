@@ -46,7 +46,8 @@ public sealed class PreviewTests : IAsyncLifetime
         File.WriteAllText(Path.Combine(output, "site.css"), "");
 
         var started = new TaskCompletionSource<string>();
-        var preview = new Preview(Path.Combine(_folder.FullName, "content"), [TestSite.Package], output);
+        var preview = new Preview(
+            Path.Combine(_folder.FullName, "content"), [TestSite.Package], TestSite.Accuracy, output);
         _preview = preview.Serve("http://127.0.0.1:0", started.SetResult, _stop.Token);
         await await Task.WhenAny(started.Task, _preview); // the preview only ends first if it fails
         _browser.BaseAddress = new Uri(await started.Task);

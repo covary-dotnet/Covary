@@ -1,0 +1,437 @@
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
+using Covary.GaussianProcesses;
+using Covary.GaussianProcesses.Kernels;
+using Covary.Numerics.Distributions;
+using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Signals;
+using Covary.Numerics.SpecialFunctions;
+using Covary.Numerics.Statistics;
+
+namespace Covary.Site;
+
+/// <summary>
+/// Asks Covary every problem in the accuracy folder, and counts the digits that agree with the answers there. Each file
+/// says where its answers come from.
+/// </summary>
+public static class AccuracyChecks
+{
+    private const string GPyTorch = "GPyTorch 1.15.2";
+    private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
+    private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
+
+    private static readonly string Folder = Path.Combine(AppContext.BaseDirectory, "accuracy");
+
+    private static readonly AccuracySource Certified = new(
+        "Certified values",
+        "NIST, the standards institute of the United States, publishes data together with the right answers, so that " +
+        "people can test their software. The sets here are from its Standard Reference Database 140. This is the " +
+        "strongest evidence on this page.");
+
+    private static readonly AccuracySource ManyDigits = new(
+        "Many digits",
+        "The same calculation with 40 digits or more, in mpmath or Arb. Their rounding is far too small to matter " +
+        "here. For distributions and Gaussian processes we wrote that calculation ourselves, so it shows that we " +
+        "round well, and less about whether the formula is right.");
+
+    private static readonly AccuracySource OtherLibrary = new(
+        "Another library",
+        "Such as GPyTorch. It has rounding errors too. If few digits agree, one of the two is less accurate, and the " +
+        "number does not say which.");
+
+    /// <summary>From the one that proves most to the one that proves least.</summary>
+    public static readonly IReadOnlyList<AccuracySource> Kinds = [Certified, ManyDigits, OtherLibrary];
+
+    /// <exception cref="InvalidOperationException">Covary throws, or gives something that is not a number.</exception>
+    public static IReadOnlyList<AccuracyCheck> Measure() =>
+        [.. CheckSamples(), .. CheckTables(), .. CheckFunctions(), .. CheckGaussianProcesses()];
+
+    /// <summary>
+    /// Covary's answers to a problem. If there is none, the build stops, because the page would look better without it.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">Covary throws, or gives something that is not a number.</exception>
+    public static double[] Ask(string problem, Func<double[]> covary)
+    {
+        double[] answers;
+        try
+        {
+            answers = covary();
+        }
+        catch (Exception exception)
+        {
+            throw new InvalidOperationException(
+                $"The accuracy page has no result for {problem}. Covary threw: {exception.Message}", exception);
+        }
+
+        return answers.All(double.IsFinite)
+            ? answers
+            : throw new InvalidOperationException(
+                $"The accuracy page has no result for {problem}. Covary gave {string.Join(", ", answers)}");
+    }
+
+    // ----- NIST -----
+
+    // another collection of NIST, such as its regressions, is one more method like these two, with its files in nist
+
+    private static IEnumerable<AccuracyCheck> CheckSamples()
+    {
+        string[] names =
+        [
+            "PiDigits", "Lottery", "Lew", "Mavro", "Michelso",
+            "NumAcc1", "NumAcc2", "NumAcc3", "NumAcc4",
+        ];
+        List<AccuracyCase> means = [], deviations = [], correlations = [];
+        foreach (var name in names)
+        {
+            var file = ReadBlocks($"nist/{name}.txt").Single();
+            var values = ReadNumbers(file["data"]);
+            var about = string.Join(" ", file["about"]);
+
+            // all at once, and one value after the other
+            var answers = Ask($"the statistics of {name}", () =>
+            {
+                var running = new RunningStatistics();
+                foreach (var value in values)
+                {
+                    running.Add(value);
+                }
+
+                return [values.Mean(), running.Mean, values.SampleStandardDeviation(), running.SampleStandardDeviation];
+            });
+
+            // the values start at lag -(n - 1), so lag 1 is entry n
+            var correlation = Ask(
+                $"the autocorrelation of {name}",
+                () => [CrossCorrelation.Between(values, values).Values[values.Length]]);
+
+            means.Add(new AccuracyCase(about, CountLowest(answers[..2], file["mean"])));
+            deviations.Add(new AccuracyCase(
+                about,
+                CountLowest(answers[2..], file["standard deviation"]),
+                Limit: CountBetween(file["standard deviation of the doubles"], file["standard deviation"])));
+            correlations.Add(new AccuracyCase(about, CountLowest(correlation, file["autocorrelation"])));
+        }
+
+        yield return new("Statistics", "Mean", Certified, "NIST", Samples, means);
+        yield return new("Statistics", "Standard deviation", Certified, "NIST", Samples, deviations)
+        {
+            Note = "In some of the sets, values such as 10000000.2 differ only in the last digit. Rounding them to " +
+                   "doubles already changes the standard deviation.",
+        };
+        yield return new(
+            "Signals", "Autocorrelation, of each value with the next", Certified, "NIST", Samples, correlations);
+    }
+
+    private static IEnumerable<AccuracyCheck> CheckTables()
+    {
+        string[] names =
+        [
+            "SiRstv", "AtmWtAg",
+            "SmLs01", "SmLs02", "SmLs03", "SmLs04", "SmLs05", "SmLs06", "SmLs07", "SmLs08", "SmLs09",
+        ];
+        var cases = names.Select(name =>
+        {
+            var file = ReadBlocks($"nist/{name}.txt").Single();
+            double[][] groups =
+                [.. file.Where(part => part.Key.StartsWith("group")).Select(part => ReadNumbers(part.Value))];
+
+            return new AccuracyCase(
+                string.Join(" ", file["about"]),
+                CountLowest(Ask($"F of {name}", () => [HypothesisTest.OneWayAnova(groups).Statistic]), file["F"]),
+                Limit: CountBetween(file["F of the doubles"], file["F"]),
+                Other: CountBetween(file["F of SciPy 1.18.1"], file["F"]));
+        });
+
+        yield return new("Statistics", "One-way analysis of variance, F", Certified, "NIST", Tables, [.. cases])
+        {
+            Note = "In some of the sets, values such as 1000000000000.4 differ only after the decimal point. " +
+                   "Rounding them to doubles already changes F.",
+            Other = "SciPy 1.18.1",
+        };
+    }
+
+    // ----- Arb -----
+
+    private static IEnumerable<AccuracyCheck> CheckFunctions()
+    {
+        const string Special = "Special functions";
+        const string Distributions = "Distributions";
+
+        yield return CompareWithArb(
+            Special,
+            "Log of the gamma function, and its first two derivatives",
+            "x up to 1,000,000, from 0.001 for the log and from 0.01 for the others. A quarter of the cases are the " +
+            "log close to 1 or 2, where it is close to 0.",
+            [
+                .. Check("GammaFunction.Log", a => GammaFunction.Log(a[0])),
+                .. Check("GammaFunction.Log-near-1-and-2", a => GammaFunction.Log(a[0])),
+                .. Check("GammaFunction.Digamma", a => GammaFunction.Digamma(a[0])),
+                .. Check("GammaFunction.Trigamma", a => GammaFunction.Trigamma(a[0])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Incomplete gamma and beta functions",
+            "Shapes from 0.1 to 100,000 for gamma, and to 10,000 for beta. 141 cases with an answer below 1e-300 are " +
+            "left out.",
+            [
+                .. Check("GammaFunction.RegularizedLower", a => GammaFunction.RegularizedLower(a[0], a[1])),
+                .. Check("GammaFunction.RegularizedUpper", a => GammaFunction.RegularizedUpper(a[0], a[1])),
+                .. Check("BetaFunction.Regularized", a => BetaFunction.Regularized(a[0], a[1], a[2])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Error functions, erf and erfc",
+            "x up to 5 for erf, and from -3 to 26 for erfc.",
+            [
+                .. Check("ErrorFunction.Erf", a => ErrorFunction.Erf(a[0])),
+                .. Check("ErrorFunction.Erfc", a => ErrorFunction.Erfc(a[0])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Bessel functions J, Y, I and K, and the logs of I and K",
+            "Orders 0 to 20, and x up to 1,000 for J and Y, 500 for I and K, and 10,000 for the logs.",
+            [
+                .. Check("BesselFunction.J", a => BesselFunction.J(a[0], a[1])),
+                .. Check("BesselFunction.Y", a => BesselFunction.Y(a[0], a[1])),
+                .. Check("BesselFunction.I", a => BesselFunction.I(a[0], a[1])),
+                .. Check("BesselFunction.K", a => BesselFunction.K(a[0], a[1])),
+                .. Check("BesselFunction.LogI", a => BesselFunction.LogI(a[0], a[1])),
+                .. Check("BesselFunction.LogK", a => BesselFunction.LogK(a[0], a[1])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Elliptic integrals, complete and up to an angle",
+            "m from 0 to 1, and angles up to pi / 2. Larger angles are not measured.",
+            [
+                .. Check("EllipticIntegral.K", a => EllipticIntegral.K(a[0])),
+                .. Check("EllipticIntegral.E", a => EllipticIntegral.E(a[0])),
+                .. Check("EllipticIntegral.F", a => EllipticIntegral.F(a[0], a[1])),
+                .. Check("EllipticIntegral.E-up-to-an-angle", a => EllipticIntegral.E(a[0], a[1])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Exponential, logarithmic, sine and cosine integrals",
+            "x up to 500 for E1 and Ei, 1,000 for sine and cosine, and 1,000,000,000 for the logarithmic one.",
+            [
+                .. Check("ExponentialIntegral.E1", a => ExponentialIntegral.E1(a[0])),
+                .. Check("ExponentialIntegral.Ei", a => ExponentialIntegral.Ei(a[0])),
+                .. Check("ExponentialIntegral.LogarithmicIntegral", a => ExponentialIntegral.LogarithmicIntegral(a[0])),
+                .. Check("TrigonometricIntegral.Si", a => TrigonometricIntegral.Si(a[0])),
+                .. Check("TrigonometricIntegral.Ci", a => TrigonometricIntegral.Ci(a[0])),
+            ]);
+        yield return CompareWithArb(
+            Special,
+            "Legendre, Chebyshev, Hermite and Laguerre polynomials",
+            "Degrees up to 100 for Legendre and Chebyshev, and to 60 for the others.",
+            [
+                .. Check("OrthogonalPolynomial.Legendre", a => OrthogonalPolynomial.Legendre((int)a[0], a[1])),
+                .. Check("OrthogonalPolynomial.Chebyshev", a => OrthogonalPolynomial.Chebyshev((int)a[0], a[1])),
+                .. Check("OrthogonalPolynomial.Hermite", a => OrthogonalPolynomial.Hermite((int)a[0], a[1])),
+                .. Check("OrthogonalPolynomial.Laguerre", a => OrthogonalPolynomial.Laguerre((int)a[0], a[1])),
+            ]);
+        yield return CompareWithArb(
+            Distributions,
+            "Normal: probabilities and quantiles",
+            "From 37 standard deviations below the mean to 8 above it.",
+            [
+                .. Check(
+                    "Normal.CumulativeProbability",
+                    a => Normal.FromStandardDeviation(0, 1).CumulativeProbability(a[0])),
+                .. Check("Normal.Quantile", a => Normal.FromStandardDeviation(0, 1).Quantile(a[0])),
+            ]);
+        yield return CompareWithArb(
+            Distributions,
+            "Student t, chi-squared, F, gamma and beta: probabilities or quantiles",
+            "Up to 1,000 degrees of freedom for t and chi-squared, 50 and 2,000 for F, and shapes up to 10,000 for " +
+            "gamma and 1,000 for beta.",
+            [
+                .. Check("StudentT.CumulativeProbability", a => new StudentT(a[0]).CumulativeProbability(a[1])),
+                .. Check("StudentT.Quantile", a => new StudentT(a[0]).Quantile(a[1])),
+                .. Check("ChiSquared.ProbabilityAbove", a => new ChiSquared(a[0]).ProbabilityAbove(a[1])),
+                .. Check("FisherF.ProbabilityAbove", a => new FisherF(a[0], a[1]).ProbabilityAbove(a[2])),
+                .. Check("Gamma.Quantile", a => new Gamma(a[0], 1).Quantile(a[1])),
+                .. Check("Beta.Quantile", a => new Beta(a[0], a[1]).Quantile(a[2])),
+            ]);
+        yield return CompareWithArb(
+            Distributions,
+            "Counts: binomial, Poisson and hypergeometric",
+            "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000.",
+            [
+                .. Check("Binomial.Probability", a => new Binomial((int)a[0], a[1]).Probability((int)a[2])),
+                .. Check(
+                    "Binomial.CumulativeProbability",
+                    a => new Binomial((int)a[0], a[1]).CumulativeProbability((int)a[2])),
+                .. Check("Poisson.Probability", a => new Poisson(a[0]).Probability((int)a[1])),
+                .. Check("Poisson.CumulativeProbability", a => new Poisson(a[0]).CumulativeProbability((int)a[1])),
+                .. Check(
+                    "Hypergeometric.Probability",
+                    a => new Hypergeometric((int)a[0], (int)a[1], (int)a[2]).Probability((int)a[3])),
+            ]);
+
+    }
+
+    private static AccuracyCheck CompareWithArb(
+        string area, string what, string note, IReadOnlyList<AccuracyCase> cases) =>
+        new(area, what, ManyDigits, "Arb, in FLINT 3.6.0", "https://flintlib.org", cases) { Note = note };
+
+    /// <summary>Each line of the file has the numbers that go in, and then the answer.</summary>
+    /// <param name="code">
+    /// The compiler gives the text of <paramref name="covary"/>, such as a => ErrorFunction.Erf(a[0]). With the numbers
+    /// in it, it names the case.
+    /// </param>
+    private static IEnumerable<AccuracyCase> Check(
+        string file, Func<double[], double> covary, [CallerArgumentExpression(nameof(covary))] string code = "")
+    {
+        code = code["a => ".Length..].Replace("(int)", "");
+        foreach (var line in ReadLines($"arb/{file}.txt"))
+        {
+            var numbers = line.Split(' ');
+            var name = Regex.Replace(code, @"a\[(\d)\]", place => numbers[place.Groups[1].Value[0] - '0']);
+            var ours = Ask(name, () => [covary(ReadNumbers(numbers[..^1]))]);
+            var answer = double.Parse(numbers[^1], CultureInfo.InvariantCulture);
+
+            yield return new AccuracyCase(
+                name, AgreeingDigits.Count(ours[0], numbers[^1]), answer.ToString("g4", CultureInfo.InvariantCulture));
+        }
+    }
+
+    // ----- mpmath and GPyTorch -----
+
+    private static readonly Dictionary<string, Kernel> OneInput = new()
+    {
+        ["Rbf"] = new Rbf(1.3, 2),
+        ["Matern12"] = new Matern12(1.3, 2),
+        ["Matern32"] = new Matern32(1.3, 2),
+        ["Matern52"] = new Matern52(1.3, 2),
+        ["RationalQuadratic"] = new RationalQuadratic(1.3, alpha: 0.7, variance: 2),
+        ["Periodic"] = new Periodic(0.8, period: 2.7, variance: 2),
+        ["Linear"] = new Linear(slopeVariance: 0.7, interceptVariance: 2, center: 0),
+        ["Rbf * Periodic + Matern32"] = new Rbf(4, 1.5) * new Periodic(1.1, 2.7, 1.2) + new Matern32(0.6, 0.5),
+        ["Linear + Rbf"] = new Linear(0.7, 2, 0) + new Rbf(1.5, 2),
+    };
+
+    private static readonly Dictionary<string, Kernel> TwoInputs = new()
+    {
+        ["Rbf"] = new Rbf([1.5, 4], 2),
+        ["Matern12"] = new Matern12([1.5, 4], 2),
+        ["Matern32"] = new Matern32([1.5, 4], 2),
+        ["Matern52"] = new Matern52([1.5, 4], 2),
+        ["RationalQuadratic"] = new RationalQuadratic([1.5, 4], alpha: 0.7, variance: 2),
+    };
+
+    private static IEnumerable<AccuracyCheck> CheckGaussianProcesses()
+    {
+        (string Quantity, string What)[] rows =
+        [
+            ("mean", "Predicted mean"),
+            ("variance", "Predicted variance"),
+            ("log marginal likelihood", "Log marginal likelihood"),
+        ];
+        var problems = FitAll(1, 6).Concat(FitAll(1, 60)).Concat(FitAll(2, 6)).Concat(FitAll(2, 60)).ToList();
+
+        foreach (var (quantity, what) in rows)
+        {
+            yield return new("Gaussian processes", what, ManyDigits, "mpmath, 50 digits", "https://mpmath.org",
+            [
+                .. problems.Select(problem => new AccuracyCase(
+                    problem.Name, CountLowest(problem.Ours[quantity], problem.File[$"{quantity}, mpmath"]))),
+            ])
+            {
+                Note = "Seven kernels and two combinations of them, with 6 and with 60 readings, and with more and " +
+                       "less noise.",
+            };
+        }
+
+        foreach (var (quantity, what) in rows)
+        {
+            yield return new("Gaussian processes", what, OtherLibrary, GPyTorch, "https://gpytorch.ai",
+            [
+                .. problems.Select(problem => new AccuracyCase(
+                    problem.Name,
+                    CountLowest(problem.Ours[quantity], problem.File[$"{quantity}, GPyTorch"]),
+                    Other: CountBetween(problem.File[$"{quantity}, GPyTorch"], problem.File[$"{quantity}, mpmath"]))),
+            ])
+            {
+                Note = "The same cases as with mpmath.",
+                Other = "mpmath",
+            };
+        }
+    }
+
+    /// <summary>Every kernel, with much noise and with little, on the same places.</summary>
+    private static IEnumerable<(string Name, Dictionary<string, double[]> Ours, Dictionary<string, string[]> File)>
+        FitAll(int inputs, int readings)
+    {
+        var plural = inputs == 1 ? "" : "s";
+        var blocks = ReadBlocks($"gaussian-processes/{inputs}-input{plural}-{readings}-readings.txt");
+        var x = ReadNumbers(blocks[0]["observed at"]).Chunk(inputs).ToArray();
+        var places = ReadNumbers(blocks[0]["predicted at"]).Chunk(inputs).ToArray();
+
+        foreach (var file in blocks.Skip(1))
+        {
+            var kernel = string.Join(" ", file["kernel"]);
+            var noise = ReadNumbers(file["noise"])[0];
+            var name = $"the kernel {kernel}, with {readings} readings of {inputs} input{plural} and a noise " +
+                       $"variance of {noise}";
+
+            var ours = Ask(name, () =>
+            {
+                var process = new GaussianProcess((inputs == 1 ? OneInput : TwoInputs)[kernel], noise);
+                var posterior = process.Fit(Matrix<double>.From(x), ReadNumbers(file["y"]));
+                var predictions = places.Select(place => posterior.Predict(place)).ToList();
+
+                return
+                [
+                    .. predictions.Select(prediction => prediction.Mean),
+                    .. predictions.Select(prediction => prediction.Variance),
+                    posterior.LogMarginalLikelihood,
+                ];
+            });
+
+            yield return (name, new Dictionary<string, double[]>
+            {
+                ["mean"] = ours[..places.Length],
+                ["variance"] = ours[places.Length..^1],
+                ["log marginal likelihood"] = ours[^1..],
+            }, file);
+        }
+    }
+
+    // ----- digits -----
+
+    /// <summary>One reference for each answer, or one for all of them.</summary>
+    private static double CountLowest(double[] ours, string[] references) =>
+        ours.Select((answer, i) => AgreeingDigits.Count(answer, references[references.Length == 1 ? 0 : i])).Min();
+
+    /// <summary>The digits of a stored answer that is not Covary's.</summary>
+    private static double CountBetween(string[] theirs, string[] references) =>
+        CountLowest(ReadNumbers(theirs), references);
+
+    // ----- files -----
+
+    private static double[] ReadNumbers(string[] words) =>
+        [.. words.Select(word => double.Parse(word, CultureInfo.InvariantCulture))];
+
+    private static IEnumerable<string> ReadLines(string file) =>
+        File.ReadLines(Path.Combine(Folder, file)).Where(line => !line.StartsWith('#'));
+
+    /// <summary>
+    /// The blocks of a file, which have an empty line between them. A part of a block is a name, a colon and words, and
+    /// a line that starts with spaces goes on with the part above it. 500 x (1.1 1.3) is that pair 500 times.
+    /// </summary>
+    private static List<Dictionary<string, string[]>> ReadBlocks(string file)
+    {
+        var text = string.Join('\n', ReadLines(file)).Replace("\n  ", " ");
+        text = Regex.Replace(text, @"(\d+) x \((.*?)\)", pair =>
+            string.Join(' ', Enumerable.Repeat(pair.Groups[2].Value, int.Parse(pair.Groups[1].Value))));
+
+        return
+        [
+            .. text.Split("\n\n", StringSplitOptions.RemoveEmptyEntries).Select(block => block
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Split(": ", 2))
+                .ToDictionary(part => part[0], part => part[1].Split(' '))),
+        ];
+    }
+}

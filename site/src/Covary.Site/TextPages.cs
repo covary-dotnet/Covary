@@ -15,9 +15,14 @@ public static class TextPages
     public static string AddressOf(string page) => $"{page}index.md";
 
     /// <summary>The text of each page, by its address.</summary>
-    public static IReadOnlyDictionary<string, string> Write(IReadOnlyList<LibraryPackage> library)
+    public static IReadOnlyDictionary<string, string> Write(
+        IReadOnlyList<LibraryPackage> library, AccuracyReport accuracy)
     {
-        var pages = new Dictionary<string, string> { ["/llms.txt"] = WriteContents(library) };
+        var pages = new Dictionary<string, string>
+        {
+            ["/llms.txt"] = WriteContents(library),
+            [AddressOf(AccuracyPage.Address)] = WriteAccuracy(accuracy),
+        };
         foreach (var package in library)
         {
             pages.Add(AddressOf(package.Address), WritePackage(package));
@@ -46,6 +51,7 @@ public static class TextPages
             ```
 
             The page of a package has a program to start from. The page of a type has all of its members.
+            [Accuracy]({LinkTo(AccuracyPage.Address)}) says how many digits of the answers agree with other sources.
 
             """);
         foreach (var package in library)
@@ -53,6 +59,34 @@ public static class TextPages
             text.Append($"\n## {package.Name}\n\n{package.Description}\n\n");
             text.Append($"- [{package.Name}]({LinkTo(package.Address)}): an example, and every type\n");
             text.Append(ListTypes(package));
+        }
+
+        return text.ToString();
+    }
+
+    private static string WriteAccuracy(AccuracyReport accuracy)
+    {
+        var text = new StringBuilder($"""
+            # Accuracy
+
+            How many digits of Covary's answers agree with answers from outside it, up to the 16 that a double can show.
+            At least half of the cases reach the typical number. The worst is only the worst of these cases.
+            The data and certified values of NIST are from its Standard Reference Database 140, at
+            https://www.itl.nist.gov/div898/strd/.
+
+            Measured on {accuracy.Date:yyyy-MM-dd} with {accuracy.System}, {accuracy.Runtime} and commit
+            {accuracy.Version.Commit}{accuracy.Version.Remark}.
+
+            | Area | What | Source | Cases | Typical digits | Worst digits | Worst case |
+            | --- | --- | --- | ---: | ---: | ---: | --- |
+
+            """);
+        foreach (var check in accuracy.Checks)
+        {
+            var name = check.Worst.Answer is null ? check.Worst.Name : $"`{check.Worst.Name}`";
+            text.Append($"| {check.Area} | {check.What} | {check.From} | {check.Cases.Count} ");
+            text.Append($"| {AccuracyCheck.Format(check.Typical)} ");
+            text.Append($"| {AccuracyCheck.Format(check.Worst.Digits)} | {name} |\n");
         }
 
         return text.ToString();
