@@ -122,7 +122,9 @@ public sealed class SiteBuilder
         };
 
         if (_withLessons) WriteLessons(pages, lessons);
-        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>((nameof(FrontPage.Library), _library)));
+        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>(
+            (nameof(FrontPage.Library), _library),
+            (nameof(FrontPage.Accuracy), _accuracy)));
 
         WriteLibrary(pages);
         return pages;

@@ -20,7 +20,7 @@ internal sealed class PageWriter : IDisposable
     }
 
     /// <param name="parameters">The [Parameter] properties of the component, by name.</param>
-    public string Write<TComponent>(params (string Name, object Value)[] parameters)
+    public string Write<TComponent>(params (string Name, object? Value)[] parameters)
         where TComponent : IComponent
     {
         var values = parameters.ToDictionary(pair => pair.Name, object? (pair) => pair.Value);

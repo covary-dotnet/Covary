@@ -10,7 +10,13 @@
                    href="@LibraryPage.Address">Browse the library</a>
             </div>
         </div>
-        <AddPackage Name="@Library[0].Name" />
+        <div class="space-y-6">
+            <AddPackage Name="@Library[0].Name" />
+            @if (Accuracy is not null)
+            {
+                <AccuracySummary Report="Accuracy" />
+            }
+        </div>
     </header>
     <div class="edge space-y-5 pt-gutter pb-16" id="main:text">
         <h2>Packages</h2>
@@ -21,4 +27,8 @@
 @code {
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
+
+    /// <summary>Only a preview may be without it.</summary>
+    [Parameter]
+    public AccuracyReport? Accuracy { get; set; }
 }
