@@ -23,7 +23,8 @@ internal static class OpenIntegral
 
         var firstT = LastPointWithValue(f, from, to, -LastT);
         var lastT = LastPointWithValue(f, from, to, LastT);
-        var (area, size) = Integral.AddUpStrips(HeightAt, firstT, lastT, FirstStrips, t => PointAt(t, from, to).X);
+        var (area, size) = Integral.AddUpStrips(
+            HeightAt, firstT, lastT, FirstStrips, t => PointAt(t, from, to).X, xIsExact: false);
 
         if (size == 0)
             throw new CalculationException(
