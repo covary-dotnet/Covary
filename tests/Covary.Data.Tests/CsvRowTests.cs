@@ -51,6 +51,8 @@ public class CsvRowTests
     [InlineData("1250", 1250)]
     [InlineData("0.125", 0.125)]
     [InlineData("2e3", 2000)]
+    [InlineData("1,234.5e3", 1_234_500)]
+    [InlineData("999,999,999,999,999", 999_999_999_999_999)]
     public void GroupedDouble_WhenCommasAreEveryThreeDigits_ReturnsTheNumber(string text, double expected)
     {
         Assert.Equal(expected, ReadValue($"\"{text}\"", row => row.GroupedDouble("value")));
@@ -88,6 +90,7 @@ public class CsvRowTests
     [Theory]
     [InlineData("3", 3)]
     [InlineData("-2147483648", int.MinValue)]
+    [InlineData("2147483647", int.MaxValue)]
     [InlineData(" 007 ", 7)]
     public void Int_WhenTextIsAWholeNumber_ReturnsIt(string field, int expected)
     {
@@ -101,6 +104,7 @@ public class CsvRowTests
     [InlineData("1e3")]
     [InlineData("1,250")]
     [InlineData("2147483648")]
+    [InlineData("-2147483649")]
     [InlineData("three")]
     public void Int_WhenTextIsNotAWholeNumber_Throws(string text)
     {
