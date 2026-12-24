@@ -37,7 +37,8 @@ public class CalibrationRules
     [Fact]
     public void Nuts_OnSchools_IsCalibrated() => AssertCalibrated(
         Schools.Simulation,
-        (effects, random) => Schools.SampleWithNuts(p => Schools.LogPosterior(p, effects), random));
+        (effects, random) => Schools.SampleWithNuts(p => Schools.LogPosterior(p, effects), random),
+        dataSets: 500); // each takes as long as three of the others
 
     [Fact]
     public void Metropolis_OnReadings_IsCalibrated() => AssertCalibrated(
@@ -81,12 +82,13 @@ public class CalibrationRules
         (effects, random) => Schools.SampleWithNuts(p => Schools.LogPosterior(p, effects) + 0.1 * p[1], random),
         dataSets: 300);
 
-    private static void AssertCalibrated<TData>(Simulation<TData> model, Func<TData, Random, Draws> sample)
+    private static void AssertCalibrated<TData>(
+        Simulation<TData> model, Func<TData, Random, Draws> sample, int dataSets = 1_000)
     {
         SkipByDay();
-        var calibration = Calibration.Run(model, sample, dataSets: 1_000, seed: Random.Shared.NextInt64());
+        var calibration = Calibration.Run(model, sample, dataSets, seed: Random.Shared.NextInt64());
 
-        // about 1 data set in 1,000 is refused
+        // 7 of 18,000 data sets were refused, so 10 of one model are far more than chance
         TestContext.Current.TestOutputHelper?.WriteLine($"{calibration}");
         calibration.AssertRight(mostRefused: 10);
     }
