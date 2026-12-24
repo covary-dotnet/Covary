@@ -38,7 +38,8 @@ public sealed class MultivariateNormal
     /// <see cref="FromSubtraction"/>.
     /// </param>
     /// <exception cref="CalculationException">
-    /// No values can vary like that, as when two variances are 1 and their covariance is 2.
+    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to $10^{-11}$
+    /// of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal(ReadOnlySpan<double> mean, Matrix<double> covariance)
         : this(mean, covariance, covariance.Diagonal())
@@ -84,7 +85,8 @@ public sealed class MultivariateNormal
     /// that is far too large can fix a value at its mean.
     /// </param>
     /// <exception cref="CalculationException">
-    /// No values can vary like that, as when two variances are 1 and their covariance is 2.
+    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to $10^{-11}$
+    /// of a variance counts as rounding.
     /// </exception>
     public static MultivariateNormal FromSubtraction(
         ReadOnlySpan<double> mean, Matrix<double> covariance, ReadOnlySpan<double> variancesBefore) =>
@@ -97,7 +99,9 @@ public sealed class MultivariateNormal
     /// Independent points, a row for each. With no more rows than columns, or columns with a fixed total such as 100%,
     /// the covariance is singular: you can draw from the fit, but it has no density.
     /// </param>
-    /// <exception cref="CalculationException">The points are all the same.</exception>
+    /// <exception cref="CalculationException">
+    /// The points do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static MultivariateNormal Fit(Matrix<double> points)
     {
         var n = points.Rows;
@@ -135,7 +139,8 @@ public sealed class MultivariateNormal
     /// <c>points.Sum(p => normal.LogDensity(p))</c>.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The covariance is singular: some values are fixed or determined by others.
+    /// The covariance is singular: some values are fixed or determined by others, to within $10^{-12}$ of their
+    /// variance.
     /// </exception>
     public double LogDensity(ReadOnlySpan<double> x)
     {
