@@ -1,5 +1,6 @@
 using Covary.Numerics.Calculus;
 using Covary.Numerics.Distributions;
+using static Covary.Numerics.Tests.Distributions.QuantileAssertions;
 
 namespace Covary.Numerics.Tests.Distributions;
 
@@ -77,19 +78,7 @@ public class DistributionTests
         {
             foreach (var probability in Probabilities)
             {
-                // the exact answer is between the doubles on both sides of x. One below 1e-300 is given as 0
-                var x = distribution.Quantile(probability);
-                var before = Math.BitDecrement(x);
-                var after = x == 0 ? 1e-300 : Math.BitIncrement(x);
-
-                Assert.InRange(
-                    probability,
-                    distribution.CumulativeProbability(before) * (1 - Accuracy),
-                    distribution.CumulativeProbability(after) * (1 + Accuracy));
-                Assert.InRange(
-                    1 - probability,
-                    distribution.ProbabilityAbove(after) * (1 - Accuracy),
-                    distribution.ProbabilityAbove(before) * (1 + Accuracy));
+                AssertUndoesBothProbabilities(distribution, probability, Accuracy);
             }
         });
 

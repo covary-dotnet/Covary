@@ -1,0 +1,51 @@
+using System.Diagnostics;
+using System.Globalization;
+using QuickCheck;
+
+namespace Covary.Tests;
+
+/// <summary>
+/// Checks a rule on random problems. A pull request has the same few each time, so it cannot fail by chance. With
+/// COVARY_RULE_SECONDS set, as at night, each rule gets new ones for that long.
+/// </summary>
+/// <remarks>
+/// A rule that is slow to check, or whose faults are rare, can take several turns of that time.
+/// </remarks>
+internal static class Rules
+{
+    public static void CheckOn<T>(this Property<T> rule, int cases, int turns = 1)
+    {
+        // the night finds the rules by this name, so a rule in another class would never run there
+        Assert.EndsWith("Rules", TestContext.Current.TestClass?.TestClassName);
+
+        if (Environment.GetEnvironmentVariable("COVARY_RULE_SECONDS") is not { Length: > 0 } seconds)
+        {
+            // Property.Cover says how many of the problems have to be hard. These are always the same, so insist on it
+            var result = Run(new CheckOptions { Seed = 1, RunCount = cases });
+            Assert.True(result.Statistics.Coverage.All(share => share.IsMet), result.ToString());
+            TestContext.Current.TestOutputHelper?.WriteLine(result.ToString());
+            return;
+        }
+
+        var time = turns * TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture));
+        var watch = Stopwatch.StartNew();
+        var count = 0;
+        do
+        {
+            Run(new CheckOptions { RunCount = cases }); // without a Seed, it is a new one each time
+            count += cases;
+        }
+        while (watch.Elapsed < time);
+
+        TestContext.Current.TestOutputHelper?.WriteLine($"{count} cases in {watch.Elapsed.TotalSeconds:F0} s");
+
+        PropertyResult<T> Run(CheckOptions problems)
+        {
+            var result = rule.Check(problems, TestContext.Current.CancellationToken);
+            var options = $"new CheckOptions {{ Replay = Replay.Parse(\"{result.Replay}\") }}";
+            result.ThrowIfFailed($".Assert({options}) in place of .CheckOn");
+
+            return result;
+        }
+    }
+}
