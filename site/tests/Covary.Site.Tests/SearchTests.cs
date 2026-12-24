@@ -133,6 +133,12 @@ public class SearchTests
         Assert.Equal("A wheel is a circle of radius r.", Run(WithShapes, "excerptOf(index.lessons.at(-1), ['wheel'])"));
     }
 
+    [Theory]
+    [InlineData("histograms", "Draw a chart")]
+    [InlineData("polynomials", "Solve equations")] // from a heading
+    public void Search_WhenTheGuideHasTheWord_FindsItsPage(string query, string title) =>
+        Assert.Equal(title, Run(WithLibrary.Value, $"search(index, '{query}').lessons[0].name"));
+
     [Fact]
     public void Search_WhenAWordIsNotInTheSummary_ShowsTheSentenceThatHasIt() =>
         Assert.Equal(

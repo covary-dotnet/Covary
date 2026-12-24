@@ -47,6 +47,7 @@ if (failed)
     return 1;
 }
 
+var drawn = new HashSet<string>();
 foreach (var (i, (place, _, code)) in examples.Index())
 {
     (var threw, output) = Run($"{Folder}/{i}", $"bin/Release/net10.0/Example{i}.dll");
@@ -59,6 +60,7 @@ foreach (var (i, (place, _, code)) in examples.Index())
     {
         var kept = $"site/guide/{Path.GetFileName(picture)}";
         if (!place.StartsWith("site/guide")) continue;
+        drawn.Add(kept);
         if (args is ["draw"]) File.Copy(picture, kept, overwrite: true);
         if (!File.Exists(kept) || Read(kept) != Read(picture)) Report($"does not draw {kept}");
     }
@@ -68,6 +70,12 @@ foreach (var (i, (place, _, code)) in examples.Index())
         Console.WriteLine($"{place} {problem}");
         failed = true;
     }
+}
+
+foreach (var picture in Directory.GetFiles("site/guide", "*.svg").Where(picture => !drawn.Contains(picture)))
+{
+    Console.WriteLine($"No example draws {picture}");
+    failed = true;
 }
 
 Console.WriteLine($"Tried {examples.Count} examples");

@@ -8,25 +8,17 @@
                     Covary is a maths library for .NET. Use it to solve equations, fit models, test data and draw charts.
                     Here is how to add it to a project and get a first answer from it.
                 </p>
-                <LanguageSwitch />
             </div>
         </Top>
         <ChildContent>
             <div class="space-y-14">
-                <section>
-                    <AddPackage Name="@Library[0].Name">
-                        <Intro>
-                            <h2>Add it to a project</h2>
-                            <p>
-                                You need Git and the
-                                <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>. These commands
-                                make a new console app and add Covary to it.
-                            </p>
-                            <p>
-                                If you have a project already, leave out the first two and run the others in its folder.
-                            </p>
-                        </Intro>
-                    </AddPackage>
+                <section class="space-y-4">
+                    <h2>Add it to a project</h2>
+                    <p class="max-w-reading">
+                        You need Git and the <a href="https://dotnet.microsoft.com/download/dotnet/10.0">.NET 10 SDK</a>.
+                        If you have a project already, leave out the first two commands and run the others in its folder.
+                    </p>
+                    <AddPackage Name="@Library[0].Name" NewProject="true" />
                 </section>
                 <section class="space-y-4">
                     <h2>Write your first program</h2>
@@ -67,7 +59,7 @@
                 </section>
                 <section class="space-y-5">
                     <h2>Do something with it</h2>
-                    <GuideCards />
+                    <GuideCards IsUnderHeading="true" />
                 </section>
                 <section class="space-y-5">
                     <h2>Look something up</h2>

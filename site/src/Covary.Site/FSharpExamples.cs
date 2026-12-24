@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Covary.Site;
 
 /// <summary>
-/// The examples of the site in F#, from site/fsharp. Each file is a whole program, which RunFSharp.cs runs. What only
+/// The examples of the site in F#, from site/fsharp. Each file is a whole program, which RunExamples.cs runs. What only
 /// the program needs is before the line "// ----- example" or after "// ----- end", and is not on the page.
 /// </summary>
 public static class FSharpExamples

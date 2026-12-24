@@ -264,6 +264,23 @@ async Task ExamplesSwitch()
     await chrome.Expect($"{Shown} === 'fsharp' && document.querySelector('[data-show=fsharp]').ariaPressed === 'true'");
     await chrome.Run("document.querySelector('[data-show=csharp]').click()");
     await chrome.Expect($"{Shown} === 'csharp'");
+
+    // the switch of the page changes the commands too, and Copy takes all that are shown
+    const string KeepCopies = "navigator.clipboard.writeText = async text => { window.copied = text; };";
+    await chrome.Open("/getting-started/");
+    await chrome.Run(
+        $"{KeepCopies} document.querySelector('[data-show=fsharp]').click();" +
+        "document.querySelector('[data-copy-code]').click()");
+    await chrome.Expect(
+        "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 4");
+
+    // each of several examples follows, and Copy takes its own
+    await chrome.Open("/guide/fit-data/");
+    await chrome.Expect($"{Shown} === 'fsharp,fsharp,fsharp'");
+    await chrome.Run($"{KeepCopies} document.querySelectorAll('[data-copy-code]')[1].click()");
+    await chrome.Expect(
+        "window.copied === document.querySelectorAll('.code-block')[1]" +
+        ".querySelector('[data-language=fsharp]').textContent");
 }
 
 async Task OpenLesson()

@@ -22,7 +22,7 @@
         @* draws nothing before the tree is there, with its lists open *@
         <link rel="expect" href="#main:text" blocking="render">
         @* the examples start in the language that the reader chose *@
-        <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { }</script>
+        <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { document.documentElement.dataset.code = "csharp"; }</script>
     }
     @* a message with a link to the page shows the title and the icon *@
     <meta property="og:title" content="@Title">

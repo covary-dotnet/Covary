@@ -250,6 +250,10 @@
 html:not([data-code=fsharp]) [data-show=csharp],
 html[data-code=fsharp] [data-show=fsharp] { @apply border-apricot text-ink; }
 
+/* a script in the head of the page says which language is shown, before anything is drawn. Without it, both are */
+html[data-code=csharp] [data-both] [data-language=fsharp],
+html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
+
 /* ---- what several pages have ---- */
 
 @layer components {
@@ -270,6 +274,7 @@ html[data-code=fsharp] [data-show=fsharp] { @apply border-apricot text-ink; }
 
         .line::before {
             display: inline-block;
+            flex: none; /* where a line that wraps is a flexbox */
             width: 2ch;
             margin-right: --spacing(5);
             color: color-mix(in srgb, var(--color-quiet) 65%, transparent);
@@ -278,10 +283,6 @@ html[data-code=fsharp] [data-show=fsharp] { @apply border-apricot text-ink; }
             content: counter(line) / "";
         }
     }
-
-    /* the head of the page says which language is shown, before anything is drawn */
-    html:not([data-code=fsharp]) [data-both] [data-language=fsharp],
-    html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
 
     .button {
         @apply inline-block rounded-box border border-apricot bg-apricot px-6 py-3 text-base font-semibold text-navy

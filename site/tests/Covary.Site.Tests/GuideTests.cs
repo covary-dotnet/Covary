@@ -31,7 +31,8 @@ public class GuideTests
         Assert.Equal(fSharp, Regex.Count(page, "<div class=\"code-block"));
         Assert.Equal(cSharp, Regex.Count(page, "data-both"));
         Assert.DoesNotContain("```", page);
-        Assert.DoesNotContain("math-error", page);
+        Assert.Equal(guide.File.Equations.Count > 0, page.Contains("class=\"katex\""));
+        Assert.DoesNotContain("class=\"math\"", page);
     }
 
     [Fact]

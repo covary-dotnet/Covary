@@ -63,8 +63,8 @@ printfn $"d = {effect.Value:F2}"                             // d = -1.43
 Read the three together:
 
 - **The p-value** is how often chance alone would give a difference at least this large, if the means were equal. Here that is about 1.6% of the time.
-- **The confidence interval** says how large the difference may be. It is the mean of `a` minus the mean of `b`, so `b` is higher by somewhere between 0.46 and 3.56.
-- **Cohen's d** gives the difference in standard deviations, so you can compare it with other studies.
+- **The confidence interval** says how large the difference may be. Intervals made this way contain the true difference 95% of the time. This one is for the mean of `a` minus the mean of `b`, so `b` is probably higher, by between 0.46 and 3.56.
+- **Cohen's d** gives the difference in standard deviations, so you can compare it with other studies. It assumes that both groups vary by about the same amount, so trust it less when they do not.
 
 A small p-value does not mean that the difference is large, or that it matters. A large one does not show that the groups are the same: there may be too little data to tell.
 
@@ -76,5 +76,7 @@ A small p-value does not mean that the difference is large, or that it matters. 
 | Outliers, or a shape far from a bell curve, in a small sample | `MannWhitney` |
 | Three groups or more | `WelchAnova`, then `GamesHowell` |
 | Counts in categories | `ChiSquaredIndependence` |
+
+`MannWhitney` asks another question: whether the values of one group tend to be larger, and not whether the means differ.
 
 They are all in [`HypothesisTest`](/library/numerics/statistics/hypothesis-test/). Choose one before you look at the results. If you try several and keep the best p-value, it no longer means what it says.

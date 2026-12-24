@@ -3,8 +3,24 @@
     @foreach (var guide in Guide.All)
     {
         <li class="relative rounded-box border border-line px-6 py-5 hover:border-link hover:bg-wash">
-            <h3 class="text-lead"><a class="no-underline after:absolute after:inset-0" href="@guide.Address">@guide.Title</a></h3>
+            @if (IsUnderHeading)
+            {
+                <h3 class="text-lead">@Title(guide)</h3>
+            }
+            else
+            {
+                <h2 class="text-lead">@Title(guide)</h2>
+            }
             <p class="mt-1 text-base text-quiet">@guide.Opening.Split(". ")[0].TrimEnd('.', ':').</p>
         </li>
     }
 </ul>
+
+@code {
+    /// <summary>Whether the cards are in a section of the page, which has an h2 of its own.</summary>
+    [Parameter]
+    public bool IsUnderHeading { get; set; }
+
+    private static RenderFragment Title(Guide guide) =>
+        @<a class="no-underline after:absolute after:inset-0" href="@guide.Address">@guide.Title</a>;
+}

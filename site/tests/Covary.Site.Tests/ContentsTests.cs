@@ -145,6 +145,8 @@ public class ContentsTests
     [InlineData("## Learn", "a page of the site already has the address /learn/")]
     [InlineData("## Library", "a page of the site already has the address /library/")]
     [InlineData("## Search", "a page of the site already has the address /search/")]
+    [InlineData("## Guide", "a page of the site already has the address /guide/")]
+    [InlineData("## Getting started", "a page of the site already has the address /getting-started/")]
     [InlineData(
         "## Odd {#../../escape}",
         "/../../escape/ cannot be an address. Use letters, digits and -, as in {#linear-algebra}")]

@@ -7,7 +7,7 @@
             {
                 @if (Languages.Count > 1)
                 {
-                    <button type="button" class="@Tab" data-show="@name">@title</button>
+                    <button type="button" class="@($"noscript:hidden {Tab}")" data-show="@name">@title</button>
                 }
                 else
                 {
@@ -15,7 +15,7 @@
                 }
             }
         </div>
-        <button type="button" class="my-1 rounded-box px-3 text-quiet hover:bg-line hover:text-ink" data-copy-code aria-live="polite">Copy</button>
+        <button type="button" class="@Copy" data-copy-code aria-live="polite">Copy</button>
     </div>
     @foreach (var (name, _, lines) in Languages)
     {
@@ -27,7 +27,8 @@
 <script type="module" src="/code.js"></script>
 
 @code {
-    private const string Tab = "-mb-px border-b-2 border-transparent px-3 py-2 font-semibold text-quiet";
+    public const string Tab = "-mb-px border-b-2 border-transparent px-3 py-2 font-semibold text-quiet";
+    public const string Copy = "noscript:hidden my-1 rounded-box px-3 text-quiet hover:bg-line hover:text-ink";
 
     [Parameter]
     public string? CSharp { get; set; }

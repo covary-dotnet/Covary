@@ -18,9 +18,9 @@ let slope = Derivative.At(sin, 0, largestStep = 1)
 printfn $"{slope:F6}"   // 1.000000
 ```
 
-`Derivative` tries smaller and smaller steps on both sides of $x$, and starts at `largestStep`. The function must be smooth that far out.
+`Derivative` tries smaller and smaller steps on both sides of $x$, and starts at `largestStep`. The function must have a value that far out, and be smooth near $x$.
 
-For a function of several inputs, write it with `Dual`. This finds the exact rules of calculus as it goes, with no steps to choose. Here $f(x, y) = x^2 y$, so the gradient is $(2xy, x^2)$:
+For a function of several inputs, write it with `Dual`. It applies the rules of calculus to each step, so the slopes are exact apart from rounding. Here $f(x, y) = x^2 y$, so the gradient is $(2xy, x^2)$:
 
 ```csharp
 using Covary.Numerics.Calculus;

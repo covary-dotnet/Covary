@@ -1,6 +1,6 @@
 # Notes for F#
 
-A few things work differently in F#, because Covary is written in C#. The other examples on this site are in F# too: choose it above any of them.
+A few things work differently in F#, because Covary is written in C#.
 
 ## Name an array before you pass it
 
@@ -17,7 +17,7 @@ printfn $"{v}"   // [3, 4]
 
 ## Some methods are functions
 
-C# can add methods and properties to a type from outside, such as `values.Mean()` and `v.Norm`. In F# they are functions, in the classes `SampleStatistics`, `VectorOperations` and `MatrixOperations`. A property has `get_` in front.
+C# can add methods and properties to a type from outside. On a matrix, an added method works in F# as usual. On an array it does not, so `values.Mean()` is a call to a function: `SampleStatistics.Mean<double>(values)`. An added property, such as `v.Norm`, is a function with `get_` in front. Those of vectors are in `VectorOperations`, and those of matrices in `MatrixOperations`.
 
 To pass a method to another one, wrap it: `(fun x -> normal.Density(x))`, and not `normal.Density`.
 
@@ -34,7 +34,7 @@ printfn $"{VectorOperations.get_Norm v}"             // 5
 
 ## Numbers and ranges
 
-A number does not become a `Dual` or a `Variable` by itself, so convert it with `op_Implicit`. A range is a struct tuple.
+In arithmetic, a number does not become a `Dual` or a `Variable` by itself, so convert it with `op_Implicit`. A range is a struct tuple.
 
 ```fsharp
 open Covary.Numerics.Calculus

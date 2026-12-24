@@ -1,6 +1,6 @@
 # Work with probability
 
-Find how likely a value is, or draw random ones. Every distribution in Covary answers the same questions in the same way.
+Find how likely a value is, or draw random ones. Every distribution of a single number answers the same questions in the same way.
 
 ## Probabilities and quantiles
 
@@ -56,7 +56,7 @@ printfn $"{heads.ProbabilityAbove(7):F4}"        // 0.0547
 
 ## Random values
 
-Give `Sample` a source of random numbers with a seed, and the same program gives the same values each time. `PhiloxRandom` gives them on every computer and in every version of .NET, too.
+Give `Sample` a source of random numbers with a seed, and the same program gives the same values each time. The random numbers of `PhiloxRandom` are the same on every computer and in every version of .NET, so the sample is too, except perhaps in its last digits.
 
 ```csharp
 using Covary.Numerics.Distributions;
@@ -81,4 +81,4 @@ let fitted = Normal.Fit(sample)
 printfn $"{fitted.Mean:F1}, {fitted.StandardDeviation:F1}"   // 9.9, 2.0
 ```
 
-`Fit` estimates the distribution from the values. The [list of distributions](/library/numerics/distributions/) has the others, from Bernoulli to Wishart.
+`Fit` estimates the distribution from the values. Many distributions have one, but not all. The [list of distributions](/library/numerics/distributions/) has the others, from Bernoulli to Wishart.

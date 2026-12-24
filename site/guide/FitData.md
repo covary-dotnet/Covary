@@ -44,7 +44,7 @@ plot.Save("line.svg")
 
 ![Six points close to a rising straight line](/guide/line.svg)
 
-The slope is about 2, and a range of 1.88 to 2.10 fits the data well. A wide range means that you need more data, or that the points are far from a line.
+The slope is about 2. The second line is its 95% confidence interval: intervals made this way contain the true slope 95% of the time. A wide one means that you need more data, or that the points are far from a line.
 
 ## Predict a new value
 

@@ -29,7 +29,7 @@ printfn $"{a * x}"   // [4, 5]
 
 So $x = 1$ and $y = 2$. `Lu` splits $A$ into two triangular matrices, which are quick to solve. Keep what `Factorize` returns if you have several right-hand sides, because that is the slow part.
 
-If one equation is a combination of the others, there is no single answer, and `Solve` throws a `CalculationException`. Check `IsSingular` first if that can happen. If $A$ is symmetric and positive definite, as a covariance matrix is, `Cholesky` is faster.
+If one equation is a combination of the others, there is no single answer, and `Solve` throws a `CalculationException`. Check `IsSingular` first if that can happen. If $A$ is symmetric and positive definite, as a covariance matrix usually is, `Cholesky` is faster. It throws if $A$ is not positive definite.
 
 ## More equations than unknowns
 

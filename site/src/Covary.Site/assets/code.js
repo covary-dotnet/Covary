@@ -20,11 +20,23 @@ for (const tab of tabs) {
     });
 }
 
+// Back can show a page as it was left, before the choice was made on another one
+addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    try {
+        page.dataset.code = sessionStorage.getItem("code") ?? "csharp";
+    } catch {
+        // then the page keeps its own
+    }
+    mark();
+});
+
 for (const button of document.querySelectorAll("[data-copy-code]")) {
     button.addEventListener("click", async () => {
-        const code = [...button.closest(".code-block").querySelectorAll("code")].find(code => code.offsetParent);
+        // one example, or several commands
+        const shown = [...button.closest(".code-block").querySelectorAll("code")].filter(code => code.offsetParent);
         try {
-            await navigator.clipboard.writeText(code.textContent);
+            await navigator.clipboard.writeText(shown.map(code => code.textContent).join("\n"));
             button.textContent = "Copied";
         } catch {
             button.textContent = "Select to copy";
