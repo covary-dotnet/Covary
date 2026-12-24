@@ -13,9 +13,9 @@ namespace Covary.Numerics.TimeSeries;
 /// season grows with the level, pass logarithms.
 /// </summary>
 /// <remarks>
-/// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Without a
-/// trend, it is too narrow far ahead if the series grows: two years ahead, with three years of months, 95% held about
-/// 70% of the time.
+/// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Two years
+/// ahead, with three years of months, 95% held 80% to 90% of the time with a trend. Without one it can miss nearly
+/// every time, if the series grows steadily.
 /// <para>
 /// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
 /// ends is the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
@@ -39,7 +39,6 @@ public sealed class ExponentialSmoothing
     private readonly Smoothed _smoothed;
     private readonly double _deviation;
     private readonly int _degreesOfFreedom;
-
     private readonly double _aicc;
 
     private ExponentialSmoothing(
@@ -71,8 +70,9 @@ public sealed class ExponentialSmoothing
     /// </summary>
     /// <remarks>
     /// To see whether a series has a trend, fit it with one and without, and compare. A difference below 2 says little.
-    /// For a short series the price is so high that even a clear trend can lose. The logarithms of a series are not the
-    /// same values.
+    /// With fewer than four years of quarters, three years of months, or 10 values without a season, it nearly always
+    /// prefers no trend, even if the values plainly rise. Decide from a chart then. The logarithms of a series are not
+    /// the same values.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
     public double Aicc
@@ -94,7 +94,8 @@ public sealed class ExponentialSmoothing
     public Vector<double> Residuals { get; }
 
     /// <summary>
-    /// Fits a series without a season, such as one value for each year, with a trend only if you ask for one.
+    /// Fits a series without a season, such as one value for each year. The forecast is flat unless you ask for a
+    /// trend.
     /// </summary>
     /// <param name="values">
     /// The oldest first, at equal steps and without gaps. It needs at least 5, with a trend or without.
@@ -105,7 +106,8 @@ public sealed class ExponentialSmoothing
         FitChecked(values, period: 1, trend);
 
     /// <summary>
-    /// Fits a series with a season, and with a trend only if you ask for one. It finds the weights by itself.
+    /// Fits a series with a season. The forecast repeats the last season, and does not grow with the values, unless you
+    /// ask for a trend.
     /// </summary>
     /// <remarks>
     /// With the fewest values for a trend, the interval is very wide, because hardly any are left to judge the
@@ -120,8 +122,8 @@ public sealed class ExponentialSmoothing
     /// The number of values in a season, from 2 to 60: 12 for months, 4 for quarters, and 7 for days with a week.
     /// </param>
     /// <param name="trend">
-    /// True if the forecast should go on rising or falling as the values do. Without a trend, it is too low for a
-    /// series that grows. <see cref="Aicc"/> compares the two.
+    /// True if the forecast should go on rising or falling as the values do. <see cref="Aicc"/> compares a fit with a
+    /// trend and one without, if there are at least three or four seasons.
     /// </param>
     /// <exception cref="CalculationException">
     /// The values follow a season exactly, or a line and a season if a trend was asked for. Or the search for the
