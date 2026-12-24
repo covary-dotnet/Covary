@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Covary.Numerics.Regression;
 
 namespace Covary.Numerics.Tests.Regression;
 
@@ -8,6 +9,7 @@ namespace Covary.Numerics.Tests.Regression;
 /// its files as they were published, and each gives its source, the model, the certified answer and the points:
 /// https://www.itl.nist.gov/div898/strd/, NIST Standard Reference Database 140, https://doi.org/10.18434/T43G6C.
 /// </summary>
+/// <param name="Name">The name of its file, such as Longley.</param>
 /// <param name="Y">The values to fit.</param>
 /// <param name="X">The inputs, with one array for each.</param>
 /// <param name="Starts">The two starts of a nonlinear fit, the first one further away. None for a linear one.</param>
@@ -17,6 +19,7 @@ namespace Covary.Numerics.Tests.Regression;
 /// <param name="RSquared">Certified for the linear ones, and NaN for the others.</param>
 /// <param name="F">Certified for the linear ones: the F statistic for all slopes at once. NaN for the others.</param>
 internal sealed record NistRegression(
+    string Name,
     double[] Y,
     double[][] X,
     double[][] Starts,
@@ -43,11 +46,17 @@ internal sealed record NistRegression(
         var rows = Regex.Matches(answer, @"^[Bb]\d+[ =]+(.+)$", RegexOptions.Multiline)
             .Select(row => Numbers(row.Groups[1].Value))
             .ToArray();
+        double[][] starts = [.. Enumerable.Range(0, rows[0].Length - 2).Select(j => Column(rows, j))];
+
+        // a test that fits from each start would pass if there were none
+        if (starts.Length != (answer.Contains("Nonlinear Least Squares") ? 2 : 0))
+            throw new InvalidDataException($"{name} has {starts.Length} starts. A curve needs 2, and a line none");
 
         return new NistRegression(
+            name,
             Column(points, 0),
             [.. Enumerable.Range(1, points[0].Length - 1).Select(j => Column(points, j))],
-            [.. Enumerable.Range(0, rows[0].Length - 2).Select(j => Column(rows, j))],
+            starts,
             Column(rows, rows[0].Length - 2),
             Column(rows, rows[0].Length - 1),
             Find(@"Standard Deviation:? +(\d\S*)$"),
@@ -70,6 +79,20 @@ internal sealed record NistRegression(
         Assert.True(
             error <= Math.Pow(10, -digits),
             $"{what}: NIST has {certified}, but it was {actual}, which differs by {error:G2} of it");
+    }
+
+    /// <summary>Checks every certified value of a fit without an intercept, to so many digits.</summary>
+    public void AssertCertified(NonlinearRegression fit, int digits, int digitsOfErrors, int digitsOfResiduals)
+    {
+        for (var j = 0; j < Coefficients.Length; j++)
+        {
+            AssertDigits($"{Name}, parameter {j}", Coefficients[j], fit.Parameters[j], digits);
+            AssertDigits(
+                $"{Name}, error of parameter {j}", StandardErrors[j], fit.StandardErrorOfParameter(j), digitsOfErrors);
+        }
+
+        AssertDigits(
+            $"{Name}, residuals", ResidualStandardDeviation, fit.ResidualStandardDeviation, digitsOfResiduals);
     }
 
     private static double[] Column(double[][] rows, int j) => [.. rows.Select(row => row[j])];

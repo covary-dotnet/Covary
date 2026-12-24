@@ -6,7 +6,7 @@ using static Covary.Numerics.Tests.Regression.NistRegression;
 namespace Covary.Numerics.Tests.Regression;
 
 /// <summary>
-/// The 27 nonlinear regressions that NIST certifies, worked out with 128 bits, about 38 digits:
+/// The 27 nonlinear regressions that NIST certifies, worked out with 128-bit precision:
 /// https://www.itl.nist.gov/div898/strd/nls/nls_main.shtml. It gives two starts for each, the first far away.
 /// </summary>
 public class NistNonlinearTests
@@ -73,6 +73,8 @@ public class NistNonlinearTests
         { "Roszman1", (x, p) => p[0] - p[1] * x - Arctangent(p[2] / (x - p[3])) / Math.PI, 8, 7 }
     };
 
+    // MGH17 takes 900 steps from its first start, and Bennett5 400 from its second, for 154 points. Both can pass 0.3
+    // seconds on a busy computer, and most of that is .NET compiling the search the first time
     [Theory]
     [MemberData(nameof(Curves), DisableDiscoveryEnumeration = true)]
     public void Fit_FromBothStarts_AgreesWithNist(
@@ -80,12 +82,11 @@ public class NistNonlinearTests
     {
         var nist = Read(name);
 
-        Assert.Equal(2, nist.Starts.Length);
         foreach (var start in nist.Starts)
         {
             var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, curve, start);
 
-            AssertCertified(name, nist, fit, digits, digitsOfErrors, digitsOfResiduals: 10);
+            nist.AssertCertified(fit, digits, digitsOfErrors, digitsOfResiduals: 10);
         }
     }
 
@@ -101,7 +102,7 @@ public class NistNonlinearTests
         {
             var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, ThreeExponentials, start);
 
-            AssertCertified("Lanczos1", nist, fit, digits: 10, digitsOfErrors: 2, digitsOfResiduals: 2);
+            nist.AssertCertified(fit, digits: 10, digitsOfErrors: 2, digitsOfResiduals: 2);
         }
     }
 
@@ -125,53 +126,39 @@ public class NistNonlinearTests
                 (i, p) => p[0] - p[1] * weeks[(int)i] * Dual.Exp(-p[2] * temperature[(int)i]),
                 start);
 
-            AssertCertified("Nelson", nist, fit, digits: 8, digitsOfErrors: 6, digitsOfResiduals: 10);
+            nist.AssertCertified(fit, digits: 8, digitsOfErrors: 6, digitsOfResiduals: 10);
         }
     }
 
     [Fact]
-    public void Fit_WhenGivenMgh10_AgreesWithNistFromTheNearStartAndThrowsFromTheFarOne()
+    public void Fit_WhenGivenMgh10FromTheNearStart_AgreesWithNist()
     {
         // the resistance of a thermistor, by temperature
         var nist = Read("MGH10");
 
         var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[1]);
 
-        AssertCertified("MGH10", nist, fit, digits: 10, digitsOfErrors: 7, digitsOfResiduals: 10);
-
-        // from [2, 400000, 25000] MINPACK finds the same answer. Covary does not in its 2000 steps, and says so
-        // the first parameter falls to 1e-53 on the way, and has to come back to 0.0056 through a long bent valley. The
-        // damping of a parameter grows with its largest derivative so far, which is 1e57 there, so the way back is slow
-        var error = Assert.Throws<CalculationException>(
-            () => NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[0]));
-        Assert.Contains("did not converge", error.Message);
-
-        static Dual Thermistor(double x, Vector<Dual> p) => p[0] * Dual.Exp(p[1] / (x + p[2]));
+        nist.AssertCertified(fit, digits: 10, digitsOfErrors: 7, digitsOfResiduals: 10);
     }
 
-    private static void AssertCertified(
-        string name,
-        NistRegression nist,
-        NonlinearRegression fit,
-        int digits,
-        int digitsOfErrors,
-        int digitsOfResiduals)
+    [Fact]
+    public void Fit_WhenGivenMgh10FromTheFarStart_ThrowsThoughThereIsAnAnswer()
     {
-        for (var j = 0; j < nist.Coefficients.Length; j++)
-        {
-            AssertDigits($"{name}, parameter {j}", nist.Coefficients[j], fit.Parameters[j], digits);
-            AssertDigits(
-                $"{name}, error of parameter {j}",
-                nist.StandardErrors[j],
-                fit.StandardErrorOfParameter(j),
-                digitsOfErrors);
-        }
+        // a known weakness: from [2, 400000, 25000] MINPACK finds the certified answer, and Covary does not
+        var nist = Read("MGH10");
 
-        AssertDigits(
-            $"{name}, residuals", nist.ResidualStandardDeviation, fit.ResidualStandardDeviation, digitsOfResiduals);
+        var error = Assert.Throws<CalculationException>(
+            () => NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[0]));
+
+        // more than the 2000 steps do not cure it, as it fails after 100,000 too. The first parameter falls to 1e-53,
+        // and has to come back to 0.0056 through a long bent valley. The damping of a parameter grows with its largest
+        // derivative so far, 1e57 there, which holds it back. Without that rule it arrives after about 7,500 steps
+        Assert.Contains("did not converge", error.Message);
     }
 
     // ----- the curves that several sets share, or that need more than one line ------
+
+    private static Dual Thermistor(double x, Vector<Dual> p) => p[0] * Dual.Exp(p[1] / (x + p[2]));
 
     private static Dual ThreeExponentials(double x, Vector<Dual> p) =>
         p[0] * Dual.Exp(-p[1] * x) + p[2] * Dual.Exp(-p[3] * x) + p[4] * Dual.Exp(-p[5] * x);

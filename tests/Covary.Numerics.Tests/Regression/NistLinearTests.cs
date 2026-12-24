@@ -107,9 +107,7 @@ public class NistLinearTests
         var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, (x, p) => p[0] * x, [1]);
 
         // NIST prints 15 digits, and the last one is rounded
-        AssertDigits($"{name}, slope", nist.Coefficients[0], fit.Parameters[0], 14);
-        AssertDigits($"{name}, error of the slope", nist.StandardErrors[0], fit.StandardErrorOfParameter(0), 14);
-        AssertDigits($"{name}, residuals", nist.ResidualStandardDeviation, fit.ResidualStandardDeviation, 14);
+        nist.AssertCertified(fit, digits: 14, digitsOfErrors: 14, digitsOfResiduals: 14);
     }
 
     /// <summary>The inputs as they are, or the powers of the only one: x, x^2 and so on.</summary>
