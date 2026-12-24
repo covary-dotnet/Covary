@@ -251,7 +251,9 @@ internal static class LevenbergMarquardt
             if (BringBack(curve, y, start, j, residuals.Norm) is not var (others, after)) return null;
 
             // in a + b * x, a b of 1e-17 is as good as one of 1e-16, but a line is always settled, and no column of J
-            // changes. If one does, the other parameters mean another curve between the points
+            // changes. If one does, the other parameters mean another curve between the points. When an S gets a tenth
+            // steeper, its columns change by about a tenth, so the 5% has to stay well below that. At 20%, this finds
+            // almost none of them
             if (!Enumerable.Range(0, parameters.Length).Any(k => Changes(k, jacobian, after, 0.05))) return null;
 
             // b and -b give the same b^2 * x, but nothing between them does. That is no fault of the points
@@ -344,7 +346,7 @@ internal static class LevenbergMarquardt
     private static CalculationException NotSettled(
         int parameter, Vector<double> parameters, Vector<double> others) => new(
         $"The points do not settle parameter {parameter}: {others} fits them as well as {parameters}. " +
-        "Add points where the curve changes, or fix a parameter");
+        "Add points where the curve changes, or hold a parameter at a value that you know");
 
     private static CalculationException NotConverged(Vector<double> parameters) => new(
         $"The fit did not converge, and stopped near {parameters}. Try initial values closer to the " +

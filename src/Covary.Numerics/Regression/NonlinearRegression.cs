@@ -91,11 +91,16 @@ public sealed class NonlinearRegression
     /// <remarks>
     /// It needs more points than parameters. Dual gives the exact derivatives of the curve. Work the curve out in
     /// double throughout, because the rounding of a float can look like an answer.
+    /// <para>
+    /// If the curve is tiny beside a constant, leave the constant out of $y$ from the start. Adding it rounds the curve
+    /// away, and subtracting it afterwards does not bring that back.
+    /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
-    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same. An S that jumps
-    /// between two points does not settle how steep it is. The message then shows other parameters that fit as well.
+    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same. That is also so if
+    /// a parameter can change by a tenth or more, and by 10 standard errors, while the others make up for it and the
+    /// curve fits as well, such as how steep an S is that jumps between two points. The message then shows the others.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
@@ -168,6 +173,11 @@ public sealed class NonlinearRegression
     /// The size of the noise comes from the scatter around the curve, also if you passed standardErrors, and few points
     /// say little about it. If you are sure of the size of your errors, divide this by ResidualStandardDeviation, and
     /// go 1.96 of those each way for a 95% interval.
+    /// <para>
+    /// If the curve passes through every point, this is 0 or nearly 0, which says nothing about how well they settle
+    /// the parameter. It can also be far too small where the curve jumps between two points. So fit from a few initial
+    /// guesses, and compare the answers.
+    /// </para>
     /// </remarks>
     public double StandardErrorOfParameter(int parameter)
     {
