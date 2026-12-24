@@ -21,6 +21,10 @@
     <Compile Include="Numerics/SpecialFunctions.fs" />
     <Compile Include="Numerics/Statistics.fs" />
     <Compile Include="Numerics/TimeSeries.fs" />
+    <Compile Include="GaussianProcesses.fs" />
+    <Compile Include="BayesianOptimization.fs" />
+    <Compile Include="Plots.fs" />
+    <Compile Include="Data.fs" />
   </ItemGroup>
 
   <ItemGroup>
