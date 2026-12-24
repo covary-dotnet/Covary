@@ -37,14 +37,18 @@ public class ExponentialSmoothingRules
             AssertAreWeights(model, share);
             Assert.InRange(model.LeftIn(misses), 0, share);
 
-            // the season is the same a period later, and the trend is what is left
+            // the season is the same a period later, and the trend is what is left. It is 0 if nobody asked for one
             var rise = (fit.Predict(1 + series.Period) - fit.Predict(1)) / series.Period;
             Assert.Equal(rise, fit.Trend, room);
+            if (!series.AskForTrend) Assert.Equal(0, fit.Trend);
 
             var last = 2 * series.Period + 3;
             AssertInterval(first: 1, last: 1, fit.PredictionIntervalAt(1, 0.9));
             AssertInterval(first: last, last, fit.PredictionIntervalAt(last, 0.9));
             AssertInterval(first: 1, last, fit.PredictionIntervalForSum(last, 0.9));
+
+            if (model.Aicc(misses) is { } aicc) Assert.Equal(aicc, fit.Aicc, 1e-9 * misses.Length);
+            else Assert.Throws<InvalidOperationException>(() => fit.Aicc);
 
             void AssertInterval(int first, int last, PredictionInterval interval)
             {
@@ -72,20 +76,16 @@ public class ExponentialSmoothingRules
             var (values, model, _) = Judge(series, fit);
 
             // both are -2 * a log likelihood, so 0.02 more is 1% less likely
-            var best = SmoothingModel.MostLikely(values, series.Period, HasTrend(fit));
-            var excess = model.CostOf(values).Cost - best.CostOf(values).Cost;
-
-            // and whether there is a trend is chosen by Akaike's criterion
-            if (series.CanHaveTrend)
-            {
-                var other = SmoothingModel.MostLikely(values, series.Period, !HasTrend(fit));
-                excess = Math.Max(excess, model.CriterionOf(values) - other.CriterionOf(values));
-            }
+            var best = SmoothingModel.MostLikely(values, series.Period, series.AskForTrend);
+            var excess = model.CostOf(values) - best.CostOf(values);
 
             fits++;
             if (excess > 0.02) missed++;
             if (excess > worst.Excess)
-                worst = (excess, $"period {series.Period}, values {string.Join(", ", series.Values())}");
+            {
+                var call = $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
+                worst = (excess, call);
+            }
         }).CheckOn(25, turns: 3);
 
         // the count varies by the root of what is expected, and 5 times that is no chance
@@ -173,11 +173,8 @@ public class ExponentialSmoothingRules
 
     private static ExponentialSmoothing Fit(SeasonalSeries series) =>
         series.Period == 1
-            ? ExponentialSmoothing.Fit(series.Values())
-            : ExponentialSmoothing.Fit(series.Values(), series.Period);
-
-    // Fit chooses, and says so only by a trend that is not 0
-    private static bool HasTrend(ExponentialSmoothing fit) => fit.Trend != 0;
+            ? ExponentialSmoothing.Fit(series.Values(), series.AskForTrend)
+            : ExponentialSmoothing.Fit(series.Values(), series.Period, series.AskForTrend);
 
     /// <summary>The values from the first one on, and the model that the misses and the forecasts belong to.</summary>
     private static (double[] Values, SmoothingModel Model, double Off) Judge(
@@ -188,7 +185,7 @@ public class ExponentialSmoothingRules
         double[] moved = [.. values.Select(value => value - first)];
         double[] forecasts = [.. Enumerable.Range(1, 2 * series.Period + 3).Select(step => fit.Predict(step) - first)];
         var (model, off) =
-            SmoothingModel.Of(moved, fit.Residuals.ToArray(), forecasts, series.Period, HasTrend(fit));
+            SmoothingModel.Of(moved, fit.Residuals.ToArray(), forecasts, series.Period, series.AskForTrend);
 
         return (moved, model, off);
     }

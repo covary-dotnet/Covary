@@ -5,10 +5,12 @@ namespace Covary.Numerics.Tests.TimeSeries;
 
 /// <summary>
 /// A level, a trend, a season with one value for each month of a period, a jump, and what happens at each step. Apart
-/// from the unit all of it is whole numbers, and any of it is often 0.
+/// from the unit all of it is whole numbers, and any of it is often 0. AskForTrend says which model to fit, whatever
+/// the values do.
 /// </summary>
 internal sealed record SeasonalSeries(
-    double Unit, double Level, double Trend, int[] Season, int Jump, int JumpAt, SeasonalSeries.Step[] Steps)
+    double Unit, double Level, double Trend, int[] Season, int Jump, int JumpAt, bool AskForTrend,
+    SeasonalSeries.Step[] Steps)
 {
     /// <summary>
     /// Drift moves the level for good, Bend the trend, and Turn this month of the season. Noise is gone after a step.
@@ -34,30 +36,31 @@ internal sealed record SeasonalSeries(
         from bend in Generate.Elements(0, 0, 0, 1)
         from turn in Generate.Elements(0, 0, 0, 3)
         from noise in Generate.Elements(0, 1, 9, 9)
-        let fewest = Math.Max(2 * period, 5)
+        from askForTrend in Generate.Boolean()
+        let fewest = Math.Max(2 * period, askForTrend && period > 1 ? period + 5 : 5)
         from length in Generate.Frequency(
-            (6, Generate.Between(fewest, fewest + 12)),
-            (3, Generate.Between(fewest, fewest + 40)),
+            (3, Generate.Between(fewest, fewest + 3)),
+            (3, Generate.Between(fewest, fewest + 12)),
+            (2, Generate.Between(fewest, fewest + 40)),
             (1, Generate.Between(80, 200)))
         from steps in Generate.Build(
             Generate.Between(-drift, drift), Generate.Between(-bend, bend), Generate.Between(-turn, turn),
             Generate.Between(-noise, noise), (d, b, t, e) => new Step(d, b, t, e)).Array(length, length)
-        select new SeasonalSeries(unit, level, trend, period == 1 ? [0] : season, jump, jumpAt, steps);
+        select new SeasonalSeries(unit, level, trend, period == 1 ? [0] : season, jump, jumpAt, askForTrend, steps);
 
     public double[] Values() =>
         [.. Changes().Select((change, i) => Unit * (Level + Trend * i + Season[i % Period] + change))];
 
-    /// <summary>With fewer values, Fit does not look for a trend.</summary>
-    public bool CanHaveTrend => Steps.Length >= Period + 7;
-
-    /// <summary>Whether a line and a season go through all values, so that there is nothing to learn from.</summary>
+    /// <summary>
+    /// Whether a season, and a line if there is a trend, go through all values, so that there is nothing to learn from.
+    /// </summary>
     public bool HasNoErrors
     {
         get
         {
             // of whole numbers the errors are 0 apart from rounding, or far above it
             var whole = (this with { Unit = 1, Level = 0 }).Values();
-            return SmoothingModel.WithoutLineAndSeason(whole, Period, CanHaveTrend).Max(Math.Abs) < 1e-3;
+            return SmoothingModel.WithoutLineAndSeason(whole, Period, AskForTrend).Max(Math.Abs) < 1e-3;
         }
     }
 

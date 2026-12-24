@@ -44,17 +44,17 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
     }
 
     /// <summary>
-    /// -2 * the log likelihood, apart from a constant, and the sum of the squared errors. It is the likelihood of what
-    /// no line and season can change (REML).
+    /// -2 * the log likelihood, apart from a constant. It is the likelihood of what no line and season can change
+    /// (REML).
     /// </summary>
-    public (double Cost, double Squares) CostOf(double[] values) =>
+    public double CostOf(double[] values) =>
         CostWithoutStart(WithoutLineAndSeason(values, Period, HasTrend));
 
-    /// <summary>Akaike's criterion for small samples, to compare a model with a trend and one without.</summary>
-    public double CriterionOf(double[] values)
+    /// <summary>Akaike's criterion for small samples, or null if there are too few values for it.</summary>
+    public double? Aicc(double[] misses)
     {
-        double n = values.Length, k = Unknowns + Weights + 1;
-        return n * Math.Log(CostOf(values).Squares / n) + 2 * k * n / (n - k - 1);
+        double n = misses.Length, k = Unknowns + Weights + 1;
+        return n > k + 1 ? n * Math.Log(Dot(misses, misses) / n) + 2 * k * n / (n - k - 1) : null;
     }
 
     /// <summary>How closely the misses still follow a line or a season: 0 for the start that fits best.</summary>
@@ -104,7 +104,7 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
     {
         var y = WithoutLineAndSeason(values, period, hasTrend); // they change only the start
         SmoothingModel Model(double[] w) => new(period, hasTrend, w[0], w[0] * w[1], (1 - w[0]) * w[2]);
-        double CostAt(double[] w) => Model(w).CostWithoutStart(y).Cost;
+        double CostAt(double[] w) => Model(w).CostWithoutStart(y);
 
         // a level that learns as slowly as a mean of all n values has a weight of about 1 / n
         double[] shares = [0, 0.06, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1];
@@ -159,14 +159,13 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
         return rest;
     }
 
-    private (double Cost, double Squares) CostWithoutStart(double[] values)
+    private double CostWithoutStart(double[] values)
     {
         double[][] columns = [.. LineAndSeason(values.Length, Period, HasTrend).Select(Errors)];
         var errors = Errors(values);
         var logDeterminant = RemoveColumns(columns, [errors]);
-        var squares = Dot(errors, errors);
 
-        return ((values.Length - Unknowns) * Math.Log(squares) + logDeterminant, squares);
+        return (values.Length - Unknowns) * Math.Log(Dot(errors, errors)) + logDeterminant;
     }
 
     /// <summary>What an error counts in the value this many steps later.</summary>
