@@ -127,6 +127,7 @@ public sealed class GaussianProcessTrainer(
                     "tenth of the variance of y", nameof(starts));
 
             starts[i].CheckObservations(x, y, standardErrors);
+            starts[i].Residuals(x, y); // throws if the mean is not finite
             starts[i].CheckKernelIsSymmetric(x);
         }
     }
