@@ -98,6 +98,10 @@ jobs:
         run: dotnet run examples/RunReadmes.cs
       - run: dotnet pack Covary.slnx --configuration Release --no-build
         if: env.LIBRARY == 'true'
+      # Last, and not in Covary.slnx, so that everything about the C# code is known by then
+      - name: Check that F# can still call Covary (if only this fails, leave it to us)
+        if: env.LIBRARY == 'true'
+        run: dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release
 
   # On its own, because it downloads Tailwind, and a failed download must not hold up the library
   site:

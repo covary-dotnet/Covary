@@ -1,8 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    It is not in Covary.slnx, so that a call that F# no longer understands does not stop the build of the C# projects.
+    CI runs it after them, and somebody who only writes C# can leave it to us. To run it, call dotnet test in this
+    folder. EveryMember.fs is a report, which the workflow fsharp.yml writes once a week.
+  -->
+
   <PropertyGroup>
     <Nullable>disable</Nullable> <!-- as in a new F# project -->
-    <TreatWarningsAsErrors>true</TreatWarningsAsErrors> <!-- a call that only works with a warning is not a good one -->
+    <!-- a call that only works with this warning is not a good one. A new compiler can bring others, which only show -->
+    <WarningsAsErrors>FS3391</WarningsAsErrors>
   </PropertyGroup>
 
   <!-- F# compiles files in this order. A file for a new namespace goes above EveryMember.fs. -->
