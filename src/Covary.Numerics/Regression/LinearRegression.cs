@@ -276,7 +276,7 @@ public sealed class LinearRegression
         var part = _centeredX * Vector<double>.Create(
             Slopes.Length, j => j >= first && j < first + count ? _slopes[j] : 0);
         var others = WithoutInputs(_centeredX, first, count);
-        var lost = part - others * Qr<double>.Factorize(others).SolveClosest(part);
+        var lost = part - others * Qr<double>.Factorize(others).SolveOnce(part);
 
         // the residuals are orthogonal to every input, and so to what is lost. By Pythagoras, a fit without these
         // inputs has a sum of squared residuals that is larger by the square of its length

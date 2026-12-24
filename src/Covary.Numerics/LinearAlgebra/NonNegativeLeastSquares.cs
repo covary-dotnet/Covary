@@ -30,13 +30,13 @@ public static class NonNegativeLeastSquares
         CheckFinite(a, nameof(a));
         CheckFinite(b, nameof(b));
 
-        // divide each column, and b, by its largest value, so that a square cannot overflow
+        // to choose the columns, divide each by its largest value, so that a square cannot overflow
+        // the fits use them as they are, and b divided by a power of 2, which rounds nothing
         var columns = a.Transpose();
-        var scales = Qr<T>.DivideByLargest(columns);
+        Qr<T>.DivideByLargest(columns);
         var scaled = columns.Transpose();
-        var largest = T.Abs(TensorPrimitives.MaxMagnitude(b));
-        if (largest == T.Zero) largest = T.One;
-        var target = Vector<T>.From(b) / largest;
+        var exponent = NumberSize.Exponent(T.Abs(TensorPrimitives.MaxMagnitude(b)));
+        var target = Vector<T>.From([.. b.ToArray().Select(value => T.ScaleB(value, -exponent))]);
 
         // the method of Lawson and Hanson: each x is held at 0, or free. Begin with all of them held
         // 1. let go of the held one that brings A * x closest to b
@@ -63,11 +63,11 @@ public static class NonNegativeLeastSquares
                         string.Join(", ", tied));
                 }
 
-                return Vector<T>.Create(a.Columns, j => x[j] / scales[j] * largest);
+                return Vector<T>.Create(a.Columns, j => T.ScaleB(x[j], exponent));
             }
 
             free.Add(next.Value);
-            FitFree(scaled, target, free, x);
+            FitFree(a, target, free, x);
         }
 
         throw new CalculationException(
@@ -83,7 +83,7 @@ public static class NonNegativeLeastSquares
     {
         var fit = free.Count == 0 ? null : Factorize(a, free);
         var columns = ColumnsOf(a, free);
-        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveClosest(v);
+        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveOnce(v);
 
         // the residual is what the free columns cannot explain of b, and part is what they cannot explain of a held one
         // only that part is new. The more it points the way of the residual, the closer the fit gets
