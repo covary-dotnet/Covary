@@ -8,6 +8,7 @@ internal sealed class NegativeLogMarginalLikelihood
     private readonly GaussianProcess _model;
     private readonly Matrix<double> _x;
     private readonly double[] _y;
+    private readonly Vector<double> _residuals;
     private readonly double[]? _standardErrors;
 
     public NegativeLogMarginalLikelihood(
@@ -22,6 +23,7 @@ internal sealed class NegativeLogMarginalLikelihood
         _model = model;
         _x = x.Copy();
         _y = [.. y];
+        _residuals = model.Residuals(x, y); // no setting changes the mean, so once is enough
         _standardErrors = standardErrors;
     }
 
@@ -29,7 +31,8 @@ internal sealed class NegativeLogMarginalLikelihood
     {
         // a step that is too long can reach settings that no model can be fitted with, and NaN tells the optimiser so
         // Bfgs then tries a shorter step, and the others stop with NumericalFailure
-        if (ModelWith(logSettings) is not { } model || !model.TryFit(_x, _y, _standardErrors, out var posterior))
+        if (ModelWith(logSettings) is not { } model ||
+            !model.TryFit(_x, _y, _residuals, _standardErrors, out var posterior))
             return new Evaluation<double>(double.NaN, Vector<double>.Create(logSettings.Length, _ => double.NaN));
 
         return new Evaluation<double>(-posterior.LogMarginalLikelihood, -posterior.ScoreGradient());

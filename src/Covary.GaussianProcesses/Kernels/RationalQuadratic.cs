@@ -39,9 +39,7 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
         CheckInputCount(x1, x2);
 
         // k = v * (1 + z)^(-a), where z = r^2 / (2 * a) and r is the distance in length scales
-        var r = _distance.Between(x1, x2);
-
-        return Covariance(r * r / 2 / Alpha);
+        return Covariance(_distance.Squared(x1, x2) / 2 / Alpha);
     }
 
     public override Kernel WithLogSettings(ReadOnlySpan<double> logSettings)
@@ -57,13 +55,11 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
         CheckInputCount(x1, x2);
         CheckLength(destination);
 
-        // let s = log l, as if all inputs shared one l, so dz/ds = -2 * z
-        // dk/dz = -a * k / (1 + z), so dk/ds = 2 * a * k * z / (1 + z) = k * r^2 / (1 + z)
+        // dk/dz = -a * k / (1 + z), and z = r^2 / (2 * a), so dk/d(r^2) = -k / (2 * (1 + z))
         // let q = log a, so dz/dq = -z
         // log k = log v - a * log(1 + z), so dk/dq = a * k * (w - log(1 + z)), where w = z / (1 + z)
         // let t = log v, so dk/dt = k
-        var r = _distance.Between(x1, x2);
-        var z = r * r / 2 / Alpha;
+        var z = _distance.Squared(x1, x2) / 2 / Alpha;
         var k = Covariance(z);
         if (k == 0)
         {
@@ -71,8 +67,7 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
             return;
         }
 
-        // Distance gives each length scale its share of dk/ds
-        _distance.WriteGradient(k * r * r / (1 + z), r, x1, x2, destination[..^2]);
+        _distance.WriteGradient(-k / 2 / (1 + z), x1, x2, destination[..^2]);
         destination[^2] = k * LogAlphaDerivative(z);
         destination[^1] = k;
     }

@@ -18,4 +18,7 @@ public sealed record TrainingResult(
     /// settings suit the data.
     /// </summary>
     public bool Converged => Optimization.Reason == TerminationReason.Converged;
+
+    /// <inheritdoc cref="Posterior.FollowsReadings" />
+    public bool FollowsReadings => Posterior.FollowsReadings;
 }
