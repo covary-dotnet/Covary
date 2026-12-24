@@ -15,6 +15,9 @@ public static class Integral
     // a wave that repeats 100 times needs about 4,000
     private const int MostStrips = 100_000;
 
+    // how much of the area the rounding of x may decide
+    private const double MostRounding = 0.01;
+
     /// <summary>
     /// Estimates the area between f and the x axis, to about 10 digits, and more on a smooth curve. Area below the axis
     /// counts as negative. It can miss a narrow peak, and in an infinite range a wide one that is far out.
@@ -22,6 +25,10 @@ public static class Integral
     /// <remarks>
     /// In a finite range, a spike narrower than about 1/90 of it can be missed. The answer is then the area without the
     /// spike, often exactly 0, without an error, so split the range there.
+    /// <para>
+    /// Far from 0 the answer is only as good as the doubles, which are 1e-10 apart at 739000. A jump there can put it
+    /// off by up to 2 of these gaps times the height, and so can a slope. It throws if 1 gap could move it by 1%.
+    /// </para>
     /// <para>
     /// An end can be infinite, if f fades like 1 / x^1.1 or faster, and f can be infinite at an end, as 1 / root(x) is
     /// at 0. If that end is not 0, as for 1 / root(1 - x), shift x to put it there. The gaps between the first points
@@ -39,7 +46,7 @@ public static class Integral
     /// </example>
     /// <exception cref="CalculationException">
     /// It does not converge, as for 1 / x from 1 to infinity, or f is not finite at a point inside the range, or an end
-    /// is infinite and f is 0 at every point tried.
+    /// is infinite and f is 0 at every point tried, or the rounding of x could move the area by 1% or more.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {
@@ -51,7 +58,7 @@ public static class Integral
         if (double.IsInfinity(from) && double.IsFinite(to)) return -Between(f, to, from);
 
         return HasValueAt(f, from) && HasValueAt(f, to)
-            ? AddUpStrips(f, from, to, FirstStrips, x => x).Area
+            ? AddUpStrips(f, from, to, FirstStrips, x => x, xIsExact: true).Area
             : OpenIntegral.Between(f, from, to);
     }
 
@@ -60,11 +67,14 @@ public static class Integral
 
     /// <summary>
     /// The area, and its size if area below the axis counts as positive. xAt gives the x of a point, for an error.
+    /// If x is worked out from another variable, it is not exact. Then f is a staircase from close up, and its steps
+    /// could hide that it grows without limit.
     /// </summary>
     internal static (double Area, double Size) AddUpStrips(
-        Func<double, double> f, double from, double to, int firstStrips, Func<double, double> xAt)
+        Func<double, double> f, double from, double to, int firstStrips, Func<double, double> xAt, bool xIsExact)
     {
-        // a strip needs 7 different doubles, or its two estimates use the same values and agree by accident
+        // a strip needs 7 different doubles, or its two estimates use the same values and agree by accident. So before
+        // it is that narrow, look whether f grows without limit there
         // measure the gaps between doubles at the end furthest from 0, where they are widest
         var narrowest = Rounding.ShortestStep(Math.Max(Math.Abs(from), Math.Abs(to)));
 
@@ -72,8 +82,9 @@ public static class Integral
         // total error is small. No strip is trusted before its halves were compared with it, so begin with halves
         // an inner integral can have a range of a few doubles, which is no reason to give up yet
         var strips = CutEvenly(f, from, to, firstStrips)
-            .SelectMany(strip => strip.Halve(f, narrowest: 0, xAt))
+            .SelectMany(strip => strip.Halve(f))
             .ToList();
+        var rounding = 0.0;
 
         while (true)
         {
@@ -83,7 +94,15 @@ public static class Integral
                 throw new CalculationException($"f is too large to add up its area from {xAt(from)} to {xAt(to)}");
 
             var allowedError = Accuracy * size;
-            if (strips.Sum(strip => strip.Error) <= allowedError) return (strips.Sum(strip => strip.Area), size);
+            if (strips.Sum(strip => strip.Error) <= allowedError)
+            {
+                if (rounding > MostRounding * size)
+                    throw new CalculationException(
+                        $"The rounding of x can move the area from {xAt(from)} to {xAt(to)} by 1% or more. Shift x " +
+                        "to put the range near 0, where doubles are closest together");
+
+                return (strips.Sum(strip => strip.Area), size);
+            }
 
             if (strips.Count > MostStrips)
             {
@@ -98,8 +117,29 @@ public static class Integral
             // cutting from half a share leaves room for rounding in that sum
             var share = allowedError / strips.Count;
             strips = strips
-                .SelectMany(strip => strip.Error <= share / 2 ? [strip] : strip.Halve(f, narrowest, xAt))
+                .SelectMany(strip => strip.Error <= share / 2 ? [strip] : Improve(strip, allowedError))
                 .ToList();
+        }
+
+        Strip[] Improve(Strip strip, double allowedError)
+        {
+            // x is only known to the gap between two doubles. At 739000 that is 1e-10, and moving a jump from 1 to 3 by
+            // that changes the area by 2e-10. A slope that climbs by 2 changes as much, so no strip can do better
+            var gap = Rounding.GapAt(Math.Max(Math.Abs(strip.Left), Math.Abs(strip.Right)));
+            var isSettled = xIsExact && strip.Error <= strip.Climb * gap;
+            var isNarrow = Math.Abs(strip.Right - strip.Left) < narrowest;
+            if (!isSettled && !isNarrow) return strip.Halve(f);
+
+            var isPeak = !xIsExact || strip.IsPeakWithoutLimit(f, from, to, allowedError);
+            if (isNarrow && isPeak)
+                throw new CalculationException(
+                    $"The integral does not converge near {xAt((strip.Left + strip.Right) / 2)}, where f may grow " +
+                    "without limit. Split the range at that point");
+
+            if (!isSettled || isPeak) return strip.Halve(f);
+
+            rounding += strip.Climb * gap;
+            return [strip with { Error = 0 }];
         }
     }
 
@@ -111,19 +151,29 @@ public static class Integral
         return Enumerable.Range(0, count).Select(i => Strip.Measure(f, Edge(i), Edge(i + 1))).ToList();
     }
 
-    private readonly record struct Strip(double Left, double Right, double Area, double Error)
+    private readonly record struct Strip(
+        double Left, double Right, double Area, double Error, double Lowest, double Highest)
     {
+        public double Climb => Highest - Lowest;
+
         public static Strip Measure(Func<double, double> f, double left, double right)
         {
             var middle = (left + right) / 2;
             var halfWidth = (right - left) / 2;
-            double AtBoth(double x) =>
-                f.FiniteValueAt(middle - x * halfWidth) + f.FiniteValueAt(middle + x * halfWidth);
+            var (lowest, highest) = (double.PositiveInfinity, double.NegativeInfinity);
+            double HeightAt(double x)
+            {
+                var height = f.FiniteValueAt(x);
+                (lowest, highest) = (Math.Min(lowest, height), Math.Max(highest, height));
+                return height;
+            }
 
-            var ends = f.FiniteValueAt(left) + f.FiniteValueAt(right);
+            double AtBoth(double x) => HeightAt(middle - x * halfWidth) + HeightAt(middle + x * halfWidth);
+
+            var ends = HeightAt(left) + HeightAt(right);
             var outer = AtBoth(Math.Sqrt(2 / 3.0));
             var inner = AtBoth(Math.Sqrt(1 / 5.0));
-            var center = f.FiniteValueAt(middle);
+            var center = HeightAt(middle);
 
             // Gauss chose the places of the points too, so that a few are exact for a polynomial of high degree. With
             // the ends among them (Gauss-Lobatto), 4 points are exact up to x^5. For x^2 from -1 to 1 they give
@@ -136,16 +186,29 @@ public static class Integral
 
             // the true area is unknown, so take the distance between the two estimates as the error
             // on a smooth curve the 7 points are far closer than that, but not at a jump, so keep all of it, to be safe
-            return new Strip(left, right, kronrod, Math.Abs(kronrod - gauss));
+            return new Strip(left, right, kronrod, Math.Abs(kronrod - gauss), lowest, highest);
         }
 
-        public Strip[] Halve(Func<double, double> f, double narrowest, Func<double, double> xAt)
+        /// <summary>Whether f seems to be infinite inside this narrow strip, and not only to jump.</summary>
+        public bool IsPeakWithoutLimit(Func<double, double> f, double from, double to, double allowedError)
+        {
+            // come closer on each side, from 16 widths away to 1. Before a jump nothing changes, and the points inside
+            // are as high as one side or the other. 1 / |x| climbs all the way, and far more on the last bit
+            var width = Right - Left;
+            double HeightAt(double x) => f.FiniteValueAt(Math.Clamp(x, Math.Min(from, to), Math.Max(from, to)));
+            var (left, right) = (HeightAt(Left - width), HeightAt(Right + width));
+            var before = Math.Max(
+                Math.Abs(left - HeightAt(Left - 16 * width)), Math.Abs(right - HeightAt(Right + 16 * width)));
+            var inside = Math.Max(Math.Min(left, right) - Lowest, Highest - Math.Max(left, right));
+
+            // one of the 7 points is within 1/9 of a width of the peak, so for 1 / root|x| this is at least
+            // (3 - 1) / (1 - 1/4) = 2.7 times. For log|x|, which has an area, it is about 1
+            return inside > 1.5 * before && inside * Math.Abs(width) > allowedError;
+        }
+
+        public Strip[] Halve(Func<double, double> f)
         {
             var middle = (Left + Right) / 2;
-            if (Math.Abs(Right - Left) < narrowest)
-                throw new CalculationException(
-                    $"The integral does not converge near {xAt(middle)}, where f may grow without limit. Split " +
-                    "the range at that point");
 
             // for a corner 0.249 or 0.700 of the way from the middle to an edge, the two estimates agree, though both
             // are wrong. But then the halves do not add up to the whole, so count that difference as an error too
