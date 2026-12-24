@@ -54,9 +54,9 @@ public abstract class StationaryKernel : Kernel
     {
         CheckInputCount(x1, x2);
 
-        // when the square overflows, the formula of a Matern would be infinity * 0
+        // beyond 1,000 length scales exp(-r) rounds to 0. Much further out, a Matern would be infinity * 0
         var squared = _distance.Squared(x1, x2);
-        if (double.IsInfinity(squared)) return 0;
+        if (squared > 1e6) return 0;
 
         return Variance * Correlation(squared).Value;
     }
@@ -68,18 +68,20 @@ public abstract class StationaryKernel : Kernel
         CheckLength(destination);
 
         var squared = _distance.Squared(x1, x2);
-        if (double.IsInfinity(squared))
+        if (squared > 1e6)
         {
             destination.Clear();
             return;
         }
 
-        // k = v * c, and Dual gives dc/d(r^2) beside c. Distance goes on from r^2 to each length scale
+        // k = v * c. new Dual(r^2, 1) says that r^2 is what changes, so Dual gives dc/d(r^2) beside c
+        // for Rbf, c = exp(-r^2 / 2) and dc/d(r^2) = -c / 2. Distance goes on from r^2 to each length scale
         // let t = log v, so dk/dt = k
         var c = Correlation(new Dual(squared, 1));
         destination[^1] = Variance * c.Value;
 
-        // two equal points stay equal whatever the length scales are, but dc/d(r^2) of a Matern can be infinite there
+        // two equal points stay equal whatever the length scales are. But a root is infinitely steep at 0, so for a
+        // Matern Dual gives infinity or NaN there
         if (squared == 0)
             destination[..^1].Clear();
         else
