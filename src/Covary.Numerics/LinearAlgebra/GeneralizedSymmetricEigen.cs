@@ -47,7 +47,8 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
     /// <param name="a">A symmetric matrix, such as a stiffness.</param>
     /// <param name="b">A symmetric, positive definite matrix of the same size, such as a mass or a covariance.</param>
     /// <exception cref="CalculationException">
-    /// $B$ is not positive definite, or so close to singular that rounding decides the answer.
+    /// $B$ is not positive definite, or so close to singular that rounding decides the answer: for $n$ rows, under
+    /// about $10n$ epsilon of a variance is left once the other variables are known.
     /// </exception>
     public static GeneralizedSymmetricEigen<T> Factorize(Matrix<T> a, Matrix<T> b)
     {

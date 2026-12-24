@@ -275,6 +275,54 @@ public class EigenTests
         AssertDefinitionHolds(a, eigen, 1e-14);
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Factorize_ForPlainMatricesWithTinyEntries_FitsEveryRow(double unit)
+    {
+        // 1 on and above the diagonal and c below it, with the values 1 + 2 * root(c) * cos(k * pi / (n + 1))
+        foreach (var n in new[] { 2, 3, 6, 10 })
+        {
+            foreach (var c in new[] { 1, 1e-2, -1e-2, 1e-4, 1e-6, 1e-8, 1e-10 })
+            {
+                AssertFits(
+                    Matrix<double>.Create(n, n, (i, j) => j == i || j == i + 1 ? 1 : j == i - 1 ? c : 0),
+                    [.. Enumerable.Range(1, n).Select(k => 1 + 2 * Complex.Sqrt(c) * double.CosPi(k / (n + 1.0)))],
+                    1e-8 * Math.Sqrt(Math.Abs(c)),
+                    $"{n} rows with {c} below the diagonal");
+            }
+        }
+
+        // a block s * [1, 1; 0, 2] beside a 1
+        foreach (var s in new[] { 1, 1e-5, 1e-10, 1e-20, 1e-100 })
+        {
+            AssertFits(
+                Matrix<double>.From([[1, 0, 0], [0, s, s], [0, 0, 2 * s]]), [1, s, 2 * s], 1e-9 * s, $"a block of {s}");
+        }
+
+        // a last column that is 0, or almost. [1, 2; 3, 4] has the values (5 +- root(33)) / 2
+        foreach (var rest in new[] { 0, 0.1 + 0.2 - 0.3, 1e-300 })
+        {
+            AssertFits(
+                Matrix<double>.From([[1, 2, 0], [3, 4, 0], [1, 1, rest]]),
+                [(5 + Math.Sqrt(33)) / 2, (5 - Math.Sqrt(33)) / 2, rest],
+                1e-9,
+                $"a column of {rest}");
+        }
+
+        void AssertFits(Matrix<double> a, Complex[] values, double tolerance, string name)
+        {
+            var eigen = Eigen.Factorize(unit * a);
+
+            var found = eigen.Values.AsSpan().ToArray();
+            Assert.All(values, value => Assert.True(
+                found.Any(other => (other - unit * value).Magnitude <= tolerance * unit),
+                $"{name}, times {unit}: no {unit * value} in {string.Join(", ", found)}"));
+            AssertEveryRowHolds(unit * a, eigen, $"{name}, times {unit}");
+        }
+    }
+
     [Fact]
     public void Factorize_WhenATinyEntryStandsBesideALargeOne_KeepsTheDigitsOfSmallValues()
     {
@@ -817,6 +865,28 @@ public class EigenTests
                 Assert.Equal(Complex.Conjugate(values[k]), values[k - 1]);
                 var partner = eigen.Vectors.Column(k - 1).AsSpan().ToArray();
                 Assert.Equal(partner.Select(Complex.Conjugate), vector.AsSpan().ToArray());
+            }
+        }
+    }
+
+    /// <summary>
+    /// Checks each row of A * v = value * v beside the terms of that row alone, so that the largest entry of A cannot
+    /// hide an error in a row of small ones.
+    /// </summary>
+    private static void AssertEveryRowHolds(Matrix<double> a, Eigen eigen, string name)
+    {
+        for (var k = 0; k < a.Rows; k++)
+        {
+            var (value, vector) = (eigen.Values[k], eigen.Vectors.Column(k));
+            for (var i = 0; i < a.Rows; i++)
+            {
+                Complex[] terms = [-value * vector[i], .. Enumerable.Range(0, a.Rows).Select(j => a[i, j] * vector[j])];
+                var error = terms.Aggregate((x, y) => x + y).Magnitude;
+
+                Assert.True(
+                    error <= 1e-10 * terms.Sum(term => term.Magnitude),
+                    $"{name}: row {i} is wrong by {error} for the value {value} and the vector " +
+                    string.Join(", ", vector.AsSpan().ToArray()));
             }
         }
     }
