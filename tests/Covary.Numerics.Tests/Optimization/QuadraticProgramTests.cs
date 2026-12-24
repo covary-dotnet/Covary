@@ -320,14 +320,28 @@ public class QuadraticProgramTests
         }
     }
 
-    [Fact]
-    public void Minimize_WhenASlopeIsSmallBesideItsTerms_StillFollowsIt()
+    [Theory]
+    [InlineData(1e-8)]
+    [InlineData(1e-10)]
+    public void Minimize_WhenASlopeIsSmallBesideItsTerms_StillFollowsIt(double small)
     {
-        // at (1, 0) the slope of y is 0.5 - 0.5 - 1e-8. Both slopes are 0 at y = 1e-8 / 0.75 and x = 1 - y / 2
+        // at (1, 0) the slope of y is 0.5 - 0.5 - small. Both slopes are 0 at y = small / 0.75 and x = 1 - y / 2
         var program = QuadraticProgram.Minimize(
-            Matrix<double>.From([[1, 0.5], [0.5, 1]]), [-1, -0.5 - 1e-8], [], lower: [0, 0]);
+            Matrix<double>.From([[1, 0.5], [0.5, 1]]), [-1, -0.5 - small], [], lower: [0, 0]);
 
-        AssertClose([1 - 1e-8 / 1.5, 1e-8 / 0.75], program.Position);
+        Assert.Equal(1 - small / 1.5, program.Position[0], 1e-14);
+        Assert.Equal(small / 0.75, program.Position[1], 1e-14);
+    }
+
+    [Fact]
+    public void Minimize_WhenTheValueHardlyBends_StillStops()
+    {
+        // (x - y)^2 / 2 + e * (x^2 + y^2) / 2 - e * (x + y). Along x = y that is e * (x^2 - 2x), lowest at 1
+        var e = Math.Pow(2, -40);
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[1 + e, -1], [-1, 1 + e]]), [-e, -e], [], lower: [0, 0]);
+
+        AssertClose([1, 1], program.Position);
     }
 
     [Fact]
