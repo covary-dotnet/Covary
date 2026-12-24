@@ -50,6 +50,9 @@ var tests = new (string Name, Func<Task> Run)[]
     ("The search finds a type, and Back returns to the results", Search),
 };
 
+// the site as it is published has no lessons for now, and so no sliders
+if (!pages.Contains(Lesson)) tests = [.. tests.Where(test => test.Run == EveryPage || test.Run == Search)];
+
 var failures = 0;
 foreach (var (name, run) in tests)
 {
@@ -184,9 +187,10 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
             ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome";
         var profile = Directory.CreateTempSubdirectory("covary-chrome-").FullName;
 
-        // without the cache, Back opens a page again, as it does for a reader who was away for long
+        // without the cache, Back opens a page again, as it does for a reader who was away for long. With reduced
+        // motion no page fades in, as Chrome reports an error if Back comes in the middle of that
         string[] options = ["--headless=new", "--no-first-run", "--disable-features=BackForwardCache",
-            "--remote-debugging-port=0", $"--user-data-dir={profile}"];
+            "--force-prefers-reduced-motion", "--remote-debugging-port=0", $"--user-data-dir={profile}"];
         var process = Process.Start(new ProcessStartInfo(program, options) { RedirectStandardError = true })!;
 
         // Chrome chooses a free port, and names it: DevTools listening on ws://127.0.0.1:50123/devtools/browser/...

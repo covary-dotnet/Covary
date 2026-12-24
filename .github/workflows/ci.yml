@@ -79,6 +79,11 @@ jobs:
         run: grep --quiet '"/site.css?v=' out/index.html
       - name: Test the site in Chrome, which this computer has
         run: dotnet run site/tests/TestInBrowser.cs out
+      - name: Build and test the site as it is published, without drafts and lessons
+        run: |
+          dotnet run --project site/src/Covary.Site --configuration Release -- published
+          test ! -e published/learn
+          dotnet run site/tests/TestInBrowser.cs published
 
   # Rounding, line endings and cultures differ between systems and processors
   # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
