@@ -396,7 +396,7 @@ internal sealed class Simplex
         // where every plan costs the same, a rest that should be 0 can be -1e-16, from the rounding of the prices, and
         // times a missing limit that is infinite. The slopes have shown that no input should move, so count such an
         // input where it is
-        var priceRounding = 1e-9 * Math.Abs(TensorPrimitives.MaxMagnitude(costs));
+        var priceRounding = 1e-12 * Math.Abs(TensorPrimitives.MaxMagnitude(costs));
         for (var j = 0; j < _n; j++)
         {
             // where terms of 7000 add up to -4, their rounding can look like a conflict

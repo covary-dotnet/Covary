@@ -523,6 +523,20 @@ public class LinearProgramRoundingTests
         Assert.StartsWith("No answer was found", error.Message);
     }
 
+    [Fact]
+    public void Minimize_WhenACostIsTinyBesideAnother_DoesNotTakeItForRounding()
+    {
+        // z has no upper limit and a cost of -1e-6, so the value falls for ever. Beside 1e15 that is hard to see, and
+        // -2e9 is where the search stops
+        var error = Assert.Throws<CalculationException>(() => LinearProgram.Minimize(
+            [4, 1, -1e-6, 1e15],
+            [AtMost([-3e6, 0, -3, 0.1], -45), AtLeast([2, 8e7, 0, 1], 0)],
+            lower: [double.NegativeInfinity, 0, 0, 0],
+            upper: [6, 10, double.PositiveInfinity, double.PositiveInfinity]));
+
+        Assert.Contains("rounding became too large", error.Message);
+    }
+
     /// <summary>Equal if the difference is at most the tolerance.</summary>
     private sealed class Within(double tolerance) : IEqualityComparer<double>
     {
