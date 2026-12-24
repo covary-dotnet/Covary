@@ -49,7 +49,7 @@ public static class TextPages
 
             > {LibraryWords.Opening}
 
-            Covary is free to use, with the MIT licence, and needs .NET 10. It is not on NuGet yet, so add it from
+            Covary is free to use, with the MIT licence, and needs .NET 10 or 11. It is not on NuGet yet, so add it from
             source, with the name of the package that you need at the end:
 
             ```
