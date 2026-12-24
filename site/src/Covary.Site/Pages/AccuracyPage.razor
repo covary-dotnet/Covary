@@ -51,6 +51,7 @@
                     of Covary@(Report.Version.Remark).
                 </p>
                 <p class="max-w-reading text-base text-quiet">@AccuracyChecks.Stored</p>
+                <p class="max-w-reading text-base text-quiet">@AccuracyChecks.PythonRule</p>
             </div>
             @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
             {
@@ -64,13 +65,15 @@
                                     <p class="font-semibold">@check.What</p>
                                     <p class="text-quiet">@check.Kind.Title: <a href="@check.Url">@check.From</a></p>
                                 </div>
-                                <div class="md:row-span-2">
+                                @* beside the title and the first lines of the note, and then come the Python libraries *@
+                                <div class="md:col-start-2 md:row-span-2 md:row-start-1">
                                     <AccuracyDigits Digits="check.Worst.Digits" />
-                                    <p class="text-small text-quiet">in the worst of @check.Cases.Count.ToString("N0") cases. @check.LimitWords</p>
+                                    <p class="text-small text-quiet">in the worst of @check.Cases.Count.ToString("N0") cases</p>
                                     <p class="text-small text-quiet">@AccuracyCheck.Format(check.Typical) digits in a typical case</p>
+                                    <p class="text-small text-quiet">@check.LimitWords</p>
                                 </div>
                                 @* after the number that it explains, also on a phone *@
-                                <p>
+                                <p class="md:col-start-1 md:row-span-2 md:row-start-2">
                                     @check.Note
                                     @* Razor drops the space before an if, so each sentence brings its own *@
                                     @if (check.Worst.Digits == AgreeingDigits.Most)
@@ -87,6 +90,7 @@
                                     }
                                     @($" {check.OtherWords}")
                                 </p>
+                                <PythonLibraries Check="check" />
                             </li>
                         }
                     </ul>

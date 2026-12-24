@@ -94,6 +94,7 @@ public static class TextPages
             Measured on {accuracy.Date:yyyy-MM-dd} with {accuracy.System}, {accuracy.Runtime} and commit
             {accuracy.Version.Commit}{accuracy.Version.Remark}. {AccuracyChecks.Stored}
             {AccuracyChecks.Rounding}
+            {AccuracyChecks.PythonRule}
 
             | Area | What | Source | Cases | Typical digits | Worst digits | Worst case |
             | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -113,6 +114,28 @@ public static class TextPages
                 [check.Note, $"The lowest is for {WorstOf(check)}.", check.LimitWords, check.OtherWords];
             var words = string.Join(" ", parts.Where(part => part is not null));
             text.Append($"- {check.What}, against {check.From}: {words}\n");
+        }
+
+        text.Append("\n## Python libraries on the same cases\n\n");
+        text.Append("The worst case is named as Covary is asked for it. The last column is what was called.\n\n");
+        text.Append("| What | Library | Typical digits | Worst digits | Worst case | Called |\n");
+        text.Append("| --- | --- | ---: | ---: | --- | --- |\n");
+        foreach (var check in accuracy.Checks)
+        {
+            foreach (var library in check.Python)
+            {
+                text.Append($"| {check.What} | {library.Name} ");
+                text.Append($"| {AccuracyCheck.Format(library.Typical)} | {AccuracyCheck.Format(library.Worst)} ");
+                text.Append($"| {(check.Worst.Answer is null ? library.WorstCase : $"`{library.WorstCase}`")} ");
+                text.Append($"| `{library.Calls}` |\n");
+            }
+        }
+
+        text.Append('\n');
+        foreach (var check in accuracy.Checks)
+        {
+            var words = new[] { check.AlsoWords, check.PythonWords }.Where(sentence => sentence is not null);
+            if (words.Any()) text.Append($"- {check.What}: {string.Join(" ", words)}\n");
         }
 
         return text.ToString();

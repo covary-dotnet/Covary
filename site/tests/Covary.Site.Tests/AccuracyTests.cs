@@ -34,9 +34,6 @@ public class AccuracyTests
                 56, 56, 56, 56, 56, 56,
             ],
             Checks.Select(check => check.Cases.Count));
-
-        // a mistake in our copy of SciPy's answers would only make SciPy look bad, so nobody would notice it
-        Assert.InRange(Checks.Single(check => check.Other == "SciPy 1.18.1").Worst.Other!.Value, 4, 16);
     }
 
     [Fact]
@@ -59,33 +56,85 @@ public class AccuracyTests
     [InlineData("arb/GammaFunction.Log.txt", "1197074.8811825352032", "1197074.8811825352", "has 17")]
     [InlineData("arb/GammaFunction.RegularizedLower.txt", null, null, "Could not find")]
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
+    [InlineData("python.txt", "row: Mean\n", "row: Median\n", "Mean")]
+    [InlineData("python.txt", "checksum: ", "checksum: 0", "It was made for other cases")]
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
     {
-        var folder = Directory.CreateTempSubdirectory("covary-accuracy");
-        try
+        var thrown = Assert.Throws<AccuracyException>(() => MeasureWith(file, text, damaged));
+        Assert.StartsWith($"The accuracy page cannot use the file accuracy/{file}. ", thrown.Message);
+        Assert.Contains(expected, thrown.Message);
+    }
+
+    // the digits of the Python libraries are stored, so they would be about a case that is gone
+    [Fact]
+    public void Measure_WhenACaseChanges_AsksForNewNumbersOfThePythonLibraries()
+    {
+        var thrown = Assert.Throws<AccuracyException>(
+            () => MeasureWith("nist/Lew.txt", "-213 ", "-214 "));
+        Assert.Contains("accuracy/python.txt. It was made for other cases", thrown.Message);
+
+        // Windows can end its lines in another way, and a comment changes no case
+        MeasureWith("nist/Lew.txt", "\n", "\r\n");
+        MeasureWith("nist/Lew.txt", "# ", "# Checked. ");
+    }
+
+    [Fact]
+    public void Measure_ForEveryCheck_HasThePythonLibrariesFromTheBestOne()
+    {
+        Assert.All(Checks, check =>
         {
-            var source = Path.Combine(AppContext.BaseDirectory, "accuracy");
-            foreach (var path in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            // the rows against GPyTorch have the same cases as those against mpmath
+            Assert.InRange(check.Python.Count, check.From.StartsWith("GPyTorch") ? 0 : 1, 3);
+            Assert.Equal(
+                check.Python.OrderByDescending(library => library.Worst).ThenByDescending(library => library.Typical),
+                check.Python);
+            Assert.All(check.Python, library =>
             {
-                var copy = Path.Combine(folder.FullName, Path.GetRelativePath(source, path));
-                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
-                File.Copy(path, copy);
-            }
+                Assert.Matches(@"^[A-Za-z -]+ \d+\.\d+\.\d+( \((math|statistics)\))?$", library.Name);
+                Assert.InRange(library.Worst, 0, library.Typical);
+                Assert.InRange(library.Typical, 0, 16);
+                Assert.Contains(check.Cases, one => one.Name == library.WorstCase);
+                Assert.NotEmpty(library.Calls);
+            });
+        });
+    }
 
-            // no text stands for the whole file, and no replacement for a file that is gone
-            var target = Path.Combine(folder.FullName, file);
-            var before = File.ReadAllText(target).ReplaceLineEndings("\n");
-            if (damaged is null) File.Delete(target);
-            else File.WriteAllText(target, text is null ? damaged : before.Replace(text, damaged));
-
-            var thrown = Assert.Throws<AccuracyException>(() => new AccuracyChecks(folder.FullName).Measure());
-            Assert.StartsWith($"The accuracy page cannot use the file accuracy/{file}. ", thrown.Message);
-            Assert.Contains(expected, thrown.Message);
-        }
-        finally
+    [Theory]
+    [InlineData(9.95, 12.05, null)] // the page shows the same digits, so nothing is better
+    [InlineData(10.0, 12.0, "SciPy does better than Covary in the worst case.")]
+    [InlineData(9.9, 12.1, "SciPy does better than Covary in a typical case.")]
+    [InlineData(10.0, 12.1, "SciPy does better than Covary in the worst case, and in a typical one.")]
+    public void PythonWords_WhenALibraryDoesBetter_SaySo(double worst, double typical, string? expected)
+    {
+        var check = Check([9.9, 12, 13]) with
         {
-            folder.Delete(recursive: true);
-        }
+            Python = [new("SciPy 1.18.1", worst, typical, "a set", "median(x)")],
+        };
+
+        Assert.Equal(expected, check.PythonWords);
+        Assert.Null(check.AlsoWords);
+        if (expected is not null) Assert.Contains(expected, Read(check));
+    }
+
+    [Fact]
+    public void PythonWords_WhenSeveralDoBetter_NameThemAll()
+    {
+        PythonLibrary first = new("JAX 0.12.2", 15, 16, "a set", "f(x)");
+        var last = first with { Name = "NumPy 2.5.5", Worst = 14 };
+        var check = Check([9, 16, 16]) with
+        {
+            Python = [first, last],
+            AlsoPython = ["Python 3.13.14 (math)", "SciPy 1.18.1"],
+        };
+
+        Assert.Equal("JAX, NumPy, Python (math) and SciPy do better than Covary in the worst case.", check.PythonWords);
+        Assert.Equal("Python 3.13.14 (math) and SciPy 1.18.1 have the same digits as NumPy 2.5.5.", check.AlsoWords);
+
+        // the others are only as good as the last
+        Assert.Equal("JAX does better than Covary in the worst case.", (check with
+        {
+            Python = [first, last with { Worst = 9 }],
+        }).PythonWords);
     }
 
     [Theory]
@@ -133,14 +182,14 @@ public class AccuracyTests
 
         var page = Read(Check([]) with { Cases = [best, low], Other = "SciPy" });
         Assert.Contains("<strong>7.3</strong>digits", page);
-        Assert.Contains("in the worst of 2 cases. Exact arithmetic on the same doubles reaches 9.9.<", page);
+        Assert.Contains("Exact arithmetic on the same doubles reaches 9.9.<", page);
         Assert.Contains("The lowest is for<code>f(0.5)</code>, where the answer is about 2.5.", page);
         Assert.Contains("There, SciPy and NIST agree to 3.2 digits.", page);
         Assert.Contains("Covary loses digits here:", page);
 
         // as good as the data allows, in the digits that the page shows
         page = Read(Check([]) with { Cases = [best, low with { Limit = 7.38 }] });
-        Assert.Contains("cases. Exact arithmetic on the same doubles reaches no more.<", page);
+        Assert.Contains("Exact arithmetic on the same doubles reaches no more.<", page);
         Assert.DoesNotContain("Covary loses digits here:", page);
 
         page = Read(Check([]) with { Cases = [best] });
@@ -187,10 +236,15 @@ public class AccuracyTests
         Assert.Contains(AccuracyChecks.Stored, text);
         Assert.Contains(AccuracyChecks.Rounding, WebUtility.HtmlDecode(page));
         Assert.Contains(AccuracyChecks.Rounding, text);
-        var variance = Checks.Single(check => check.Other == "SciPy 1.18.1");
-        Assert.Contains(
-            $"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords} {variance.OtherWords}\n",
-            text);
+        Assert.Contains(AccuracyChecks.PythonRule, WebUtility.HtmlDecode(page));
+        Assert.Contains(AccuracyChecks.PythonRule, text);
+        var variance = Checks.Single(check => check.What.StartsWith("One-way"));
+        Assert.Contains($"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords}\n", text);
+        Assert.All(Checks, check => Assert.All(check.Python, library => Assert.Contains(
+            $"| {check.What} | {library.Name} | {AccuracyCheck.Format(library.Typical)} " +
+            $"| {AccuracyCheck.Format(library.Worst)} |",
+            text)));
+        Assert.All(Checks, check => Assert.Contains(check.PythonWords ?? "", text));
     }
 
     [Fact]
@@ -206,6 +260,33 @@ public class AccuracyTests
         Assert.Contains("That is about 3.4 digits", page);
         Assert.Equal(2484, Math.PI / (22.0 / 7 - Math.PI), 0.5);
         Assert.Contains("one part in 2,484", page);
+    }
+
+    // no text stands for the whole file, and no replacement for a file that is gone
+    private static void MeasureWith(string file, string? text, string? replacement)
+    {
+        var folder = Directory.CreateTempSubdirectory("covary-accuracy");
+        try
+        {
+            var source = Path.Combine(AppContext.BaseDirectory, "accuracy");
+            foreach (var path in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(folder.FullName, Path.GetRelativePath(source, path));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(path, copy);
+            }
+
+            var target = Path.Combine(folder.FullName, file);
+            var before = File.ReadAllText(target).ReplaceLineEndings("\n");
+            if (replacement is null) File.Delete(target);
+            else File.WriteAllText(target, text is null ? replacement : before.Replace(text, replacement));
+
+            new AccuracyChecks(folder.FullName).Measure();
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     private static AccuracyCheck Check(double[] digits) => new(

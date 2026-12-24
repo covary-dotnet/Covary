@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Covary.GaussianProcesses;
 using Covary.GaussianProcesses.Kernels;
@@ -20,9 +22,14 @@ public sealed class AccuracyChecks(string folder)
 {
     /// <summary>Which numbers on the page the build does not work out.</summary>
     public const string Stored =
-        "Only Covary's answers are new each time that this page is made. NIST publishes its values. The other " +
-        "answers are stored: Arb (FLINT 3.6.0), mpmath 1.3.0, SciPy 1.18.1 and GPyTorch 1.15.2 ran in December 2026, " +
-        "on a Mac with Apple silicon. GPyTorch used double precision, and none of its fast approximations.";
+        "Only Covary's answers are new each time that this page is made. NIST publishes its values. The rest is " +
+        "stored: Arb (FLINT 3.6.0), mpmath 1.3.0 and the Python libraries ran in December 2026, on a Mac with Apple " +
+        "silicon. The libraries used double precision, and GPyTorch none of its fast approximations.";
+
+    /// <summary>How the Python libraries of a row are chosen.</summary>
+    public const string PythonRule =
+        "Beside each row are the Python libraries that do best on the same cases, up to three. The best has the most " +
+        "digits in its worst case, and then in a typical case. Each of them answers every case of the row.";
 
     /// <summary>Why the page has other numbers when another computer makes it.</summary>
     public const string Rounding =
@@ -55,7 +62,7 @@ public sealed class AccuracyChecks(string folder)
 
     /// <exception cref="AccuracyException">Covary has no answer, or a file is missing or damaged.</exception>
     public IReadOnlyList<AccuracyCheck> Measure() =>
-        [.. CheckSamples(), .. CheckTables(), .. CheckFunctions(), .. CheckGaussianProcesses()];
+        AddPython([.. CheckSamples(), .. CheckTables(), .. CheckFunctions(), .. CheckGaussianProcesses()]);
 
     /// <summary>
     /// Covary's answers to a problem. If there is none, the build stops, because the page would look better without it.
@@ -157,15 +164,13 @@ public sealed class AccuracyChecks(string folder)
             return new AccuracyCase(
                 string.Join(" ", file["about"]),
                 CountLowest(Ask($"F of {set.Name}", () => [HypothesisTest.OneWayAnova(groups).Statistic]), file["F"]),
-                Limit: CountBetween(ExpectWhole(file["F of the doubles"]), file["F"]),
-                Other: CountBetween(file["F of SciPy 1.18.1"], file["F"]));
+                Limit: CountBetween(ExpectWhole(file["F of the doubles"]), file["F"]));
         }));
 
         yield return new("Statistics", "One-way analysis of variance, F", Certified, "NIST", Tables, [.. cases])
         {
             Note = "In some of the sets, values such as 1000000000000.4 differ only after the decimal point. " +
                    "Rounding them to doubles already changes F.",
-            Other = "SciPy 1.18.1",
         };
     }
 
@@ -436,6 +441,49 @@ public sealed class AccuracyChecks(string folder)
 
     private sealed record GaussianProcessProblem(
         string Name, Dictionary<string, string[]> File, Dictionary<string, double[]> Ours);
+
+    // ----- Python libraries -----
+
+    /// <summary>
+    /// Puts the libraries of python.txt beside each check. A check against another library has none, because those are
+    /// the same cases as against mpmath.
+    /// </summary>
+    private IReadOnlyList<AccuracyCheck> AddPython(IReadOnlyList<AccuracyCheck> checks) => Use("python.txt", lines =>
+    {
+        var blocks = ReadBlocks(lines);
+        if (blocks[0]["checksum"][0] != SumCases())
+            throw new FormatException("It was made for other cases than those in the files beside it. Make it again");
+
+        var rows = blocks.Skip(1).ToDictionary(block => string.Join(" ", block["row"]));
+        Expect(checks.Count(check => check.Kind != OtherLibrary), rows.Count, "rows");
+
+        return checks.Select(check => check.Kind == OtherLibrary ? check : check with
+        {
+            Python =
+            [
+                .. rows[check.What].Where(part => part.Key is not ("row" or "also")).Select(part => new PythonLibrary(
+                    part.Key,
+                    ReadNumbers(part.Value[..1])[0],
+                    ReadNumbers(part.Value[1..2])[0],
+                    check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
+                    string.Join(" ", part.Value[3..]))),
+            ],
+            AlsoPython = rows[check.What].TryGetValue("also", out var names) ? string.Join(" ", names).Split(", ") : [],
+        }).ToList();
+    });
+
+    /// <summary>The SHA-256 of the numbers in all the files of cases, without their comments.</summary>
+    private string SumCases()
+    {
+        var files = Directory.GetDirectories(folder)
+            .SelectMany(Directory.GetFiles)
+            .Select(file => Path.GetRelativePath(folder, file).Replace('\\', '/'))
+            .Order(StringComparer.Ordinal);
+        var text = string.Concat(files.Select(file => Use(file, lines =>
+            $"{file}\n{string.Concat(lines.Select(line => $"{line}\n"))}")));
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    }
 
     // ----- digits -----
 

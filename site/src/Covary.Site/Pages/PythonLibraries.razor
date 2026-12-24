@@ -1,0 +1,42 @@
+@* What the best Python libraries reach on the cases of a check, smaller than the number of Covary above it. *@
+@if (Check.Python.Count > 0)
+{
+    <div class="text-small text-quiet md:col-start-2 md:row-start-3">
+        <table class="w-full max-w-88">
+            <thead>
+                <tr class="text-left">
+                    <th class="font-[400]" scope="col">In Python</th>
+                    <th class="w-16 text-right font-[400]" scope="col">Worst</th>
+                    <th class="w-16 text-right font-[400]" scope="col">Typical</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var library in Check.Python)
+                {
+                    <tr class="border-t border-line align-baseline">
+                        <th class="py-1 pr-3 text-left font-[400] text-ink" scope="row">@library.Name</th>
+                        <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(library.Worst)</td>
+                        <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(library.Typical)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+        @if (Check.AlsoPython.Count > 0)
+        {
+            <p class="pt-1">@Check.AlsoWords</p>
+        }
+        @if (Check.PythonWords is { } words)
+        {
+            <p class="pt-1 text-ink">@words</p>
+        }
+        @if (Check.Area == "Gaussian processes")
+        {
+            <p class="pt-1">These ran on a Mac. Another computer alone can change the worst by a digit or more.</p>
+        }
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required AccuracyCheck Check { get; set; }
+}
