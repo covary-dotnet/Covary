@@ -543,7 +543,7 @@ public class QuadraticProgramTests
     }
 
     [Fact]
-    public void Minimize_WhenAHugePriceHidesASumOffItsLimit_ThrowsOrIsRight()
+    public void Minimize_WhenASumWithAPriceIsOffItsLimit_ThrowsOrIsRight()
     {
         // at (9/4, 15/4, 5, 0, 0) the slopes are 15/16, -9/8, -21/16, 55/16 and 35/8, to 1e-11. That is -3/2 times the
         // last row, and 4 more for each input at 0. The rows are nearly 1, 3 and 1 times the same

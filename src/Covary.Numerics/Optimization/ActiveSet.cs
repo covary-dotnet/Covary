@@ -440,7 +440,7 @@ internal sealed class ActiveSet
 
     /// <summary>
     /// A constraint only has a price on its limit (complementary slackness), so the prices times the sums are the
-    /// prices times the limits. A huge price shows here if its sum is a little off the limit.
+    /// prices times the limits. A price on a sum that is a little off its limit shows here.
     /// </summary>
     private bool PricesFitTheLimits(
         Vector<double> explained, Vector<double> sizes, double[] priced, Vector<double> inputRounding)
