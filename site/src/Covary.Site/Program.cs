@@ -1,5 +1,6 @@
 using Covary.Lessons;
 using Covary.Site;
+using Covary.Site.Pages;
 
 // for now the site is about the library alone, and this shows the lessons too, such as while one is written
 var withLessons = args.Contains("--lessons");
@@ -61,7 +62,8 @@ if (site.Mistakes.Count > 0) return 1;
 
 // these come before the pages, because a page names the version of its style sheets and scripts
 SiteAssets.CopyTo(output);
-if (!SiteAssets.Run("build-css.sh", output) || !SiteAssets.Run("build-browser.sh", output)) return 1;
+if (!SiteAssets.Run("build-css.sh", output)) return 1;
+if (withLessons && !SiteAssets.Run("build-browser.sh", output)) return 1;
 
 foreach (var (address, html) in site.Pages)
 {
@@ -69,6 +71,11 @@ foreach (var (address, html) in site.Pages)
     Directory.CreateDirectory(Path.GetDirectoryName(file)!);
     File.WriteAllText(file, SiteAssets.AddVersions(html, output));
 }
+
+// for search engines, which read a list with one address on each line
+var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != SearchPage.Address);
+File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(address => SiteSetup.Home + address));
+File.WriteAllText(Path.Combine(output, "robots.txt"), $"Sitemap: {SiteSetup.Home}/sitemap.txt\n");
 
 Console.WriteLine($"Wrote {site.Pages.Count} pages to {output}");
 foreach (var address in site.Drafts)

@@ -9,7 +9,7 @@
         {
             <li>
                 @* the script copies it. Without one, the words can still be selected *@
-                <button type="button" class="navy flex w-full cursor-pointer select-text items-center justify-between gap-3 rounded-box border border-line px-4 py-2.5 text-left hover:border-link hover:bg-blue active:border-apricot active:bg-apricot active:text-navy"
+                <button type="button" class="@CopyButton"
                         data-copy="@command" title="Click to copy">
                     <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
                     <span class="shrink-0 text-small text-apricot" role="status"></span>
@@ -22,6 +22,11 @@
 </div>
 
 @code {
+    private const string CopyButton =
+        "navy flex w-full cursor-pointer select-text items-center justify-between gap-3 rounded-box border " +
+        "border-line px-4 py-2.5 text-left hover:border-link hover:bg-blue active:border-apricot " +
+        "active:bg-apricot active:text-navy";
+
     /// <summary>Such as Covary.Numerics.</summary>
     [Parameter, EditorRequired]
     public required string Name { get; set; }

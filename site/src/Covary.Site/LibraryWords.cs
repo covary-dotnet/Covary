@@ -57,9 +57,9 @@ public static class LibraryWords
     [
         "CalculationException", "ConstantMean", "CsvRow", "Draws", "Evaluation", "Goal", "HypothesisTestResult",
         "IContinuousDistribution", "IGradientOptimizer", "IMeanFunction", "LinearConstraint", "LinearMean",
-        "LinearSolution", "OptimizationResult", "PlotColor", "Posterior", "Prediction", "Spectrum",
-        "TerminationReason", "TrainingResult", "Trajectory", "Trial", "Variable", "VariableVector", "Window",
-        "ZeroMean",
+        "LinearSolution", "NonparametricTestResult", "OptimizationResult", "PlotColor", "Posterior", "Prediction",
+        "PValueMethod", "Spectrum", "TerminationReason", "TrainingResult", "TrainingStart", "Trajectory", "Trial",
+        "Variable", "VariableCholesky", "VariableMatrix", "VariableVector", "Window", "ZeroMean",
     ];
 
     /// <param name="name">A package, or a namespace inside one.</param>

@@ -182,6 +182,8 @@ function write(element, text, words) {
 }
 
 function showResults(section, entries, words) {
+    if (section === null) return; // a site without lessons has no place for them
+
     const items = entries.slice(0, mostResults).map(entry => {
         const item = section.querySelector("template").content.cloneNode(true);
         const link = item.querySelector("a");
@@ -200,7 +202,7 @@ function showResults(section, entries, words) {
 
 function describe(query, { words, unknown, lessons, library }) {
     const count = lessons.length + library.length;
-    if (count === 0) return `No results for ${query}. Try fewer words, or start from a subject or a package below.`;
+    if (count === 0) return `No results for ${query}. Try fewer words, or start from the lists below.`;
 
     const shown = Math.min(lessons.length, mostResults) + Math.min(library.length, mostResults);
     return `${count} ${count === 1 ? "result" : "results"} for ${unknown.length > 0 ? words.join(" ") : query}`

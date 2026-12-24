@@ -1,6 +1,6 @@
 @* Every package and area. It is the same on every page, so that it does not move under the pointer. *@
 <div class="border-line max-md:border-b md:border-r">
-    <details class="text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[scrollbar-width:thin] md:[scrollbar-color:var(--color-line)_transparent] md:details-content:[content-visibility:visible]">
+    <details class="@Tree">
         <summary class="min-h-11 px-5 md:supports-[selector(::details-content)]:hidden">Contents</summary>
         <nav class="px-4 py-6" aria-label="Library">
             <ul class="space-y-0.5">
@@ -49,6 +49,11 @@
 <script src="/tree.js"></script>
 
 @code {
+    private const string Tree =
+        "text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 " +
+        "md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[scrollbar-width:thin] " +
+        "md:[scrollbar-color:var(--color-line)_transparent] md:details-content:[content-visibility:visible]";
+
     // the one that is current keeps its weight, so no word changes width
     private const string Link =
         "block rounded-box px-3 py-2 no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";

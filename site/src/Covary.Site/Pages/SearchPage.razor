@@ -19,7 +19,10 @@
     <div class="edge pt-gutter pb-16" id="main:text">
         <p class="text-quiet not-empty:mb-9 [overflow-wrap:anywhere]" id="found" role="status"></p>
         <div class="space-y-9">
-            <SearchResults Id="lessons" Title="Lessons"><Name><span></span></Name></SearchResults>
+            @if (Setup.HasLessons)
+            {
+                <SearchResults Id="lessons" Title="Lessons"><Name><span></span></Name></SearchResults>
+            }
             <SearchResults Id="library" Title="Library"><Name><code></code></Name></SearchResults>
         </div>
         <div id="everything">

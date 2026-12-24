@@ -64,10 +64,11 @@ public sealed class SiteBuilder
 
     private SiteResult Build(bool withDrafts)
     {
-        _mistakes.AddRange(_contents.Mistakes);
+        if (_withLessons) _mistakes.AddRange(_contents.Mistakes);
 
+        // a lesson that is not finished does not hold up a site without lessons
         var published = _content.Files
-            .Where(file => withDrafts || !IsDraft(file))
+            .Where(file => _withLessons && (withDrafts || !IsDraft(file)))
             .ToHashSet();
 
         foreach (var file in published)

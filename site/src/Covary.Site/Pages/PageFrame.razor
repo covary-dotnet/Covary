@@ -9,6 +9,10 @@
     {
         <meta name="description" content="@Description">
     }
+    @if (Address != NotFoundPage.Address)
+    {
+        <link rel="canonical" href="@(SiteSetup.Home + Address)">
+    }
     <link rel="icon" href="/favicon.svg">
     <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin>
     @if (HasEquations)

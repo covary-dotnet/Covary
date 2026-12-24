@@ -6,6 +6,9 @@ namespace Covary.Site;
 /// <summary>What every page of a build can ask for.</summary>
 public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPackage> Library, EquationWriter Equations)
 {
+    /// <summary>Where the site is. An address such as /library/ comes after it.</summary>
+    public const string Home = "https://covary.org";
+
     /// <summary>
     /// The HTML of a comment, with its equations written. They are TeX between dollars, as in a lesson, and a dollar
     /// inside code stays a dollar.
@@ -25,6 +28,7 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
             .Replace(@"\le ", "<= ").Replace(@"\ge ", ">= ").Replace(@"\approx", "=").Replace(@"\sim", "~")
             .Replace(@"\mid", "|").Replace(@"\lVert ", "|").Replace(@" \rVert", "|").Replace(@"\times", "x")
             .Replace(@"\cdot", "*").Replace(@"\,", " ");
+        tex = Mean().Replace(tex, "$1bar");
         tex = Styling().Replace(tex, "$1");
         tex = Fraction().Replace(tex, "{$1}/{$2}");
         tex = Regex.Replace(tex, @"\\binom\{([^{}]*)\}\{([^{}]*)\}", "($1 choose $2)");
@@ -36,7 +40,7 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
             tex = Group().Replace(tex, group => group.Length == 3 ? group.Value[1..^1] : $"({group.Value[1..^1]})");
         }
 
-        return Regex.Replace(Regex.Replace(tex, @"(?<=\w)\\", " ").Replace(@"\", ""), " +", " ").Trim();
+        return Regex.Replace(Regex.Replace(tex, @"(?<=[^\W_])\\", " ").Replace(@"\", ""), " +", " ").Trim();
     });
 
     [GeneratedRegex(@"\$(?<tex>[^$]+)\$")]
@@ -45,8 +49,12 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
     [GeneratedRegex(@"\\t?frac\{([^{}]*(?:\{[^{}]*\})?)\}\{([^{}]*(?:\{[^{}]*\})?)\}")]
     private static partial Regex Fraction();
 
+    // the bar of a mean has to stay, as x - x would be 0
+    [GeneratedRegex(@"\\bar\{(\w)\}")]
+    private static partial Regex Mean();
+
     // commands that only change how a letter looks
-    [GeneratedRegex(@"\\(?:mathrm|mathcal|mathbf|mathit|overline|bar)\{([^{}]*)\}")]
+    [GeneratedRegex(@"\\(?:mathrm|mathcal|mathbf|mathit|overline)\{([^{}]*)\}")]
     private static partial Regex Styling();
 
     [GeneratedRegex(@"\{([^{}]*)\}")]

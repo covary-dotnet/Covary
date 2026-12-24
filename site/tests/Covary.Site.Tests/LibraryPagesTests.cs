@@ -76,10 +76,10 @@ public class LibraryPagesTests
     [Fact]
     public void Build_WithoutLessons_MakesASiteAboutTheLibrary()
     {
-        var files = new[] { ("Index.md", "# Learn maths"), ("Learn/Dice.md", "# Dice") };
+        var files = new[] { ("Index.md", "# Learn maths"), ("Learn/Dice.md", "# Dice\n\nPLACEHOLDER") };
         var content = new ContentFolder(files.Select(file => new MarkdownFile(file.Item1, file.Item2)));
         var site = SiteBuilder.Build(
-            content, TestSite.Compile(files), TestSite.Library, withDrafts: true, withLessons: false);
+            content, TestSite.Compile(files), TestSite.Library, withDrafts: false, withLessons: false);
 
         Assert.Empty(site.Mistakes);
         Assert.DoesNotContain(site.Pages.Keys, address => address is "/learn/" or "/dice/");
@@ -95,6 +95,16 @@ public class LibraryPagesTests
         Assert.Contains("dotnet add reference ../Covary/src/Covary.Numerics<", start);
 
         Assert.All(site.Pages.Values, page => Assert.DoesNotContain("href=\"/learn/", page));
+        Assert.All(site.Pages.Values, page => Assert.DoesNotContain("Lessons</", page));
+    }
+
+    [Fact]
+    public void Build_WhenAPageExists_SaysItsAddressOnTheWeb()
+    {
+        Assert.Contains(
+            """<link rel="canonical" href="https://covary.org/library/shapes/problem/" />""",
+            Site.Pages["/library/shapes/problem/"]);
+        Assert.DoesNotContain("canonical", Site.Pages["/404.html"]);
     }
 
     private static string ReadTree(string address) => Regex.Match(
@@ -155,6 +165,7 @@ public class LibraryPagesTests
     [InlineData(@"half is $\tfrac{1}{2}$, not $\frac{2}{\sqrt{\pi}}$", "half is 1/2, not 2/(sqrt(pi))")]
     [InlineData(@"$\begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}$", "[2, 1; 1, 3]")]
     [InlineData(@"$x \sim \mathrm{Beta}(a, b)$", "x ~ Beta(a, b)")]
+    [InlineData(@"$z = (x - \bar{x}) / s$ and $J_\nu$", "z = (x - xbar) / s and J_nu")]
     [InlineData(@"$\binom{n}{k}$ and $\sqrt{3}$", "(n choose k) and sqrt(3)")]
     public void ToText_WhenThereIsMaths_ReadsAsWords(string comment, string expected) =>
         Assert.Equal(expected, SiteSetup.ToText(comment));
