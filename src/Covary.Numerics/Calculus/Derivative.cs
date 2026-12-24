@@ -29,8 +29,9 @@ public static class Derivative
     /// </param>
     /// <remarks>
     /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside f(x) keeps
-    /// fewer digits: 7 at 1e-8 * |f(x)| / largestStep, 4 at 2e-10 of it, and less usually throws. It is given as 0 if f
-    /// moves by at most two gaps between doubles, or if rounding hides it and slopes further out are 1e7 times larger.
+    /// fewer digits: 5 at 1e-8 * |f(x)| / largestStep, and 4 at 2e-9 of it. From 1e-9 down a curve can throw, and below
+    /// 2e-10 a line does too. It is given as 0 if f moves by at most two gaps between doubles, or if rounding hides it
+    /// and slopes further out are 1e7 times larger.
     /// <para>
     /// Calculate f in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
     /// 1e9 + sin(x) - 1e9. This usually throws, but the estimates can agree by accident, and then the slope is wrong

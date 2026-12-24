@@ -23,9 +23,11 @@ public static class Integral
     /// In a finite range, a spike narrower than about 1/90 of it can be missed. The answer is then the area without the
     /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
-    /// An end can be infinite, and f can be infinite at an end, as 1 / root(x) is at 0. The gaps between the first
-    /// points are then up to a tenth of the distance to the nearest finite end, and more beyond 1000. If both ends are
-    /// infinite, they are about 0.02 near 0, and up to a tenth of x further out. Split the range at a narrower peak.
+    /// An end can be infinite, if f fades like 1 / x^1.1 or faster, and f can be infinite at an end, as 1 / root(x) is
+    /// at 0. If that end is not 0, as for 1 / root(1 - x), shift x to put it there. The gaps between the first points
+    /// are then up to a tenth of the distance to the nearest finite end, and more beyond 1000 or within 0.001. If both
+    /// ends are infinite, they are about 0.02 near 0, and up to a tenth of x further out. Split the range at a narrower
+    /// peak.
     /// Once f has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
     /// distribution directly, because 1 - F(x) rounds to 0 once F(x) is within 1e-16 of 1.
     /// </para>
@@ -36,7 +38,8 @@ public static class Integral
     /// error.
     /// </example>
     /// <exception cref="CalculationException">
-    /// It does not converge, as for 1 / x from 1 to infinity, or f is not finite at a point inside the range.
+    /// It does not converge, as for 1 / x from 1 to infinity, or f is not finite at a point inside the range, or an end
+    /// is infinite and f is 0 at every point tried.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {

@@ -20,9 +20,10 @@ public static class Hessian
     /// every input, so if their sizes are very different, write f in units that make them similar.
     /// </param>
     /// <remarks>
-    /// Runs f about 15 times for each entry on or below the diagonal. An entry far smaller than the diagonal keeps
-    /// fewer digits, and curvature that is lost in the rounding of the derivative throws, or is given as 0
-    /// if the derivative moves by at most two gaps between doubles, as in Derivative.At.
+    /// Runs f about 15 times for each entry on or below the diagonal. Off the diagonal, an error of
+    /// 1e-10 * root(H_ii * H_jj) is accepted, so a far smaller entry keeps fewer digits. Curvature that is lost in the
+    /// rounding of the derivative throws, or is given as 0 if the derivative moves by at most two gaps between doubles,
+    /// as in Derivative.At.
     /// If you can write the gradient of f with Dual, then Jacobian.At of that is the exact Hessian.
     /// </remarks>
     /// <exception cref="CalculationException">
