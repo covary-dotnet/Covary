@@ -155,7 +155,8 @@ public class ExponentialSmoothingTests
     {
         // the squares add up to 6, and k = 3 numbers were fitted: the level, its weight and the size of the errors
         // so 6 * log(6 / 6) + 2 * 3 + 2 * 3 * 4 / (6 - 3 - 1) = 0 + 6 + 12
-        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 1e-9);
+        // the best weight is 0, but the search stops at about 1e-4, which makes the squares 0.0005 larger
+        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 0.001);
     }
 
     [Theory]
@@ -321,7 +322,7 @@ public class ExponentialSmoothingTests
         {
             double[] values =
                 [.. noise.Sample(random, 150).Select((error, i) => 0.5 * i + 0.5 * Math.Sin(i * Math.PI / 75) + error)];
-            var fit = ExponentialSmoothing.Fit(values);
+            var fit = ExponentialSmoothing.Fit(values, trend: true);
 
             var expected = (
                 from level in levels
@@ -540,7 +541,9 @@ public class ExponentialSmoothingTests
             var random = new Random(3);
             double[] values =
                 [.. Enumerable.Range(0, 30).Select(i => 34 * i + 40 * (i % period) + scatter * random.Next(9))];
-            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+            var fit = period == 1
+                ? ExponentialSmoothing.Fit(values, trend: true)
+                : ExponentialSmoothing.Fit(values, period, trend: true);
             return [.. fit.Residuals.ToArray().Select(miss => miss / scatter)];
         }
 
