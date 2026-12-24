@@ -19,6 +19,7 @@ var folder = Path.GetFullPath(args[0]);
 // ----- the site, on a server that can lose the runtime -----
 
 var isCut = false;
+var isSlow = false;
 var builder = WebApplication.CreateSlimBuilder();
 builder.Logging.ClearProviders();
 await using var server = builder.Build();
@@ -28,6 +29,11 @@ server.Use((context, next) =>
     if (!isCut || !context.Request.Path.StartsWithSegments("/_framework")) return next(context);
     context.Abort();
     return Task.CompletedTask;
+});
+server.Use(async (context, next) =>
+{
+    if (isSlow && Path.GetExtension(context.Request.Path) is ".js" or ".woff2") await Task.Delay(300);
+    await next(context);
 });
 server.UseFileServer(new FileServerOptions
 {
@@ -48,7 +54,13 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A value that throws puts the slider back, and the next value works", ValueThatThrows),
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
+    ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
+    ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
 };
+
+// the site as it is published has no lessons for now, and so no sliders
+if (!pages.Contains(Lesson))
+    tests = [.. tests.Where(test => test.Run != Slider && test.Run != ValueThatThrows && test.Run != LostConnection)];
 
 var failures = 0;
 foreach (var (name, run) in tests)
@@ -154,6 +166,88 @@ async Task Search()
     await chrome.Expect($"location.pathname === '/search/' && {Found}");
 }
 
+async Task TreeStaysStill()
+{
+    // every package is open, and at 700 pixels the tree does not fit
+    await SetHeight(700);
+    await chrome.Open("/library/");
+    await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
+
+    foreach (var package in new[] { "numerics", "gaussian-processes" })
+    {
+        var places = new HashSet<double>();
+        foreach (var page in pages.Where(page => page.StartsWith($"/library/{package}/")).Take(12))
+        {
+            await chrome.Open(page);
+            places.Add((double)(await chrome.Run($$"""
+                document.querySelector("a[data-part='{{package}}']").getBoundingClientRect().top
+                """))!);
+            await CheckLink(page);
+        }
+        if (places.Count != 1) chrome.Errors.Add($"{package} is at {string.Join(", ", places)} pixels");
+    }
+
+    // the lists that somebody opened are still open
+    if (!(bool)(await chrome.Run("[...document.querySelectorAll('details[data-list]')].every(list => list.open)"))!)
+        chrome.Errors.Add("A list of the tree closed by itself");
+
+    // the end of this package is far below its start, so a low window has to go on to it
+    await SetHeight(400);
+    await chrome.Open("/library/numerics/time-series/");
+    await CheckLink("/library/numerics/time-series/");
+
+    Task SetHeight(int height) => chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = height, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+
+    async Task CheckLink(string page)
+    {
+        var isInSight = (bool)(await chrome.Run("""
+            [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
+                const box = link.getBoundingClientRect();
+                return box.top >= 64 && box.bottom <= innerHeight;
+            })
+            """))!;
+        if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
+    }
+}
+
+async Task TreeIsReadyAtOnce()
+{
+    await chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = 700, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+    await chrome.Open("/library/");
+    await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
+
+    // looks at the tree each time that the browser is about to draw, from the start of the page
+    var watcher = await chrome.Send("Page.addScriptToEvaluateOnNewDocument", new()
+    {
+        ["source"] = """
+            const drawn = [];
+            const look = () => {
+                const lists = [...document.querySelectorAll("details[data-list]")];
+                const top = document.querySelector("nav[aria-label=Library]")?.getBoundingClientRect().top;
+                if (lists.length > 0) drawn.push(`${lists.filter(list => list.open).length} open, at ${top}`);
+                requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+            """,
+    });
+    isSlow = true;
+    await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = true });
+    foreach (var page in new[] { "/library/numerics/time-series/", "/library/gaussian-processes/", "/library/data/" })
+    {
+        await chrome.Open(page);
+        await chrome.Run("document.fonts.ready.then(() => new Promise(done => setTimeout(done, 100)))");
+        var drawn = (string)(await chrome.Run("[...new Set(drawn)].join('; then ')"))!;
+        if (drawn == "" || drawn.Contains("then")) chrome.Errors.Add($"{page} drew the tree with {drawn}");
+    }
+
+    isSlow = false;
+    await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = false });
+    await chrome.Send("Page.removeScriptToEvaluateOnNewDocument",
+        new() { ["identifier"] = (string)watcher["identifier"]! });
+}
+
 async Task OpenLesson()
 {
     await chrome.Open(Lesson);
@@ -184,9 +278,10 @@ sealed class Chrome(Process process, string profile, ClientWebSocket socket, str
             ? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" : "google-chrome";
         var profile = Directory.CreateTempSubdirectory("covary-chrome-").FullName;
 
-        // without the cache, Back opens a page again, as it does for a reader who was away for long
+        // without the cache, Back opens a page again, as it does for a reader who was away for long. With reduced
+        // motion no page fades in, as Chrome reports an error if Back comes in the middle of that
         string[] options = ["--headless=new", "--no-first-run", "--disable-features=BackForwardCache",
-            "--remote-debugging-port=0", $"--user-data-dir={profile}"];
+            "--force-prefers-reduced-motion", "--remote-debugging-port=0", $"--user-data-dir={profile}"];
         var process = Process.Start(new ProcessStartInfo(program, options) { RedirectStandardError = true })!;
 
         // Chrome chooses a free port, and names it: DevTools listening on ws://127.0.0.1:50123/devtools/browser/...

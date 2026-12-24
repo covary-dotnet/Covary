@@ -332,6 +332,69 @@ public class NonlinearRegressionTests
         AssertShare(0.9, newPointHits, Samples);
     }
 
+    // two parameters each, and the first is a factor in front
+    private static readonly (string Name, Func<double, Vector<Dual>, Dual> At)[] PlainCurves =
+    [
+        ("line", (x, p) => p[0] * (x - p[1])),
+        ("decay", (x, p) => p[0] * Dual.Exp(-p[1] * x)),
+        ("saturation", (x, p) => p[0] * x / (p[1] + x)),
+        ("step", (x, p) => p[0] / (1 + Dual.Exp(p[1] - x))),
+        ("wave", (x, p) => p[0] * Dual.Sin(p[1] * x)),
+        ("bend", (x, p) => x < p[1] ? p[0] * (p[1] - x) : 0 * p[0]),
+        ("V", (x, p) => p[0] * Dual.Abs(x - p[1]))
+    ];
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Fit_WhenPointsLieOnAPlainCurve_FindsItsParameters(double unit)
+    {
+        // the parameters come first, and the points are made from them. The corner of a bend or a V lies on a point for
+        // 2 and 3, and between two of them for 2.5
+        double[] x = [0, 1, 2, 3, 4, 5, 6];
+        var fits =
+            from plain in PlainCurves
+            from factor in new[] { -3 * unit, 0.5 * unit, 2 * unit }
+            from shape in plain.Name is "bend" or "V" ? new[] { 2, 2.5, 3 } : [0.25, 0.5, 1]
+            from constant in new[] { 0, unit, 1e4 * unit }
+            from start in new[] { 0.9, 1.1 }
+            select (plain.Name, plain.At, factor, shape, constant, start);
+
+        foreach (var (name, curve, factor, shape, constant, start) in fits)
+        {
+            double[] heights = [.. x.Select(x => curve(x, Vector<Dual>.From([factor, shape])).Value)];
+            double[] y = [.. heights.Select(height => height + constant)];
+            double[] initial = [start * factor, shape / start];
+
+            AssertFinds("curve = y", () => NonlinearRegression.Fit(x, y, (x, p) => curve(x, p) + constant, initial));
+
+            // the errors are smallest where the curve is 0, which for a bend and a V is at the corner
+            double[] errors = [.. heights.Select(height => (unit + Math.Abs(height)) / 10)];
+            AssertFinds("curve = y with errors", () => NonlinearRegression.Fit(
+                x, y, errors, (x, p) => curve(x, p) + constant, initial));
+
+            // Fit cannot see how a constant inside the curve is rounded. From about 100 times the size of the curve, it
+            // refuses some of these at the right answer, so the largest constant is left out here
+            if (constant > unit) continue;
+            AssertFinds("curve - y = 0", () => NonlinearRegression.Fit(
+                x, new double[7], (x, p) => curve(x, p) + constant - y[(int)x], initial));
+
+            void AssertFinds(string form, Func<NonlinearRegression> fit)
+            {
+                Vector<double> found = [];
+                var error = Record.Exception(() => found = fit().Parameters);
+
+                Assert.True(
+                    error is null
+                    && Math.Abs(found[0] - factor) <= 1e-9 * Math.Abs(factor)
+                    && Math.Abs(found[1] - shape) <= 1e-9 * shape,
+                    $"{form} for the {name} [{factor}, {shape}] + {constant} from [{initial[0]}, {initial[1]}] gave " +
+                    (error?.Message ?? $"[{found[0]}, {found[1]}]"));
+            }
+        }
+    }
+
     // ----- when every y is 0, as for a curve written as "something = 0" ------
 
     [Fact]
@@ -717,6 +780,43 @@ public class NonlinearRegressionTests
 
         static void Refuses(Func<NonlinearRegression> fit) =>
             Assert.Contains("cannot be told apart", Assert.Throws<CalculationException>(fit).Message);
+    }
+
+    [Fact]
+    public void Fit_WhenYDoesNotVary_RefusesEveryPlainCurve()
+    {
+        // flat points are closest to a factor of 0, and then the other parameter does nothing. So a number for it would
+        // be made up. A bend is refused too, but takes 2,000 steps for it
+        double[] x = [0, 1, 2, 3, 4, 5, 6];
+        var fits =
+            from plain in PlainCurves
+            where plain.Name != "bend"
+            from height in new[] { 0, 1e-6, 1, 1e6 }
+            from factor in new[] { -1, 2 }
+            from shape in new[] { 0.5, 2 }
+            select (plain.Name, plain.At, height, factor, shape);
+
+        foreach (var (name, curve, height, factor, shape) in fits)
+        {
+            double[] y = [.. x.Select(_ => height)];
+
+            AssertRefuses("known", () => NonlinearRegression.Fit(
+                x, y, (x, p) => curve(x, p) + height, [factor, shape]));
+
+            AssertRefuses("unknown", () => NonlinearRegression.Fit(
+                x, y, (x, p) => curve(x, p) + p[2], [factor, shape, height + 1]));
+
+            void AssertRefuses(string kind, Func<NonlinearRegression> fit)
+            {
+                Vector<double>? found = null;
+                var error = Record.Exception(() => found = fit().Parameters);
+
+                Assert.True(
+                    error is CalculationException,
+                    $"The {name} from [{factor}, {shape}], with a height of {height} that is {kind}, gave " +
+                    (error?.ToString() ?? string.Join(", ", found!.AsSpan().ToArray())));
+            }
+        }
     }
 
     [Fact]

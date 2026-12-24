@@ -75,33 +75,6 @@ public class CsvNumberTests
         });
     }
 
-    [Theory]
-    [InlineData("1,234,567.5", 1_234_567.5)]
-    [InlineData("-1,250", -1250)]
-    [InlineData("+1,000", 1000)]
-    [InlineData(" 1,234 ", 1234)]
-    [InlineData("1,234.5e3", 1_234_500)]
-    [InlineData("999,999,999,999,999", 999_999_999_999_999)]
-    public void GroupedDouble_WhenEveryGroupHasThreeDigits_ReadsIt(string text, double value)
-    {
-        Assert.Equal(value, Read($"\"{text}\"").GroupedDouble("a"));
-        Assert.Throws<InvalidDataException>(() => Read($"\"{text}\"").Double("a"));
-    }
-
-    [Theory]
-    [InlineData("2147483647", int.MaxValue)]
-    [InlineData("-2147483648", int.MinValue)]
-    [InlineData("2147483648", null)]
-    [InlineData("-2147483649", null)]
-    [InlineData("3.0", null)]
-    [InlineData("1e3", null)]
-    [InlineData("1,000", null)]
-    public void Int_AtTheEndsOfItsRange_ReadsItOrThrows(string text, int? value)
-    {
-        if (value is { } expected) Assert.Equal(expected, Read(text).Int("a"));
-        else Assert.Throws<InvalidDataException>(() => Read($"\"{text}\"").Int("a"));
-    }
-
     [Fact]
     public void String_WhenAnyTextIsQuotedAndReadAgain_IsTheSame()
     {

@@ -21,6 +21,7 @@ public sealed class RunningStatistics
     /// <summary>How many values have been added.</summary>
     public long Count { get; private set; }
 
+    /// <summary>The mean of the values so far.</summary>
     /// <exception cref="InvalidOperationException">No values have been added.</exception>
     public double Mean
     {
@@ -49,6 +50,7 @@ public sealed class RunningStatistics
     /// <summary>The square root of <see cref="SampleVariance"/>, in the units of the values.</summary>
     public double SampleStandardDeviation => Math.Sqrt(SampleVariance);
 
+    /// <summary>Adds one value.</summary>
     public void Add(double value)
     {
         CheckFinite(value, nameof(value));

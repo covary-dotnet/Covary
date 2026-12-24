@@ -102,6 +102,22 @@ public class PlotLimitsTests
     }
 
     [Theory]
+    [InlineData(1e6)]
+    [InlineData(1e12)]
+    [InlineData(1e300)]
+    [InlineData(-1e300)]
+    public void ToSvg_WhenValuesAreFarOutsideTheAxes_StaysWhereChromeStillDraws(double value)
+    {
+        var plot = new Plot { XLimits = (0, 1), YLimits = (0, 1) };
+        plot.Scatter([0.5, value], [value, 0.5]);
+        plot.Bars([0.5], [value]);
+        plot.Line([0, 1], [0, value]);
+
+        // no number has 11 digits before the point, so none reaches 1e10 pixels
+        Assert.DoesNotMatch(@"(?<![\d.])\d{11}", plot.ToSvg());
+    }
+
+    [Theory]
     [InlineData(1e-6, 0)]
     [InlineData(1, 0)]
     [InlineData(1e6, 0)]

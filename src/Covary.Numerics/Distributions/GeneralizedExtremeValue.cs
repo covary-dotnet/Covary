@@ -5,22 +5,27 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The largest of many values, such as the highest level of a river in a year. A shape of 0 is the Gumbel distribution,
-/// and one above 0 has a heavier tail, as in R and most books. The shape of SciPy's genextreme has the other sign.
+/// The largest of many values, such as the highest level of a river in a year:
+/// $P(X \le x) = \exp(-(1 + \xi z)^{-1/\xi})$, where $z = (x - \mu) / \sigma$ for a location $\mu$ and a scale
+/// $\sigma$. A shape $\xi$ of 0 is the Gumbel distribution, and one above 0 has a heavier tail, as in R and most books.
+/// SciPy's genextreme takes $-\xi$.
 /// </summary>
 /// <remarks>
-/// To compare: with a location of 0 and a scale of 1, Quantile(0.99) is 17.95 for a shape of 0.5, and 1.80 for -0.5.
-/// A shape above 0 (Frechet) has a lowest value, and one below 0 (reversed Weibull) a highest, both at
-/// Location - Scale / Shape. For the smallest of many values, change all the signs.
+/// To compare: with a location of 0 and a scale of 1, <c>Quantile(0.99)</c> is 17.95 for a shape of 0.5, and 1.80 for
+/// -0.5. A shape above 0 (Frechet) has a lowest value, and one below 0 (reversed Weibull) a highest, both at
+/// $\mu - \sigma / \xi$. For the smallest of many values, change all the signs.
 /// <para>
-/// For probabilities, about 12 digits are right, and for the variance about 10.
+/// For probabilities, about 12 digits are right, and for the variance about 10. Next to an end of the range, rounding
+/// $x$ costs some of them.
 /// </para>
 /// </remarks>
 public sealed record GeneralizedExtremeValue : IContinuousDistribution
 {
-    /// <param name="location">For any shape, 1/e = 37% of the values are below it.</param>
+    /// <param name="location">
+    /// The $\mu$ of the formula. For any shape, $1 / e$ of the values, or 37%, are below it.
+    /// </param>
     /// <param name="scale">Above 0.</param>
-    /// <param name="shape">Usually between -0.5 and 0.5. Often called xi.</param>
+    /// <param name="shape">Usually between -0.5 and 0.5. Often called $\xi$.</param>
     public GeneralizedExtremeValue(double location, double scale, double shape)
     {
         CheckFinite(location, nameof(location));
@@ -41,7 +46,8 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     /// better 100-year flood. For a shape well above 0, though, that one is too low.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The values do not vary, or have no most likely shape. That happens to about 1 in 10 samples of 10 values.
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size, or have no most likely shape
+    /// between -1 and 10. The second happens to about 1 in 10 samples of 10 values.
     /// </exception>
     public static GeneralizedExtremeValue Fit(ReadOnlySpan<double> values)
     {
@@ -67,7 +73,9 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
 
     /// <summary>Fits a Gumbel distribution, with a shape of 0, by maximum likelihood.</summary>
     /// <param name="values">Independent values, each the largest of many. At least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static GeneralizedExtremeValue FitGumbel(ReadOnlySpan<double> values)
     {
         // if x has a Gumbel distribution, exp(-x) has a Weibull distribution with a shape of 1 / scale
@@ -79,14 +87,25 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
         return new GeneralizedExtremeValue(smallest - logScale, 1 / shape, shape: 0);
     }
 
+    /// <summary>The location $\mu$. About 37% of the values are below it.</summary>
     public double Location { get; }
+
+    /// <summary>The scale $\sigma$, which says how far the values spread.</summary>
     public double Scale { get; }
+
+    /// <summary>The shape $\xi$. Above 0 the upper tail is heavy, and below 0 there is a highest value.</summary>
     public double Shape { get; }
 
-    /// <summary>Infinite from a shape of 1 on, where a few huge values keep pulling the average up.</summary>
+    /// <summary>
+    /// The mean, $\mu + \sigma (\Gamma(1 - \xi) - 1) / \xi$, or about $\mu + 0.5772 \sigma$ for $\xi = 0$. Infinite
+    /// from $\xi = 1$ on, where a few huge values keep pulling the average up.
+    /// </summary>
     public double Mean => Shape < 1 ? Location + Scale * TailShape.Bend(LogMeanPower, Shape) : double.PositiveInfinity;
 
-    /// <summary>Infinite from a shape of 1/2 on, or NaN from 1 on, where there is no finite mean.</summary>
+    /// <summary>
+    /// The variance, $\sigma^2 (\Gamma(1 - 2\xi) - \Gamma(1 - \xi)^2) / \xi^2$, or $\pi^2 \sigma^2 / 6$ for $\xi = 0$.
+    /// Infinite from $\xi = 1 / 2$ on, or NaN from 1 on, where there is no finite mean.
+    /// </summary>
     public double Variance => Shape switch
     {
         // scale^2 * (gamma(1 - 2 * shape) - gamma(1 - shape)^2) / shape^2, which is scale^2 * pi^2 / 6 for a shape of 0
@@ -105,7 +124,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     private double LogMeanPower => GammaFunction.EulersConstant + Shape * GammaFunction.LogAboveTangent(-Shape);
 
     /// <summary>
-    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite at the upper
+    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at the upper
     /// end for a shape below -1.
     /// </summary>
     public double Density(double x)
@@ -129,7 +148,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
         return logPower - Math.Exp(-y) - Math.Log(Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         // of many independent values, the number above x has a Poisson distribution. The largest is x or less when that
@@ -137,12 +156,12 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
         return Math.Exp(-ExpectedAbove(x));
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x) => -ExpMinusOne(-ExpectedAbove(x));
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For the highest level
-    /// in a year, Quantile(0.99) is the 100-year flood: a year has a chance of 1/100 to be above it.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For the highest
+    /// level in a year, <c>Quantile(0.99)</c> is the 100-year flood: a year has a chance of 1/100 to be above it.
     /// </summary>
     /// <param name="probability">
     /// Above 0 and below 1. It can be 0 for a shape above 0, and 1 for a shape below 0, where the range has that end.

@@ -4,8 +4,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// How alike a signal and a reference are when one is moved along the other, to find the delay between them. Of a
-/// signal with itself it is the autocorrelation, which has a peak at each period.
+/// How alike a signal $x$ and a reference $y$ are when one is moved along the other, to find the delay between them. At
+/// a lag of $l$ it is $\sum_t x_{t+l}\,y_t$, once both have a mean of 0 and a norm of 1. Of a signal with itself it
+/// is the autocorrelation, which has a peak at each period.
 /// </summary>
 /// <remarks>
 /// A lag leaves fewer samples that overlap, and so a smaller value. This pulls a delay towards 0, by a lot for a smooth
@@ -28,20 +29,23 @@ public sealed class CrossCorrelation
     public int[] Lags { get; }
 
     /// <summary>
-    /// Values[i] belongs to Lags[i], and is from -1 to 1. At lag 0, two lists of the same length have their
-    /// <see cref="SampleStatistics"/> Correlation.
+    /// <c>Values[i]</c> belongs to <c>Lags[i]</c>, and is from -1 to 1. At lag 0, two lists of the same length have
+    /// their <see cref="SampleStatistics"/> Correlation.
     /// </summary>
     public double[] Values { get; }
 
     /// <summary>
-    /// The lag with the largest value, where signal[t] is most like reference[t - Delay]. Divide it by the sample rate
-    /// for a time. For a copy that is upside down, look for the lowest value instead.
+    /// The lag with the largest value, where <c>signal[t]</c> is most like <c>reference[t - Delay]</c>. Divide it by
+    /// the sample rate for a time. For a copy that is upside down, look for the lowest value instead.
     /// </summary>
     public int Delay { get; }
 
+    /// <summary>Compares the signal with the reference at every lag where they overlap.</summary>
     /// <param name="signal">Such as what a microphone heard. The lengths can differ.</param>
     /// <param name="reference">Such as the sound that was played, at the same sample rate.</param>
-    /// <exception cref="CalculationException">One of them varies by under 1e-15 of its mean.</exception>
+    /// <exception cref="CalculationException">
+    /// The standard deviation of one of them is at most $10^{-15}$ of its mean, as where all its values are equal.
+    /// </exception>
     public static CrossCorrelation Between(ReadOnlySpan<double> signal, ReadOnlySpan<double> reference)
     {
         // value(lag) = sum_t(signal[t + lag] * reference[t]), once both have a mean of 0 and are unit vectors

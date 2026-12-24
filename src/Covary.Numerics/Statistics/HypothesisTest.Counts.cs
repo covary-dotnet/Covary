@@ -11,12 +11,14 @@ public static partial class HypothesisTest
     /// die against 10 of each number.
     /// </summary>
     /// <param name="observed">How often each outcome happened. These are counts, not shares or percentages.</param>
-    /// <param name="expected">The probability of each outcome times the total of observed.</param>
+    /// <param name="expected">
+    /// The probability of each outcome times the total of observed. They must add up to it, to within 1e-8 of it.
+    /// </param>
     /// <param name="estimatedParameters">
     /// How many parameters of the distribution you estimated from the same counts, such as 1 for the rate of a Poisson.
     /// Without this the p-value is too large.
     /// </param>
-    /// <returns>Chi-squared, which is 0 if every count is as expected, and its p-value.</returns>
+    /// <returns>$\chi^2$, which is 0 if every count is as expected, and its p-value.</returns>
     /// <remarks>
     /// The p-value is approximate. It is close if every expected count is at least 5, so merge rare outcomes first.
     /// </remarks>
@@ -69,7 +71,7 @@ public static partial class HypothesisTest
     /// chi-squared p-value, which is close to this one if many people changed.
     /// <para>
     /// For a one-sided p-value, if you predicted more from yes to no, use
-    /// NullDistribution.ProbabilityAbove(yesThenNo - 1). The 1 keeps the count itself in.
+    /// <c>NullDistribution.ProbabilityAbove(yesThenNo - 1)</c>. The 1 keeps the count itself in.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">Nobody changed.</exception>
@@ -92,11 +94,11 @@ public static partial class HypothesisTest
     /// How many fell in each row and column, as counts and not percentages. Each person or thing is counted once. For
     /// the same people twice, use <see cref="McNemar"/>. At least 2 by 2.
     /// </param>
-    /// <returns>Chi-squared, which is 0 if every row has the same proportions, and its p-value.</returns>
+    /// <returns>$\chi^2$, which is 0 if every row has the same proportions, and its p-value.</returns>
     /// <remarks>
-    /// The p-value is approximate. It is close if every expected count, row total * column total / total, is at least
-    /// 5, so merge rare rows or columns first, or use <see cref="FisherExact"/> for a 2 by 2 table. Yates's correction,
-    /// which R and SciPy apply to a 2 by 2 table by default, is not applied.
+    /// The p-value is approximate. It is close if every expected count, the row total times the column total over the
+    /// whole total, is at least 5, so merge rare rows or columns first, or use <see cref="FisherExact"/> for a 2 by 2
+    /// table. Yates's correction, which R and SciPy apply to a 2 by 2 table by default, is not applied.
     /// </remarks>
     public static HypothesisTestResult<ChiSquared> ChiSquaredIndependence(Matrix<int> table)
     {
@@ -144,15 +146,15 @@ public static partial class HypothesisTest
     /// How many fell in each row and column, as counts. Each person or thing is counted once. For the same people
     /// twice, use <see cref="McNemar"/>.
     /// </param>
-    /// <returns>The count table[0, 0], and an exact two-sided p-value.</returns>
+    /// <returns>The count <c>table[0, 0]</c>, and an exact two-sided p-value.</returns>
     /// <remarks>
     /// The p-value adds up all tables with the same totals that are no more likely than this one, as R and SciPy do.
-    /// SciPy's statistic is the odds ratio, a * d / (b * c) if the rows are a, b and c, d. The time grows with the
+    /// SciPy's statistic is the odds ratio, $ad / (bc)$ if the rows are $a$, $b$ and $c$, $d$. The time grows with the
     /// counts, so if all four are in the millions, use <see cref="ChiSquaredIndependence"/>.
     /// <para>
-    /// For a one-sided p-value, if you predicted a large table[0, 0], use
-    /// NullDistribution.ProbabilityAbove(table[0, 0] - 1). The 1 keeps the count itself in. For a small one, use
-    /// NullDistribution.CumulativeProbability(table[0, 0]).
+    /// For a one-sided p-value, if you predicted a large <c>table[0, 0]</c>, use
+    /// <c>NullDistribution.ProbabilityAbove(table[0, 0] - 1)</c>. The 1 keeps the count itself in. For a small one, use
+    /// <c>NullDistribution.CumulativeProbability(table[0, 0])</c>.
     /// </para>
     /// </remarks>
     public static HypothesisTestResult<Hypergeometric> FisherExact(Matrix<int> table)

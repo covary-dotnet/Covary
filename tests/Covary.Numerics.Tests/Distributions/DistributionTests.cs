@@ -1,5 +1,6 @@
 using Covary.Numerics.Calculus;
 using Covary.Numerics.Distributions;
+using static Covary.Numerics.Tests.Distributions.QuantileAssertions;
 
 namespace Covary.Numerics.Tests.Distributions;
 
@@ -77,19 +78,7 @@ public class DistributionTests
         {
             foreach (var probability in Probabilities)
             {
-                // the exact answer is between the doubles on both sides of x. One below 1e-300 is given as 0
-                var x = distribution.Quantile(probability);
-                var before = Math.BitDecrement(x);
-                var after = x == 0 ? 1e-300 : Math.BitIncrement(x);
-
-                Assert.InRange(
-                    probability,
-                    distribution.CumulativeProbability(before) * (1 - Accuracy),
-                    distribution.CumulativeProbability(after) * (1 + Accuracy));
-                Assert.InRange(
-                    1 - probability,
-                    distribution.ProbabilityAbove(after) * (1 - Accuracy),
-                    distribution.ProbabilityAbove(before) * (1 + Accuracy));
+                AssertUndoesBothProbabilities(distribution, probability, Accuracy);
             }
         });
 
@@ -101,10 +90,36 @@ public class DistributionTests
             {
                 int value = distribution.Quantile(probability);
 
-                Assert.InRange(
-                    probability,
-                    Math.BitIncrement(distribution.CumulativeProbability(value - 1)),
-                    distribution.CumulativeProbability(value) + Accuracy * Math.Min(probability, 1 - probability));
+                // on the smaller side, because the cumulative probabilities of many values round to the same 1 - 1e-15
+                if (probability < 0.5)
+                {
+                    Assert.InRange(
+                        probability,
+                        Math.BitIncrement(distribution.CumulativeProbability(value - 1)),
+                        distribution.CumulativeProbability(value) * (1 + Accuracy));
+                }
+                else
+                {
+                    Assert.InRange(
+                        1 - probability,
+                        distribution.ProbabilityAbove(value) * (1 - Accuracy),
+                        Math.BitDecrement(distribution.ProbabilityAbove(value - 1)));
+                }
+            }
+        });
+
+    [Fact]
+    public void Quantile_WhenGivenACumulativeProbability_IsThatValue() =>
+        Assert.All(HardDistributions.WholeNumbers, (dynamic distribution) =>
+        {
+            foreach (int value in Values(distribution))
+            {
+                // the cumulative probability is rounded by about 1e-16. Where the next value adds far more than that,
+                // only one value can be meant
+                double step = distribution.Probability(value + 1);
+                if (distribution.Probability(value) == 0 || step < 1e-12) continue;
+
+                Assert.Equal(value, distribution.Quantile(distribution.CumulativeProbability(value)));
             }
         });
 

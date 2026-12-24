@@ -9,11 +9,16 @@ using Markdig.Syntax.Inlines;
 namespace Covary.Site;
 
 /// <param name="Pages">The HTML of each page, by its address. Empty if there are mistakes.</param>
-/// <param name="Drafts">The addresses of the lessons that Index.md does not list, and of a draft accuracy page.</param>
+/// <param name="Drafts">
+/// The addresses of the lessons that Index.md does not list, and of a draft accuracy page, whether they are built or
+/// not.
+/// </param>
+/// <param name="EmptySubjects">The names of the subjects that no page shows, because they have no lesson.</param>
 /// <param name="Mistakes">Everything to fix first.</param>
 public sealed record SiteResult(
     IReadOnlyDictionary<string, string> Pages,
     IReadOnlyList<string> Drafts,
+    IReadOnlyList<string> EmptySubjects,
     IReadOnlyList<Mistake> Mistakes);
 
 /// <summary>Turns the content folder and the library into pages.</summary>
@@ -24,42 +29,51 @@ public sealed class SiteBuilder
     private readonly Func<string, Lesson> _createLesson;
     private readonly IReadOnlyList<LibraryPackage> _library;
     private readonly PageWriter _writer;
-    private readonly EquationWriter _equations = new();
+    private readonly bool _withLessons;
+    private readonly EquationWriter _equations;
     private readonly List<Mistake> _mistakes = [];
 
     private SiteBuilder(
         ContentFolder content,
         Func<string, Lesson> createLesson,
         IReadOnlyList<LibraryPackage> library,
-        PageWriter writer)
+        PageWriter writer,
+        bool withLessons,
+        EquationWriter equations)
     {
+        _equations = equations;
         _content = content;
         _contents = new Contents(content);
         _createLesson = createLesson;
         _library = library;
         _writer = writer;
+        _withLessons = withLessons;
     }
 
     /// <param name="content">The Markdown files.</param>
     /// <param name="createLesson">Gives the compiled code of a file, by the name of the file.</param>
     /// <param name="library">The packages, whose types get a page each.</param>
     /// <param name="withDrafts">Also builds lessons that Index.md does not list, and accepts PLACEHOLDER text.</param>
+    /// <param name="withLessons">Writes the lessons too. Without them, the home page is about the library.</param>
     public static SiteResult Build(
         ContentFolder content,
         Func<string, Lesson> createLesson,
         IReadOnlyList<LibraryPackage> library,
-        bool withDrafts)
+        bool withDrafts,
+        bool withLessons = true)
     {
-        using var writer = new PageWriter();
-        return new SiteBuilder(content, createLesson, library, writer).Build(withDrafts);
+        var equations = new EquationWriter();
+        using var writer = new PageWriter(new SiteSetup(withLessons, library, equations));
+        return new SiteBuilder(content, createLesson, library, writer, withLessons, equations).Build(withDrafts);
     }
 
     private SiteResult Build(bool withDrafts)
     {
-        _mistakes.AddRange(_contents.Mistakes);
+        if (_withLessons) _mistakes.AddRange(_contents.Mistakes);
 
+        // a lesson that is not finished does not hold up a site without lessons
         var published = _content.Files
-            .Where(file => withDrafts || !IsDraft(file))
+            .Where(file => _withLessons && (withDrafts || !IsDraft(file)))
             .ToHashSet();
 
         foreach (var file in published)
@@ -78,12 +92,14 @@ public sealed class SiteBuilder
             return new SiteResult(
                 new Dictionary<string, string>(),
                 [],
+                [],
                 [.. _mistakes.OrderBy(mistake => mistake.File).ThenBy(mistake => mistake.Line)]);
 
-        var drafts = published.Where(IsDraft).Select(file => file.Address).ToList();
-        if (withDrafts && AccuracyPage.IsDraft) drafts.Add(AccuracyPage.Address);
+        List<string> drafts = _withLessons ? [.. _content.Files.Where(IsDraft).Select(file => file.Address)] : [];
+        if (AccuracyPage.IsDraft) drafts.Add(AccuracyPage.Address);
+        string[] empty = _withLessons ? [.. _contents.EmptySubjects.Select(subject => subject.Name)] : [];
 
-        return new SiteResult(WritePages(published, withDrafts || !AccuracyPage.IsDraft), drafts, []);
+        return new SiteResult(WritePages(published, withDrafts || !AccuracyPage.IsDraft), drafts, empty, []);
     }
 
     private bool IsLesson(MarkdownFile file) => file != _content.Home;
@@ -92,37 +108,48 @@ public sealed class SiteBuilder
 
     private Dictionary<string, string> WritePages(IEnumerable<MarkdownFile> published, bool withAccuracy)
     {
-        var withContents = (nameof(Contents), _contents);
+        var lessons = _withLessons ? published.Where(IsLesson).ToList() : [];
         var pages = new Dictionary<string, string>
         {
-            [_content.Home.Address] = _writer.Write<HomePage>(
-                (nameof(HomePage.Home), _content.Home),
-                (nameof(HomePage.Equations), _equations),
-                withContents),
-            [LearnPage.Address] = _writer.Write<LearnPage>(withContents),
             [SearchPage.Address] = _writer.Write<SearchPage>(
                 (nameof(SearchPage.Library), _library),
-                (nameof(SearchPage.Index), SearchIndex.Write(published.Where(IsLesson), _contents, _library)),
-                withContents),
+                (nameof(SearchPage.Index), SearchIndex.Write(lessons, _contents, _library)),
+                (nameof(Contents), _contents)),
             [NotFoundPage.Address] = _writer.Write<NotFoundPage>(),
+            [PrivacyPage.Address] = _writer.Write<PrivacyPage>(),
         };
+
+        if (_withLessons) WriteLessons(pages, lessons);
+        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>((nameof(FrontPage.Library), _library)));
+
+        WriteLibrary(pages, withAccuracy);
+        return pages;
+    }
+
+    private void WriteLessons(Dictionary<string, string> pages, IEnumerable<MarkdownFile> lessons)
+    {
+        var withContents = (nameof(Contents), _contents);
+        pages.Add(_content.Home.Address, _writer.Write<HomePage>(
+            (nameof(HomePage.Home), _content.Home),
+            (nameof(HomePage.Equations), _equations),
+            withContents));
+        pages.Add(LearnPage.Address, _writer.Write<LearnPage>(withContents));
 
         foreach (var subject in _contents.Subjects)
         {
             pages[subject.Address] = _writer.Write<SubjectPage>((nameof(SubjectPage.Subject), subject), withContents);
         }
 
-        foreach (var lesson in published.Where(IsLesson))
+        foreach (var lesson in lessons)
         {
             pages[lesson.Address] = _writer.Write<LessonPage>((nameof(LessonPage.Lesson), lesson), withContents);
         }
-
-        WriteLibrary(pages, withAccuracy);
-        return pages;
     }
 
     private void WriteLibrary(Dictionary<string, string> pages, bool withAccuracy)
     {
+        pages.Add(GettingStartedPage.Address, _writer.Write<GettingStartedPage>(
+            (nameof(GettingStartedPage.Library), _library)));
         pages.Add(LibraryPage.Address, _writer.Write<LibraryPage>(
             (nameof(LibraryPage.Library), _library),
             (nameof(LibraryPage.HasAccuracy), withAccuracy)));
@@ -277,7 +304,7 @@ public sealed class SiteBuilder
     private void CheckAddresses(IEnumerable<MarkdownFile> published)
     {
         var taken = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
-        taken.UnionWith([LearnPage.Address, SearchPage.Address]);
+        taken.UnionWith([LearnPage.Address, SearchPage.Address, GettingStartedPage.Address, PrivacyPage.Address]);
         bool IsTaken(string address) => taken.Contains(address) || address.StartsWith(LibraryPage.Address);
 
         foreach (var file in published.Where(file => IsTaken(file.Address)))

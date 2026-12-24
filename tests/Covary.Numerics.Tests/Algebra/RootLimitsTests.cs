@@ -1,17 +1,13 @@
 using Covary.Numerics.Algebra;
 using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
+using static Covary.Numerics.Tests.UnitSizes;
 
 namespace Covary.Numerics.Tests.Algebra;
 
 /// <summary>Root.Between and Root.Near with roots that were chosen first, and both sides of what they accept.</summary>
 public class RootLimitsTests
 {
-    private static readonly double[] Units = [1e-6, 1, 1e6];
-
-    private static readonly (double Width, double Height)[] UnitPairs =
-        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
-
     [Fact]
     public void Between_ForCurvesOfEveryShapeInAnyUnits_FindsTheirRoot()
     {

@@ -224,7 +224,7 @@ public class StudentTTests
     public void Sample_WhenRandomIsHalfWay_MatchesWorkedExample()
     {
         // u = 1/2 gives a squared radius of 2 * ((1/2)^(-2/2) - 1) = 2, and half a turn points to the left
-        Assert.Equal(-Math.Sqrt(2), new StudentT(2).Sample(new FixedRandom(0.5)), precision: 14);
+        Assert.Equal(-Math.Sqrt(2), new StudentT(2).Sample(new FixedRandom(0.5)), tolerance: 1e-14);
 
         // 10 + 3 times that
         Assert.Equal(10 - 3 * Math.Sqrt(2), new StudentT(2, 10, 3).Sample(new FixedRandom(0.5)), precision: 13);

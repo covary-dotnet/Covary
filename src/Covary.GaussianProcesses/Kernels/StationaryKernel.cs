@@ -26,7 +26,7 @@ public abstract class StationaryKernel : Kernel
     /// </remarks>
     public double[] LengthScales => _distance.LengthScales;
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; }
 
     public sealed override int? InputCount => _distance.InputCount;

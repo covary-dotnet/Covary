@@ -4,15 +4,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The lowest or highest value of a sum of the inputs, where other sums of them have limits: the cheapest diet with
-/// enough energy, or the best use of two machines. Begin the file with
-/// using static Covary.Numerics.Optimization.LinearConstraint; and a limit is AtMost([3, 2], 18).
+/// The lowest or highest value of a sum of the inputs, $c_1 x_1 + \dots + c_n x_n$, where other sums of them have
+/// limits: the cheapest diet with enough energy, or the best use of two machines. Begin the file with
+/// <c>using static Covary.Numerics.Optimization.LinearConstraint;</c> and a limit is <c>AtMost([3, 2], 18)</c>.
 /// </summary>
 /// <remarks>
 /// This is the simplex method, and suits up to about 500 constraints. A step takes time proportional to the inputs
-/// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS.
-/// Choose units so that the factors in one constraint are within about 1e8 of each other. Further apart, rounding can
-/// give a value that is not the best.
+/// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS. Choose
+/// units so that the factors in one constraint are within about $10^{8}$ of each other. Further apart, rounding can
+/// give a value that is not the best. The same can happen if two constraints agree to about 9 digits or more.
 /// <para>If only whole numbers make sense, such as how many vans to send, use <see cref="IntegerProgram"/>.</para>
 /// </remarks>
 public sealed class LinearProgram
@@ -26,8 +26,9 @@ public sealed class LinearProgram
 
     /// <summary>The inputs that give the lowest or highest value.</summary>
     /// <remarks>
-    /// Each input is within its limits exactly. A constraint may miss its limit by up to 1e-9 of its terms, so compare
-    /// with a little room, as in sum &lt;= 18 + 1e-7. If several positions are equally good, this is one of them.
+    /// Each input is within its limits exactly. A constraint may miss its limit by up to $10^{-9}$ of its terms, so
+    /// compare with a little room, as in <c>sum &lt;= 18 + 1e-7</c>. If several positions are equally good, this is one
+    /// of them.
     /// </remarks>
     public Vector<double> Position { get; }
 
@@ -39,8 +40,8 @@ public sealed class LinearProgram
     /// the answer back.
     /// </summary>
     /// <remarks>
-    /// In a cheapest diet, a price of 0.006 for AtLeast(energy, 2000) means that asking for 2001 costs 0.006 more. A
-    /// price of -0.006 for AtMost(energy, 2000) means that allowing 2001 costs 0.006 less.
+    /// In a cheapest diet, a price of 0.006 for <c>AtLeast(energy, 2000)</c> means that asking for 2001 costs 0.006
+    /// more. A price of -0.006 for <c>AtMost(energy, 2000)</c> means that allowing 2001 costs 0.006 less.
     /// <para>
     /// It is right for a small move. If several limits meet at the answer, a move up and a move down can have different
     /// prices, so move the limit and solve again before you act on it.
@@ -48,11 +49,12 @@ public sealed class LinearProgram
     /// </remarks>
     public Vector<double> ShadowPrices { get; }
 
-    /// <summary>Finds the lowest value of the sum of costs[i] * x[i].</summary>
+    /// <summary>Finds the lowest value of $\sum_i c_i x_i$ for the costs $c_i$.</summary>
     /// <param name="costs">What each 1 of an input costs.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
     /// <param name="lower">
-    /// The least of each input, often zeros. Write [] if there is no such limit, and then an input can go below 0.
+    /// The least of each input, often zeros. Write <c>[]</c> if there is no such limit, and then an input can go below
+    /// 0.
     /// </param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
@@ -69,7 +71,7 @@ public sealed class LinearProgram
         return Solve(Vector<double>.From(costs), sign: 1, constraints, lower, upper);
     }
 
-    /// <summary>Finds the highest value of the sum of gains[i] * x[i].</summary>
+    /// <summary>Finds the highest value of $\sum_i g_i x_i$ for the gains $g_i$.</summary>
     /// <param name="gains">What each 1 of an input brings in.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
     /// <param name="lower">The least of each input, as in Minimize.</param>

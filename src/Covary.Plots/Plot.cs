@@ -20,14 +20,19 @@ public sealed partial class Plot
     /// <summary>The names of the places 0, 1, 2 and so on along the x axis, if its bars or boxes have them.</summary>
     internal string[]? PlaceNames { get; private set; }
 
-    /// <summary>Written smaller if it is long. One that is still too long is cut off, and so is a long label.</summary>
+    /// <summary>
+    /// The title above the plot, or null for none. It is written smaller if it is long. One that is still too long is
+    /// cut off, and so is a long label.
+    /// </summary>
     public string? Title { get; set; }
 
+    /// <summary>What the $x$ axis shows, such as "Time (s)", or null for no label.</summary>
     public string? XLabel { get; set; }
 
+    /// <summary>What the $y$ axis shows, such as "Height (m)", or null for no label.</summary>
     public string? YLabel { get; set; }
 
-    /// <summary>Joins the points in the order given. NaN in y leaves a gap.</summary>
+    /// <summary>Joins the points in the order given. NaN in $y$ leaves a gap.</summary>
     public void Line(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -54,7 +59,7 @@ public sealed partial class Plot
         Add(SeriesKind.Line, [double.NegativeInfinity, double.PositiveInfinity], [y, y], [y, y], label, color);
     }
 
-    /// <summary>Draws a dot at each point. A point with NaN in y is skipped.</summary>
+    /// <summary>Draws a dot at each point. A point with NaN in $y$ is skipped.</summary>
     public void Scatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -64,8 +69,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Shades between two curves. Needs increasing x. NaN in either curve leaves a gap.
-    /// Later series are drawn on top, so add a band before the line it surrounds.
+    /// Shades between two curves. Needs increasing $x$. NaN in either curve leaves a gap. Later series are drawn on
+    /// top, so add a band before the line it surrounds.
     /// </summary>
     public void FillBetween(
         ReadOnlySpan<double> x,
@@ -90,8 +95,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die.
-    /// Needs increasing x. A bar with NaN for its height is skipped.
+    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die. Needs increasing
+    /// $x$. A bar with NaN for its height is skipped.
     /// </summary>
     public void Bars(
         ReadOnlySpan<double> x,
@@ -109,7 +114,7 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at x = 0, 1, 2 and
+    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at $x = 0, 1, 2$ and
     /// so on. Names that do not fit are left out. A second set stands in the same places, and is drawn over the first.
     /// </summary>
     public void Bars(
@@ -130,12 +135,12 @@ public sealed partial class Plot
     /// <summary>
     /// Divides the range of the values into equal bins, and draws a bar for how many values fall in each.
     /// With density, the areas of the bars add up to 1, like the area under a probability density, so the two compare.
-    /// Without a number of bins, n values get 2 * n^(1/3) by the Rice rule, or a single one if they are all equal.
+    /// Without a number of bins, $n$ values get $2 n^{1/3}$ by the Rice rule, or a single one if they are all equal.
     /// </summary>
     /// <remarks>
-    /// A value on the edge between two bins, or a billionth of a bin below it, goes in the one on its right, and the
-    /// largest value in the last bin. With whole numbers such as dice rolls, count each outcome and use Bars, because
-    /// equal bins can hold different numbers of them.
+    /// A value on the edge between two bins, or within a billionth of a bin below it, goes in the one on its right, and
+    /// the largest value in the last bin. With whole numbers such as dice rolls, count each outcome and use Bars,
+    /// because equal bins can hold different numbers of them.
     /// </remarks>
     public void Histogram(
         ReadOnlySpan<double> values,

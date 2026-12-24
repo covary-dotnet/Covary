@@ -101,6 +101,26 @@ public class BootstrapTests
         }
     }
 
+    [Fact]
+    public void ConfidenceIntervalFor_ForEveryShareOfTenAnswers_EndsOneAnswerAwayOnEachSide()
+    {
+        // the number of 1s in a resample is binomial, which gives the shares of both ends, as above. Worked out in
+        // Python for 1 to 9 of them in the sample, the ends at 55% are always one 1 less and one 1 more
+        Assert.All(Enumerable.Range(1, 9), ones =>
+        {
+            double[] answers = [.. Enumerable.Range(0, 10).Select(i => (i + 3) % 10 < ones ? 1.0 : 0)];
+
+            // two ways to the same share, which round differently
+            foreach (var share in new Func<double[], double>[] { x => x.Mean(), x => x.Sum() / 10 })
+            {
+                var interval = Bootstrap.ConfidenceIntervalFor(answers, share, 0.55, new Random(1));
+
+                Assert.Equal((ones - 1) / 10.0, interval.Lower, tolerance: 1e-12);
+                Assert.Equal((ones + 1) / 10.0, interval.Upper, tolerance: 1e-12);
+            }
+        });
+    }
+
     [Theory]
     [InlineData(5, 0, 0.1)] // ratings, where many estimates are equal
     [InlineData(1_000, 0, 0.01)] // hardly any are
