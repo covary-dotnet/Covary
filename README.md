@@ -33,7 +33,7 @@ Covary is a maths and statistics library for C# and .NET. Use it to fit data, so
 
 ## Install
 
-Covary needs .NET 10. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
+Covary needs .NET 10 or 11. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
 
 ```sh
 git clone https://github.com/covary-dotnet/Covary ../Covary
@@ -84,7 +84,7 @@ You need the .NET 10 SDK. Run the tests with `dotnet test Covary.slnx`.
 
 The code is meant to be read, with the formulas next to the lines that use them. [Derivative.cs](src/Covary.Numerics/Calculus/Derivative.cs) is a good place to start.
 
-Lessons and the website live in [content](content) and [site](site). `dotnet run --project site/src/Covary.Site` shows them in your browser and updates as you write. That needs a Mac with Apple silicon, or Linux on x86-64.
+Lessons and the website live in [content](content) and [site](site). `dotnet run --project site/src/Covary.Site -- --lessons` shows them in your browser and updates as you write. That needs a Mac with Apple silicon, or Linux on x86-64.
 
 Found a mistake? [Open an issue](https://github.com/covary-dotnet/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-dotnet/Covary/security/advisories/new).
 

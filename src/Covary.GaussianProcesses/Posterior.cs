@@ -7,8 +7,8 @@ using Covary.Numerics.Statistics;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// The posterior distribution of a Gaussian process, given some observations: it predicts the curve, and how uncertain
-/// it is.
+/// The posterior distribution of a Gaussian process, $p(f \mid X, y)$ for observations $y$ at the points $X$: it
+/// predicts the curve, and how uncertain it is.
 /// </summary>
 public abstract class Posterior
 {
@@ -16,24 +16,20 @@ public abstract class Posterior
         "The noise variance is too small for these observations, as when two are very close together. Use a larger " +
         "one. If you wrote the kernel, check that it gives valid covariances";
 
+    // on an even grid several observations are equally near, though rounding can make one of them seem nearer
+    private const double EquallyNear = 1 + 1e-6;
+
     private readonly double[] _y;
     private readonly double[]? _standardErrors;
 
     private protected Posterior(
-        GaussianProcess model,
-        Matrix<double> x,
-        ReadOnlySpan<double> y,
-        double[]? standardErrors,
-        Vector<double> alpha,
-        double logMarginalLikelihood)
+        GaussianProcess model, Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         Model = model;
         X = x.Copy();
         _y = [.. y];
         _standardErrors = standardErrors;
         Noise = new ObservationNoise(Model, X, standardErrors);
-        Alpha = alpha;
-        LogMarginalLikelihood = logMarginalLikelihood;
     }
 
     private protected GaussianProcess Model { get; }
@@ -41,16 +37,16 @@ public abstract class Posterior
     private protected ObservationNoise Noise { get; }
 
     /// <summary>Ky^-1 * (y - m(x)), where Ky is the covariance of the observations with their noise.</summary>
-    internal Vector<double> Alpha { get; }
+    internal abstract Vector<double> Alpha { get; }
 
     /// <summary>
     /// The log of the density that the prior, noise included, gives to these observations. Higher is better when
-    /// comparing settings, or standard errors, for the same x and y.
+    /// comparing settings, or standard errors, for the same $x$ and $y$.
     /// </summary>
-    public double LogMarginalLikelihood { get; }
+    public abstract double LogMarginalLikelihood { get; }
 
     /// <summary>
-    /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
+    /// The noise that Fit used for each observation, in the units of $y$ squared: NoiseVariance of the model plus the
     /// square of the standard error, or what rounding makes if that is more.
     /// </summary>
     public Vector<double> NoiseVariances => Vector<double>.Create(X.Rows, Noise.At);
@@ -62,7 +58,7 @@ public abstract class Posterior
     /// If it is false, the band is too narrow: use a shorter length scale, or start training from one. True does not
     /// prove that the curve is right. With fewer than about 10 observations it is nearly always true, and with fewer
     /// than about 50, or more than 4 inputs, it misses many bad curves. Even with many, it does not see a miss below a
-    /// third of the noise. It is worked out each time, which takes longer than Fit.
+    /// third of the noise. It is worked out each time, which can take longer than Fit.
     /// </remarks>
     public bool FollowsReadings
     {
@@ -96,6 +92,8 @@ public abstract class Posterior
     /// <summary>For each observation, the average value at the nearest other ones.</summary>
     private Vector<double> AtNearest(Vector<double> values)
     {
+        if (X.Columns == 1) return AtNearestOnALine(values);
+
         // divide each input by its spread, so hours and metres can be compared
         var points = Matrix<double>.FromColumns(
         [
@@ -109,11 +107,37 @@ public abstract class Posterior
             int[] others = [.. Enumerable.Range(0, values.Length).Where(j => j != i)];
             double[] distances = [.. others.Select(j => TensorPrimitives.Distance(points.Row(i), points.Row(j)))];
 
-            // on an even grid several are equally near, though rounding can make one of them seem nearer
-            var nearest = distances.Min() * (1 + 1e-6);
+            var nearest = distances.Min() * EquallyNear;
 
             return others.Where((_, k) => distances[k] <= nearest).Average(j => values[j]);
         });
+    }
+
+    /// <summary>The same for one input. In the order of x, the nearest ones are just before and just after.</summary>
+    private Vector<double> AtNearestOnALine(Vector<double> values)
+    {
+        double[] x = [.. X.Column(0)];
+        int[] order = [.. Enumerable.Range(0, x.Length)];
+        Array.Sort(x, order);
+
+        var averages = new Vector<double>(x.Length);
+        for (var i = 0; i < x.Length; i++)
+        {
+            var before = i > 0 ? x[i] - x[i - 1] : double.PositiveInfinity;
+            var after = i < x.Length - 1 ? x[i + 1] - x[i] : double.PositiveInfinity;
+            var nearest = Math.Min(before, after) * EquallyNear;
+
+            // there can be several on each side, if they have the same x
+            var (first, last) = (i, i);
+            while (first > 0 && x[i] - x[first - 1] <= nearest) first--;
+            while (last < x.Length - 1 && x[last + 1] - x[i] <= nearest) last++;
+
+            averages[order[i]] = Enumerable.Range(first, last - first + 1)
+                .Where(j => j != i)
+                .Average(j => values[order[j]]);
+        }
+
+        return averages;
     }
 
     /// <summary>Predicts the function value at a point, not including observation noise.</summary>
@@ -121,7 +145,8 @@ public abstract class Posterior
 
     /// <summary>Predicts the function value at one point, which has a value for each input.</summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     public Prediction Predict(ReadOnlySpan<double> x)
     {
@@ -148,7 +173,8 @@ public abstract class Posterior
 
     /// <summary>Predicts a new observation at one point, which has a value for each input.</summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The observations have standard errors, so this one needs its own.
@@ -173,9 +199,10 @@ public abstract class Posterior
 
     /// <summary>The same for a point with several inputs.</summary>
     /// <param name="x">The point, with a value for each input.</param>
-    /// <param name="standardError">In the units of y and above 0. It is not a probability, such as 0.95.</param>
+    /// <param name="standardError">In the units of $y$ and above 0. It is not a probability, such as 0.95.</param>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     public Prediction PredictObservation(ReadOnlySpan<double> x, double standardError)
     {
@@ -200,7 +227,8 @@ public abstract class Posterior
     /// that fits the observations, which must have one input.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or the curve would have a variance below 0 somewhere, by over $10^{-11}$ of the
+    /// prior variance, which happens if the kernel is not valid.
     /// </exception>
     public MultivariateNormal PredictJoint(ReadOnlySpan<double> points) =>
         PredictJoint(Matrix<double>.FromColumns(points.ToArray()));
@@ -209,7 +237,8 @@ public abstract class Posterior
     /// The same for points with several inputs. Each row is one point, so a sample has a value for each row.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or the curve would have a variance below 0 somewhere, by over $10^{-11}$ of the
+    /// prior variance, which happens if the kernel is not valid.
     /// </exception>
     public MultivariateNormal PredictJoint(Matrix<double> points)
     {
@@ -217,14 +246,15 @@ public abstract class Posterior
             throw new ArgumentException(
                 $"The number of inputs is {X.Columns} in the observations, but {points.Columns} here", nameof(points));
         Model.CheckPoints(points, nameof(points));
+        GaussianProcess.CheckRoomForPairs(points, nameof(points));
 
         var priorMean = Model.MeanAt(points);
         var (shift, covariance) = CurveAt(points);
         var mean = Vector<double>.Create(points.Rows, i => CheckPredictionIsFinite(priorMean[i] + shift[i], i));
 
-        // the covariance came from a subtraction, so its rounding errors are about 1e-16 of the prior variances
-        // near an observation the answer can be a million times smaller than those, and judging the errors against that
-        // small answer would reject good models
+        // with the Cholesky, the covariance came from a subtraction, so its rounding errors are about 1e-16 of the
+        // prior variances. Near an observation the answer can be a million times smaller than those, and judging the
+        // errors against that small answer would reject good models
         var priorVariances = Vector<double>.Create(
             points.Rows, i => Model.Kernel.Covariance(points.Row(i), points.Row(i)));
 
@@ -240,8 +270,8 @@ public abstract class Posterior
     }
 
     /// <summary>
-    /// Predicts each observation from all the others, in their order and with the noise included. This is
-    /// leave-one-out cross-validation: compare it with y to see how good the model is at values it has not seen.
+    /// Predicts each observation from all the others, in their order and with the noise included. This is leave-one-out
+    /// cross-validation: compare it with $y$ to see how good the model is at values it has not seen.
     /// </summary>
     /// <remarks>
     /// Training has used every observation, so a trained model looks better here than it is: with 15 observations, 96%

@@ -167,6 +167,45 @@ public class BayesianLinearRegressionTests
     }
 
     [Fact]
+    public void Slope_WhenThePriorAndThePointsAgree_IsJustAsLikelyAboveAsBelow()
+    {
+        // the points are on y = 2x plus a bend, (x - mean)^2 less its own mean. That does not change the slope of the
+        // closest line, so the points say 2, as the prior does. The posterior is then symmetric around 2
+        var fits =
+            from points in new[] { 4, 5, 8, 20 }
+            from bend in new[] { 1e-6, 0.1, 1, 1e6 }
+            from width in new[] { 0.01, 1, 100 }
+            select (points, bend, width);
+
+        Assert.All(fits, item =>
+        {
+            var (points, bend, width) = item;
+            double[] x = [.. Enumerable.Range(1, points).Select(i => (double)i)];
+            double[] squares = [.. x.Select(value => Math.Pow(value - x.Average(), 2))];
+            double[] y = [.. x.Zip(squares, (value, square) => 2 * value + bend * (square - squares.Average()))];
+            var fit = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(2, width));
+            var slope = fit.Slope(0);
+
+            Assert.Equal(0.5, slope.CumulativeProbability(2), 1e-9);
+            foreach (var distance in new[] { 1e-6, 0.01, 1, 100, 1e6, 1e10 })
+            {
+                var above = slope.ProbabilityAbove(2 + distance);
+                var others = slope.CumulativeProbability(2 + distance);
+
+                // a probability is never above 1, not even by the last digit
+                Assert.InRange(above, 0, 0.5);
+                Assert.InRange(others, 0.5, 1);
+                Assert.Equal(1, above + others, 1e-12);
+                Assert.Equal(above, slope.CumulativeProbability(2 - distance), 1e-9);
+            }
+
+            // 0 times the slope is always 0
+            var nothing = fit.Combination([0]);
+            Assert.All([0.025, 0.5, 0.975], probability => Assert.Equal(0, nothing.Quantile(probability)));
+        });
+    }
+
+    [Fact]
     public void LogEvidence_WhenASlopeIsAdded_IsTheDensityAtZeroBeforeOverThatAfter()
     {
         // the rule of Savage and Dickey: the Bayes factor for a slope of 0 is density after / density before, at 0

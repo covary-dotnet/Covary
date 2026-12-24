@@ -53,6 +53,7 @@ public class AccuracyTests
     {
         var site = Build(withDrafts: false);
 
+        Assert.Equal(AccuracyPage.IsDraft, site.Drafts.Contains(AccuracyPage.Address));
         Assert.Equal(!AccuracyPage.IsDraft, site.Pages.ContainsKey(AccuracyPage.Address));
         Assert.Equal(!AccuracyPage.IsDraft, site.Pages["/library/"].Contains(AccuracyPage.Address));
     }

@@ -5,8 +5,8 @@ namespace Covary.Numerics.Optimization;
 
 /// <summary>
 /// The Nelder-Mead method, which needs only the values of the objective, and checks its answer with a second search
-/// from there. It moves a simplex downhill: a triangle for two inputs, and always one corner more than there are
-/// inputs. Suits up to about 10 inputs. If there is a gradient, Bfgs is faster and more reliable.
+/// from there. It moves a simplex downhill: a triangle for two inputs, and $n + 1$ corners for $n$ inputs. Suits up to
+/// about 10 inputs. If there is a gradient, Bfgs is faster and more reliable.
 /// </summary>
 /// <remarks>
 /// Converged means that the simplex shrank to within the tolerance, and that a second search with a new simplex found
@@ -25,8 +25,8 @@ public sealed class NelderMead<T>
     /// inputs of a size near 1, and scale the inputs so that one distance suits them all.
     /// </param>
     /// <param name="tolerance">
-    /// How close the other corners must be to the best one at the end. Start with 1e-6. In double, less than about 1e-8
-    /// rarely helps, because the objective barely changes so close to its minimum.
+    /// How close the other corners must be to the best one at the end. Start with $10^{-6}$. In double, less than about
+    /// $10^{-8}$ rarely helps, because the objective barely changes so close to its minimum.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take. Two inputs often take about 100, five about 500, and ten 1,000 to 6,000. Most steps need

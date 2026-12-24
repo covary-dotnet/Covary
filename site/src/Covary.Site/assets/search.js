@@ -182,6 +182,8 @@ function write(element, text, words) {
 }
 
 function showResults(section, entries, words) {
+    if (section === null) return; // a site without lessons has no place for them
+
     const items = entries.slice(0, mostResults).map(entry => {
         const item = section.querySelector("template").content.cloneNode(true);
         const link = item.querySelector("a");
@@ -200,7 +202,7 @@ function showResults(section, entries, words) {
 
 function describe(query, { words, unknown, lessons, library }) {
     const count = lessons.length + library.length;
-    if (count === 0) return `No results for ${query}. Try fewer words, or start from a subject or a package below.`;
+    if (count === 0) return `No results for ${query}. Try fewer words, or start from the lists below.`;
 
     const shown = Math.min(lessons.length, mostResults) + Math.min(library.length, mostResults);
     return `${count} ${count === 1 ? "result" : "results"} for ${unknown.length > 0 ? words.join(" ") : query}`
@@ -246,7 +248,8 @@ function startSearch(form) {
     });
 }
 
-const searchForm = document.querySelector("form[role=search]");
+// only the field of the search page is #words. The box on another page is a plain form that leads there
+const searchForm = document.querySelector("form[role=search]:has(#words)");
 if (searchForm !== null) startSearch(searchForm);
 
 // Ctrl+K leads here from any page, and on this one it selects the words. On a Mac it is Cmd+K, because Ctrl+K deletes

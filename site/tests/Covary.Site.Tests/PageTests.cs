@@ -282,7 +282,7 @@ public class PageTests
         const string summary = """Of a<a href="/library/shapes/shape/"><code>Shape</code></a>.""";
         Assert.Contains($"<p>{summary}</p>", page);
         Assert.Contains($"<dd>{summary}</dd>", TestSite.ReadPage(site, "/library/shapes/"));
-        Assert.Contains("content=\"Of a Shape.\"", page);
+        Assert.Contains("content=\"Of a Shape. For C# and .NET.\"", page);
     }
 
     [Fact]
@@ -315,6 +315,7 @@ public class PageTests
             .SelectMany(page => Regex.Matches(page.Value, " id=\"([^\"]+)\"")
                 .Select(id => $"{page.Key}#{id.Groups[1].Value}"))
             .Concat(pages.Keys)
+            .Concat(TextPages.Write(library).Keys)
             .ToHashSet();
         var links = pages
             .SelectMany(page => Regex.Matches(page.Value, "(?:href|src)=\"([^\"]*)\"")
@@ -337,9 +338,12 @@ public class PageTests
         Assert.Equal("Covary.Numerics", library[0].Name);
 
         var home = WebUtility.HtmlDecode(pages["/library/"]);
-        Assert.All(library, package => Assert.Contains(package.Description, home));
+        Assert.All(library, package => Assert.Contains(LibraryWords.Sentence(package.Name), home));
+        Assert.All(library.SelectMany(package => package.Areas).Where(area => area.Name != ""), area =>
+            Assert.NotEqual("", LibraryWords.Sentence($"{area.Package.Name}.{area.Name}")));
         Assert.All(library, package => Assert.Contains($"href=\"{package.Address}\"", home));
-        Assert.Contains("dotnet add package Covary.Numerics<", home);
+        Assert.Contains("dotnet add reference ../Covary/src/Covary.Numerics<", home);
+        Assert.All(LibraryWords.Tasks, task => Assert.Contains(task.Task, home));
     }
 
     /// <summary>Whether a link leads to an asset, or to a file on GitHub that is here too.</summary>
@@ -353,7 +357,7 @@ public class PageTests
         }
 
         // two scripts write these, and no test runs them
-        return link.StartsWith("https://")
+        return link.StartsWith("https://") || link.StartsWith("mailto:")
             || link is "/site.css" or "/_framework/dotnet.js"
             || File.Exists(AppContext.BaseDirectory + "assets" + link.Split('#')[0]);
     }
@@ -362,6 +366,7 @@ public class PageTests
     [InlineData("Library/Numerics.md", "/library/numerics/")]
     [InlineData("Learn/Learn.md", "/learn/")]
     [InlineData("Search.md", "/search/")]
+    [InlineData("Privacy.md", "/privacy/")]
     public void Build_WhenALessonTakesAnAddressOfTheSite_NamesTheLesson(string file, string address)
     {
         var site = TestSite.Build([("Index.md", "# Learn maths"), (file, "# Numerics")], withDrafts: true);

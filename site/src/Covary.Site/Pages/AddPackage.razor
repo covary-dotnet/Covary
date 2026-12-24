@@ -1,14 +1,48 @@
 @* How to add a package to a project. README.md has the same notice: change both on the day that the packages are on NuGet. *@
 <div class="space-y-3 text-base">
-    <pre><code>dotnet add reference ../Covary/src/@Name</code></pre>
     <p>
-        <code>dotnet add package @Name</code> fails today, because the packages are not on NuGet yet. Until they are,
-        clone <a href="https://github.com/covary-dotnet/Covary">Covary</a> beside your project and use the command above.
+        Covary is not on NuGet yet, so add it from source.
+        @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
     </p>
+    <ul class="space-y-2">
+        @foreach (var command in Commands)
+        {
+            @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
+            <li class="@Command" data-copy="@command" title="Click to copy">
+                <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
+                        aria-label="Copy @command"></button>
+                <span class="@Copied" role="status"></span>
+            </li>
+        }
+    </ul>
+    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10.</p>
+    <script src="/copy.js" defer></script>
 </div>
 
 @code {
+    private const string Command =
+        "navy relative cursor-pointer overflow-hidden rounded-box border border-line px-4 py-2.5 " +
+        "hover:border-quiet hover:bg-wash active:border-apricot active:bg-apricot active:text-navy";
+
+    // over the end of the command, which blurs and fades out below it, so that the box keeps its size
+    private const string Copied =
+        "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 text-small text-apricot " +
+        "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] " +
+        "pointer-events-none empty:opacity-0"; // and not hidden, or a screen reader may miss the word when it comes
+
     /// <summary>Such as Covary.Numerics.</summary>
     [Parameter, EditorRequired]
     public required string Name { get; set; }
+
+    /// <summary>Starts from nothing, with the commands that make a console app.</summary>
+    [Parameter]
+    public bool NewProject { get; set; }
+
+    private string[] Commands =>
+    [
+        .. NewProject ? (string[])["dotnet new console -o MyMaths", "cd MyMaths"] : [],
+        "git clone https://github.com/covary-dotnet/Covary ../Covary",
+        $"dotnet add reference ../Covary/src/{Name}",
+    ];
 }

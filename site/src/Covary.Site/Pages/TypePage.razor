@@ -1,70 +1,92 @@
 @* One type of the library, from its source. *@
-<PageFrame Address="@Type.Address" Title="@Type.Name" Description="@Type.Comment.Description"
-           Section="@LibraryPage.Address">
-    <NavyTop>
-        <div class="space-y-4">
+<PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
+           Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
+    <DocsPage Page="@Type.Address" Area="Area">
+        <Top>
+            @* the name and the code on the left, and all of the text on the right, where the words of the properties start
+               too. It has one size, as a second one would look like another kind of text *@
             <Breadcrumb Steps="Above" />
-            <h1><TypeName Name="@Type.Name" /></h1>
-            <div class="text-small text-quiet">
-                <p><code>using @Type.Namespace;</code></p>
-                <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
+            <div class="mt-4 grid grid-cols-1 items-start gap-x-6 gap-y-6 lg:grid-cols-[27.5rem_minmax(0,1fr)]">
+                <div class="space-y-4 text-small">
+                    <h1><TypeName Name="@Type.Name" /></h1>
+                    <div class="text-quiet [&_code]:text-small">
+                        <p><code>using @Type.Namespace;</code></p>
+                        <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
+                    </div>
+                    <p><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
+                </div>
+                <div class="max-w-[37rem] space-y-4 text-base leading-body lg:pt-2">
+                    <p>@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
+                    <CommentDetails Comment="Type.Comment" IsProse="true" />
+                </div>
             </div>
-            <p class="text-small"><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
-        </div>
-        <p class="text-lead leading-body">@((MarkupString)Type.Comment.Summary)</p>
-    </NavyTop>
-    <Columns>
-        <Lists>
-            <LibraryList Page="@Type.Address" Area="Area" />
-        </Lists>
-        <Text>
-            <div class="max-w-reading space-y-2 text-base not-empty:mb-9"><CommentDetails Comment="Type.Comment" /></div>
-            <h2 class="mb-4">Members</h2>
-            @if (MemberNames.Length > MostInSight)
-            {
-                <ul class="mb-6 flex flex-wrap gap-x-5 gap-y-1 text-base">
-                    @foreach (var name in MemberNames)
-                    {
-                        <li><PlainLink Address="@($"#{name}")"><code>@name</code></PlainLink></li>
-                    }
-                </ul>
-            }
-            @foreach (var group in Type.Groups)
-            {
-                @if (group.Receiver is not null)
+        </Top>
+        <ChildContent>
+            <div class="space-y-12 pt-4 lg:pt-8">
+                @foreach (var group in Type.Groups)
                 {
-                    <h3 class="mt-9 mb-4">Called on <code><ColoredCode Parts="group.Receiver" /></code></h3>
-                }
-                <dl class="border-b border-line">
-                    @foreach (var member in group.Members)
+                    foreach (var kind in group.Members.GroupBy(KindOf))
                     {
-                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 border-t border-line py-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
-                            <dt class="leading-snug" id="@member.Id">
-                                @* the type is on a line of its own, so that every name starts at the left *@
-                                @if (member.NameAt > 0)
+                        <section>
+                            <h2 class="mb-5">
+                                @kind.Key
+                                @if (group.Receiver is not null)
                                 {
-                                    <p class="text-small text-quiet"><code><ColoredCode Parts="member.Signature.Take(member.NameAt)" /></code></p>
+                                    <span class="ml-3 text-lead text-quiet">Called on <code><ColoredCode Parts="group.Receiver" /></code></span>
                                 }
-                                <p class="pl-[2ch] -indent-[2ch] text-lead"><code><Signature Parts="member.Signature.Skip(member.NameAt)" /></code></p>
-                            </dt>
-                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">
-                                @if (member.Comment.Summary != "")
-                                {
-                                    <p class="text-base text-ink">@((MarkupString)member.Comment.Summary)</p>
-                                }
-                                <CommentDetails Comment="member.Comment" />
-                            </dd>
-                        </div>
+                            </h2>
+                            @if (kind.Key is Constructors or Methods)
+                            {
+                                <dl class="space-y-6">
+                                    @foreach (var member in kind)
+                                    {
+                                        @* the code has the whole width, as some of it is long, and the words are below it *@
+                                        <div class="overflow-hidden rounded-box border border-line">
+                                            <dt class="bg-cream/50 px-6 py-3.5 leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
+                                            <dd class="space-y-4 px-6 py-5 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" InColumns="true" /></dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                            else
+                            {
+                                <dl class="divide-y divide-line rounded-box border border-line">
+                                    @foreach (var member in kind)
+                                    {
+                                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 px-6 py-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
+                                            <dt class="leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
+                                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" /></dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                        </section>
                     }
-                </dl>
+                }
+            </div>
+            @if (Area.Types.Count > 1)
+            {
+                var label = Area.Name == "" ? Area.Package.Name : Area.Title;
+                <nav class="mt-14 border-t border-line pt-10" aria-label="@label">
+                    <h2 class="mb-4 text-lead">Also in @label</h2>
+                    <ul class="flex flex-wrap gap-2 text-base">
+                        @foreach (var other in Area.Types.Where(other => other.Address != Type.Address))
+                        {
+                            <li><PlainLink Address="@other.Address" Class="block rounded-box bg-cream px-3 py-1"><TypeName Name="@other.Name" /></PlainLink></li>
+                        }
+                    </ul>
+                </nav>
             }
-        </Text>
-    </Columns>
+        </ChildContent>
+    </DocsPage>
 </PageFrame>
 
 @code {
-    /// <summary>A page with more names than this starts with a list of them.</summary>
-    private const int MostInSight = 3;
+    private const string Constructors = "Constructors";
+    private const string Methods = "Methods";
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 
     [Parameter, EditorRequired]
     public required LibraryType Type { get; set; }
@@ -73,14 +95,23 @@
     [Parameter, EditorRequired]
     public required LibraryArea Area { get; set; }
 
-    /// <summary>Each name once, without constructors, indexers and operators.</summary>
-    private string[] MemberNames =>
-    [
-        .. Type.Groups
-            .SelectMany(group => group.Members)
-            .Select(member => member.Id)
-            .Where(id => char.IsUpper(id[0]) && !id.Contains('-')),
-    ];
+    private RenderFragment? Summary(LibraryMember member) => member.Comment.Summary == "" ? null :
+        @<p class="max-w-reading text-base text-ink">@((MarkupString)Setup.WriteMaths(member.Comment.Summary))</p>;
+
+    private string KindOf(LibraryMember member)
+    {
+        if (Type.Declaration.Any(part => part.Text == "enum")) return "Values";
+        if (member.Signature.Any(part => part.Text == "operator")) return "Operators";
+        if (member.Signature.All(part => part.Text != "(")) return "Properties";
+        return member.NameAt == 0 ? Constructors : Methods;
+    }
+
+    private bool HasMaths => new[] { Type.Comment }
+        .Concat(Type.Groups.SelectMany(group => group.Members).Select(member => member.Comment))
+        .Any(comment => new[] { comment.Summary, comment.Remarks, comment.Example, comment.Returns }
+            .Concat(comment.Parameters.Select(parameter => parameter.Text))
+            .Concat(comment.Exceptions.Select(exception => exception.Text))
+            .Any(text => text.Contains('$')));
 
     private (string Name, string Address)[] Above
     {

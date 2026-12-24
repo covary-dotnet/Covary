@@ -3,30 +3,39 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// For a straight line, intercept + slope * (x - center), where neither is known. Add it to another kernel for a curve
-/// with a trend, which then continues beyond the observations.
+/// For a straight line $a + b(x - c)$, where neither the intercept $a$ nor the slope $b$ is known:
+/// $k(x, x') = \sigma_a^2 + \sigma_b^2 (x - c)(x' - c)$. Add it to another kernel for a curve with a trend, which then
+/// continues beyond the observations.
 /// </summary>
 /// <remarks>
-/// Take the average of x as the center. With years and a center of 0, the intercept is the value in the year 0. Linear
-/// alone is then sure of a trend that is far too flat, even after training, and beside another kernel training can
-/// drop it.
+/// Take the average of $x$ as the center $c$. With years and a center of 0, the intercept is the value in the year 0.
+/// Linear alone is then sure of a trend that is far too flat, even after training, and beside another kernel training
+/// can drop it.
 /// <para>
-/// To train, take the average from y or pass a ConstantMean, and start the slope variance at the variance of y over
-/// that of x, and the intercept variance at that of y. Alone, two exact observations decide the line, so more than two
-/// need noise, unless they lie on it. A product of two gives quadratic curves.
+/// To train, take the average from $y$ or pass a ConstantMean, and start the slope variance $\sigma_b^2$ at the
+/// variance of $y$ over that of $x$, and the intercept variance $\sigma_a^2$ at that of $y$. Alone, two exact
+/// observations decide the line, so more than two need noise, unless they lie on it. A product of two gives quadratic
+/// curves.
 /// </para>
 /// </remarks>
+/// <param name="slopeVariance">The prior variance $\sigma_b^2$ of the slope.</param>
+/// <param name="interceptVariance">The prior variance $\sigma_a^2$ of the intercept.</param>
+/// <param name="center">The $x$ where the line has the value of its intercept, $c$.</param>
 public sealed class Linear(double slopeVariance, double interceptVariance, double center) : Kernel
 {
-    /// <summary>In the units of y squared over x squared. Its square root is the typical size of the slope.</summary>
+    /// <summary>
+    /// In the units of $y$ squared over $x$ squared. Its square root is the typical size of the slope.
+    /// </summary>
     public double SlopeVariance { get; } = CheckSetting(slopeVariance, nameof(slopeVariance));
 
-    /// <summary>In the units of y squared. Its square root is the typical size of the value at Center.</summary>
+    /// <summary>
+    /// In the units of $y$ squared. Its square root is the typical size of the value at the center $c$.
+    /// </summary>
     public double InterceptVariance { get; } = CheckSetting(interceptVariance, nameof(interceptVariance));
 
     /// <summary>
-    /// The x where the line has its intercept. Training does not change it. If it is far from the observations,
-    /// rounding can make the deviations of a prediction wider than they need to be.
+    /// The $c$ of the formula, where the line has its intercept. Training does not change it. If it is far from the
+    /// observations, rounding can make the deviations of a prediction wider than they need to be.
     /// </summary>
     public double Center { get; } = double.IsFinite(center)
         ? center

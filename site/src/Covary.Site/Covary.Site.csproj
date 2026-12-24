@@ -17,15 +17,18 @@
   </ItemGroup>
 
   <!--
-    Two files are not for a browser: site.css is for Tailwind, which writes the one that a browser gets, and the script
-    of KaTeX runs here. The katex folder is KaTeX 0.19.1, without its woff and ttf fonts for old browsers.
+    Three files are not for a browser: site.css is for Tailwind, which writes the one that a browser gets, the script of
+    KaTeX runs here, and tree.js goes inside the pages. The katex folder is KaTeX 0.19.1, without its woff and ttf fonts
+    for old browsers.
   -->
   <ItemGroup>
     <Content
       Include="assets/**"
-      Exclude="assets/site.css;assets/katex/katex.min.js"
+      Exclude="assets/site.css;assets/tree.js;assets/katex/katex.min.js"
       CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets/katex/katex.min.js" Link="katex.min.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="assets/tree.js" Link="tree.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="titles.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
