@@ -23,23 +23,23 @@ public class PlotLimitsTests
             ];
 
             foreach (var mark in marks)
-            foreach (var axes in new[] { true, false })
-            {
-                var plot = new Plot { Axes = axes };
-                mark(plot);
-
-                var svg = plot.ToSvg();
-                var figure = new SvgFigure(svg);
-                var (left, top, right, bottom) = figure.Frame;
-
-                Assert.DoesNotContain("NaN", svg);
-                Assert.DoesNotContain("\u221E", svg); // how .NET writes infinity
-                Assert.All(figure.Shapes("circle"), dot =>
+                foreach (var axes in new[] { true, false })
                 {
-                    Assert.InRange((double)dot.Attribute("cx")!, left, right);
-                    Assert.InRange((double)dot.Attribute("cy")!, top, bottom);
-                });
-            }
+                    var plot = new Plot { Axes = axes };
+                    mark(plot);
+
+                    var svg = plot.ToSvg();
+                    var figure = new SvgFigure(svg);
+                    var (left, top, right, bottom) = figure.Frame;
+
+                    Assert.DoesNotContain("NaN", svg);
+                    Assert.DoesNotContain("\u221E", svg); // how .NET writes infinity
+                    Assert.All(figure.Shapes("circle"), dot =>
+                    {
+                        Assert.InRange((double)dot.Attribute("cx")!, left, right);
+                        Assert.InRange((double)dot.Attribute("cy")!, top, bottom);
+                    });
+                }
         }
     }
 
@@ -48,24 +48,26 @@ public class PlotLimitsTests
     {
         // two dots at known values give the scale, and then every label can be read back and measured
         foreach (var start in Sizes.Where(size => size is 0 || Math.Abs(size) is > 1e-7 and < 1e18))
-        foreach (var share in new[] { 1e-12, 1e-6, 0.01, 1, 1000 })
-        {
-            var end = start + share * (start == 0 ? 1 : Math.Abs(start));
-            var plot = new Plot();
-            plot.Scatter([start, end], [0, 1]);
-
-            var figure = new SvgFigure(plot.ToSvg());
-            var dots = figure.Shapes("circle").Select(dot => (double)dot.Attribute("cx")!).ToArray();
-            var labels = figure.Shapes("text").Where(t => (string?)t.Attribute("text-anchor") == "middle").ToArray();
-
-            Assert.InRange(labels.Length, 2, 7);
-            Assert.All(labels, label =>
+            foreach (var share in new[] { 1e-12, 1e-6, 0.01, 1, 1000 })
             {
-                var value = double.Parse(label.Value, CultureInfo.InvariantCulture);
-                var place = dots[0] + (value - start) / (end - start) * (dots[1] - dots[0]);
-                Assert.Equal(place, (double)label.Attribute("x")!, 0.6); // in pixels, of 700
-            });
-        }
+                var end = start + share * (start == 0 ? 1 : Math.Abs(start));
+                var plot = new Plot();
+                plot.Scatter([start, end], [0, 1]);
+
+                var figure = new SvgFigure(plot.ToSvg());
+                var dots = figure.Shapes("circle").Select(dot => (double)dot.Attribute("cx")!).ToArray();
+                var labels = figure.Shapes("text")
+                    .Where(text => (string?)text.Attribute("text-anchor") == "middle")
+                    .ToArray();
+
+                Assert.InRange(labels.Length, 2, 7);
+                Assert.All(labels, label =>
+                {
+                    var value = double.Parse(label.Value, CultureInfo.InvariantCulture);
+                    var place = dots[0] + (value - start) / (end - start) * (dots[1] - dots[0]);
+                    Assert.Equal(place, (double)label.Attribute("x")!, 0.6); // in pixels, of 700
+                });
+            }
     }
 
     [Theory]
@@ -132,19 +134,19 @@ public class PlotLimitsTests
     {
         // value k goes in bin k / width, and the largest in the last bin. With 0.1 as the unit, most edges round
         foreach (var width in new[] { 1, 2, 5, 10 })
-        foreach (var unit in new[] { 0.1, 0.7, 1e-6, 1, 1e6 })
-        foreach (var start in new[] { 0, -3, 1000, 739_000 })
-        foreach (var bins in new[] { 1, 10, 60 })
-        {
-            int[] whole = [.. Enumerable.Range(0, bins * width + 1)];
-            double[] values = [.. whole.Select(k => (start + k) * unit)];
+            foreach (var unit in new[] { 0.1, 0.7, 1e-6, 1, 1e6 })
+                foreach (var start in new[] { 0, -3, 1000, 739_000 })
+                    foreach (var bins in new[] { 1, 10, 60 })
+                    {
+                        int[] whole = [.. Enumerable.Range(0, bins * width + 1)];
+                        double[] values = [.. whole.Select(k => (start + k) * unit)];
 
-            var counts = BarLayout.CountInBins(values, new AxisRange(values[0], values[^1]), bins);
+                        var counts = BarLayout.CountInBins(values, new AxisRange(values[0], values[^1]), bins);
 
-            var expected = new double[bins];
-            foreach (var k in whole) expected[Math.Min(k / width, bins - 1)]++;
-            Assert.Equal(expected, counts);
-        }
+                        var expected = new double[bins];
+                        foreach (var k in whole) expected[Math.Min(k / width, bins - 1)]++;
+                        Assert.Equal(expected, counts);
+                    }
     }
 
     [Theory]

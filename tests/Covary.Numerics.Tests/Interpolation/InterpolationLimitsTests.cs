@@ -8,13 +8,15 @@ public class InterpolationLimitsTests
 {
     private static readonly double[] Units = [1e-6, 1, 1e6];
 
+    private static readonly (double Width, double Height)[] UnitPairs =
+        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
+
     [Theory]
     [InlineData(0)]
     [InlineData(1000)]
     public void PolynomialAt_WhenTwoPointsAreClose_AnswersUntilRoundingTakesEightDigits(double constant)
     {
-        foreach (var width in Units)
-        foreach (var height in Units)
+        foreach (var (width, height) in UnitPairs)
         {
             // the points 0 to 7 and one just beside 3, all on a parabola, so the curve through them is that parabola
             // the two close points get weights of about 1 / gap that cancel
@@ -53,24 +55,28 @@ public class InterpolationLimitsTests
     {
         // crowds of three points between gaps of 1, up to 300 points. A line has no bend to share out between them
         foreach (var count in new[] { 2, 3, 100 })
-        foreach (var unit in Units)
-        {
-            double[] x = [.. Enumerable.Range(0, 3 * count).Select(i => (i / 3 + i % 3 * gap) * unit)];
-            double[] y = [.. x.Select(v => 3 * v)];
-            Func<double, double>[] curves =
-            [
-                CubicSpline.Through(x, y).At, CubicSpline.Natural(x, y).At, CubicSpline.Clamped(x, y, 3, 3).At,
-                MonotoneSpline.Through(x, y).At, LinearInterpolation.Through(x, y).At
-            ];
-
-            foreach (var curve in curves)
-            foreach (var at in new[] { 0.3, 0.9, count - 1.5 })
+            foreach (var unit in Units)
             {
-                // rounding of a height moves the slope in a narrow gap, and a wide one beside it carries that on
-                var error = Math.Abs(curve(at * unit) - 3 * at * unit) / (count * unit);
-                Assert.True(error <= 1e-15 / gap, $"{count} crowds {gap} wide, unit {unit}, at {at}: {error:R}");
+                double[] x = [.. Enumerable.Range(0, 3 * count).Select(i => (i / 3 + i % 3 * gap) * unit)];
+                double[] y = [.. x.Select(v => 3 * v)];
+                Func<double, double>[] curves =
+                [
+                    CubicSpline.Through(x, y).At,
+                    CubicSpline.Natural(x, y).At,
+                    CubicSpline.Clamped(x, y, 3, 3).At,
+                    MonotoneSpline.Through(x, y).At,
+                    LinearInterpolation.Through(x, y).At
+                ];
+
+                foreach (var curve in curves)
+                    foreach (var at in new[] { 0.3, 0.9, count - 1.5 })
+                    {
+                        // rounding moves the slope in a narrow gap, and a wide one beside it carries that on
+                        var error = Math.Abs(curve(at * unit) - 3 * at * unit) / (count * unit);
+                        Assert.True(
+                            error <= 1e-15 / gap, $"{count} crowds {gap} wide, unit {unit}, at {at}: {error:R}");
+                    }
             }
-        }
     }
 
     [Theory]

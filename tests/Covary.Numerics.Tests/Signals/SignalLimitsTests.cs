@@ -20,20 +20,23 @@ public class SignalLimitsTests
     {
         var (slow, fast) = (n / 10, n / 3);
         foreach (var unit in Units)
-        foreach (var mean in new[] { 0, 1, 1e6, 1e9 })
-        foreach (var window in Enum.GetValues<Window>())
-        {
-            // the angle is reduced in whole numbers, so that the samples are right to the last digit
-            double Wave(int k, int t) => double.CosPi(2.0 * (k * t % n) / n);
-            double[] samples =
-                [.. Enumerable.Range(0, n).Select(t => unit * (mean + 3 * Wave(slow, t) + 0.001 * Wave(fast, t)))];
+            foreach (var mean in new[] { 0, 1, 1e6, 1e9 })
+                foreach (var window in Enum.GetValues<Window>())
+                {
+                    // the angle is reduced in whole numbers, so that the samples are right to the last digit
+                    double Wave(int k, int t) => double.CosPi(2.0 * (k * t % n) / n);
+                    double[] samples =
+                        [
+                            .. Enumerable.Range(0, n)
+                                .Select(t => unit * (mean + 3 * Wave(slow, t) + 0.001 * Wave(fast, t)))
+                        ];
 
-            var peaks = FourierTransform.AmplitudeSpectrum(samples, sampleRate: n, window).Peaks(5);
+                    var peaks = FourierTransform.AmplitudeSpectrum(samples, sampleRate: n, window).Peaks(5);
 
-            Assert.Equal([slow, fast], peaks.Select(peak => Math.Round(peak.Frequency, 9)));
-            Assert.Equal(3, peaks[0].Amplitude / unit, 1e-12 + 3e-16 * mean);
-            Assert.Equal(0.001, peaks[1].Amplitude / unit, 1e-12 + 3e-16 * mean);
-        }
+                    Assert.Equal([slow, fast], peaks.Select(peak => Math.Round(peak.Frequency, 9)));
+                    Assert.Equal(3, peaks[0].Amplitude / unit, 1e-12 + 3e-16 * mean);
+                    Assert.Equal(0.001, peaks[1].Amplitude / unit, 1e-12 + 3e-16 * mean);
+                }
     }
 
     [Fact]

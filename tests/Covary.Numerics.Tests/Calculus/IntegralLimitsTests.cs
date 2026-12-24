@@ -9,6 +9,9 @@ public class IntegralLimitsTests
 
     private static readonly double[] Units = [1e-6, 1, 1e6];
 
+    private static readonly (double Width, double Height)[] UnitPairs =
+        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
+
     [Fact]
     public void Between_ForPlainCurvesInAnyUnits_FindsEveryArea()
     {
@@ -33,17 +36,17 @@ public class IntegralLimitsTests
         ];
 
         foreach (var (name, f, from, to, area) in curves)
-        foreach (var width in Units)
-        foreach (var height in Units)
-        {
-            double Between(double start, double end) =>
-                Integral.Between(x => height * f(x / width), start * width, end * width) / (width * height);
+            foreach (var (width, height) in UnitPairs)
+            {
+                double Between(double start, double end) =>
+                    Integral.Between(x => height * f(x / width), start * width, end * width) / (width * height);
 
-            // the sizes of the parts are 0.25 to 9 here, and the accuracy is relative to them
-            var error = Math.Max(Math.Abs(Between(from, to) - area), Math.Abs(Between(to, from) + area));
-            Assert.True(
-                error <= 1e-9 * Math.Max(1, Math.Abs(area)), $"{name}, units {width} and {height}: off by {error:R}");
-        }
+                // the sizes of the parts are 0.25 to 9 here, and the accuracy is relative to them
+                var error = Math.Max(Math.Abs(Between(from, to) - area), Math.Abs(Between(to, from) + area));
+                Assert.True(
+                    error <= 1e-9 * Math.Max(1, Math.Abs(area)),
+                    $"{name}, units {width} and {height}: off by {error:R}");
+            }
     }
 
     [Theory]
@@ -136,12 +139,12 @@ public class IntegralLimitsTests
         ];
 
         foreach (var (name, f, from, to) in curves)
-        foreach (var unit in Units)
-        {
-            // Record and not Throws, to name the curve that got a number
-            var error = Record.Exception(() => Integral.Between(x => unit * f(x / unit), from * unit, to * unit));
+            foreach (var unit in Units)
+            {
+                // Record and not Throws, to name the curve that got a number
+                var error = Record.Exception(() => Integral.Between(x => unit * f(x / unit), from * unit, to * unit));
 
-            Assert.True(error is CalculationException, $"{name} in units of {unit} has no area, but gave: {error}");
-        }
+                Assert.True(error is CalculationException, $"{name} in units of {unit} has no area, but gave: {error}");
+            }
     }
 }

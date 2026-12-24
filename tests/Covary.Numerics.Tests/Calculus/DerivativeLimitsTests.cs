@@ -7,6 +7,9 @@ public class DerivativeLimitsTests
 {
     private static readonly double[] Units = [1e-6, 1, 1e6];
 
+    private static readonly (double Width, double Height)[] UnitPairs =
+        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
+
     // each with its derivative, at points where it bends gently over a step of 1
     private static readonly (string Name, Func<double, double> F, Func<double, double> Slope)[] Curves =
     [
@@ -28,19 +31,19 @@ public class DerivativeLimitsTests
         double[] places = [-3, -1, 0, 0.5, 1, 1.01, 2];
 
         foreach (var (name, f, slope) in Curves)
-        foreach (var x in places)
-        foreach (var width in Units)
-        foreach (var height in Units)
-        foreach (var constant in new[] { 0, 1, 1000 })
-        {
-            var found = Derivative.At(u => height * (constant + f(u / width)), x * width, largestStep: width);
+            foreach (var x in places)
+                foreach (var (width, height) in UnitPairs)
+                    foreach (var constant in new[] { 0, 1, 1000 })
+                    {
+                        var found = Derivative.At(
+                            u => height * (constant + f(u / width)), x * width, largestStep: width);
 
-            // rounding of the constant is 1e-13 at most, which a step of 1/8 or less makes about 100 times larger
-            var error = Math.Abs(found * width / height - slope(x));
-            Assert.True(
-                error <= 1e-7 * Math.Abs(slope(x)) + 1e-14 * (100 * constant + 1000),
-                $"{name} + {constant} at {x:R}, units {width} and {height}: off by {error:R}");
-        }
+                        // the constant rounds by 1e-13 at most, and a step of 1/8 or less makes about 100 times that
+                        var error = Math.Abs(found * width / height - slope(x));
+                        Assert.True(
+                            error <= 1e-7 * Math.Abs(slope(x)) + 1e-14 * (100 * constant + 1000),
+                            $"{name} + {constant} at {x:R}, units {width} and {height}: off by {error:R}");
+                    }
     }
 
     [Theory]
@@ -51,17 +54,17 @@ public class DerivativeLimitsTests
     {
         // the constant makes the slope this share of f(x) / largestStep
         foreach (var (name, f, slope) in Curves)
-        for (var x = -2.0; x <= 2; x += 0.125)
-        {
-            if (Math.Abs(slope(x)) < 0.05) continue;
-            var constant = Math.Abs(slope(x)) / share;
+            for (var x = -2.0; x <= 2; x += 0.125)
+            {
+                if (Math.Abs(slope(x)) < 0.05) continue;
+                var constant = Math.Abs(slope(x)) / share;
 
-            var found = Derivative.At(u => constant + f(u), x, largestStep: 1);
+                var found = Derivative.At(u => constant + f(u), x, largestStep: 1);
 
-            Assert.True(
-                Math.Abs(found / slope(x) - 1) <= tolerance,
-                $"{name} + {constant:R} at {x}: {found:R}, not {slope(x):R}");
-        }
+                Assert.True(
+                    Math.Abs(found / slope(x) - 1) <= tolerance,
+                    $"{name} + {constant:R} at {x}: {found:R}, not {slope(x):R}");
+            }
     }
 
     [Fact]
@@ -79,22 +82,22 @@ public class DerivativeLimitsTests
         ];
 
         foreach (var shape in shapes)
-        foreach (var x in new[] { 0, 1, -3, 1000.0 / 3 })
-        foreach (var width in Units)
-        foreach (var height in Units)
-        foreach (var slope in new[] { 0, 1, 100 })
-        foreach (var constant in new[] { 0, 1e4 })
-        {
-            Assert.Throws<CalculationException>(() => Derivative.At(
-                u => height * (constant + slope * (u / width) + shape((u - x * width) / width)), x * width, width));
-        }
+            foreach (var x in new[] { 0, 1, -3, 1000.0 / 3 })
+                foreach (var (width, height) in UnitPairs)
+                    foreach (var slope in new[] { 0, 1, 100 })
+                        foreach (var constant in new[] { 0, 1e4 })
+                        {
+                            Assert.Throws<CalculationException>(() => Derivative.At(
+                                u => height * (constant + slope * (u / width) + shape((u - x * width) / width)),
+                                x * width,
+                                width));
+                        }
     }
 
     [Fact]
     public void At_WhenACornerIsTiny_IgnoresItBelowTheAccuracyOnly()
     {
-        foreach (var width in Units)
-        foreach (var height in Units)
+        foreach (var (width, height) in UnitPairs)
         {
             // the slopes on the two sides are 2 * bend apart, and may differ by 1e-7 of the steeper one
             double Found(double bend) =>
@@ -108,8 +111,7 @@ public class DerivativeLimitsTests
     [Fact]
     public void At_WhenRoundingLeavesFourDigits_AnswersInAnyUnits()
     {
-        foreach (var width in Units)
-        foreach (var height in Units)
+        foreach (var (width, height) in UnitPairs)
         {
             // for a step of 1/8 rounding can move this slope by 80 epsilons = 1.8e-14, which is 1e-4 of 1.8e-10
             double Found(double slope) =>

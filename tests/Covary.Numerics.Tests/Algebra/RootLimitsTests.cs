@@ -9,6 +9,9 @@ public class RootLimitsTests
 {
     private static readonly double[] Units = [1e-6, 1, 1e6];
 
+    private static readonly (double Width, double Height)[] UnitPairs =
+        [.. Units.SelectMany(width => Units.Select(height => (width, height)))];
+
     [Fact]
     public void Between_ForCurvesOfEveryShapeInAnyUnits_FindsTheirRoot()
     {
@@ -20,37 +23,35 @@ public class RootLimitsTests
         ];
 
         foreach (var (name, f) in shapes)
-        foreach (var root in new[] { 0, 1, -3, 1.0 / 3, 739_000.25 })
-        foreach (var width in Units)
-        foreach (var height in Units)
-        {
-            var at = root * width;
-            var found = Root.Between(x => height * f((x - at) / width), at - 10 * width, at + 0.1 * width);
+            foreach (var root in new[] { 0, 1, -3, 1.0 / 3, 739_000.25 })
+                foreach (var (width, height) in UnitPairs)
+                {
+                    var at = root * width;
+                    var found = Root.Between(x => height * f((x - at) / width), at - 10 * width, at + 0.1 * width);
 
-            Assert.True(
-                Math.Abs(found - at) <= 1e-15 * Math.Abs(at) + 1e-100 * width,
-                $"{name} at {at:R}, units {width} and {height}: {found:R}");
-        }
+                    Assert.True(
+                        Math.Abs(found - at) <= 1e-15 * Math.Abs(at) + 1e-100 * width,
+                        $"{name} at {at:R}, units {width} and {height}: {found:R}");
+                }
     }
 
     [Fact]
     public void Between_WhenFJumpsOverZero_AcceptsAThousandthOfItsLargestValue()
     {
         foreach (var root in new[] { 0, 1, -3 })
-        foreach (var width in Units)
-        foreach (var height in Units)
-        {
-            // from -height to height over the range, with a jump from -share to share of that at the root
-            double Found(double share) => Root.Between(
-                x =>
-                {
-                    var d = (x - root * width) / width;
-                    return height * ((1 - share) * d + (d < 0 ? -share : share));
-                }, root * width - width, root * width + width);
+            foreach (var (width, height) in UnitPairs)
+            {
+                // from -height to height over the range, with a jump from -share to share of that at the root
+                double Found(double share) => Root.Between(
+                    x =>
+                    {
+                        var d = (x - root * width) / width;
+                        return height * ((1 - share) * d + (d < 0 ? -share : share));
+                    }, root * width - width, root * width + width);
 
-            Assert.Equal(root * width, Found(0.99e-3), 1e-15 * Math.Abs(root * width) + 1e-100);
-            Assert.Throws<CalculationException>(() => Found(1.01e-3));
-        }
+                Assert.Equal(root * width, Found(0.99e-3), 1e-15 * Math.Abs(root * width) + 1e-100);
+                Assert.Throws<CalculationException>(() => Found(1.01e-3));
+            }
     }
 
     [Fact]
@@ -88,22 +89,22 @@ public class RootLimitsTests
     [Fact]
     public void Near_WhenACurveAlmostTouchesZero_TellsAGapFromRounding()
     {
-        foreach (var width in Units)
-        foreach (var height in Units)
-        foreach (var start in new[] { 0.5, 3, -10 })
-        {
-            // (x - 1)^2 + gap has a root only if gap is 0. The terms of x^2 - 2x + 1 are about 1, and a gap of 1e-13 of
-            // them can be rounding
-            double Found(double gap) => Root.Near(
-                x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width - 1, 2) + gap)]), [start * width])[0] / width;
+        foreach (var (width, height) in UnitPairs)
+            foreach (var start in new[] { 0.5, 3, -10 })
+            {
+                // (x - 1)^2 + gap has a root only if gap is 0. The terms of x^2 - 2x + 1 are about 1, and a gap of
+                // 1e-13 of them can be rounding
+                double Found(double gap) => Root.Near(
+                    x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width - 1, 2) + gap)]),
+                    [start * width])[0] / width;
 
-            Assert.Equal(1, Found(0), 1e-7);
-            Assert.Throws<CalculationException>(() => Found(3e-13));
+                Assert.Equal(1, Found(0), 1e-7);
+                Assert.Throws<CalculationException>(() => Found(3e-13));
 
-            // at 0 the unknown has no size of its own, and counts as a millionth of its start
-            Assert.Throws<CalculationException>(() => Root.Near(
-                x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + 2e-23 * start * start)]),
-                [start * width]));
-        }
+                // at 0 the unknown has no size of its own, and counts as a millionth of its start
+                Assert.Throws<CalculationException>(() => Root.Near(
+                    x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + 2e-23 * start * start)]),
+                    [start * width]));
+            }
     }
 }

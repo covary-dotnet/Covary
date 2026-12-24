@@ -15,12 +15,12 @@ public class PolynomialLimitsTests
         // the cube root of the rounding, about 1e-5
         double[] plain = [-11, -3, 1, 2, 5, 7];
         foreach (var a in plain)
-        foreach (var b in plain.Append(0).Where(b => b != a))
-        {
-            AssertRoots([a, b], unit, 1e-6, a, a, b);
-            AssertRoots([a, b, 13], unit, 1e-6, a, a, b, 13);
-            AssertRoots([a, b], unit, 1e-3, a, a, a, b);
-        }
+            foreach (var b in plain.Append(0).Where(b => b != a))
+            {
+                AssertRoots([a, b], unit, 1e-6, a, a, b);
+                AssertRoots([a, b, 13], unit, 1e-6, a, a, b, 13);
+                AssertRoots([a, b], unit, 1e-3, a, a, a, b);
+            }
     }
 
     [Theory]
