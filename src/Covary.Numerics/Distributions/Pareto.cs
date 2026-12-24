@@ -4,12 +4,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above a minimum whose tail is a power law, such as a fortune or the size of a city: the probability of more
-/// than x falls as 1 / x^shape. With a shape of 1.16, the richest fifth of the people own 80% of the wealth.
+/// A value above a minimum $m$ whose tail is a power law, such as a fortune or the size of a city:
+/// $P(X > x) = (m / x)^a$, for a shape $a$. With a shape of 1.16, the richest fifth of the people own 80% of the
+/// wealth.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Pareto(shape: 1.16, min: 1000), because the other order compiles too. For
-/// probabilities, about 12 digits are right.
+/// Create it with named arguments, as in <c>new Pareto(shape: 1.16, min: 1000)</c>, because the other order compiles
+/// too. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Pareto : IContinuousDistribution
 {
@@ -32,10 +33,11 @@ public sealed record Pareto : IContinuousDistribution
     /// <param name="values">Independent values of at least min.</param>
     /// <param name="min">
     /// The smallest value that was possible, such as the income from which tax is due. If you do not know it,
-    /// values.Min() is the most likely one.
+    /// <c>values.Min()</c> is the most likely one.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The values are all equal to min, or at most 1e-15 of it above it on average, so no shape is large enough.
+    /// The values are all equal to min, or above it by no more than rounding, about $10^{-15}$ of it, so no shape is
+    /// large enough.
     /// </exception>
     public static Pareto Fit(ReadOnlySpan<double> values, double min)
     {
@@ -59,14 +61,22 @@ public sealed record Pareto : IContinuousDistribution
         return new Pareto(1 / meanLog, min);
     }
 
+    /// <summary>The shape $a$. The smaller it is, the heavier the tail.</summary>
     public double Shape { get; }
+
+    /// <summary>The minimum $m$, the lowest value there is.</summary>
     public double Min { get; }
 
-    /// <summary>Infinite up to a shape of 1, where a few huge values keep pulling the average up.</summary>
+    /// <summary>
+    /// The mean, $am / (a - 1)$. Infinite up to $a = 1$, where a few huge values keep pulling the average up.
+    /// </summary>
     // the area under x * density = shape * min^shape / x^shape, from min on
     public double Mean => Shape > 1 ? Shape * Min / (Shape - 1) : double.PositiveInfinity;
 
-    /// <summary>Infinite up to a shape of 2, or NaN up to 1, where there is no finite mean.</summary>
+    /// <summary>
+    /// The variance, $am^2 / ((a - 1)^2 (a - 2))$. Infinite up to $a = 2$, or NaN up to 1, where there is no finite
+    /// mean.
+    /// </summary>
     public double Variance => Shape switch
     {
         > 2 => Mean * Mean / (Shape * (Shape - 2)),
@@ -76,7 +86,7 @@ public sealed record Pareto : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = shape / x * (min / x)^shape
@@ -92,10 +102,10 @@ public sealed record Pareto : IContinuousDistribution
         return _log.LogDensity(LogOfRatio(x)) - Math.Log(x);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => x <= Min ? 0 : _log.CumulativeProbability(LogOfRatio(x));
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         // (min / x)^shape, as exp(-shape * log(x / min))
@@ -103,8 +113,8 @@ public sealed record Pareto : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a shape of 2 and
-    /// a minimum of 1, Quantile(0.75) is 2: a quarter of the values are more than twice the minimum.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a shape of 2
+    /// and a minimum of 1, <c>Quantile(0.75)</c> is 2: a quarter of the values are more than twice the minimum.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability) => Min + Min * ExpMinusOne(_log.Quantile(probability));

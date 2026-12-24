@@ -8,16 +8,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until several events have come, when events come at a steady rate and are independent. With a shape of 1 it
-/// is an <see cref="Exponential"/>, the wait for one event, and a whole shape is also called an Erlang distribution.
+/// The time $x$ until several events have come, when events come at a steady rate $b$ and are independent. With a shape
+/// $a$, its density is proportional to $x^{a-1} e^{-bx}$. With $a = 1$ it is an <see cref="Exponential"/>, the wait for
+/// one event, and with a whole $a$ it is also called an Erlang distribution.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Gamma(shape: 3, rate: 2), because some books and libraries give a scale in
-/// place of the rate. The scale is 1 / rate. For probabilities, about 12 digits are right, or 9 for a shape of 1e10,
-/// where rounding Rate * x costs more.
+/// Create it with named arguments, as in <c>new Gamma(shape: 3, rate: 2)</c>, because some books and libraries give a
+/// scale in place of the rate. The scale is $1 / b$. For probabilities, about 12 digits are right, or 9 for
+/// $a = 10^{10}$, where rounding $bx$ costs more.
 /// <para>
-/// An inverse gamma with a shape a and a scale b, the posterior of an unknown variance, is 1 / x for an x from
-/// Gamma(a, b). So its Quantile(p) is 1 / Quantile(1 - p).
+/// An inverse gamma with a shape $a$ and a scale $b$, the posterior of an unknown variance, is $1 / x$ for an $x$ from
+/// $\mathrm{Gamma}(a, b)$. So its <c>Quantile(p)</c> is <c>1 / Quantile(1 - p)</c>.
 /// </para>
 /// </remarks>
 public sealed record Gamma : IContinuousDistribution
@@ -29,7 +30,7 @@ public sealed record Gamma : IContinuousDistribution
     /// <param name="rate">
     /// The average number of events per unit of time. Must be above 0. In a posterior for an unknown rate of events, it
     /// is the time they were counted for: 17 calls in 5 hours, after a prior worth 2 calls in 1 hour, give
-    /// Gamma(2 + 17, 1 + 5).
+    /// <c>Gamma(2 + 17, 1 + 5)</c>.
     /// </param>
     public Gamma(double shape, double rate)
     {
@@ -79,19 +80,25 @@ public sealed record Gamma : IContinuousDistribution
         return new Gamma(shape, Exponential.RateFor(shape, mean));
     }
 
+    /// <summary>The shape $a$. If it is whole, it is the number of events to wait for.</summary>
     public double Shape { get; }
+
+    /// <summary>The rate $b$, the average number of events in one unit of time.</summary>
     public double Rate { get; }
 
+    /// <summary>The mean, $a / b$.</summary>
     // for a whole shape, the time is the sum of that many independent exponential waits
     // so the mean and the variance are those of one wait, 1 / rate and 1 / rate^2, added up shape times
     public double Mean => Shape / Rate;
+
+    /// <summary>The variance, $a / b^2$.</summary>
     public double Variance => Mean / Rate;
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>
-    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite
-    /// at 0 for a shape below 1.
+    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at 0 for a
+    /// shape below 1.
     /// </summary>
     public double Density(double x)
     {
@@ -124,7 +131,7 @@ public sealed record Gamma : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), SlopeOfPower(x.Value, Shape - 1) - Rate);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= 0) return 0;
@@ -133,7 +140,7 @@ public sealed record Gamma : IContinuousDistribution
         return GammaFunction.RegularizedLower(Shape, Rate * x);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= 0) return 1;
@@ -143,9 +150,8 @@ public sealed record Gamma : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. At 2 events an
-    /// hour, Quantile(0.95) for a shape of 3 is 3.15: the third event comes within 3.15 hours 95% of the time. An
-    /// answer below 1e-307, at a rate of 1, is given as 0.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. At 2 events an
+    /// hour, <c>Quantile(0.95)</c> for a shape of 3 is 3.15: the third event comes within 3.15 hours 95% of the time.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

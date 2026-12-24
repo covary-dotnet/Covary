@@ -10,12 +10,13 @@ public static partial class HypothesisTest
     private const int LargestExactOrders = 2_000;
 
     /// <summary>
-    /// Kendall's test of whether y tends to rise, or to fall, as x rises. It uses only the order of the values, so the
-    /// relationship can be a curve. With ties, the p-value comes from random shuffles of y, unless you choose a method.
+    /// Kendall's test of whether $y$ tends to rise, or to fall, as $x$ rises. It uses only the order of the values, so
+    /// the relationship can be a curve. With ties, the p-value comes from random shuffles of $y$, unless you choose a
+    /// method.
     /// </summary>
     /// <param name="x">At least two values.</param>
-    /// <param name="y">As many as x, in the same order.</param>
-    /// <param name="random">Shuffles y for the permutation method, and is not used otherwise.</param>
+    /// <param name="y">As many as $x$, in the same order.</param>
+    /// <param name="random">Shuffles $y$ for the permutation method, and is not used otherwise.</param>
     /// <param name="shuffles">
     /// How often, for the permutation method. The time grows with this times the points. 100,000 points with ties take
     /// minutes, so take fewer, such as 999.
@@ -27,11 +28,11 @@ public static partial class HypothesisTest
     /// Kendall's tau, from <see cref="SampleStatistics.KendallCorrelation"/>, and a two-sided p-value.
     /// </returns>
     /// <remarks>
-    /// With shuffles, the p-value is at least 1 / (shuffles + 1). For ties, SciPy and R use the normal curve of
-    /// Asymptotic, which can give far too little: 0.025 instead of 0.1 for three points at (0, 0) and three at (1, 1).
-    /// Beyond 500 points without ties it is close. Exact is for values without ties, up to 2,000 points.
+    /// With $n$ shuffles, the p-value is at least $1 / (n + 1)$. For ties, SciPy and R use the normal curve of
+    /// Asymptotic, which can give far too little: 0.025 instead of 0.1 for three points at $(0, 0)$ and three at
+    /// $(1, 1)$. Beyond 500 points without ties it is close. Exact is for values without ties, up to 2,000 points.
     /// </remarks>
-    /// <exception cref="CalculationException">x or y does not vary.</exception>
+    /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
     public static NonparametricTestResult Kendall(
         ReadOnlySpan<double> x,
         ReadOnlySpan<double> y,

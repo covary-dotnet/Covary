@@ -4,15 +4,15 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A covariance matrix that is not known exactly, such as that of a <see cref="MultivariateNormal"/> after seeing some
-/// points. Its inverse is a <see cref="Wishart"/> with the inverse of the scale. If the two halves of a matrix differ
-/// by rounding, it takes their mean, as MultivariateNormal does.
+/// A covariance matrix $\Sigma$ that is not known exactly, such as that of a <see cref="MultivariateNormal"/> after
+/// seeing some points. Its inverse $\Sigma^{-1}$ is a <see cref="Wishart"/> with the inverse of the scale. If the two
+/// halves of a matrix differ by rounding, it takes their mean, as MultivariateNormal does.
 /// </summary>
 /// <remarks>
-/// From a prior InverseWishart(v, scale), n points with a known mean give the posterior
-/// InverseWishart(v + n, scale + s), where s is the sum of (x - mean) * (x - mean)^T. If nothing is known about the
-/// mean, use the average of the points, and v + n - 1.
-/// The parameters are those of SciPy. Books differ, so compare the mean: here it is scale / (v - p - 1), for p rows.
+/// From a prior with $\nu$ degrees of freedom and the scale $\Psi$, $n$ points $x_i$ with a known mean $\mu$ give the
+/// posterior with $\nu + n$ and $\Psi + \sum_i (x_i - \mu)(x_i - \mu)^T$. If nothing is known about the mean, use the
+/// average of the points, and $\nu + n - 1$. The parameters are those of SciPy. Books differ, so compare the mean: here
+/// it is $\Psi / (\nu - p - 1)$, for $p$ rows.
 /// </remarks>
 public sealed class InverseWishart
 {
@@ -21,7 +21,7 @@ public sealed class InverseWishart
     private readonly Cholesky<double> _root;
 
     /// <param name="degreesOfFreedom">
-    /// Above p - 1, for a scale with p rows. A larger one keeps the draws closer to the mean.
+    /// Above $p - 1$, for a scale with $p$ rows. A larger one keeps the draws closer to the mean.
     /// </param>
     /// <param name="scale">Symmetric and positive definite.</param>
     /// <exception cref="CalculationException">
@@ -38,8 +38,8 @@ public sealed class InverseWishart
     }
 
     /// <summary>
-    /// Up to p + 1 degrees of freedom, for p rows, the variances have an infinite mean and the covariances have none,
-    /// which is NaN.
+    /// Up to $p + 1$ degrees of freedom, for $p$ rows, the variances have an infinite mean and the covariances have
+    /// none, which is NaN.
     /// </summary>
     public Matrix<double> Mean
     {
@@ -52,10 +52,10 @@ public sealed class InverseWishart
         }
     }
 
-    /// <summary>The log of the density at x, spread over the entries on and below its diagonal.</summary>
+    /// <summary>The log of the density at $x$, spread over the entries on and below its diagonal.</summary>
     /// <param name="x">Symmetric and positive definite, with the size of the scale.</param>
     /// <exception cref="CalculationException">
-    /// x is not positive definite, or as close to singular.
+    /// $x$ is not positive definite, or too close to singular, as for the scale.
     /// </exception>
     public double LogDensity(Matrix<double> x)
     {

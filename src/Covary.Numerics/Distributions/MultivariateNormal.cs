@@ -6,12 +6,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Several normal values that vary together. Some may be fixed, or fully determined by others. If the two halves of the
-/// covariance differ by rounding, it takes their mean.
+/// Several normal values that vary together, $x \sim N(\mu, \Sigma)$, with the means $\mu$ and the covariance matrix
+/// $\Sigma$. Some may be fixed, or fully determined by others. If the two halves of the covariance differ by rounding,
+/// it takes their mean.
 /// </summary>
 /// <remarks>
-/// Rounding is up to 1.5e-8 of the product of the two standard deviations, which is about what the inverse of a matrix
-/// with a condition number of 1e8 can lose. If they differ by more, it throws.
+/// Rounding is up to $1.5 \times 10^{-8}$ of the product of the two standard deviations, which is about what the
+/// inverse of a matrix with a condition number of $10^8$ can lose. If they differ by more, it throws.
 /// </remarks>
 public sealed class MultivariateNormal
 {
@@ -37,8 +38,8 @@ public sealed class MultivariateNormal
     /// <see cref="FromSubtraction"/>.
     /// </param>
     /// <exception cref="CalculationException">
-    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to 1e-11 of a
-    /// variance counts as rounding.
+    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to $10^{-11}$
+    /// of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal(ReadOnlySpan<double> mean, Matrix<double> covariance)
         : this(mean, covariance, covariance.Diagonal())
@@ -79,27 +80,27 @@ public sealed class MultivariateNormal
     /// <param name="mean">The mean of each value.</param>
     /// <param name="covariance">What the subtraction left: a symmetric matrix with one row for each value.</param>
     /// <param name="variancesBefore">
-    /// The variance of each value before the subtraction, such as the 1 if 1 - 0.999999 left 1e-6. For x - y, pass the
-    /// larger of Var(x) and Var(y). Up to 1e-12 of it counts as rounding, so one that is far too large can fix a value
-    /// at its mean.
+    /// The variance of each value before the subtraction, such as the 1 if $1 - 0.999999$ left $10^{-6}$. For $x - y$,
+    /// pass the larger of $\mathrm{Var}(x)$ and $\mathrm{Var}(y)$. Up to $10^{-12}$ of it counts as rounding, so one
+    /// that is far too large can fix a value at its mean.
     /// </param>
     /// <exception cref="CalculationException">
-    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to 1e-11 of a
-    /// variance counts as rounding.
+    /// No values can vary like that, as when two variances are 1 and their covariance is 2. Up to $10^{-11}$
+    /// of a variance counts as rounding.
     /// </exception>
     public static MultivariateNormal FromSubtraction(
         ReadOnlySpan<double> mean, Matrix<double> covariance, ReadOnlySpan<double> variancesBefore) =>
         new(mean, covariance, variancesBefore);
 
     /// <summary>
-    /// Fits by maximum likelihood, so the covariance divides by n: for n - 1, multiply it by n / (n - 1.0).
+    /// Fits by maximum likelihood, so the covariance divides by $n$: for $n - 1$, multiply it by <c>n / (n - 1.0)</c>.
     /// </summary>
     /// <param name="points">
     /// Independent points, a row for each. With no more rows than columns, or columns with a fixed total such as 100%,
     /// the covariance is singular: you can draw from the fit, but it has no density.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The points are all the same, or differ by at most 1e-15 of their size.
+    /// The points do not vary by more than rounding, about $10^{-15}$ of their size.
     /// </exception>
     public static MultivariateNormal Fit(Matrix<double> points)
     {
@@ -133,12 +134,13 @@ public sealed class MultivariateNormal
     public Matrix<double> Covariance => _covariance.Copy();
 
     /// <summary>
-    /// The log of the density at x, which has one value for each entry of the mean. For a nearly singular covariance it
-    /// may only be right to about 1e-4, because the covariance itself is rounded. For many points,
-    /// points.Sum(p => normal.LogDensity(p)).
+    /// The log of the density at $x$, which has one value for each entry of the mean. For a nearly singular covariance
+    /// it may only be right to about $10^{-4}$, because the covariance itself is rounded. For many points, write
+    /// <c>points.Sum(p => normal.LogDensity(p))</c>.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The covariance is singular: some values are fixed or determined by others, to within 1e-12 of their variance.
+    /// The covariance is singular: some values are fixed or determined by others, to within $10^{-12}$ of their
+    /// variance.
     /// </exception>
     public double LogDensity(ReadOnlySpan<double> x)
     {

@@ -5,8 +5,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of independent trials up to and including the first success, such as the rolls of a die until a 6 comes
-/// up. <see cref="Exponential"/> is the same wait in continuous time.
+/// The number $k$ of independent trials up to and including the first success, such as the rolls of a die until a 6
+/// comes up: $P(k) = (1 - p)^{k-1} p$, where $p$ is the probability of success. <see cref="Exponential"/> is the same
+/// wait in continuous time.
 /// </summary>
 /// <remarks>
 /// Some books and libraries count only the failures before the success, which is 1 less. For probabilities, about 12
@@ -28,7 +29,10 @@ public sealed record Geometric
         _logFailure = LogOnePlus(-successProbability);
     }
 
-    /// <param name="successProbability">The probability of success in each trial, from 2e-8 to 1.</param>
+    /// <summary>
+    /// Creates it from the probability $p$ of success. It counts the success too, and not only the failures before it.
+    /// </summary>
+    /// <param name="successProbability">The probability of success in each trial, from $2 \times 10^{-8}$ to 1.</param>
     public static Geometric CountingTrials(double successProbability) => new(successProbability);
 
     /// <summary>Fits by maximum likelihood: no other probability of success makes the counts more likely.</summary>
@@ -57,16 +61,20 @@ public sealed record Geometric
         return new Geometric(1 / mean);
     }
 
+    /// <summary>The probability $p$ of success in each trial.</summary>
     public double SuccessProbability { get; }
 
+    /// <summary>The mean, $1 / p$.</summary>
     // one trial is always needed, and after a failure the wait starts again from the beginning
     // mean = 1 + (1 - p) * mean  ->  mean = 1 / p, which is 6 rolls for a 6
     public double Mean => 1 / SuccessProbability;
 
+    /// <summary>The variance, $(1 - p) / p^2$.</summary>
     // the same step for the average of the squares: s = average of (1 + rest)^2 = 1 + (1 - p) * (2 * mean + s)
     // which gives s = (2 - p) / p^2, and variance = s - mean^2 = (1 - p) / p^2
     public double Variance => (1 - SuccessProbability) * Mean * Mean;
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>The probability mass function: the probability of exactly this value.</summary>
@@ -92,7 +100,7 @@ public sealed record Geometric
 
     /// <summary>
     /// The probability of more than this value. The value itself does not count, so for 5 trials or more, ask for
-    /// ProbabilityAbove(4).
+    /// <c>ProbabilityAbove(4)</c>.
     /// </summary>
     public double ProbabilityAbove(int value)
     {
@@ -102,8 +110,7 @@ public sealed record Geometric
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For a 6 on a die,
-    /// Quantile(0.95) is 17.
+    /// <see cref="CumulativeProbability"/> is at least this probability. For a 6 on a die, <c>Quantile(0.95)</c> is 17.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public int Quantile(double probability)
@@ -113,6 +120,7 @@ public sealed record Geometric
         return Quantiles.FindWhole(probability, smallest: 1, CumulativeProbability);
     }
 
+    /// <summary>Draws one value.</summary>
     public int Sample(Random random)
     {
         // inverse transform sampling: with u uniform from 0 to 1, take the first k with (1 - p)^k < 1 - u
@@ -121,6 +129,7 @@ public sealed record Geometric
         return 1 + (int)(Math.Log(1 - random.NextDouble()) / _logFailure);
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 
     internal static void CheckSuccessProbability(double value, string name)

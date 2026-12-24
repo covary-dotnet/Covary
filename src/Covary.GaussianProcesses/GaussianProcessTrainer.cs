@@ -5,18 +5,19 @@ using Covary.Numerics.Optimization;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// Chooses the kernel settings (hyperparameters) and the noise variance of a GaussianProcess, by maximising the log
-/// marginal likelihood.
+/// Chooses the kernel settings (hyperparameters) $\theta$ and the noise variance $\sigma^2$ of a GaussianProcess, by
+/// maximising the log marginal likelihood $\log p(y \mid X, \theta, \sigma^2)$.
 /// </summary>
 /// <remarks>
-/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of x, the variance of y, and a
-/// tenth of that as noise. A periodic kernel needs a start within a few percent of its period. If every length scale is
-/// far from right, the observations look unrelated, and training can stay there and still converge.
+/// Start from the scale of the data: length scales of 1/50, 1/10 and 1/2 of the range of $x$, the variance of $y$, and
+/// a tenth of that as noise. A periodic kernel needs a start within a few percent of its period. If every length scale
+/// is far from right, the observations look unrelated, and training can stay there and still converge.
 /// <para>
 /// For new observations, begin with new starts and not with a trained model. Its noise can be almost 0, and training
 /// can stay there.
 /// </para>
 /// </remarks>
+/// <param name="optimizer">What searches for the best settings, such as Bfgs.</param>
 public sealed class GaussianProcessTrainer(
     IGradientOptimizer<double> optimizer)
 {
@@ -26,6 +27,11 @@ public sealed class GaussianProcessTrainer(
     /// prior. Training can stop at a local maximum, so several starts are safer than one. A start that fails
     /// numerically is left out, and Starts of the result says why.
     /// </summary>
+    /// <remarks>
+    /// Each step fits all observations, so the time grows with the cube of their number, but only with the number for a
+    /// Matern kernel of one input. The score grows with them too, so for many, give the optimiser a tolerance of about
+    /// 1e-5 for each 1,000.
+    /// </remarks>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
@@ -36,7 +42,7 @@ public sealed class GaussianProcessTrainer(
         ReadOnlySpan<double> x, ReadOnlySpan<double> y, params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, starts);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
@@ -52,8 +58,8 @@ public sealed class GaussianProcessTrainer(
     /// and training always looks for some. If the errors are right, it finds almost none.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
-    /// <param name="standardErrors">The standard error of each y, in the units of y, and not its variance.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
+    /// <param name="standardErrors">The standard error of each $y$, in the units of $y$, and not its variance.</param>
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
@@ -66,7 +72,7 @@ public sealed class GaussianProcessTrainer(
         params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors, starts);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>
@@ -127,6 +133,7 @@ public sealed class GaussianProcessTrainer(
                     "tenth of the variance of y", nameof(starts));
 
             starts[i].CheckObservations(x, y, standardErrors);
+            starts[i].Residuals(x, y); // throws if the mean is not finite
             starts[i].CheckKernelIsSymmetric(x);
         }
     }
@@ -144,8 +151,7 @@ public sealed class GaussianProcessTrainer(
                 "The log marginal likelihood or its gradient was not finite. Start with a larger noise variance, or " +
                 "use a smaller learning rate if the optimiser has one");
 
-        var trainedModel = start.WithLogSettings(result.Position);
-        trainedModel.NeedsStandardErrors = standardErrors is not null;
+        var trainedModel = start.WithLogSettings(result.Position, requiresStandardErrors: standardErrors is not null);
 
         // this throws too, such as after a run that stopped early, with almost no noise for noisy observations
         var posterior = trainedModel.Condition(x, y, standardErrors);

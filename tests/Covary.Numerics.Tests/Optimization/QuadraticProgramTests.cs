@@ -219,6 +219,28 @@ public class QuadraticProgramTests
         Assert.Equal(0.25, portfolio.Position[2], 1e-10);
     }
 
+    [Theory]
+    [InlineData(1e-34)]
+    [InlineData(1e-26)]
+    [InlineData(1e-20)]
+    public void Minimize_WhenADepositJustPaysTheReturnAskedFor_PutsAllInTheDeposit(double variance)
+    {
+        // the least risk for a return of at least that of the deposit: a share of s adds about s^2, and saves almost 0
+        var random = new Random(1);
+        for (var trial = 0; trial < 300; trial++)
+        {
+            var (p, q) = (random.Next(1, 5), random.Next(-3, 4));
+            var hessian = Matrix<double>.From([
+                [p * p, p * q, 0], [p * q, q * q + random.Next(1, 9), 0], [0, 0, variance]]) / 1000;
+            double[] returns = [random.Next(0, 10) / 100.0, random.Next(0, 10) / 100.0, random.Next(0, 10) / 100.0];
+
+            var portfolio = QuadraticProgram.Minimize(
+                hessian, [0, 0, 0], [Exactly([1, 1, 1], 1), AtLeast(returns, returns[2])], lower: [0, 0, 0]);
+
+            AssertClose([0, 0, 1], portfolio.Position);
+        }
+    }
+
     [Fact]
     public void Minimize_ForRandomSharesAndADeposit_AgreesWithTryingEverySetOfLimitsInFractions()
     {
@@ -266,6 +288,134 @@ public class QuadraticProgramTests
             QuadraticProgram Minimize() =>
                 QuadraticProgram.Minimize(hessian, costs, constraints, new double[3], upper);
         }
+    }
+
+    [Fact]
+    public void Minimize_WhenTheLowestPointIsOnAConstraint_FindsItWithAPriceOfZero()
+    {
+        // each square is 0 at its centre, so nothing is lower, and the constraint is just met there
+        AssertFindsCentre(squares: (0.1, 0.1), centre: (0, 3), row: (2, 1));
+
+        var random = new Random(1);
+        for (var trial = 0; trial < 4000; trial++)
+        {
+            var squares = (random.Next(1, 10) / 10.0, random.Next(1, 10) / 10.0);
+            AssertFindsCentre(squares, centre: (Whole(), Whole()), row: (Whole(), Whole()));
+        }
+
+        int Whole() => random.Next(-3, 4);
+
+        static void AssertFindsCentre((double P, double Q) squares, (int X, int Y) centre, (int A, int B) row)
+        {
+            // p(x - centre)^2 has the second derivative 2p, and the slope -2p * centre at 0
+            var (p, q) = squares;
+            var program = QuadraticProgram.Minimize(
+                Matrix<double>.From([[2 * p, 0], [0, 2 * q]]),
+                [-2 * p * centre.X, -2 * q * centre.Y],
+                [AtLeast([row.A, row.B], row.A * centre.X + row.B * centre.Y)],
+                lower: []);
+
+            AssertClose([centre.X, centre.Y], program.Position);
+            AssertClose([0], program.ShadowPrices);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-8)]
+    [InlineData(1e-10)]
+    public void Minimize_WhenASlopeIsSmallBesideItsTerms_StillFollowsIt(double small)
+    {
+        // at (1, 0) the slope of y is 0.5 - 0.5 - small. Both slopes are 0 at y = small / 0.75 and x = 1 - y / 2
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[1, 0.5], [0.5, 1]]), [-1, -0.5 - small], [], lower: [0, 0]);
+
+        Assert.Equal(1 - small / 1.5, program.Position[0], 1e-14);
+        Assert.Equal(small / 0.75, program.Position[1], 1e-14);
+    }
+
+    [Fact]
+    public void Minimize_WhenTheValueHardlyBends_StillStops()
+    {
+        // (x - y)^2 / 2 + e * (x^2 + y^2) / 2 - e * (x + y). Along x = y that is e * (x^2 - 2x), lowest at 1
+        var e = Math.Pow(2, -40);
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[1 + e, -1], [-1, 1 + e]]), [-e, -e], [], lower: [0, 0]);
+
+        AssertClose([1, 1], program.Position);
+    }
+
+    [Fact]
+    public void Minimize_WhenFiveSquaresMeetOnAConstraint_FindsTheirCentre()
+    {
+        // each square is 0 at its centre, and there 2 * -3 + 1 + 2 * 2 + 2 * -3 - 3 * 0 = -7. The four that are free
+        // are not quite at a slope of 0, and that counts for the fifth
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([
+                [2, 0, 0, 0, 0], [0, 8, 0, 0, 0], [0, 0, 3, 0, 0], [0, 0, 0, 2, 0], [0, 0, 0, 0, 6]]),
+            [6, -8, -6, 6, 0], [AtMost([2, 1, 2, 2, -3], -7)], lower: []);
+
+        AssertClose([-3, 1, 2, -3, 0], program.Position);
+    }
+
+    [Fact]
+    public void Minimize_WhenALargeInputHidesASmallSlope_StillFollowsIt()
+    {
+        // (x - y - 1)^2 / 2 - 1e-7z, where w is 1e9 and w + x - z = 1e9. So x is z, y follows at x - 1, and only the
+        // limit of 10 stops z. The rounding of x beside 1e9 is about 1e-7, but the square is flat that way
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[0, 0, 0, 0], [0, 1, -1, 0], [0, -1, 1, 0], [0, 0, 0, 0]]),
+            [0, -1, 1, -1e-7],
+            [Exactly([1, 1, 0, -1], 1e9)],
+            lower: [1e9, 0, -5, 0],
+            upper: [1e9, 100, 100, 10]);
+
+        AssertClose([1e9, 10, 9, 10], program.Position);
+        Assert.Equal(-0.5 - 1e-6, program.Value, 1e-12);
+    }
+
+    [Fact]
+    public void Minimize_WhenCostsAreTinyBesideASquare_StillTakesTheCheapest()
+    {
+        // 5000x^2 + 1e-6y + 3e-6z with x + y + z = 1e6 costs 1 with all in y, and 3 with all in z. An x of 1e-10
+        // already has a slope of 1e-6, and beside 1e6 that is only rounding
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[10000, 0, 0], [0, 0, 0], [0, 0, 0]]),
+            [0, 1e-6, 3e-6],
+            [Exactly([1, 1, 1], 1e6), AtLeast([2, 2, 1], 1e6)],
+            lower: [0, 0, 0]);
+
+        Assert.Equal(1, program.Value, 1e-9);
+        Assert.Equal(1e6, program.Position[1], 1e-6);
+    }
+
+    [Fact]
+    public void Minimize_WhenASlopeIsJustAboveTheRounding_FollowsIt()
+    {
+        // x^2 / 2 + z^2 / 2 - 1e-10z, where w is 1000 and w + x - z = 1000. So x is z, and the slope 2z - 1e-10 is 0
+        // at 5e-11. An x worked out beside 1000 is rounded by about 1e-13
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[0, 0, 0], [0, 1, 0], [0, 0, 1]]), [0, 0, -1e-10], [Exactly([1, 1, -1], 1000)],
+            lower: [1000, 0, 0], upper: [1000, 10, 10]);
+
+        Assert.Equal(5e-11, program.Position[1], 1e-12);
+        Assert.Equal(5e-11, program.Position[2], 1e-12);
+    }
+
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1e-9)]
+    [InlineData(1e-12)]
+    public void Minimize_WhenTheLowestPointIsJustBeyondAConstraint_StopsOnIt(double beyond)
+    {
+        // 0.1x^2 + 0.1(y - 3 + d)^2 with 2x + y >= 3. The way back from (0, 3 - d) is d / 5 times (2, 1)
+        var program = QuadraticProgram.Minimize(
+            0.2 * Matrix<double>.Identity(2), [0, -0.2 * (3 - beyond)], [AtLeast([2, 1], 3)], lower: []);
+
+        // 3 is rounded by about 4e-16, and so is d
+        Assert.Equal(0.4 * beyond, program.Position[0], 2e-15);
+        Assert.Equal(3 - 0.8 * beyond, program.Position[1], 2e-15);
+        Assert.Equal(0.04 * beyond, program.ShadowPrices[0], 2e-16);
+        Assert.NotEqual(0, program.ShadowPrices[0]);
     }
 
     [Fact]

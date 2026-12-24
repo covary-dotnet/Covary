@@ -6,8 +6,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Sampling;
 
 /// <summary>
-/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or
-/// <see cref="Metropolis"/>. Ask about them with a function of one draw, such as p => p[0] - p[1].
+/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or <see cref="Metropolis"/>.
+/// Ask about them with a function of one draw, such as <c>p => p[0] - p[1]</c>.
 /// </summary>
 /// <remarks>
 /// An answer that the draws are too few for is an error, except for a Probability near 0 or 1. An answer that is given
@@ -53,10 +53,10 @@ public sealed class Draws
 
     private int Count => _chains.Length * _chains[0].Rows;
 
-    /// <summary>The mean of a value, such as draws.Mean(p => p[0]).</summary>
+    /// <summary>The mean of a value, such as <c>draws.Mean(p => p[0])</c>.</summary>
     /// <remarks>
     /// Some distributions have no mean, and this may still give a number. The usual case is a standard deviation with a
-    /// flat prior and only a few readings. The median, Quantile(value, 0.5), always exists.
+    /// flat prior and only a few readings. The median, <c>Quantile(value, 0.5)</c>, always exists.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
@@ -88,12 +88,11 @@ public sealed class Draws
     }
 
     /// <summary>
-    /// How likely a condition is: the share of the draws that meet it, such as draws.Probability(p => p[0] > p[1]). So
-    /// 0 means that no draw did, and not that it is impossible, and 1 means that every draw did.
+    /// How likely a condition is: the share of the draws that meet it, such as
+    /// <c>draws.Probability(p => p[0] > p[1])</c>. So 0 means that no draw did, and not that it is impossible, and 1
+    /// means that every draw did.
     /// </summary>
-    /// <remarks>
-    /// If none of n independent draws met it, it is probably rarer than 3 in n.
-    /// </remarks>
+    /// <remarks>If none of $n$ independent draws met it, it is probably rarer than 3 in $n$.</remarks>
     /// <inheritdoc cref="Mean" path="/exception" />
     public double Probability(Func<Vector<double>, bool> condition)
     {

@@ -3,18 +3,19 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The gradient of a function: its partial derivative with respect to each input, found by automatic differentiation.
+/// The gradient $\nabla f$ of a function: its partial derivative $\partial f / \partial x_i$ with respect to each
+/// input, found by automatic differentiation.
 /// </summary>
 public static class Gradient
 {
     /// <summary>
-    /// The value and the exact gradient of f at a point, by forward mode. Choose this for up to about 10 inputs, as f
-    /// runs once for each input and keeps nothing in memory.
+    /// The value and the exact gradient of $f$ at a point, by forward mode. Choose this for up to about 10 inputs, as
+    /// $f$ runs once for each input and keeps nothing in memory.
     /// </summary>
     /// <remarks>
-    /// For an optimiser, pass p => Gradient.At(f, p). Where f has no finite value or derivative, the result is usually
-    /// not finite either, with the limits that Dual describes. This does not throw, so that Bfgs can try a shorter
-    /// step.
+    /// For an optimiser, pass <c>p => Gradient.At(f, p)</c>. Where $f$ has no finite value or derivative, the result is
+    /// usually not finite either, with the limits that Dual describes. This does not throw, so that Bfgs can try a
+    /// shorter step.
     /// </remarks>
     public static Evaluation<double> At(Func<Vector<Dual>, Dual> f, ReadOnlySpan<double> point)
     {
@@ -39,12 +40,13 @@ public static class Gradient
     }
 
     /// <summary>
-    /// The same by reverse mode, also called backpropagation. Choose this for many inputs, as f runs once however many
-    /// there are, and then the calculation is followed back once.
+    /// The same by reverse mode, also called backpropagation. Choose this for many inputs, as $f$ runs once however
+    /// many there are, and then the calculation is followed back once.
     /// </summary>
     /// <remarks>
-    /// Write f with whole vectors and matrices. In a loop over single numbers each one is a step to keep in memory, and
-    /// At is faster for up to about 50 inputs. Where a value or a derivative is not finite, this does not throw either.
+    /// Write $f$ with whole vectors and matrices. In a loop over single numbers each one is a step to keep in memory,
+    /// and At is faster for up to about 50 inputs. Where a value or a derivative is not finite, this does not throw
+    /// either.
     /// </remarks>
     /// <example>
     /// <code>

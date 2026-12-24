@@ -1,6 +1,8 @@
 namespace Covary.Numerics.Signals;
 
-/// <summary>The amplitude spectrum of a real signal: Amplitudes[k] belongs to the wave at Frequencies[k].</summary>
+/// <summary>
+/// The amplitude spectrum of a real signal: <c>Amplitudes[k]</c> belongs to the wave at <c>Frequencies[k]</c>.
+/// </summary>
 public sealed class Spectrum
 {
     private readonly double[] _frequencies;
@@ -24,16 +26,16 @@ public sealed class Spectrum
 
     /// <summary>
     /// The highest peaks, with the highest first, and fewer than count if there are not so many. A peak is an amplitude
-    /// above both of its neighbours, and above what can be rounding: 1e-14 of the largest wave and 2e-15 of the mean.
-    /// The mean, at frequency 0, is not one.
+    /// above both of its neighbours, and above what can be rounding: $10^{-14}$ of the largest wave and
+    /// $2 \times 10^{-15}$ of the mean. The mean, at frequency 0, is not one.
     /// </summary>
     /// <remarks>
     /// Noise makes low peaks everywhere, and without a window higher ones beside a wave, up to about a fifth of it. A
     /// trend gives one near frequency 0, so subtract it first. Use Window.Hann, and compare the amplitudes before you
     /// call a peak a wave.
     /// <para>
-    /// A wave can be half of 1 / (length of the recording) away from its peak. Two waves less than 3 / (length of the
-    /// recording) apart, or 6 with FlatTop, can be one peak. Only a longer recording helps.
+    /// A wave can be $1 / (2T)$ away from its peak, for a recording of length $T$. Two waves less than $3 / T$ apart,
+    /// or $6 / T$ with FlatTop, can be one peak. Only a longer recording helps.
     /// </para>
     /// </remarks>
     public (double Frequency, double Amplitude)[] Peaks(int count)

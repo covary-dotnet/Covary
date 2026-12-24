@@ -3,8 +3,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// Riemann's zeta function, a sum over the whole numbers that knows about the primes, because each of those numbers is
-/// a product of primes in just one way.
+/// Riemann's zeta function, $\zeta(s) = \sum_{n=1}^\infty 1 / n^s$ for $s$ above 1. Every whole number is a product of
+/// primes in just one way, so it is also a product over the primes, $\prod_p 1 / (1 - p^{-s})$.
 /// </summary>
 public static class ZetaFunction
 {
@@ -12,13 +12,13 @@ public static class ZetaFunction
     private const int Terms = 15;
 
     /// <summary>
-    /// 1 + 1 / 2^s + 1 / 3^s + 1 / 4^s + ... for s above 1, such as zeta(2) = pi^2 / 6. Below 1 that sum is infinite,
-    /// and this is its analytic continuation: zeta(0) = -1/2 and zeta(-1) = -1/12.
+    /// $\zeta(s) = 1 + 1 / 2^s + 1 / 3^s + 1 / 4^s + \dots$ for $s$ above 1, such as $\zeta(2) = \pi^2 / 6$. Below 1
+    /// that sum is infinite, and this is its analytic continuation: $\zeta(0) = -1 / 2$ and $\zeta(-1) = -1 / 12$.
     /// </summary>
     /// <param name="s">Any real number but 1, where zeta is infinite.</param>
     /// <remarks>
-    /// About 14 digits are right, or 13 below s = -50. It is 0 at -2, -4, -6, ..., and between those it is infinite, or
-    /// minus infinity, below about -262. The famous zeros are at complex numbers, which this does not take.
+    /// About 14 digits are right, or 13 below $s = -50$. It is 0 at -2, -4, -6, ..., and between those it is infinite,
+    /// or minus infinity, below about -262. The famous zeros are at complex numbers, which this does not take.
     /// </remarks>
     public static double Riemann(double s)
     {

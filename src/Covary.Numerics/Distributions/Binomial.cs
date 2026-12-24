@@ -5,7 +5,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The number of successes in a fixed number of independent trials, such as the number of heads in 10 flips of a coin.
+/// The number of successes $k$ in $n$ independent trials, such as the number of heads in 10 flips of a coin:
+/// $P(k) = \binom{n}{k} p^k (1 - p)^{n-k}$, where $p$ is the probability of success in each trial.
 /// </summary>
 /// <remarks>
 /// For probabilities, about 12 digits are right, and 10 far out in the tails of a billion trials.
@@ -14,6 +15,8 @@ public sealed record Binomial
 {
     private readonly Bernoulli _trial;
 
+    /// <param name="trials">The number of trials $n$.</param>
+    /// <param name="successProbability">The probability $p$ of success in each trial, from 0 to 1.</param>
     public Binomial(int trials, double successProbability)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(trials);
@@ -22,16 +25,21 @@ public sealed record Binomial
         _trial = new Bernoulli(successProbability);
     }
 
+    /// <summary>The number of trials $n$.</summary>
     public int Trials { get; }
 
+    /// <summary>The probability $p$ of success in each trial.</summary>
     public double SuccessProbability => _trial.SuccessProbability;
 
+    /// <summary>The mean, $np$.</summary>
     // each trial gives 1 or 0, and their sum is the number of successes. The mean of a sum is the sum of the means
     public double Mean => Trials * _trial.Mean;
 
+    /// <summary>The variance, $np(1 - p)$.</summary>
     // variances add up too, but only because the trials are independent
     public double Variance => Trials * _trial.Variance;
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>The probability mass function: the probability of exactly this many successes.</summary>
@@ -82,7 +90,7 @@ public sealed record Binomial
 
     /// <summary>
     /// The probability of more than this many successes. The value itself does not count, so for 5 successes or more,
-    /// ask for ProbabilityAbove(4).
+    /// ask for <c>ProbabilityAbove(4)</c>.
     /// </summary>
     public double ProbabilityAbove(int value)
     {
@@ -95,8 +103,8 @@ public sealed record Binomial
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability, to within 1e-12 of it. For 100 flips of a
-    /// coin, Quantile(0.975) is 60.
+    /// <see cref="CumulativeProbability"/> is at least this probability. For 100 flips of a coin,
+    /// <c>Quantile(0.975)</c> is 60.
     /// </summary>
     /// <param name="probability">From 0 to 1. 1 gives the largest value that can happen.</param>
     public int Quantile(double probability)
@@ -121,5 +129,6 @@ public sealed record Binomial
         return successes;
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 }
