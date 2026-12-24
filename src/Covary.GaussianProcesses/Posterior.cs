@@ -10,36 +10,37 @@ namespace Covary.GaussianProcesses;
 /// The posterior distribution of a Gaussian process, given some observations: it predicts the curve, and how uncertain
 /// it is.
 /// </summary>
-public sealed class Posterior
+public abstract class Posterior
 {
     internal const string TooLittleNoise =
         "The noise variance is too small for these observations, as when two are very close together. Use a larger " +
         "one. If you wrote the kernel, check that it gives valid covariances";
 
-    private readonly GaussianProcess _model;
-    private readonly Matrix<double> _x;
     private readonly double[] _y;
     private readonly double[]? _standardErrors;
-    private readonly Cholesky<double> _cholesky;
 
-    internal Posterior(
+    private protected Posterior(
         GaussianProcess model,
         Matrix<double> x,
         ReadOnlySpan<double> y,
         double[]? standardErrors,
-        Cholesky<double> cholesky,
         Vector<double> alpha,
         double logMarginalLikelihood)
     {
-        _model = model;
-        _x = x.Copy();
+        Model = model;
+        X = x.Copy();
         _y = [.. y];
         _standardErrors = standardErrors;
-        _cholesky = cholesky;
+        Noise = new ObservationNoise(Model, X, standardErrors);
         Alpha = alpha;
         LogMarginalLikelihood = logMarginalLikelihood;
     }
 
+    private protected GaussianProcess Model { get; }
+    private protected Matrix<double> X { get; }
+    private protected ObservationNoise Noise { get; }
+
+    /// <summary>Ky^-1 * (y - m(x)), where Ky is the covariance of the observations with their noise.</summary>
     internal Vector<double> Alpha { get; }
 
     /// <summary>
@@ -52,15 +53,7 @@ public sealed class Posterior
     /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
     /// square of the standard error, or what rounding makes if that is more.
     /// </summary>
-    public Vector<double> NoiseVariances
-    {
-        get
-        {
-            var noise = new ObservationNoise(_model, _x, _standardErrors);
-
-            return Vector<double>.Create(_x.Rows, noise.At);
-        }
-    }
+    public Vector<double> NoiseVariances => Vector<double>.Create(X.Rows, Noise.At);
 
     /// <summary>
     /// False if the curve misses a pattern in the observations, such as a wave, by more than its own band allows.
@@ -75,12 +68,12 @@ public sealed class Posterior
     {
         get
         {
-            if (_x.Rows == 1) return true; // there is no neighbour to compare with
+            if (X.Rows == 1) return true; // there is no neighbour to compare with
 
             // Ky * alpha = y - m(x), and the curve is m(x) + K * alpha, so it leaves noise_i * alpha_i of y_i
             // r_i is that divided by the deviation of its noise
             var noise = NoiseVariances;
-            var r = Vector<double>.Create(_x.Rows, i => Alpha[i] * Math.Sqrt(noise[i]));
+            var r = Vector<double>.Create(X.Rows, i => Alpha[i] * Math.Sqrt(noise[i]));
 
             // noise differs from one observation to the next, so neighbours only share what the curve missed. This is
             // about sum_i(miss_i^2 / noise_i). For r = 1, 1, -1, -1 in a row it is 1 + 0 + 0 + 1 = 2
@@ -93,8 +86,8 @@ public sealed class Posterior
             // the band allows a miss_i^2 of about the variance of the curve, noise_i - noise_i^2 * (Ky^-1)_{i,i}
             // divided by noise_i, that adds up to the effective number of parameters: 3 * 1/2 for three observations
             // far apart, with as much noise as prior variance
-            var inverse = _cholesky.Inverse();
-            var effectiveParameters = Enumerable.Range(0, r.Length).Sum(i => 1 - noise[i] * inverse[i, i]);
+            var inverse = InverseDiagonal();
+            var effectiveParameters = Enumerable.Range(0, r.Length).Sum(i => 1 - noise[i] * inverse[i]);
 
             return shared <= Math.Max(chance, effectiveParameters);
         }
@@ -106,8 +99,8 @@ public sealed class Posterior
         // divide each input by its spread, so hours and metres can be compared
         var points = Matrix<double>.FromColumns(
         [
-            .. Enumerable.Range(0, _x.Columns)
-                .Select(input => _x.Column(input).ToArray())
+            .. Enumerable.Range(0, X.Columns)
+                .Select(input => X.Column(input).ToArray())
                 .Select(column => Scaling.Fit(column).Apply(column))
         ]);
 
@@ -136,27 +129,14 @@ public sealed class Posterior
         if (!TensorPrimitives.IsFiniteAll(x))
             throw new ArgumentException($"x is {GaussianProcess.Describe(x)}, but must be finite", nameof(x));
 
-        // kStar_i = covariance between x and row i of _x, for each training point
-        // mean = m(x) + sum_i(kStar_i * Alpha_i)
-        // variance = covariance of x with itself - sum_i(v_i * v_i), where L * v = kStar
-
-        var kStar = new Vector<double>(_x.Rows);
-        for (var i = 0; i < kStar.Length; i++)
-        {
-            kStar[i] = _model.Kernel.Covariance(x, _x.Row(i));
-        }
-
-        var mean = _model.Mean.At(x) + kStar.Dot(Alpha);
+        var (shift, variance) = CurveAt(x);
+        var mean = Model.Mean.At(x) + shift;
         CheckPredictionIsFinite(x, "mean", mean);
-
-        var v = _cholesky.SolveLower(kStar);
-        var priorVariance = _model.Kernel.Covariance(x, x);
-        var variance = priorVariance - v.SquaredNorm;
         CheckPredictionIsFinite(x, "variance", variance);
 
         // the true variance is never below 0, so a negative one is wrong by at least its own size
         // the noise in Fit keeps rounding far below 0.1% of the prior variance, so then the kernel is not valid
-        if (variance < -1e-3 * priorVariance)
+        if (variance < -1e-3 * Model.Kernel.Covariance(x, x))
             throw new CalculationException(TooLittleNoise);
 
         return new Prediction(mean, Math.Max(variance, 0));
@@ -180,7 +160,7 @@ public sealed class Posterior
                 "The observations have standard errors of their own, so that of a new one is not known. Pass it, as " +
                 "in PredictObservation(x, standardError: 0.1), or use Predict for the curve");
 
-        return PredictWithNoise(x, _model.NoiseVariance);
+        return PredictWithNoise(x, Model.NoiseVariance);
     }
 
     /// <summary>
@@ -201,7 +181,7 @@ public sealed class Posterior
     {
         ObservationNoise.CheckStandardError(standardError, nameof(standardError));
 
-        return PredictWithNoise(x, _model.NoiseVariance + standardError * standardError);
+        return PredictWithNoise(x, Model.NoiseVariance + standardError * standardError);
     }
 
     private Prediction PredictWithNoise(ReadOnlySpan<double> x, double noise)
@@ -233,36 +213,20 @@ public sealed class Posterior
     /// </exception>
     public MultivariateNormal PredictJoint(Matrix<double> points)
     {
-        if (points.Columns != _x.Columns)
+        if (points.Columns != X.Columns)
             throw new ArgumentException(
-                $"The number of inputs is {_x.Columns} in the observations, but {points.Columns} here", nameof(points));
-        _model.CheckPoints(points, nameof(points));
+                $"The number of inputs is {X.Columns} in the observations, but {points.Columns} here", nameof(points));
+        Model.CheckPoints(points, nameof(points));
 
-        // the same steps as Predict, with one column for each point:
-        // B = K(x, points)
-        // mean = m(points) + B^T * Alpha
-        // solve L * V = B
-        // covariance = K(points, points) - V^T * V
-        var kernel = _model.Kernel;
-        var b = Matrix<double>.Create(
-            _x.Rows, points.Rows, (i, j) => kernel.Covariance(_x.Row(i), points.Row(j)));
-        var shifted = _model.MeanAt(points) + b.Transpose() * Alpha;
-        var mean = Vector<double>.Create(points.Rows, i => CheckPredictionIsFinite(shifted[i], i));
-        var v = _cholesky.SolveLower(b);
-
-        // Ky = L * L^T, so V^T * V = B^T * Ky^-1 * B
-        // this is the part of the prior covariance that the observations explain
-        var explained = v.Transpose() * v;
-        var covariance = Matrix<double>.CreateSymmetric(
-            points.Rows,
-            (i, j) => CheckPredictionIsFinite(
-                kernel.Covariance(points.Row(i), points.Row(j)) - explained[i, j], i));
+        var priorMean = Model.MeanAt(points);
+        var (shift, covariance) = CurveAt(points);
+        var mean = Vector<double>.Create(points.Rows, i => CheckPredictionIsFinite(priorMean[i] + shift[i], i));
 
         // the covariance came from a subtraction, so its rounding errors are about 1e-16 of the prior variances
         // near an observation the answer can be a million times smaller than those, and judging the errors against that
         // small answer would reject good models
         var priorVariances = Vector<double>.Create(
-            points.Rows, i => kernel.Covariance(points.Row(i), points.Row(i)));
+            points.Rows, i => Model.Kernel.Covariance(points.Row(i), points.Row(i)));
 
         // Predict can round one variance up to 0, but a curve needs the whole matrix to be a valid covariance
         try
@@ -296,11 +260,11 @@ public sealed class Posterior
         //   the derivative in r_i: (r_i - mean) / variance = (Ky^-1 * r)_i = alpha_i
         // so observation i is alpha_i * variance above its prediction: m(x_i) is in both, and cancels
         // nothing has to be fitted again
-        var inverse = _cholesky.Inverse();
+        var inverse = InverseDiagonal();
         var predictions = new Prediction[_y.Length];
         for (var i = 0; i < predictions.Length; i++)
         {
-            var variance = 1 / inverse[i, i];
+            var variance = 1 / inverse[i];
             predictions[i] = new Prediction(_y[i] - Alpha[i] * variance, variance);
         }
 
@@ -308,57 +272,26 @@ public sealed class Posterior
     }
 
     /// <summary>The derivative of the score for the log of each setting: the kernel's, then the noise.</summary>
-    internal Vector<double> ScoreGradient()
-    {
-        // d score / d theta = 1/2 * trace((alpha * alpha^T - Ky^-1) * dKy/dtheta), where theta is the log of a setting
-        // for symmetric A and B, trace(A * B) = sum_{i,j}(A_{i,j} * B_{i,j}), so every pair of observations adds
-        // its weight, 1/2 * (alpha_i * alpha_j - Ky^-1_{i,j}), times the derivative of its covariance
-        var inverse = _cholesky.Inverse();
-        var settingCount = _model.Kernel.SettingCount;
-        var gradient = new Vector<double>(settingCount + 1); // +1 for noise
-        var kernelGradient = new double[settingCount]; // reused for every pair
-        var noise = new ObservationNoise(_model, _x, _standardErrors);
+    internal abstract Vector<double> ScoreGradient();
 
-        for (var i = 0; i < _x.Rows; i++)
-        {
-            for (var j = 0; j <= i; j++)
-            {
-                var weight = 0.5 * (Alpha[i] * Alpha[j] - inverse[i, j]);
+    /// <summary>The curve at a point: how far its mean is above the prior mean, and its variance.</summary>
+    private protected abstract (double Shift, double Variance) CurveAt(ReadOnlySpan<double> x);
 
-                // (i, j) and (j, i) give the same derivatives, so visit one and count it twice
-                if (i != j) weight *= 2;
+    /// <summary>The same at many points together.</summary>
+    private protected abstract (Vector<double> Shift, Matrix<double> Covariance) CurveAt(Matrix<double> points);
 
-                if (i == j)
-                {
-                    // noise is only on the diagonal of Ky, and d noise / d log(noise) = noise, whatever the errors are
-                    // that of rounding is a share of the covariance, so it adds to the derivatives of the kernel
-                    if (noise.IsRounding(i))
-                        weight *= 1 + noise.RoundingShare;
-                    else
-                        gradient[^1] += weight * _model.NoiseVariance;
-                }
-
-                _model.Kernel.WriteGradient(_x.Row(i), _x.Row(j), kernelGradient);
-
-                for (var s = 0; s < kernelGradient.Length; s++)
-                {
-                    gradient[s] += weight * kernelGradient[s];
-                }
-            }
-        }
-
-        return gradient;
-    }
+    /// <summary>The diagonal of Ky^-1.</summary>
+    private protected abstract Vector<double> InverseDiagonal();
 
     private void CheckIsOnePoint(ReadOnlySpan<double> x)
     {
-        if (x.Length != _x.Columns)
+        if (x.Length != X.Columns)
             throw new ArgumentException(
-                $"This takes one point, and the number of inputs is {_x.Columns}, but the length of x is {x.Length}. " +
+                $"This takes one point, and the number of inputs is {X.Columns}, but the length of x is {x.Length}. " +
                 "Give a value for each input. For many points, use PredictJoint, or predict each of them", nameof(x));
     }
 
-    private static void CheckPredictionIsFinite(ReadOnlySpan<double> x, string name, double value)
+    private protected static void CheckPredictionIsFinite(ReadOnlySpan<double> x, string name, double value)
     {
         if (!double.IsFinite(value))
             throw new CalculationException(
@@ -366,7 +299,7 @@ public sealed class Posterior
     }
 
     /// <summary>Returns the value, so an overflow is reported here and not taken for rounding later.</summary>
-    private static double CheckPredictionIsFinite(double value, int i) => double.IsFinite(value)
+    private protected static double CheckPredictionIsFinite(double value, int i) => double.IsFinite(value)
         ? value
         : throw new CalculationException($"The prediction at points[{i}] is {value}, but must be finite");
 }
