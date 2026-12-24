@@ -97,12 +97,23 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
         var (c, s) = FindRotation(rotated[p, p], rotated[q, q], rotated[p, q]);
         RotateRows(axes, p, q, c, s);
 
-        // an entry has an axis on each side, so rotate the rows and then the columns
+        // an entry has an axis on each side, so rotate the rows, and then the columns
+        // in rows p and q, the columns change only entries p and q
         RotateRows(rotated, p, q, c, s);
-        RotateColumns(rotated, p, q, c, s);
+        rotated[p, p] = c * rotated[p, p] - s * rotated[p, q];
+        rotated[q, q] = s * rotated[q, p] + c * rotated[q, q];
 
         // these are now 0 except for rounding error
         rotated[p, q] = T.Zero;
         rotated[q, p] = T.Zero;
+
+        // the matrix is still symmetric, so the rest of columns p and q is already in the rows
+        var rowP = rotated.Row(p);
+        var rowQ = rotated.Row(q);
+        for (var k = 0; k < rotated.Rows; k++)
+        {
+            rotated[k, p] = rowP[k];
+            rotated[k, q] = rowQ[k];
+        }
     }
 }

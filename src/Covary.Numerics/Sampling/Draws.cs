@@ -35,13 +35,21 @@ public sealed class Draws
 
     /// <param name="chains">A row for each draw, and a column for each unknown.</param>
     /// <param name="diverged">Whether the path to each draw left the density, for a sampler that follows one.</param>
-    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null)
+    /// <param name="pathsCutShort">How many of these paths ended before they turned back.</param>
+    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null, int pathsCutShort = 0)
     {
         _chains = chains;
+        PathsCutShort = pathsCutShort;
         _diverged = [.. diverged?.SelectMany(chain => chain) ?? []];
         _unknowns = new Lazy<Convergence[]>(
             () => [.. Enumerable.Range(0, chains[0].Columns).Select(i => Convergence.Of(InChains(p => p[i])))]);
     }
+
+    /// <summary>
+    /// How many paths of Nuts were cut short after 1,023 steps. The draws are still right, but resemble each other
+    /// more, so more of them are needed. It is 0 for Metropolis, which follows no path.
+    /// </summary>
+    public int PathsCutShort { get; }
 
     private int Count => _chains.Length * _chains[0].Rows;
 
@@ -133,7 +141,11 @@ public sealed class Draws
             : "";
 
         var divergences = _diverged.Contains(true) ? $"\n{Divergences()}" : "";
-        return string.Join("\n", lines) + note + divergences;
+        var cutShort = PathsCutShort > 0
+            ? $"\n{PathsCutShort} of {Count} paths were cut short after {HamiltonianPath.MostSteps} steps, which is " +
+                "slow, but not wrong"
+            : "";
+        return string.Join("\n", lines) + note + divergences + cutShort;
     }
 
     private string[] RowOf(int unknown, Convergence convergence)
@@ -210,9 +222,9 @@ public sealed class Draws
     {
         if (_diverged.Contains(true))
             throw new CalculationException(
-                $"{Divergences()}. If a standard deviation is close to 0 there, write each value as mean + deviation " +
-                "* z, with z as the unknown. If a value is far out, narrow the priors. If a value cannot go past a " +
-                "point, give it a lower or an upper limit");
+                $"{Divergences()}. Try a higher targetAcceptance, such as 0.99. If a value cannot go past a point, " +
+                "give it a lower or an upper limit. If a standard deviation is close to 0, write each value as " +
+                "mean + deviation * z, with z as the unknown");
 
         var worst = Enumerable.Range(0, _unknowns.Value.Length).MinBy(i => _unknowns.Value[i].EffectiveDraws);
         Check($"No answer can be trusted yet, because p[{worst}]", _unknowns.Value[worst].EffectiveDraws, DrawsForMean);
@@ -225,8 +237,7 @@ public sealed class Draws
         var times = effective < RoughCount ? 5 : Math.Ceiling(1.5 * needed / effective);
         throw new CalculationException(
             $"{name} has not settled: {Count} draws are worth only {effective:F0} independent ones, and {needed:F0} " +
-            $"are needed. Try drawsPerChain: {times * _chains[0].Rows}. If that does not help, print the draws to " +
-            "see which unknowns are slow");
+            $"are needed. Try drawsPerChain: {times * _chains[0].Rows}, and then a longer warmUpPerChain");
     }
 
     // each call gets a copy of the draw, so it can change it

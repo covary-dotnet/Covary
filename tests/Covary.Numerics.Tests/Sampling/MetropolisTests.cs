@@ -251,7 +251,9 @@ public class MetropolisTests
     public void Sample_WhenUnitsChange_ChangesOnlyTheUnits(double unit)
     {
         double[] Draw(double size) => Metropolis
-            .Sample(p => -Math.Pow(p[0] / size, 2) / 2, [2 * size], [3 * size], new Random(1), 500)
+            .Sample(
+                p => -Math.Pow(p[0] / size, 2) / 2,
+                [2 * size], [3 * size], new Random(1), 500, warmUpPerChain: 1_000)
             .Values(p => p[0] / size);
 
         var expected = Draw(1);
@@ -282,6 +284,25 @@ public class MetropolisTests
         // a second call goes on where the first stopped
         var shared = new Random(1);
         Assert.NotEqual(Draw(shared), Draw(shared));
+    }
+
+    [Fact]
+    public void Sample_WhenTheWarmUpIsLonger_TakesThatManyMoreStepsInEachChain()
+    {
+        int CallsWith(int warmUpPerChain)
+        {
+            var calls = 0;
+            Metropolis.Sample(
+                p =>
+                {
+                    calls++;
+                    return -p[0] * p[0] / 2;
+                },
+                [0], [1], new Random(1), 100, warmUpPerChain: warmUpPerChain);
+            return calls;
+        }
+
+        Assert.Equal(4 * 200, CallsWith(300) - CallsWith(100));
     }
 
     [Fact]
@@ -396,5 +417,7 @@ public class MetropolisTests
         Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [1, 2], [1, 1], random, upper: [3]));
         Assert.Throws<ArgumentOutOfRangeException>(
             () => Metropolis.Sample(_ => 0, [1], [1], random, drawsPerChain: 99));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            () => Metropolis.Sample(_ => 0, [1], [1], random, warmUpPerChain: 99));
     }
 }

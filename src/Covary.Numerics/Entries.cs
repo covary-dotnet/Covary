@@ -12,9 +12,9 @@ namespace Covary.Numerics;
 /// </summary>
 /// <remarks>
 /// The fault is https://github.com/dotnet/runtime/issues/138268, in .NET 10 and 11. The repair is in .NET itself, so a
-/// program on an older patch keeps the fault. Delete this class, and use TensorPrimitives again, only when such patches
-/// are no longer in use. MatrixCollectionTests notices the fault. Methods that only read, such as TensorPrimitives.Dot,
-/// do not have it.
+/// program on an older patch keeps the fault. Only when such patches are no longer in use, go back to TensorPrimitives,
+/// which has all of these but Rotate. MatrixCollectionTests notices the fault. Methods that only read, such as
+/// TensorPrimitives.Dot, do not have it.
 /// </remarks>
 internal static class Entries
 {
@@ -103,6 +103,31 @@ internal static class Entries
     {
         if (IsSafe<T>()) TensorPrimitives.Clamp(x, lowest, highest, result);
         else for (var i = 0; i < result.Length; i++) result[i] = T.Clamp(x[i], lowest[i], highest[i]);
+    }
+
+    /// <summary>
+    /// Rotates every point (x[i], y[i]) in place: x becomes c * x - s * y, and y becomes s * x + c * y, where c and
+    /// s are the cosine and sine of the angle.
+    /// </summary>
+    public static void Rotate<T>(Span<T> x, Span<T> y, T c, T s) where T : INumberBase<T>
+    {
+        y = y[..x.Length];
+
+        var i = 0;
+        if (Vector<T>.IsSupported)
+        {
+            ref var firstX = ref MemoryMarshal.GetReference(x);
+            ref var firstY = ref MemoryMarshal.GetReference(y);
+            for (; i <= x.Length - Vector<T>.Count; i += Vector<T>.Count)
+            {
+                var oldX = Vector.LoadUnsafe(ref firstX, (nuint)i);
+                var oldY = Vector.LoadUnsafe(ref firstY, (nuint)i);
+                (c * oldX - s * oldY).StoreUnsafe(ref firstX, (nuint)i);
+                (s * oldX + c * oldY).StoreUnsafe(ref firstY, (nuint)i);
+            }
+        }
+
+        for (; i < x.Length; i++) (x[i], y[i]) = (c * x[i] - s * y[i], s * x[i] + c * y[i]);
     }
 
     /// <summary>The entries of MultiplyAdd from start, as many as fit in one vector of the processor.</summary>

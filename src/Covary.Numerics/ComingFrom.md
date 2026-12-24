@@ -224,12 +224,13 @@ There is no language for models. You write the log density as a function, up to 
 | draw | `pm.sample(1000, tune=1000)` | `model.sample(iter_sampling=1000)` | `Nuts.Sample(p => Gradient.ByReverseMode(LogDensity, p), initial, initialSpread, new Random(1))` |
 | a table of the unknowns | `az.summary(draws)` | `fit.summary()` | `draws.ToString()` |
 | the draws of one unknown | `draws.posterior["spread"]` | `fit.stan_variable("spread")` | `draws.Values(p => p[0])` |
-| shorter steps | `target_accept=0.99` | `adapt_delta=0.99` | done by itself, if a step diverged |
+| shorter steps | `target_accept=0.99` | `adapt_delta=0.99` | `targetAcceptance: 0.99` |
 
 What differs without an error:
 
 - **A limit** adds the log of its derivative by itself, as in Stan. So do not add it to the log density.
 - **Divergences** are a warning there, and the numbers are given. Here `Mean`, `Quantile` and `Probability` throw. `Values` still gives the draws.
+- **`targetAcceptance`** is 0.95 unless you say otherwise, and theirs is 0.8. The shorter steps take longer, and diverge less often.
 - **`initialSpread`** says how far apart the chains start. Stan starts between -2 and 2, whatever the units, once limits are removed.
 - **The covariance** of the unknowns is learnt whole, as with `metric="dense_e"` in Stan, and not only the variances.
 
