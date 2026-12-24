@@ -11,6 +11,8 @@ internal sealed class Calculus : IArea
     {
         foreach (var question in Derivatives()) yield return question;
         foreach (var question in Integrals()) yield return question;
+        foreach (var question in IntegralsFarFromZero()) yield return question;
+        foreach (var question in Staircases()) yield return question;
     }
 
     private static IEnumerable<Question> Derivatives()
@@ -118,6 +120,64 @@ internal sealed class Calculus : IArea
             yield return Ask(
                 new { power }, q => Integral.Between(x => Math.Pow(x, -q.power), 1, double.PositiveInfinity),
                 known: power > 1 ? 1 / (power - 1) : NoAnswer, within: 1e-6);
+        }
+    }
+
+    private static IEnumerable<Question> IntegralsFarFromZero()
+    {
+        // a date in days, and in seconds since 1970
+        foreach (var from in new[] { 739_000, 1.7e9 })
+            foreach (var length in new[] { 1, 30, 86_400 })
+                foreach (var share in new[] { 0.1, 0.3, 0.5, 0.77 })
+                {
+                    var to = from + length;
+                    var at = from + share * length;
+                    var (before, after) = (at - from, to - at);
+
+                    // x is known to the gap between two doubles, 2e-7 in 1.7e9, and that moves a jump. Allow 4 gaps,
+                    // as Integral allows itself 2
+                    var within = 1e-9 + 4 * (Math.BitIncrement(to) - to) / length;
+                    yield return Ask(
+                        new { from, to, at }, q => Integral.Between(x => x < q.at ? 1 : 3, q.from, q.to),
+                        known: before + 3 * after, within);
+                    yield return Ask(
+                        new { from, to, at }, q => Integral.Between(x => x < q.at ? 0 : x - q.at, q.from, q.to),
+                        known: after * after / 2, within);
+                    yield return Ask(
+                        new { from, to, at }, q => Integral.Between(x => Math.Abs(x - q.at), q.from, q.to),
+                        known: (before * before + after * after) / 2, within);
+
+                    // a steep step from 0 to 1 is even around its middle, so it has the area of a jump
+                    var width = length / 1000.0;
+                    yield return Ask(
+                        new { from, to, at, width },
+                        q => Integral.Between(x => 1 / (1 + Math.Exp((q.at - x) / q.width)), q.from, q.to),
+                        known: after, within);
+
+                    // two jumps up and one down
+                    yield return Ask(
+                        new { from, to, at, length }, q => Integral.Between(
+                            x => x < q.at ? 1 : x < q.at + q.length / 10.0 ? 4 : x < q.at + q.length / 5.0 ? 2 : 3,
+                            q.from, q.to),
+                        known: before + 0.6 * length + 3 * (after - 0.2 * length), within);
+                }
+    }
+
+    private static IEnumerable<Question> Staircases()
+    {
+        foreach (var steps in new[] { 2, 3, 7, 10, 64, 100, 365, 1000, 2000, 3000 })
+        {
+            // the heights 0, 1, ..., n - 1 have the mean (n - 1) / 2
+            yield return Ask(
+                new { steps }, q => Integral.Between(x => Math.Floor(q.steps * x), 0, 1),
+                known: (steps - 1) / 2.0);
+
+            // triangles from 0 to 1, and then up and down between 0 and 1
+            yield return Ask(
+                new { steps }, q => Integral.Between(x => q.steps * x - Math.Floor(q.steps * x), 0, 1), known: 0.5);
+            yield return Ask(
+                new { steps }, q => Integral.Between(x => Math.Floor(q.steps * x) % 2, 0, 1),
+                known: (steps / 2) / (double)steps);
         }
     }
 }
