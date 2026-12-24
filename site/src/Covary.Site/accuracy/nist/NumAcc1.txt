@@ -6,5 +6,5 @@ about: three values such as 10000001, made to test software
 mean: 10000002
 standard deviation: 1
 autocorrelation: -0.5
-standard deviation of the doubles: 1.0
+standard deviation of the doubles: 1.0000000000000000000
 data: 10000001 10000003 10000002

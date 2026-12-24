@@ -1,6 +1,6 @@
 # AtmWtAg: the certified values and the data of NIST, Standard Reference Database 140, from
 # https://www.itl.nist.gov/div898/strd/anova/AtmWtAg.dat, read on 23 December 2026.
-# The next two are what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0), and SciPy 1.18.1.
+# The next two are what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0), and SciPy 1.18.1 in December 2026.
 
 about: the atomic weight of silver, from 2 instruments
 F: 1.59467335677930E+01

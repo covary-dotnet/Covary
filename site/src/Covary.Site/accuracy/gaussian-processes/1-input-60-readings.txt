@@ -1,6 +1,7 @@
 # Gaussian processes with fixed settings, for 60 readings with 1 input. AccuracyChecks.cs has the settings of each kernel.
 # The readings are random, from NumPy with seed 12. mpmath 1.3.0 worked out the textbook formulas with 50 digits, shown to 20 here.
-# GPyTorch 1.15.2 did it with torch 2.16.0, in double precision and with its fast approximations off, on a Mac with Apple silicon.
+# GPyTorch 1.15.2 did it in December 2026 with torch 2.16.0, on a Mac with Apple silicon, in double precision and with its fast
+# approximations off. Its likelihood is taken without tracking gradients, because tracking them costs Matern12 5 to 8 digits.
 
 observed at: 0.12636242948931176 0.22551035932083074 0.35757892463513574 0.5401652476301111 0.705431716512881 0.7683827045078095
   1.0189051098598612 1.259241591925897 1.2733141666478853 1.3519054738410685 1.368938805346691 1.7084627014498321
