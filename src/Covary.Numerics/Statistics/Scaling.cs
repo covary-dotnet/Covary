@@ -1,7 +1,8 @@
 namespace Covary.Numerics.Statistics;
 
 /// <summary>
-/// Standardises values: moves them to a mean of 0 and a standard deviation of 1, and back to their own units.
+/// Standardises values: $z = (x - \bar{x}) / s$ moves them to a mean of 0 and a standard deviation of 1, and
+/// $x = \bar{x} + sz$ back to their own units.
 /// </summary>
 public sealed class Scaling
 {
@@ -14,7 +15,10 @@ public sealed class Scaling
     /// <summary>The mean of the values.</summary>
     public double Offset { get; }
 
-    /// <summary>The sample standard deviation of the values, or 1 if they do not vary enough to measure.</summary>
+    /// <summary>
+    /// The sample standard deviation of the values, or 1 if there is only one value, or if it is at most 1e-15 of their
+    /// mean.
+    /// </summary>
     public double Scale { get; }
 
     /// <summary>
@@ -32,8 +36,10 @@ public sealed class Scaling
         return new Scaling(mean, scale);
     }
 
+    /// <summary>Standardises one value: $(x - \bar{x}) / s$.</summary>
     public double Apply(double value) => (value - Offset) / Scale;
 
+    /// <summary>Standardises each of the values.</summary>
     public double[] Apply(ReadOnlySpan<double> values)
     {
         var scaled = new double[values.Length];
@@ -45,8 +51,10 @@ public sealed class Scaling
         return scaled;
     }
 
+    /// <summary>Puts a standardised value back into its own units: $\bar{x} + sz$.</summary>
     public double Undo(double scaled) => scaled * Scale + Offset;
 
+    /// <summary>Puts standardised values back into their own units.</summary>
     public double[] Undo(ReadOnlySpan<double> scaled)
     {
         var values = new double[scaled.Length];

@@ -3,14 +3,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Interpolation;
 
 /// <summary>
-/// Interpolates between points with one polynomial through all of them: a line through two, a parabola through three,
-/// and so on. It is the most exact choice for a few exact values of a smooth function.
+/// Interpolates between $n$ points with the one polynomial of degree at most $n - 1$ through all of them: a line
+/// through two, a parabola through three, and so on. It is the most exact choice for a few exact values of a smooth
+/// function.
 /// </summary>
 /// <remarks>
 /// With more than about 10 evenly spaced points, it can swing far from the function near the ends (Runge's phenomenon).
 /// To check, leave out a point and see if the curve still comes close to it. It is for tens of points, not hundreds.
 /// For a table of measurements, use <see cref="MonotoneSpline"/>.
-/// <para>For the area, use Integral.Between(curve.At, from, to), and for the slope Derivative.At.</para>
+/// <para>For the area, use <c>Integral.Between(curve.At, from, to)</c>, and for the slope <c>Derivative.At</c>.</para>
 /// </remarks>
 public sealed class PolynomialInterpolation
 {
@@ -23,7 +24,7 @@ public sealed class PolynomialInterpolation
         _y = y;
     }
 
-    /// <summary>Finds the curve through (x[0], y[0]), (x[1], y[1]) and so on. Needs increasing x.</summary>
+    /// <summary>Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$.</summary>
     public static PolynomialInterpolation Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckPoints(x, y);
@@ -31,11 +32,11 @@ public sealed class PolynomialInterpolation
         return new PolynomialInterpolation(x.ToArray(), y.ToArray());
     }
 
-    /// <summary>The height of the curve at x.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
+    /// <summary>The height of the curve at $x$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     /// <exception cref="CalculationException">
-    /// The curve swings so far near x that rounding could reach 1e-8 of the largest height. Or there are hundreds of
-    /// points, and a weight gets too small or too large for a double.
+    /// The curve swings so far near $x$ that rounding could reach $10^{-8}$ of the largest height. Or there are hundreds
+    /// of points, and a weight gets too small or too large for a double.
     /// </exception>
     public double At(double x)
     {

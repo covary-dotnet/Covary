@@ -2,7 +2,9 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Calculus;
 
-/// <summary>The definite integral of a function, estimated from its values at many points.</summary>
+/// <summary>
+/// The definite integral of a function, $\int_a^b f(x)\,dx$, estimated from its values at many points.
+/// </summary>
 public static class Integral
 {
     // the relative error to aim for
@@ -16,30 +18,31 @@ public static class Integral
     private const int MostStrips = 100_000;
 
     /// <summary>
-    /// Estimates the area between f and the x axis, to about 10 digits, and more on a smooth curve. Area below the axis
-    /// counts as negative. It can miss a narrow peak, and in an infinite range a wide one that is far out.
+    /// Estimates $\int_a^bf(x)\,dx$, the area between $f$ and the $x$ axis, to about 10 digits, and more on a smooth
+    /// curve. Area below the axis counts as negative. It can miss a narrow peak, and in an infinite range a wide one
+    /// that is far out.
     /// </summary>
     /// <remarks>
     /// In a finite range, a spike narrower than about 1/90 of it can be missed. The answer is then the area without the
     /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
-    /// An end can be infinite, if f fades like 1 / x^1.1 or faster, and f can be infinite at an end, as 1 / root(x) is
-    /// at 0. If that end is not 0, as for 1 / root(1 - x), shift x to put it there. The gaps between the first points
-    /// are then up to a tenth of the distance to the nearest finite end, and more beyond 1000 or within 0.001. If both
-    /// ends are infinite, they are about 0.02 near 0, and up to a tenth of x further out. Split the range at a narrower
-    /// peak.
-    /// Once f has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
-    /// distribution directly, because 1 - F(x) rounds to 0 once F(x) is within 1e-16 of 1.
+    /// An end can be infinite, if $f$ fades like $1 / x^{1.1}$ or faster, and $f$ can be infinite at an end, as
+    /// $1 / \sqrt{x}$ is at 0. If that end is not 0, as for $1 / \sqrt{1 - x}$, shift $x$ to put it there. The gaps
+    /// between the first points are then up to a tenth of the distance to the nearest finite end, and more beyond 1000 or
+    /// within 0.001. If both ends are infinite, they are about 0.02 near 0, and up to a tenth of $x$ further out. Split
+    /// the range at a narrower peak.
+    /// Once $f$ has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
+    /// distribution directly, because $1 - F(x)$ rounds to 0 once $F(x)$ is within $10^{-16}$ of 1.
     /// </para>
     /// </remarks>
     /// <example>
     /// <code>Integral.Between(x => Integral.Between(y => x * y, 0, x), 0, 1)   // a double integral: 1/8</code>
-    /// Give the edge of a region as limits. If f jumps to 0 there instead, the answer can be wrong, or 0, without an
+    /// Give the edge of a region as limits. If $f$ jumps to 0 there instead, the answer can be wrong, or 0, without an
     /// error.
     /// </example>
     /// <exception cref="CalculationException">
-    /// It does not converge, as for 1 / x from 1 to infinity, or f is not finite at a point inside the range, or an end
-    /// is infinite and f is 0 at every point tried.
+    /// It does not converge, as for $1 / x$ from 1 to infinity, or $f$ is not finite at a point inside the range, or an
+    /// end is infinite and $f$ is 0 at every point tried.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {

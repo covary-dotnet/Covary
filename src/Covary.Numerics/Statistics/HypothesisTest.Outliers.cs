@@ -10,8 +10,8 @@ public static partial class HypothesisTest
     /// three values.
     /// </summary>
     /// <returns>
-    /// G, how many sample standard deviations the furthest value is from the mean, and a two-sided p-value, which is a
-    /// little too large unless it is small.
+    /// $G$, how many sample standard deviations the furthest value is from the mean, and a two-sided p-value, which is
+    /// a little too large unless it is small.
     /// </returns>
     /// <remarks>
     /// Correct a mistake if you find one. If not, report the result with the value and without it. If large values are
@@ -22,7 +22,9 @@ public static partial class HypothesisTest
     /// deviations too high in 92% of samples, and two of them in 4%.
     /// </para>
     /// </remarks>
-    /// <exception cref="CalculationException">The other values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The other values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult Grubbs(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));

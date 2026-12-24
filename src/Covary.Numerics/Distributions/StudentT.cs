@@ -6,9 +6,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Student's t distribution: how far the mean of a sample is from the true mean, counted in standard errors that were
-/// estimated from the same sample. The values must come from a normal distribution. With a median and a scale, it
-/// also describes errors that have outliers.
+/// Student's t distribution: how far the mean $\bar{x}$ of $n$ normal values is from the true mean $\mu$, counted in
+/// standard errors that were estimated from the same sample. So $t = (\bar{x} - \mu) / (s / \sqrt{n})$, with $n - 1$
+/// degrees of freedom. With a median and a scale, it also describes errors that have outliers.
 /// </summary>
 /// <remarks>
 /// It looks like a normal with heavier tails, and gets closer to one as the degrees of freedom grow. With 1 degree of
@@ -25,15 +25,15 @@ public sealed record StudentT : IContinuousDistribution
     private readonly double _wholeArea;
 
     /// <param name="degreesOfFreedom">
-    /// At least 1. For the mean of n values it is n - 1, because their distances from their own mean add up to 0, so
-    /// n - 1 of them decide the last one.
+    /// At least 1. For the mean of $n$ values it is $n - 1$, because their distances from their own mean add up to 0,
+    /// so $n - 1$ of them decide the last one.
     /// </param>
     public StudentT(double degreesOfFreedom)
         : this(degreesOfFreedom, median: 0, scale: 1)
     {
     }
 
-    /// <summary>The median plus the scale times a value from new StudentT(degreesOfFreedom).</summary>
+    /// <summary>The median plus the scale times a value from <c>new StudentT(degreesOfFreedom)</c>.</summary>
     /// <param name="degreesOfFreedom">At least 1. The fewer, the heavier the tails.</param>
     /// <param name="median">The median, which is also the peak. Often called the location.</param>
     /// <param name="scale">Above 0.</param>
@@ -53,15 +53,23 @@ public sealed record StudentT : IContinuousDistribution
         _wholeArea = 2 * (AreaFromMiddle(TailStart) + TailArea(TailStart));
     }
 
+    /// <summary>The degrees of freedom. The fewer there are, the heavier the tails.</summary>
     public double DegreesOfFreedom { get; }
+
+    /// <summary>The median, which is 0 unless you give another.</summary>
     public double Median { get; }
+
+    /// <summary>The scale, which is 1 unless you give another. It is not the standard deviation.</summary>
     public double Scale { get; }
 
     /// <summary>The median, or NaN for 1 degree of freedom, which has no mean.</summary>
     // for 1 degree of freedom, the average of many draws never settles down
     public double Mean => DegreesOfFreedom > 1 ? Median : double.NaN;
 
-    /// <summary>Infinite up to 2 degrees of freedom, or NaN for 1, where there is no mean to measure from.</summary>
+    /// <summary>
+    /// The variance: the square of the scale times $\nu / (\nu - 2)$, for $\nu$ degrees of freedom. Infinite up to
+    /// $\nu = 2$, or NaN for 1, where there is no mean to measure from.
+    /// </summary>
     public double Variance => DegreesOfFreedom switch
     {
         > 2 => Scale * Scale * DegreesOfFreedom / (DegreesOfFreedom - 2),
@@ -71,7 +79,7 @@ public sealed record StudentT : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x) => Curve((x - Median) / Scale) / _wholeArea / Scale;
 
     /// <summary>The log of the density, even where the density rounds to 0.</summary>
@@ -88,10 +96,10 @@ public sealed record StudentT : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), -(v + 1) * z / (v + z * z) / Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => AreaBelow((x - Median) / Scale);
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the median. 1 - CumulativeProbability(x) would lose a small answer
@@ -99,8 +107,8 @@ public sealed record StudentT : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it.
-    /// new StudentT(4).Quantile(0.975) is 2.78, where a standard normal has 1.96.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it.
+    /// <c>new StudentT(4).Quantile(0.975)</c> is 2.78, where a standard normal has 1.96.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>
     public double Quantile(double probability)

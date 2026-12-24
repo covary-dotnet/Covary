@@ -26,7 +26,7 @@ public class UniformTests
         // the range is 4 wide, so the density is 1/4 and the variance is 4^2 / 12 = 4/3
         Assert.Equal(4, uniform.Mean);
         Assert.Equal(4.0 / 3, uniform.Variance, precision: 15);
-        Assert.Equal(2 / Math.Sqrt(3), uniform.StandardDeviation, precision: 15);
+        Assert.Equal(2 / Math.Sqrt(3), uniform.StandardDeviation, tolerance: 1e-15);
         Assert.Equal(0.25, uniform.Density(2));
         Assert.Equal(0.25, uniform.Density(6));
 

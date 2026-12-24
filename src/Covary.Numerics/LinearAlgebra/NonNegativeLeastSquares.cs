@@ -6,20 +6,20 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Least squares where no answer may be below 0, such as how much of each dye is in a mixture. If they can be below 0,
-/// use <see cref="Qr{T}"/>.
+/// Least squares where no answer may be below 0: the $x \ge 0$ that brings $Ax$ closest to $b$, such as how much of
+/// each dye is in a mixture. If they can be below 0, use <see cref="Qr{T}"/>.
 /// </summary>
 public static class NonNegativeLeastSquares
 {
     /// <summary>
-    /// Finds the x that makes the length of A * x - b as small as possible, with every x[j] at least 0. For a mixture,
-    /// A has a column for each dye alone, and b is the mixture.
+    /// Finds the $x$ that makes the length of $Ax - b$ as small as possible, with every $x_j$ at least 0. For a
+    /// mixture, $A$ has a column for each dye alone, and $b$ is the mixture.
     /// </summary>
     /// <remarks>
     /// An amount that is held at 0 is exactly 0. It does not prove that nothing is there, only that more of it would
-    /// not fit better. Rounding can also leave 1e-16 of one that is not there.
-    /// There are no standard errors, because the limit at 0 spoils them. For an interval, fit many times with
-    /// <see cref="Statistics.Bootstrap"/>.
+    /// not fit better by more than rounding. That is a few $10^{-15}$ of $b$, and more if the columns are nearly
+    /// dependent. Rounding can also leave $10^{-16}$ of one that is not there. There are no standard errors, because
+    /// the limit at 0 spoils them. For an interval, fit many times with <see cref="Statistics.Bootstrap"/>.
     /// </remarks>
     /// <exception cref="CalculationException">Many answers may be equally close, as with two equal columns.</exception>
     public static Vector<T> SolveClosest<T>(Matrix<T> a, ReadOnlySpan<T> b) where T : IFloatingPointIeee754<T>
@@ -30,13 +30,13 @@ public static class NonNegativeLeastSquares
         CheckFinite(a, nameof(a));
         CheckFinite(b, nameof(b));
 
-        // divide each column, and b, by its largest value, so that a square cannot overflow
+        // to choose the columns, divide each by its largest value, so that a square cannot overflow
+        // the fits use them as they are, and b divided by a power of 2, which rounds nothing
         var columns = a.Transpose();
-        var scales = Qr<T>.DivideByLargest(columns);
+        Qr<T>.DivideByLargest(columns);
         var scaled = columns.Transpose();
-        var largest = T.Abs(TensorPrimitives.MaxMagnitude(b));
-        if (largest == T.Zero) largest = T.One;
-        var target = Vector<T>.From(b) / largest;
+        var exponent = NumberSize.Exponent(T.Abs(TensorPrimitives.MaxMagnitude(b)));
+        var target = Vector<T>.From([.. b.ToArray().Select(value => T.ScaleB(value, -exponent))]);
 
         // the method of Lawson and Hanson: each x is held at 0, or free. Begin with all of them held
         // 1. let go of the held one that brings A * x closest to b
@@ -63,11 +63,11 @@ public static class NonNegativeLeastSquares
                         string.Join(", ", tied));
                 }
 
-                return Vector<T>.Create(a.Columns, j => x[j] / scales[j] * largest);
+                return Vector<T>.Create(a.Columns, j => T.ScaleB(x[j], exponent));
             }
 
             free.Add(next.Value);
-            FitFree(scaled, target, free, x);
+            FitFree(a, target, free, x);
         }
 
         throw new CalculationException(
@@ -83,7 +83,7 @@ public static class NonNegativeLeastSquares
     {
         var fit = free.Count == 0 ? null : Factorize(a, free);
         var columns = ColumnsOf(a, free);
-        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveClosest(v);
+        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveOnce(v);
 
         // the residual is what the free columns cannot explain of b, and part is what they cannot explain of a held one
         // only that part is new. The more it points the way of the residual, the closer the fit gets

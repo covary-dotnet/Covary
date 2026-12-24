@@ -5,17 +5,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The conjugate gradient method. Solves A * x = b for a symmetric, positive definite matrix A, using only products of
-/// A and a vector. So A can be a SparseMatrix, or a function that never stores a matrix.
+/// The conjugate gradient method. Solves $Ax = b$ for a symmetric, positive definite matrix $A$, using only products of
+/// $A$ and a vector. So $A$ can be a SparseMatrix, or a function that never stores a matrix.
 /// </summary>
 /// <remarks>
-/// Positive definite means that x^T * A * x is above 0 for every x except 0. Symmetry is not checked. Without it this
-/// usually ends with an error, or runs out of steps. Converged is true only if b - A * x is small, whatever the matrix.
+/// Positive definite means that $x^T A x > 0$ for every $x$ except 0. Symmetry is not checked. Without it this usually
+/// ends with an error, or runs out of steps. Converged is true only if $b - Ax$ is small, whatever the matrix.
 /// <para>
-/// If A is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out of
-/// steps, solve A^T * A * x = A^T * b, where A^T * A is symmetric: with t = a.Transpose(), pass x => t * (a * x) and
-/// t * b. That squares the condition number, and Converged is about these new equations, so check (b - a * x).Norm
-/// yourself.
+/// If $A$ is not symmetric, use <see cref="SparseLu{T}"/>, or <see cref="Gmres{T}"/> for a function. If that runs out
+/// of steps, solve $A^T A x = A^T b$, where $A^T A$ is symmetric: with <c>t = a.Transpose()</c>, pass
+/// <c>x => t * (a * x)</c> and <c>t * b</c>. That squares the condition number, and Converged is about these new
+/// equations, so check <c>(b - a * x).Norm</c> yourself.
 /// </para>
 /// </remarks>
 public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
@@ -24,8 +24,9 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
     private readonly int _maxIterations;
 
     /// <param name="tolerance">
-    /// How large |b - A * x| may be at the end, as a fraction of |b|. Start with 1e-8. Rounding limits it to about the
-    /// condition number of A times 1e-16 for a double, and 1e-7 for a float.
+    /// How large $\lVert b - Ax \rVert$ may be at the end, as a fraction of $\lVert b \rVert$. Start with $10^{-8}$.
+    /// Rounding limits it to about the condition number of $A$ times $10^{-16}$ for a double, and $10^{-7}$ for a
+    /// float.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take, with one product each. Start with the number of rows, which would be enough without
@@ -41,15 +42,15 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Finds x where A * x = b. Running out of steps does not throw, so check Converged in the result.
+    /// Finds $x$ where $Ax = b$. Running out of steps does not throw, so check Converged in the result.
     /// </summary>
-    /// <param name="multiply">Gives A * x for any x, such as x => a * x.</param>
-    /// <param name="b">The right-hand side, with one value for each row of A.</param>
+    /// <param name="multiply">Gives $Ax$ for any $x$, such as <c>x => a * x</c>.</param>
+    /// <param name="b">The right-hand side, with one value for each row of $A$.</param>
     /// <param name="precondition">
-    /// Roughly solves A * z = r for any r, to need fewer steps. If the diagonal of A varies a lot, divide each r[i] by
-    /// A[i, i]. It has to act as a symmetric, positive definite matrix too.
+    /// Roughly solves $Az = r$ for any $r$, to need fewer steps. If the diagonal of $A$ varies a lot, divide each $r_i$
+    /// by $a_{ii}$. It has to act as a symmetric, positive definite matrix too.
     /// </param>
-    /// <exception cref="CalculationException">A or precondition is not positive definite, or gives NaN.</exception>
+    /// <exception cref="CalculationException">$A$ or precondition is not positive definite, or gives NaN.</exception>
     public LinearSolution<T> Solve(
         Func<Vector<T>, Vector<T>> multiply, ReadOnlySpan<T> b, Func<Vector<T>, Vector<T>>? precondition = null)
     {

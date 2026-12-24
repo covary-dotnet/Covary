@@ -1,20 +1,21 @@
 using System.Numerics;
 using System.Numerics.Tensors;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
+using static Covary.Numerics.LinearAlgebra.NumberSize;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix A into Q * R, to find the x that brings A * x closest to b when A has too many rows for an exact
-/// answer. This is least squares.
+/// Splits a matrix $A$ into $QR$, to find the $x$ that brings $Ax$ closest to $b$ when $A$ has too many rows for an
+/// exact answer. This is least squares: it makes $\lVert Ax - b \rVert$ as small as possible.
 /// </summary>
 /// <remarks>
-/// The columns of Q are orthonormal: each has length 1, and any two are orthogonal (at right angles). R says how much
-/// of each one rebuilds A.
+/// The columns of $Q$ are orthonormal: each has length 1, and any two are orthogonal (at right angles). $R$ says how
+/// much of each one rebuilds $A$.
 /// <para>
-/// Solving A^T * A * x = A^T * b (the normal equations) with Cholesky is faster, but can fail when the columns are
-/// almost linearly dependent.
+/// Solving $A^T A x = A^T b$ (the normal equations) with Cholesky is faster, but can fail when the columns are almost
+/// linearly dependent.
 /// </para>
 /// </remarks>
 public sealed class Qr<T> where T : IFloatingPointIeee754<T>
@@ -33,17 +34,26 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     private readonly List<int> _order;
     private readonly Vector<T> _scales;
 
-    private Qr(Matrix<T> directions, Matrix<T> r, List<int> order, Vector<T> scales)
+    // each row is a column of A divided by a power of 2, which rounds nothing, so that SolveClosest can put its answer
+    // back into the exact equations. The power of column j is 2^exponents[j]
+    private readonly Matrix<T> _columns;
+    private readonly int[] _exponents;
+
+    private Qr(Matrix<T> a, Matrix<T> directions, Matrix<T> r, List<int> order, Vector<T> scales)
     {
+        _exponents = [.. scales.ToArray().Select(Exponent)];
+        _columns = Matrix<T>.Create(a.Columns, a.Rows, (j, i) => T.ScaleB(a[i, j], -_exponents[j]));
         _directions = directions;
         _r = r;
         _order = order;
         _scales = scales;
     }
 
-    /// <summary>Splits a into Q * R. It needs at least as many rows as columns.</summary>
+    /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
-    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close.
+    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close. Or
+    /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
+    /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
     public static Qr<T> Factorize(Matrix<T> a)
     {
@@ -125,7 +135,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         }
 
         // rounding A moves each entry by about epsilon of its size, and x by up to the condition number times as much
-        var qr = new Qr<T>(columns, r, order, scales);
+        var qr = new Qr<T>(a, columns, r, order, scales);
         if (Conditioning.IsTooUncertain(qr.ConditionNumber() * Rounding.MachineEpsilon<T>(), T.One))
         {
             // the last column to be picked had the least left
@@ -138,14 +148,64 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the x that makes the length of A * x - b as small as possible. A * x equals b only if an
+    /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
     /// </summary>
+    /// <remarks>
+    /// $x$ is right for the numbers as they are stored. But storing a number rounds it, and an unknown whose part of
+    /// $Ax$ is small can depend on that: for $5 + t/3$ at 10 seconds near $t = 1.7 \times 10^9$, the stored values give
+    /// an intercept of 7.5. Measure $t$ from its mean then.
+    /// </remarks>
+    /// <exception cref="CalculationException">$x$ is too large to store.</exception>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
     {
-        if (b.Length != _directions.Columns)
-            throw new ArgumentException($"Expected {_directions.Columns} values, but got {b.Length}", nameof(b));
-        CheckFinite(b, nameof(b));
+        CheckRightSide(b);
+
+        // one solve is off by the rounding of the largest A_j * x_j. In 5 + t at t = 1.7e9, that can be more than the 5
+        // so solve again for what the answer misses, and add that. This is iterative refinement
+        //
+        // the residual r = b - A * x is orthogonal to every column of A. That makes two equations, for x and r:
+        //   r + A * x = b
+        //   A^T * r   = 0
+        // f and g are what is missing on the right. It starts as b and 0, because x and r start at 0
+        // b is divided by a power of 2 too, so that nothing on the way is too large or too small to store
+        var exponent = Exponent(T.Abs(TensorPrimitives.MaxMagnitude(b)));
+        var target = Vector<T>.From([.. b.ToArray().Select(value => T.ScaleB(value, -exponent))]);
+        var (x, r) = (new Vector<T>(_order.Count), new Vector<T>(b.Length));
+        var (f, g) = (target, new Vector<T>(_order.Count));
+
+        // each step leaves about condition * epsilon of the error, which Factorize keeps below 0.1, so 20 are plenty
+        // stop once the change in x is lost in the rounding of the largest number. Allow 100 epsilon for that
+        var rounding = 100 * Rounding.MachineEpsilonAsDouble<T>();
+        for (var step = 0; step < 20; step++)
+        {
+            var (moveX, moveR) = SolveBoth(f, g);
+            x += moveX;
+            r += moveR;
+
+            var size = Math.Max(LargestMagnitude(x), LargestMagnitude(target));
+            if (step > 0 && LargestMagnitude(moveX) <= rounding * size)
+            {
+                var answer = Vector<T>.Create(x.Length, j => T.ScaleB(x[j], exponent - _exponents[j]));
+                if (double.IsFinite(LargestMagnitude(answer))) return answer;
+                throw new CalculationException("The closest x is too large to store");
+            }
+
+            (f, g) = Missing(target, x, r);
+        }
+
+        throw new CalculationException("No answer was found, because rounding became too large");
+    }
+
+    /// <summary>
+    /// SolveClosest without the refinement, which takes about a tenth of the time. An unknown whose part of A * x is
+    /// small can then be all rounding error. That does no harm where only A * x is used, where a next step corrects x,
+    /// or where making A has rounded it as much. The derivatives of SavitzkyGolay are none of these: far from 0 they
+    /// lose digits.
+    /// </summary>
+    internal Vector<T> SolveOnce(ReadOnlySpan<T> b)
+    {
+        CheckRightSide(b);
 
         // for two columns, the points A * x can reach form a plane. The closest one to b is straight below it, so the
         // residual b - A * x is orthogonal to the plane, and to every column of A
@@ -158,14 +218,73 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the X that makes each column of A * X - B as short as possible, with one right-hand side in
-    /// each column of b.
+    /// Least squares: finds the $X$ that makes each column of $AX - B$ as short as possible, with one right-hand side
+    /// in each column of $B$.
     /// </summary>
     public Matrix<T> SolveClosest(Matrix<T> b)
     {
         CheckRightHandSides(b, _directions.Columns, nameof(b));
 
         return b.MapColumns(_order.Count, column => SolveClosest(column));
+    }
+
+    private void CheckRightSide(ReadOnlySpan<T> b)
+    {
+        if (b.Length != _directions.Columns)
+            throw new ArgumentException($"Expected {_directions.Columns} values, but got {b.Length}", nameof(b));
+        CheckFinite(b, nameof(b));
+    }
+
+    /// <summary>Finds x and r where r + A * x = f and A^T * r = g, for the A of _columns.</summary>
+    private (Vector<T> X, Vector<T> R) SolveBoth(Vector<T> f, Vector<T> g)
+    {
+        // put in A = Q * R, and let w = Q^T * r. The second equation is R^T * w = g, which gives w
+        // Q^T times the first is w + R * x = Q^T * f, which gives R * x. Then r = f - Q * (R * x)
+        // Q and R belong to columns that were divided by their scales and not by powers of 2, so x and g change units
+        var units = Vector<T>.Create(_order.Count, j => T.One / T.ScaleB(_scales[j], -_exponents[j]));
+        var along = _directions * f - SolveRTransposed(g.PointwiseMultiply(units));
+
+        var r = f[..];
+        for (var k = 0; k < along.Length; k++)
+        {
+            Entries.MultiplyAdd(_directions.Row(k), -along[k], r.AsSpan(), r.AsWritableSpan());
+        }
+
+        return (SolveR(along).PointwiseMultiply(units), r);
+    }
+
+    /// <summary>
+    /// What x and r miss in the two equations: b - r - A * x and -A^T * r, each worked out in twice the digits.
+    /// </summary>
+    private (Vector<T> F, Vector<T> G) Missing(Vector<T> b, Vector<T> x, Vector<T> r)
+    {
+        // the terms cancel almost completely, so without the extra digits only their rounding would be left
+        // lost holds what each sum has rounded away so far
+        var f = b.AsSpan().ToArray();
+        var lost = new T[f.Length];
+        for (var i = 0; i < f.Length; i++) (f[i], lost[i]) = Rounding.AddProduct(f[i], lost[i], -T.One, r[i]);
+        for (var j = 0; j < x.Length; j++)
+        {
+            var column = _columns.Row(j);
+            for (var i = 0; i < f.Length; i++)
+            {
+                (f[i], lost[i]) = Rounding.AddProduct(f[i], lost[i], -x[j], column[i]);
+            }
+        }
+
+        var g = Vector<T>.Create(x.Length, j =>
+        {
+            var column = _columns.Row(j);
+            var (sum, rest) = (T.Zero, T.Zero);
+            for (var i = 0; i < column.Length; i++)
+            {
+                (sum, rest) = Rounding.AddProduct(sum, rest, -column[i], r[i]);
+            }
+
+            return sum + rest;
+        });
+
+        return (Vector<T>.Create(f.Length, i => f[i] + lost[i]), g);
     }
 
     /// <summary>Finds x where R * x = target.</summary>

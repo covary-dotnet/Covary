@@ -6,12 +6,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// An error that is equally likely in both directions, with a size that is an <see cref="Exponential"/>. Its peak is
-/// sharper and its tails are heavier than those of a <see cref="Normal"/>. It is also called the double exponential.
+/// An error that is equally likely in both directions, with a size that is an <see cref="Exponential"/>. Its density is
+/// $e^{-|x - \mu| / s} / (2s)$, for a mean $\mu$ and a scale $s$. Its peak is sharper and its tails are heavier than
+/// those of a <see cref="Normal"/>. It is also called the double exponential.
 /// </summary>
 /// <remarks>
-/// The scale is the average distance from the mean. The standard deviation is root(2) = 1.41 times as large. For
-/// probabilities, about 12 digits are right.
+/// The scale $s$ is the average distance from the mean. The standard deviation is $\sqrt{2} \approx 1.41$ times as
+/// large. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record Laplace : IContinuousDistribution
 {
@@ -31,7 +32,9 @@ public sealed record Laplace : IContinuousDistribution
     /// so a few that are far out hardly move it.
     /// </summary>
     /// <param name="values">Independent values, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static Laplace Fit(ReadOnlySpan<double> values)
     {
         // the log of the product of the densities is -n * log(2 * scale) - sum_i(|x_i - mean|) / scale
@@ -50,14 +53,17 @@ public sealed record Laplace : IContinuousDistribution
     }
 
     public double Mean { get; }
+
+    /// <summary>The scale $s$, the average distance from the mean.</summary>
     public double Scale { get; }
 
+    /// <summary>The variance, $2s^2$.</summary>
     // the average of the squared distance, which for an Exponential is its variance + its mean^2 = scale^2 + scale^2
     public double Variance => 2 * Scale * Scale;
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = exp(-|x - mean| / scale) / (2 * scale), half of an Exponential on each side
@@ -74,10 +80,10 @@ public sealed record Laplace : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), x.Value.CompareTo(Mean) / -Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => AreaBelow((x - Mean) / Scale);
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the mean. 1 - CumulativeProbability(x) would lose a small answer
@@ -85,8 +91,8 @@ public sealed record Laplace : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a mean of 0 and a
-    /// scale of 1, Quantile(0.975) is 3.00, where a normal with the same standard deviation has 2.77.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a mean of 0 and
+    /// a scale of 1, <c>Quantile(0.975)</c> is 3.00, where a normal with the same standard deviation has 2.77.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>
     public double Quantile(double probability)

@@ -8,7 +8,7 @@ public sealed partial class Plot
 {
     /// <summary>
     /// Draws a named box for each group of values, from its lower quartile to its upper quartile, with a line at the
-    /// median. They stand at x = 0, 1, 2 and so on, as named bars do. Names that do not fit are left out.
+    /// median. They stand at $x = 0, 1, 2$ and so on, as named bars do. Names that do not fit are left out.
     /// </summary>
     /// <remarks>
     /// A whisker ends at the last value within 1.5 times the height of the box, and each value further out, an outlier,

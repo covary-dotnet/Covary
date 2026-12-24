@@ -125,6 +125,171 @@ public class QrTests
     }
 
     [Theory]
+    [InlineData(0)]
+    [InlineData(2000)] // years
+    [InlineData(1e7)]
+    [InlineData(-1.7e9)]
+    [InlineData(1.7e9)] // seconds since 1970
+    [InlineData(1.7e12)] // and milliseconds
+    public void SolveClosest_WhenALineIsFarFromZero_FindsItsIntercept(double start)
+    {
+        // y = c + x, where every number is whole, so nothing is rounded before Qr sees it
+        // the intercept is a tiny part of y, and can be 0
+        var x = Enumerable.Range(0, 20).Select(i => start + i).ToArray();
+        var qr = Qr<double>.Factorize(LineThrough(x));
+
+        foreach (var intercept in new[] { 5, 1, 0, -3 })
+        {
+            AssertClose([intercept, 1], qr.SolveClosest([.. x.Select(value => value + intercept)]), 1e-6);
+        }
+    }
+
+    [Theory]
+    [InlineData(2000)]
+    [InlineData(1.7e9)]
+    [InlineData(1.7e12)]
+    public void SolveClosest_WhenAFarLineHasLargeResiduals_FindsItsIntercept(double start)
+    {
+        // 1, -1, -1, 1 adds up to 0, and so does 0 * 1 - 1 * 1 - 2 * 1 + 3 * 1, so the pattern is orthogonal to both
+        // columns, and the closest line stays y = 5 + x
+        double[] pattern = [100, -100, -100, 100];
+        var x = Enumerable.Range(0, 20).Select(i => start + i).ToArray();
+        double[] y = [.. x.Select((value, i) => value + 5 + pattern[i % 4])];
+
+        AssertClose([5, 1], Qr<double>.Factorize(LineThrough(x)).SolveClosest(y), 1e-4);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public void SolveClosest_ForPolynomialsAtAnyDistance_MatchesExactFractions(int degree)
+    {
+        // y = 1 + x + x^2 + ... as doubles, exact or with noise. Neither these nor a constant of 1e7 may be refused
+        var random = new Random(1);
+        double[] starts = degree == 1 ? [-1e10, -1, 0, 1e-6, 365, 45_000, 1e7, 1.7e9, 1.7e12] : [-5, 0, 365, 2000, 1e4];
+        foreach (var start in starts)
+        {
+            var powers = Matrix<double>.Create(25, degree + 1, (i, j) => Math.Pow(start + i, j));
+            foreach (var noise in new[] { 0, 1e-3, 1, 1e3 })
+            {
+                var y = Vector<double>.Create(
+                    25, i => powers.Row(i).ToArray().Sum() + noise * (random.NextDouble() - 0.5));
+
+                AssertIsClosest(powers, y, Qr<double>.Factorize(powers).SolveClosest(y));
+            }
+        }
+    }
+
+    [Fact]
+    public void SolveClosest_WhenColumnsHaveOtherSizesOrAreAlmostDependent_MatchesExactFractions()
+    {
+        var random = new Random(2);
+        double Draw() => 2 * random.NextDouble() - 1;
+        for (var trial = 0; trial < 60; trial++)
+        {
+            var (columns, noise) = (random.Next(1, 5), trial % 3);
+            var rows = columns + random.Next(0, 6);
+            var units = Enumerable.Range(0, columns).Select(_ => Math.Pow(10, random.Next(-6, 7))).ToArray();
+
+            // the second column is the first, plus a part of its own that shrinks to a 10-billionth. Every other time
+            // it has no part in b
+            var own = Math.Pow(10, -trial / 6);
+            var parts = Matrix<double>.Create(rows, columns, (_, _) => Draw());
+            var a = Matrix<double>.Create(
+                rows, columns, (i, j) => units[j] * (j == 1 ? parts[i, 0] + own * parts[i, 1] : parts[i, j]));
+            var x = Vector<double>.Create(columns, j => j == 1 && trial % 2 == 0 ? 0 : Draw());
+            var b = a * x + Vector<double>.Create(rows, _ => noise * Draw());
+
+            AssertIsClosest(a, b, Qr<double>.Factorize(a).SolveClosest(b));
+        }
+    }
+
+    [Fact]
+    public void SolveClosest_InFloat_FindsTheInterceptOfAFarLine()
+    {
+        // a float holds every whole number up to 2^24, or 16.8 million
+        var x = Matrix<float>.Create(20, 2, (i, j) => j == 0 ? 1 : 10_000 + i);
+        var y = Vector<float>.Create(20, i => 10_005 + i);
+
+        var line = Qr<float>.Factorize(x).SolveClosest(y);
+
+        AssertClose([5, 1], [line[0], line[1]], 1e-3);
+    }
+
+    [Fact]
+    public void SolveClosest_WhenTheMatrixIsChangedAfterwards_StillAnswersForTheOldOne()
+    {
+        var a = LineThrough([0, 1, 2]);
+        var qr = Qr<double>.Factorize(a);
+
+        a[2, 1] = 100;
+
+        AssertClose([0.5, 2.5], qr.SolveClosest([1, 2, 6]), 1e-14);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-5)]
+    [InlineData(2e-7)]
+    public void SolveClosest_InHalf_AllowsAColumnInAnyUnit(double unit)
+    {
+        // y = 3 * x. The smallest normal Half is 6.1e-5, and below it a Half keeps fewer digits, but 1, 2 and 4 units
+        // are still in the ratio 1 : 2 : 4
+        var a = Matrix<Half>.Create(3, 1, (i, _) => (Half)unit * (Half)(1 << i));
+
+        var x = Qr<Half>.Factorize(a).SolveClosest([a[0, 0] * (Half)3, a[1, 0] * (Half)3, a[2, 0] * (Half)3]);
+
+        Assert.Equal(3, (double)x[0], 0.01);
+    }
+
+    [Theory]
+    [InlineData(1e-200, 1e200)] // x would be 1e400
+    [InlineData(1e-310, 1)]
+    public void SolveClosest_WhenOnlyTheAnswerIsTooLarge_Throws(double a, double b)
+    {
+        var qr = Qr<double>.Factorize(Matrix<double>.From([[a], [a]]));
+
+        Assert.Throws<CalculationException>(() => qr.SolveClosest([b, b]));
+    }
+
+    [Fact]
+    public void SolveClosest_WhenNothingOfBCanBeReached_GivesZero()
+    {
+        // b is the cross product of the two columns, so it is orthogonal to both
+        var a = Matrix<double>.From([[41, -81], [40, -67], [90, -23]]);
+
+        AssertClose([0, 0], Qr<double>.Factorize(a).SolveClosest([5110, -6347, 493]), 1e-12);
+    }
+
+    [Fact]
+    public void SolveClosest_WhenTheAnswerIsTooLargeToStore_Throws()
+    {
+        // the second equation less the first is 1e-10 * y = -2e300, so y = -2e310, and the largest double is 1.8e308
+        var qr = Qr<double>.Factorize(Matrix<double>.From([[1, 1], [1, 1 + 1e-10]]));
+
+        Assert.Throws<CalculationException>(() => qr.SolveClosest([1e300, -1e300]));
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Factorize_WhenColumnsAreAlmostDependent_RefusesOnlyWhenRoundingHidesTheDifference(double unit)
+    {
+        // the second column is the first plus a small part of 0, 1, 2, so x + y = 3 and y = 2 give x = 1
+        // the condition number is about 4 / part, and the limit is 4.5e14
+        Matrix<double> With(double part) =>
+            Matrix<double>.Create(3, 2, (i, j) => unit * (j == 0 ? 1 : 1 + i * part));
+
+        // 2^-45 is 2.8e-14, and 1 + i * 2^-45 is exact
+        var a = With(Math.Pow(2, -45));
+        AssertClose([1, 2], Qr<double>.Factorize(a).SolveClosest(a * Vector<double>.From([1, 2])), 1e-2);
+
+        Assert.Throws<CalculationException>(() => Qr<double>.Factorize(With(Math.Pow(2, -50))));
+    }
+
+    [Theory]
     [InlineData(1e-200)]
     [InlineData(1e200)] // its square is above the largest double
     [InlineData(double.MaxValue / 2)]
@@ -291,6 +456,22 @@ public class QrTests
         var inMatrix = Assert.Throws<ArgumentException>(
             "b", () => qr.SolveClosest(Matrix<double>.FromColumns([1, 2, 3], [1, 2, double.NaN])));
         Assert.Contains("(2, 1) is NaN", inMatrix.Message);
+    }
+
+    /// <summary>
+    /// Compares with exact fractions, for the numbers as they are stored. An unknown may be off by a millionth of
+    /// itself, or by what moves A * x by rounding: it can be 0, or too small to leave a trace in b.
+    /// </summary>
+    private static void AssertIsClosest(Matrix<double> a, Vector<double> b, Vector<double> x)
+    {
+        var exact = new NormalEquations(a, b).Solve()!;
+        for (var j = 0; j < x.Length; j++)
+        {
+            var expected = exact[j].ToDouble();
+            var trace = 1e-14 * b.ToArray().Max(Math.Abs) / a.Column(j).ToArray().Max(Math.Abs);
+
+            Assert.Equal(expected, x[j], 1e-6 * Math.Abs(expected) + trace);
+        }
     }
 
     /// <summary>One row [1, x] for each point, so that A * [intercept, slope] = intercept + slope * x.</summary>

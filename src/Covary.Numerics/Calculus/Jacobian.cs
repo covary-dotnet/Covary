@@ -4,17 +4,19 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Calculus;
 
 /// <summary>
-/// The Jacobian of a function with several inputs and several outputs: the partial derivative of each output with
-/// respect to each input, found by forward-mode automatic differentiation.
+/// The Jacobian $J$ of a function with several inputs and several outputs: the partial derivative
+/// $J_{ij} = \partial f_i / \partial x_j$ of each output with respect to each input, found by forward-mode automatic
+/// differentiation.
 /// </summary>
 public static class Jacobian
 {
     /// <summary>
-    /// The exact Jacobian of f at a point. Row i is the gradient of output i, so entry (i, j) belongs to input j.
+    /// The exact Jacobian of $f$ at a point. Row $i$ is the gradient of output $i$, so entry $(i, j)$ belongs to input
+    /// $j$.
     /// </summary>
     /// <remarks>
-    /// Runs f once for each input. Where f has no finite derivative, an entry is usually not finite either, with the
-    /// limits that Dual describes.
+    /// Runs $f$ once for each input. Where $f$ has no finite derivative, an entry is usually not finite either, with
+    /// the limits that Dual describes.
     /// </remarks>
     public static Matrix<double> At(Func<Vector<Dual>, Vector<Dual>> f, ReadOnlySpan<double> point)
     {

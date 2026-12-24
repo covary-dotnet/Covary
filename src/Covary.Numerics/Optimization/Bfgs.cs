@@ -9,9 +9,9 @@ namespace Covary.Numerics.Optimization;
 /// from successive gradients, and often needs fewer steps than gradient descent.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
-/// If the objective throws a CalculationException at every length of a step, the search ends with NoFurtherProgress,
-/// and the message is lost.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective. If the objective throws a CalculationException at every length of a step, the search
+/// ends with NoFurtherProgress, and the message is lost.
 /// <para>
 /// For more than about 100 unknowns, LimitedMemoryBfgs usually needs fewer evaluations and less time. It can also keep
 /// each input within limits, for a few inputs too.
@@ -24,9 +24,9 @@ public sealed class Bfgs<T> : IGradientOptimizer<T>
     private readonly int _maxIterations;
 
     /// <param name="tolerance">
-    /// The norm of the gradient to stop at. Start with 1e-5 if the inputs and the objective are of a size near 1. A
-    /// larger one stops further from the minimum. One below about 1e-8 can be lost in the rounding of the objective,
-    /// and the search then ends beside the minimum with NoFurtherProgress.
+    /// The norm of the gradient to stop at. Start with $10^{-5}$ if the inputs and the objective are of a size near 1.
+    /// A larger one stops further from the minimum. One below about $10^{-8}$ can be lost in the rounding of the
+    /// objective, and the search then ends beside the minimum with NoFurtherProgress.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take. It is only a guard, so start with 1000. A few inputs often take 10 to 50 steps, and a

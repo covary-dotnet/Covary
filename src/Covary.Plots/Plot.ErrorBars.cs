@@ -8,11 +8,12 @@ namespace Covary.Plots;
 public sealed partial class Plot
 {
     /// <summary>
-    /// Draws a dot at each point with an error bar from y - margin to y + margin, such as one standard error each way.
+    /// Draws a dot at each point with an error bar from $y - m$ to $y + m$ for a margin $m$, such as one standard error
+    /// each way.
     /// </summary>
     /// <remarks>
-    /// Horizontal bars go from x - margin to x + margin. A point with NaN in y is skipped, and one with NaN for its
-    /// margin has no bar.
+    /// Horizontal bars go from $x - m$ to $x + m$. A point with NaN in $y$ is skipped, and one with NaN for its margin
+    /// has no bar.
     /// </remarks>
     public void ErrorBars(
         ReadOnlySpan<double> x,
@@ -45,11 +46,11 @@ public sealed partial class Plot
 
     /// <summary>
     /// Draws a dot at each point with an error bar from lower to upper, such as the ends of a confidence interval. They
-    /// are values of y, or of x for horizontal bars, and not distances from the point.
+    /// are values of $y$, or of $x$ for horizontal bars, and not distances from the point.
     /// </summary>
     /// <remarks>
-    /// A point with NaN in y is skipped, and one with NaN for either end has no bar. For bars both ways, add the points
-    /// twice in one colour.
+    /// A point with NaN in $y$ is skipped, and one with NaN for either end has no bar. For bars both ways, add the
+    /// points twice in one colour.
     /// </remarks>
     public void ErrorBars(
         ReadOnlySpan<double> x,

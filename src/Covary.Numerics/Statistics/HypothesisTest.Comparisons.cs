@@ -17,7 +17,9 @@ public static partial class HypothesisTest
     /// It does not need a small p-value from <see cref="WelchAnova"/> first. For many small groups the p-values are
     /// small a little too often: for 10 groups of 5, one or more is 0.05 or less in 7 to 8% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">A group does not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// A group does not vary: its standard deviation is at most 1e-15 of its mean.
+    /// </exception>
     public static GroupComparison[] GamesHowell(ReadOnlySpan<double[]> groups, double confidence)
     {
         CheckSeveralGroups(groups, fewest: 2);
@@ -47,7 +49,9 @@ public static partial class HypothesisTest
     /// <param name="confidence">How often every interval contains its true difference at once, such as 0.95.</param>
     /// <returns>A comparison for each pair: 0 and 1, 0 and 2, ..., 1 and 2 and so on.</returns>
     /// <remarks>It does not need a small p-value from <see cref="OneWayAnova"/> first.</remarks>
-    /// <exception cref="CalculationException">No group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// No group varies: the standard deviation within them is at most 1e-15 of the largest value.
+    /// </exception>
     public static GroupComparison[] Tukey(ReadOnlySpan<double[]> groups, double confidence)
     {
         CheckSeveralGroups(groups, fewest: 2);
