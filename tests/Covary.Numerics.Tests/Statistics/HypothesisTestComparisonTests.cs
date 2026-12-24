@@ -181,13 +181,14 @@ public class HypothesisTestComparisonTests
         // 1e-162 squared is below the smallest double, so a standard error rounds to 0, and 0 / 0 is NaN. A loop that
         // waits for its terms to become small would wait for ever, and then this fails after the limit
         var limit = TimeSpan.FromSeconds(30);
+        var stop = TestContext.Current.CancellationToken;
         double[] first = [-3e-162, -1e-162, 0, 1e-162, 3e-162];
         double[][] groups = [first, first, [.. first.Select(value => value + 2e-162)]];
 
         await Assert.ThrowsAsync<CalculationException>(
-            () => Task.Run(() => HypothesisTest.Tukey(groups, confidence: 0.95)).WaitAsync(limit));
+            () => Task.Run(() => HypothesisTest.Tukey(groups, confidence: 0.95)).WaitAsync(limit, stop));
         await Assert.ThrowsAsync<CalculationException>(
-            () => Task.Run(() => HypothesisTest.GamesHowell(groups, confidence: 0.95)).WaitAsync(limit));
+            () => Task.Run(() => HypothesisTest.GamesHowell(groups, confidence: 0.95)).WaitAsync(limit, stop));
     }
 
     private static void AssertClose(

@@ -24,9 +24,12 @@ public sealed class PreviewTests : IAsyncLifetime
     private readonly HttpClient _browser = new();
     private Task _preview = Task.CompletedTask;
 
+    /// <summary>Asks a test to stop waiting, because the whole run has been cancelled.</summary>
+    private static CancellationToken Cancelled => TestContext.Current.CancellationToken;
+
     private string LessonFile => Path.Combine(_folder.FullName, "content/Learn/Probability/CoinFlips.md");
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(LessonFile)!);
         File.WriteAllText(LessonFile, Lesson);
@@ -49,7 +52,7 @@ public sealed class PreviewTests : IAsyncLifetime
         _browser.BaseAddress = new Uri(await started.Task);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _stop.Cancel();
         await _preview;
@@ -60,7 +63,7 @@ public sealed class PreviewTests : IAsyncLifetime
     [Fact]
     public async Task Serve_WhenALessonIsSaved_ShowsItsTextAndRunsItsCode()
     {
-        Assert.Contains("<samp>2 flips</samp>", await _browser.GetStringAsync(Page));
+        Assert.Contains("<samp>2 flips</samp>", await _browser.GetStringAsync(Page, Cancelled));
 
         File.WriteAllText(LessonFile, Lesson.Replace("Flip twice", "Flip often").Replace("} flips", "} throws"));
 
@@ -120,17 +123,18 @@ public sealed class PreviewTests : IAsyncLifetime
     public async Task Serve_WhenALessonNeverEnds_CanStillBeStopped()
     {
         File.WriteAllText(LessonFile, Lesson.Replace("Show(", "Thread.Sleep(Timeout.Infinite); Show("));
-        await Task.Delay(TimeSpan.FromSeconds(3)); // long enough for the preview to run it
+        await Task.Delay(TimeSpan.FromSeconds(3), Cancelled); // long enough for the preview to run it
 
         _stop.Cancel();
 
-        await _preview.WaitAsync(TimeSpan.FromSeconds(10));
+        await _preview.WaitAsync(TimeSpan.FromSeconds(10), Cancelled);
     }
 
     [Fact]
     public async Task Run_WhenASliderHasMoved_GivesTheResultsForItsValue()
     {
-        var results = await _browser.GetFromJsonAsync<string[]>("/run?lesson=Learn/Probability/CoinFlips.md&chosen=7");
+        var results = await _browser.GetFromJsonAsync<string[]>(
+            "/run?lesson=Learn/Probability/CoinFlips.md&chosen=7", Cancelled);
 
         Assert.Equal(["<pre><samp>7 flips</samp></pre>"], results!);
     }
@@ -138,7 +142,7 @@ public sealed class PreviewTests : IAsyncLifetime
     [Fact]
     public async Task Serve_WhenThereIsNoSuchPage_SaysSo()
     {
-        var response = await _browser.GetAsync("/nothing/");
+        var response = await _browser.GetAsync("/nothing/", Cancelled);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -149,11 +153,11 @@ public sealed class PreviewTests : IAsyncLifetime
         var watch = Stopwatch.StartNew();
         while (true)
         {
-            var html = await _browser.GetStringAsync(Page);
+            var html = await _browser.GetStringAsync(Page, Cancelled);
             if (html.Contains(text)) return html;
 
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(30), $"The page still says {html}");
-            await Task.Delay(50);
+            await Task.Delay(50, Cancelled);
         }
     }
 }

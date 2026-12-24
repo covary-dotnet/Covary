@@ -179,6 +179,74 @@ public class OpenIntegralTests
         Assert.Equal(Math.Sqrt(Math.PI), area, 2e-10);
     }
 
+    [Theory]
+    [InlineData(0, Infinity, 0)]
+    [InlineData(-300, Infinity, -300)]
+    [InlineData(5000, -Infinity, 5000)]
+    [InlineData(-Infinity, Infinity, 0)]
+    public void Between_WhenAnEndIsInfinite_HasGapsOfATenthOfTheDistanceFromTheStart(
+        double from, double to, double start)
+    {
+        var distances = new List<double>();
+        Integral.Between(x =>
+        {
+            distances.Add(x - start);
+            return Math.Exp(-Math.Abs(x - start));
+        }, from, to);
+
+        // on one side only, because two points on either side of 0 can be just as far from it
+        var points = distances.Select(distance => to > 0 ? distance : -distance)
+            .Distinct().Where(distance => distance is > 1 and < 1000).Order().ToArray();
+        var gaps = points.Zip(points.Skip(1), (near, far) => (far - near) / far);
+
+        Assert.InRange(gaps.Max(), 0.08, 0.1);
+    }
+
+    [Fact]
+    public void Between_WhenBothEndsAreInfinite_HasGapsOfTwoHundredthsNearZero()
+    {
+        var points = new List<double>();
+        Integral.Between(x =>
+        {
+            points.Add(x);
+            return 1 / (1 + x * x);
+        }, -Infinity, Infinity);
+
+        var near = points.Where(x => Math.Abs(x) < 0.1).Distinct().Order().ToArray();
+        Assert.InRange(near.Zip(near.Skip(1), (left, right) => right - left).Max(), 0.015, 0.022);
+    }
+
+    [Fact]
+    public void Between_WhenPeakIsATenthOfItsDistanceWide_FindsItFromAnyStart()
+    {
+        // a decay at the start and a peak further out, each with an area of 1
+        var random = new Random(1);
+        for (var i = 0; i < 50; i++)
+        {
+            var start = random.NextDouble() * 2000 - 1000;
+            var distance = Math.Pow(10, 1 + 2 * random.NextDouble());
+            var direction = i % 2 == 0 ? 1 : -1;
+            var area = Integral.Between(
+                x => Math.Exp(-Math.Abs(x - start)) + Bell(x, start + direction * distance, distance / 10),
+                start,
+                direction * Infinity);
+
+            // the bell starts 10 deviations before its middle, so nothing of it is lost at the start
+            Assert.Equal(direction * 2, area, 1e-9);
+        }
+    }
+
+    [Fact]
+    public void Between_WhenPeakIsNarrowForItsDistanceFromTheStart_NeedsASplit()
+    {
+        // a decay from -300 on, and a normal density around 0, each with an area of 1. The first points beside the
+        // peak are -7.96 and 10.31, where the density is below 1e-13
+        double F(double x) => Math.Exp(-(x + 300)) + Bell(x, 0, 1);
+
+        Assert.Equal(1, Integral.Between(F, -300, Infinity), 1e-9);
+        Assert.Equal(2, Integral.Between(F, -300, 0) + Integral.Between(F, 0, Infinity), 1e-9);
+    }
+
     [Fact]
     public void Between_WhenFunctionIsInfiniteInsideAnInfiniteRange_NamesThePoint()
     {
@@ -196,4 +264,7 @@ public class OpenIntegralTests
         Assert.Equal(0, Integral.Between(Math.Exp, 2, 2));
         Assert.Equal(0, Integral.Between(x => Math.Exp(-x), Infinity, Infinity));
     }
+
+    private static double Bell(double x, double mean, double deviation) =>
+        Math.Exp(-Math.Pow((x - mean) / deviation, 2) / 2) / (deviation * Math.Sqrt(2 * Math.PI));
 }

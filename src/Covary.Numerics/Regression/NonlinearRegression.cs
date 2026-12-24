@@ -88,10 +88,13 @@ public sealed class NonlinearRegression
     /// plot of the points shows them. A wave needs more: the right number of waves across the points, to within about
     /// half of one.
     /// </param>
-    /// <remarks>It needs more points than parameters. Dual gives the exact derivatives of the curve.</remarks>
+    /// <remarks>
+    /// It needs more points than parameters. Dual gives the exact derivatives of the curve. Work the curve out in
+    /// double throughout, because the rounding of a float can look like an answer.
+    /// </remarks>
     /// <exception cref="CalculationException">
-    /// The curve is not finite at the initial guess, the search does not converge, or two parameters do the same to
-    /// the curve, such as a and b in a * b * x.
+    /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
+    /// parameters, such as a and b in a * b * x, or b in a * exp(-b * x) + c if every y is the same.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
@@ -182,7 +185,8 @@ public sealed class NonlinearRegression
 
     /// <summary>A confidence interval for the true value of a parameter. Parameters are counted from 0.</summary>
     /// <exception cref="CalculationException">
-    /// The curve passes through every point, so there is no noise to compare with.
+    /// The curve passes through every point, to within 1e-15 of its value and its terms, so there is no noise to
+    /// compare with.
     /// </exception>
     public ConfidenceInterval ConfidenceIntervalForParameter(int parameter, double confidence)
     {
