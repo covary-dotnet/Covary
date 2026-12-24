@@ -82,5 +82,5 @@ george 0.4.4: 8.30 13.74 32 GP(kernel, white_noise=-1000)
 
 row: Log marginal likelihood
 george 0.4.4: 10.70 15.26 32 GP(kernel, white_noise=-1000)
+GPy 1.16.1: 10.70 15.17 32 GP(x, y, kernel, likelihood, ExactGaussianInference(jitter=0))
 scikit-learn 1.10.0: 10.62 15.16 36 GaussianProcessRegressor(kernel, alpha=noise, optimizer=None)
-GPyTorch 1.15.2: 9.93 14.59 32 ExactGP, without gradients and fast approximations
