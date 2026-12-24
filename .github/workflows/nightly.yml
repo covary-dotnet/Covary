@@ -1,5 +1,6 @@
-# Checks each rule on new random problems, for 20 seconds or a few times that. The rules are in the test classes whose
-# names end in Rules
+# Checks each rule on new random problems, for 20 seconds, or up to 6 times that for a slow one. The rules are in the
+# test classes whose names end in Rules. Calibrating the samplers has a job of its own, as it keeps every processor busy
+# for many minutes, and the rules that run for a fixed time would then check fewer problems
 name: Nightly
 
 on:
@@ -30,4 +31,24 @@ jobs:
         # need not grow with them
         run: >
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*Rules'
-          --ignore-exit-code 8 --minimum-expected-tests 6 --output Detailed --show-stdout All
+          --filter-not-class '*CalibrationRules' --ignore-exit-code 8 --minimum-expected-tests 6 --output Detailed
+          --show-stdout All
+
+  calibration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      COVARY_RULE_SECONDS: 20 # without it these tests are skipped. Their number of data sets is fixed, and not the time
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build tests/Covary.Numerics.Tests --configuration Release
+      - name: Calibrate the samplers
+        timeout-minutes: 35 # before the job runs out of time, as above
+        run: >
+          dotnet test --project tests/Covary.Numerics.Tests --configuration Release --no-build
+          --filter-class '*CalibrationRules' --minimum-expected-tests 9 --output Detailed --show-stdout All
