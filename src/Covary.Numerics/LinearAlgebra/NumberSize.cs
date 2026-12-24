@@ -22,4 +22,11 @@ internal static class NumberSize
 
         return largest;
     }
+
+    /// <summary>
+    /// The k where a positive number is between 2^k and 2^(k + 1), or 0 for 0. Dividing by 2^k rounds nothing.
+    /// </summary>
+    public static int Exponent<T>(T value) where T : IFloatingPointIeee754<T> =>
+        // as a double, because Half.ILogB of .NET 10 is wrong below the smallest normal number, 6.1e-5
+        value == T.Zero ? 0 : Math.ILogB(double.CreateChecked(value));
 }
