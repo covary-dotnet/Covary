@@ -159,6 +159,7 @@ internal static class LevenbergMarquardt
 
             // the standard errors need the derivatives at the answer, and not those of one step before it
             var atAnswer = Qr<double>.TryFactorize(last, out dependent) ?? throw NotDistinct(dependent, answer);
+            CheckSettledTogether(curve, y, answer, answerResiduals, last, atAnswer, (ofValues + ofParameters) / 2);
 
             return (answer, answerResiduals, atAnswer);
         }
@@ -205,14 +206,114 @@ internal static class LevenbergMarquardt
         }
     }
 
+    /// <summary>
+    /// Refuses parameters if clearly different ones fit the points as well, and the standard errors do not show it.
+    /// When an S jumps between two points, a steeper one with its middle further along can go through the same points.
+    /// </summary>
+    private static void CheckSettledTogether(
+        Func<Vector<Dual>, Vector<Dual>> curve,
+        Vector<double> y,
+        Vector<double> parameters,
+        Vector<double> residuals,
+        Matrix<double> jacobian,
+        Qr<double> qr,
+        double rounding)
+    {
+        var noise = residuals.Norm / Math.Sqrt(Math.Max(1, residuals.Length - parameters.Length));
+
+        for (var j = 0; j < parameters.Length; j++)
+        {
+            var unit = Vector<double>.Create(parameters.Length, k => k == j ? 1 : 0);
+            var spread = Math.Sqrt(qr.Leverage(unit));
+
+            // a standard error of a tenth of the parameter says by itself that not even its first digit is settled
+            var standardError = noise * spread;
+            if (standardError > Math.Abs(parameters[j]) / 10) continue;
+
+            // so look for a change of at least a tenth, and 10 standard errors, which the fit rules out. A parameter
+            // near 0 has no such size, so it also has to change by 10 times what rounding hides when it moves alone
+            var clear = Math.Max(Math.Abs(parameters[j]) / 10, 10 * standardError);
+            clear = Math.Max(clear, 10 * rounding / jacobian.Column(j).Norm);
+
+            // if rounding moves the curve by this much, and the other parameters make up for what they can, p_j moves
+            // by up to rounding * spread. A curve that bends can hide more, so leave room for 10 times that.
+            // Nearly every fit is settled far better than this, and stops here
+            if (!(10 * rounding * spread >= clear)) continue;
+
+            if ((Others(j, clear) ?? Others(j, -clear)) is { } others) throw NotSettled(j, parameters, others);
+        }
+
+        // the length above is only a guess, and other parameters that fit are a proof. So move p_j that far, and let
+        // the rest bring the curve back
+        Vector<double>? Others(int j, double change)
+        {
+            var start = parameters[..];
+            start[j] += change;
+            if (BringBack(curve, y, start, j, residuals.Norm) is not var (others, after)) return null;
+
+            // in a + b * x, a b of 1e-17 is as good as one of 1e-16, but a line is always settled, and no column of J
+            // changes. If one does, the other parameters mean another curve between the points. When an S gets a tenth
+            // steeper, its columns change by about a tenth, so the 5% has to stay well below that. At 20%, this finds
+            // almost none of them
+            if (!Enumerable.Range(0, parameters.Length).Any(k => Changes(k, jacobian, after, 0.05))) return null;
+
+            // b and -b give the same b^2 * x, but nothing between them does. That is no fault of the points
+            return BringBack(curve, y, (parameters + others) / 2, j, residuals.Norm) is null ? null : others;
+        }
+    }
+
+    /// <summary>
+    /// Changes all parameters but one until the curve is at most this far from y. Null if that does not work.
+    /// </summary>
+    private static (Vector<double> Parameters, Matrix<double> Jacobian)? BringBack(
+        Func<Vector<Dual>, Vector<Dual>> curve,
+        Vector<double> y,
+        Vector<double> parameters,
+        int held,
+        double distance)
+    {
+        try
+        {
+            // from a tenth away, 10 Gauss-Newton steps are plenty
+            for (var step = 0; step <= 10; step++)
+            {
+                var residuals = y - Jacobian.ValueAt(curve, parameters);
+                var jacobian = Jacobian.At(curve, parameters);
+                if (residuals.Norm <= distance)
+                {
+                    var isFinite = Enumerable.Range(0, parameters.Length)
+                        .All(k => double.IsFinite(jacobian.Column(k).Norm));
+                    return isFinite ? (parameters, jacobian) : null;
+                }
+
+                // a column of 0 holds its parameter where it is. A little damping does the same for any others that the
+                // points do not settle either
+                var free = Matrix<double>.Create(
+                    jacobian.Rows, jacobian.Columns, (i, k) => k == held ? 0 : jacobian[i, k]);
+                var sizes = Vector<double>.Create(parameters.Length, k => free.Column(k).Norm);
+                parameters += DampedStep(free, residuals, sizes, Rounding.MachineEpsilon<double>());
+            }
+        }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            // the curve may refuse parameters that the search never asked for. Then they are no proof of anything
+        }
+
+        return null;
+    }
+
     /// <summary>Whether every entry of a column changes by more than half of itself.</summary>
-    private static bool ChangesByHalf(int column, Matrix<double> before, Matrix<double> after)
+    private static bool ChangesByHalf(int column, Matrix<double> before, Matrix<double> after) =>
+        Changes(column, before, after, 0.5);
+
+    /// <summary>Whether every entry of a column changes by more than this share of itself.</summary>
+    private static bool Changes(int column, Matrix<double> before, Matrix<double> after, double share)
     {
         // every entry, because max(0, b - x) has a corner. If b passes one of the points, the entry of that point jumps
         // between 0 and 1, but the others still settle b. True for NaN, which exp gives after a very long move
         return Enumerable.Range(0, before.Rows).All(i =>
             before[i, column] == 0 ||
-            !(Math.Abs(after[i, column] - before[i, column]) <= Math.Abs(before[i, column]) / 2));
+            !(Math.Abs(after[i, column] - before[i, column]) <= Math.Abs(before[i, column]) * share));
     }
 
     private static void CheckFiniteStart(Vector<double> values)
@@ -242,6 +343,11 @@ internal static class LevenbergMarquardt
     private static CalculationException NotDistinct(int parameter, Vector<double> parameters) => new(
         $"Parameter {parameter} cannot be told apart from the others: near {parameters}, a change in it " +
         "does nothing to the curve that the others cannot do. Use fewer parameters, or other initial values");
+
+    private static CalculationException NotSettled(
+        int parameter, Vector<double> parameters, Vector<double> others) => new(
+        $"The points do not settle parameter {parameter}: {others} fits them as well as {parameters}. " +
+        "Add points where the curve changes, or hold a parameter at a value that you know");
 
     private static CalculationException NotConverged(Vector<double> parameters) => new(
         $"The fit did not converge, and stopped near {parameters}. Try initial values closer to the " +
