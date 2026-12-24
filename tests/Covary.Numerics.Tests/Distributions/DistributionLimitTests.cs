@@ -70,9 +70,8 @@ public class DistributionLimitTests
         var rare = Geometric.CountingTrials(2e-8);
         Assert.Equal(34_657_359, rare.Quantile(0.5));
 
-        // the last double below 1 leaves 1.1e-16 above it, which comes after 1,836,840,010 trials
-        // the quantile is about 1% below that, because cumulative probabilities this close to 1 are rounded
-        Assert.InRange(rare.Quantile(Math.BitDecrement(1.0)), 1_800_000_000, 1_836_840_011);
+        // the last double below 1 leaves 2^-53 above it: log(2^-53) / log(1 - 2e-8) = 1,836,840,010.1 trials
+        Assert.Equal(1_836_840_011, rare.Quantile(Math.BitDecrement(1.0)));
     }
 
     [Fact]

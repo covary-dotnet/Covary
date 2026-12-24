@@ -114,7 +114,7 @@ public sealed record Binomial
         // the cumulative probability can round to 1 before the last value
         if (probability == 1) return SuccessProbability == 0 ? 0 : Trials;
 
-        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
+        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability, ProbabilityAbove, Probability);
     }
 
     /// <summary>Runs every trial, so the time it takes grows with the number of trials.</summary>

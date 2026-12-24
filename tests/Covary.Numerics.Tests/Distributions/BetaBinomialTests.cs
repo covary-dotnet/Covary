@@ -29,6 +29,20 @@ public class BetaBinomialTests
     }
 
     [Fact]
+    public void Members_WhenThereAreAsManyTrialsAsAnIntHolds_CountEveryValue()
+    {
+        // with a uniform prior, the 2^31 counts from 0 to int.MaxValue are equally likely
+        var share = Math.ScaleB(1, -31);
+        var counts = new BetaBinomial(int.MaxValue, new Beta(1, 1));
+
+        Assert.Equal(6 * share, counts.CumulativeProbability(5), 1e-12 * share);
+        Assert.Equal(1 - 6 * share, counts.ProbabilityAbove(5), 1e-15);
+        Assert.Equal(5, counts.Quantile(6 * share));
+        Assert.Equal(1, counts.CumulativeProbability(int.MaxValue));
+        Assert.Equal(0, counts.ProbabilityAbove(int.MaxValue));
+    }
+
+    [Fact]
     public void Quantile_WhenProbabilityIsOne_IsTheNumberOfTrials()
     {
         // so many successes are rare for a share near 1 in 100, and the total rounds to 1 before them

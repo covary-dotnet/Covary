@@ -110,7 +110,7 @@ public sealed record NegativeBinomial
     {
         CheckFromZeroToBelowOne(probability, nameof(probability));
 
-        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
+        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability, ProbabilityAbove, Probability);
     }
 
     /// <summary>The time it takes grows with the mean.</summary>

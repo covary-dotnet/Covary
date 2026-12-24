@@ -18,8 +18,7 @@ internal record DistributionTable(
 /// and 0.3 below them, and of 1e-10 and 1e-300 above. The settings go from tiny shapes to huge ones.
 /// </summary>
 /// <remarks>
-/// Left out, as too few digits are right there: the far end of a Weibull with a shape of a million, and of an inverse
-/// Gaussian with a shape of 1e-14, and quantiles of whole numbers for a probability closer to 1 than 1e-10.
+/// Left out, as too few digits are right there: the far end of an inverse Gaussian with a shape of 1e-14.
 /// </remarks>
 internal static class DistributionTables
 {
@@ -349,8 +348,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 1e-149), (1e-20, 1e-9), (0.3, 5.9722269208288825), (1 - 1e-10, 47.98525903566645),
              (LastBelowOne, 60.61089058055252)]),
-        // its remarks promise 12 digits, but x / 3 is rounded and then raised to the power 1000
-        new(new Weibull(1000, 3), 1e-10,
+        new(new Weibull(1000, 3), Usual,
             [
                 (1.504, -683.9844360870071, 1.3383864649117133e-300, 1),
                 (2.93, -17.777112783236305, 5.576550435881159e-11, 0.9999999999442345),
@@ -588,7 +586,6 @@ internal static class DistributionTables
                 (1937, -691.7266642697118, 1, 9.013708470453376e-301)
             ],
             [(1e-300, 1), (1e-20, 1), (0.3, 1), (1 - 1e-10, 65)]),
-        // Quantile(1 - 1e-10) should be 1151292531, and is 27 less, as it goes by a cumulative probability near 1
         new(Geometric.CountingTrials(2e-8), Usual,
             [
                 (1, -17.72753356339242, 2e-8, 0.99999998),
@@ -596,7 +593,7 @@ internal static class DistributionTables
                 (1151292535, -40.75338447365093, 0.9999999999, 9.999999996819462e-11),
                 (2147483645, -60.67720687288916, 1, 2.224302620254936e-19)
             ],
-            [(1e-300, 1), (1e-20, 1), (0.3, 17833748)]),
+            [(1e-300, 1), (1e-20, 1), (0.3, 17833748), (1 - 1e-10, 1151292531), (LastBelowOne, 1836840011)]),
         new(NegativeBinomial.CountingFailures(3, 0.2), Usual,
             [
                 (0, -4.828313737302301, 0.008000000000000002, 0.992),
