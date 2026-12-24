@@ -179,7 +179,7 @@ public class DifferentialEquationRules
                 slowest = Math.Min(slowest, Math.Abs(target - end) * room.Rate);
 
                 // where y passes end slowly, a small error in y moves the time more
-                var allowed = 50 * tolerance * Math.Max(1, 50 * room.Unit);
+                var allowed = 10 * tolerance * Math.Max(1, 50 * room.Unit);
                 Assert.InRange(Math.Abs(y - exact), 0, allowed);
                 Assert.InRange(Math.Abs(time - exactTime), 0, allowed / slowest);
             }
