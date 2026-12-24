@@ -274,7 +274,7 @@ public class PageTests
         Assert.Contains("""A share of<a href="/library/shapes/shape/"><code>Shape</code></a>.""", page);
         Assert.Contains("<code>T</code>: A unit.", page);
         Assert.Contains("""<code>share</code>: Up to 1<a href="/library/shapes/shape/">""", page);
-        Assert.Contains("<pre><code>Quantile(1)</code></pre>", page);
+        Assert.Contains("<pre data-language=\"csharp\"><code><span>Quantile(<span>1</span>)</span></code></pre>", page);
         Assert.Contains("Returns: A value.", page);
         Assert.Contains("Throws<code>ArgumentException</code>: No values.", page);
 

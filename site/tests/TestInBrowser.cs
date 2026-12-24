@@ -56,6 +56,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("The search finds a type, and Back returns to the results", Search),
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
     ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
+    ("The examples switch to F#, and the next page starts with it", ExamplesSwitch),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
@@ -246,6 +247,23 @@ async Task TreeIsReadyAtOnce()
     await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = false });
     await chrome.Send("Page.removeScriptToEvaluateOnNewDocument",
         new() { ["identifier"] = (string)watcher["identifier"]! });
+}
+
+async Task ExamplesSwitch()
+{
+    const string Shown = """
+        [...document.querySelectorAll('.code-block pre')].filter(code => code.offsetParent)
+            .map(code => code.dataset.language).join()
+        """;
+    await chrome.Open("/library/plots/");
+    await chrome.Expect($"{Shown} === 'csharp'");
+    await chrome.Run("document.querySelector('[data-show=fsharp]').click()");
+    await chrome.Expect($"{Shown} === 'fsharp'");
+
+    await chrome.Open("/library/data/");
+    await chrome.Expect($"{Shown} === 'fsharp' && document.querySelector('[data-show=fsharp]').ariaPressed === 'true'");
+    await chrome.Run("document.querySelector('[data-show=csharp]').click()");
+    await chrome.Expect($"{Shown} === 'csharp'");
 }
 
 async Task OpenLesson()

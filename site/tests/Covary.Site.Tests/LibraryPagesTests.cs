@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace Covary.Site.Tests;
@@ -216,9 +217,8 @@ public class LibraryPagesTests
             public class Disc { }
             """);
 
-        Assert.Contains(
-            "<pre><code>// two of them\nif (one)\n{\n    Add();\n}</code></pre>",
-            site.Pages["/library/shapes/disc/"].ReplaceLineEndings("\n"));
+        var text = WebUtility.HtmlDecode(Regex.Replace(site.Pages["/library/shapes/disc/"], "<[^>]*>", ""));
+        Assert.Contains("// two of them\nif (one)\n{\n    Add();\n}", text);
     }
 
     private static SiteResult BuildLibrary(string code) => TestSite.Build(

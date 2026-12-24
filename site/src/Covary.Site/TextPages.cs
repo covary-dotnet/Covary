@@ -59,7 +59,8 @@ public static class TextPages
     }
 
     private static string WritePackage(LibraryPackage package) =>
-        $"# {package.Name}\n\n{package.Description}\n\n{Code(package.Example)}\n\n## Types\n\n{ListTypes(package)}";
+        $"# {package.Name}\n\n{package.Description}\n\n{Code(package.Example)}{InFSharp(package.Name)}" +
+        $"\n\n## Types\n\n{ListTypes(package)}";
 
     private static string ListTypes(LibraryPackage package) => string.Concat(package.Areas
         .SelectMany(area => area.Types)
@@ -69,7 +70,7 @@ public static class TextPages
     {
         var text = new StringBuilder($"# {type.Name}\n\n");
         text.Append(Code($"using {type.Namespace};\n\n{Join(type.Declaration)}"));
-        text.Append(WriteComment(type.Comment));
+        text.Append(WriteComment(type.Comment, type.Name.Split('<')[0]));
         foreach (var group in type.Groups)
         {
             foreach (var member in group.Members)
@@ -77,7 +78,7 @@ public static class TextPages
                 text.Append($"\n\n## {NameOf(member)}\n\n");
                 if (group.Receiver is not null) text.Append($"Called on `{Join(group.Receiver)}`.\n\n");
                 text.Append(Code(Join(member.Signature)));
-                text.Append(WriteComment(member.Comment));
+                text.Append(WriteComment(member.Comment, FSharpExamples.NameOf(type.Name, member)));
             }
         }
 
@@ -88,10 +89,11 @@ public static class TextPages
     private static string NameOf(LibraryMember member) =>
         Regex.Split(Join(member.Signature.Skip(member.NameAt)), @"[(\[]| \{")[0];
 
-    private static string WriteComment(LibraryComment comment)
+    /// <param name="name">Such as Integral.Between, to find its example in F#.</param>
+    private static string WriteComment(LibraryComment comment, string name)
     {
         var parts = new[] { comment.Summary, comment.Remarks }
-            .Append(comment.Example)
+            .Append(comment.Example == "" ? "" : comment.Example + WebUtility.HtmlEncode(InFSharp(name)))
             .Append(comment.Returns == "" ? "" : $"Returns: {comment.Returns}")
             .Append(string.Join("\n", comment.Parameters.Select(part => $"- `{part.Name}`: {part.Text}")))
             .Append(string.Join("\n", comment.Exceptions.Select(part => $"- Throws {part.Type}: {part.Text}")));
@@ -110,11 +112,14 @@ public static class TextPages
         html = Regex.Replace(html, "\\s*</?p>\\s*", "\n\n");
 
         // a line of a comment starts where the code around it does, and in Markdown that would mean something
-        html = string.Concat(Regex.Split(html, "(```csharp.*?```)", RegexOptions.Singleline)
+        html = string.Concat(Regex.Split(html, "(```[cf]sharp.*?```)", RegexOptions.Singleline)
             .Select((part, i) => i % 2 == 0 ? Regex.Replace(part, "\n +", "\n") : part));
 
         return Regex.Replace(WebUtility.HtmlDecode(html), "\n{3,}", "\n\n").Trim();
     }
+
+    private static string InFSharp(string name) =>
+        FSharpExamples.Find(name) is { } code ? $"\n\nIn F#:\n\n```fsharp\n{code}\n```" : "";
 
     private static string LinkTo(string page) => SiteSetup.Home + AddressOf(page);
 

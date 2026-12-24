@@ -119,6 +119,8 @@ jobs:
           ls out/fonts/{inter-regular,inter-semibold,inter-italic,jetbrains-mono,newsreader}.woff2
       - name: Check that a page asks for the newest style sheet, and not for one that a browser kept
         run: grep --quiet '"/site.css?v=' out/index.html
+      - name: Check that the examples in F# run, and print what they say
+        run: dotnet run site/tests/RunFSharp.cs
       - name: Test the site in Chrome, which this computer has
         run: dotnet run site/tests/TestInBrowser.cs out
       - name: Build and test the site as it is published, without drafts and lessons

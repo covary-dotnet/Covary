@@ -21,6 +21,8 @@
     {
         @* draws nothing before the tree is there, with its lists open *@
         <link rel="expect" href="#main:text" blocking="render">
+        @* the examples start in the language that the reader chose *@
+        <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { }</script>
     }
     @* a message with a link to the page shows the title and the icon *@
     <meta property="og:title" content="@Title">
@@ -120,7 +122,7 @@
     public required RenderFragment ChildContent { get; set; }
 
     // the menu stays at the top of the pages of the docs, which have the tree, and a jump lands below it
-    private bool HasTree => Address == GettingStartedPage.Address || Address.StartsWith(LibraryPage.Address);
+    private bool HasTree => Address.StartsWith(GettingStartedPage.Address) || Address.StartsWith(LibraryPage.Address);
 
     private string? CurrentAt(string link) => link == Address ? "page" : link == Section ? "true" : null;
 }

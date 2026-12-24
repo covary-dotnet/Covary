@@ -15,15 +15,15 @@
                 <section class="@($"{Step} pb-12")">
                     <h2>Add it to a project</h2>
                     <div class="min-w-0 space-y-4">
-                        <p>You need Git and the .NET 10 SDK.</p>
+                        <p>You need Git and the .NET 10 SDK. For F#, see <a href="@FSharpPage.Address">using Covary from F#</a>.</p>
                         <AddPackage Name="@Library[0].Name" NewProject="true" />
                     </div>
                 </section>
-                <section class="@($"{Step} py-12")">
+                <section class="space-y-4 py-12">
                     <h2>Write your first program</h2>
                     <div class="min-w-0 space-y-4">
-                        <p>Replace what is in <code>Program.cs</code> with this, then run <code>dotnet run</code>. The comments show what it prints.</p>
-                        <pre><code><ColoredCode Parts="CSharpColors.Split(Library[0].Example)" /></code></pre>
+                        <p>Replace what is in <code>Program.cs</code>, or <code>Program.fs</code> for F#, with this, then run <code>dotnet run</code>. The comments show what it prints.</p>
+                        <CodeBlock CSharp="@Library[0].Example" FSharp="@FSharpExamples.Find(Library[0].Name)" />
                         <p>Most methods take a plain array, so you can pass <code>[1, 2, 3]</code> straight in.</p>
                     </div>
                 </section>

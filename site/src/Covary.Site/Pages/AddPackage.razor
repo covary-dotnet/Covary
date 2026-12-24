@@ -39,9 +39,15 @@
     [Parameter]
     public bool NewProject { get; set; }
 
+    /// <summary>The language of the new project, or null for C#.</summary>
+    [Parameter]
+    public string? Language { get; set; }
+
     private string[] Commands =>
     [
-        .. NewProject ? (string[])["dotnet new console -o MyMaths", "cd MyMaths"] : [],
+        .. NewProject
+            ? (string[])[$"dotnet new console {(Language is null ? "" : $"--language {Language} ")}-o MyMaths", "cd MyMaths"]
+            : [],
         "git clone https://github.com/covary-dotnet/Covary ../Covary",
         $"dotnet add reference ../Covary/src/{Name}",
     ];

@@ -150,6 +150,7 @@ public sealed class SiteBuilder
     {
         pages.Add(GettingStartedPage.Address, _writer.Write<GettingStartedPage>(
             (nameof(GettingStartedPage.Library), _library)));
+        pages.Add(FSharpPage.Address, _writer.Write<FSharpPage>((nameof(FSharpPage.Library), _library)));
         pages.Add(LibraryPage.Address, _writer.Write<LibraryPage>(
             (nameof(LibraryPage.Library), _library),
             (nameof(LibraryPage.HasAccuracy), withAccuracy)));
@@ -304,7 +305,8 @@ public sealed class SiteBuilder
     private void CheckAddresses(IEnumerable<MarkdownFile> published)
     {
         var taken = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
-        taken.UnionWith([LearnPage.Address, SearchPage.Address, GettingStartedPage.Address, PrivacyPage.Address]);
+        taken.UnionWith([LearnPage.Address, SearchPage.Address, PrivacyPage.Address]);
+        taken.UnionWith([GettingStartedPage.Address, FSharpPage.Address]);
         bool IsTaken(string address) => taken.Contains(address) || address.StartsWith(LibraryPage.Address);
 
         foreach (var file in published.Where(file => IsTaken(file.Address)))

@@ -7,6 +7,7 @@
 @import "tailwindcss" source(none);
 @source "../Pages";
 @source "../CSharpColors.cs";
+@source "../FSharpColors.cs";
 
 /* ---- names. Nothing of Tailwind's own theme is left, so a colour that is not listed here does not exist ---- */
 
@@ -244,9 +245,44 @@
 ::view-transition-new(site-tree) { animation: none; }
 ::view-transition-old(site-tree) { display: none; }
 
+/* outside the layers, to win over the classes of a tab that is not chosen */
+.code-block:not([data-both]) > div:first-child span,
+html:not([data-code=fsharp]) [data-show=csharp],
+html[data-code=fsharp] [data-show=fsharp] { @apply border-apricot text-ink; }
+
 /* ---- what several pages have ---- */
 
 @layer components {
+    /* the box around it has the border */
+    .code-block pre {
+        padding: --spacing(4) --spacing(5);
+        border: 0;
+        border-radius: 0;
+        font-size: 0.875rem; /* so that the longest lines of the READMEs fit, with what they print */
+    }
+
+    .line { display: block; }
+
+    /* a number is not text, so nobody selects or copies it */
+    .numbered {
+        padding-left: --spacing(3);
+        counter-reset: line;
+
+        .line::before {
+            display: inline-block;
+            width: 2ch;
+            margin-right: --spacing(5);
+            color: color-mix(in srgb, var(--color-quiet) 65%, transparent);
+            text-align: right;
+            counter-increment: line;
+            content: counter(line) / "";
+        }
+    }
+
+    /* the head of the page says which language is shown, before anything is drawn */
+    html:not([data-code=fsharp]) [data-both] [data-language=fsharp],
+    html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
+
     .button {
         @apply inline-block rounded-box border border-apricot bg-apricot px-6 py-3 text-base font-semibold text-navy
             no-underline hover:bg-apricot/85;
