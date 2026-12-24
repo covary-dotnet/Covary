@@ -16,6 +16,9 @@ public abstract class Posterior
         "The noise variance is too small for these observations, as when two are very close together. Use a larger " +
         "one. If you wrote the kernel, check that it gives valid covariances";
 
+    // on an even grid several observations are equally near, though rounding can make one of them seem nearer
+    private const double EquallyNear = 1 + 1e-6;
+
     private readonly double[] _y;
     private readonly double[]? _standardErrors;
 
@@ -96,6 +99,8 @@ public abstract class Posterior
     /// <summary>For each observation, the average value at the nearest other ones.</summary>
     private Vector<double> AtNearest(Vector<double> values)
     {
+        if (X.Columns == 1) return AtNearestOnALine(values);
+
         // divide each input by its spread, so hours and metres can be compared
         var points = Matrix<double>.FromColumns(
         [
@@ -109,11 +114,37 @@ public abstract class Posterior
             int[] others = [.. Enumerable.Range(0, values.Length).Where(j => j != i)];
             double[] distances = [.. others.Select(j => TensorPrimitives.Distance(points.Row(i), points.Row(j)))];
 
-            // on an even grid several are equally near, though rounding can make one of them seem nearer
-            var nearest = distances.Min() * (1 + 1e-6);
+            var nearest = distances.Min() * EquallyNear;
 
             return others.Where((_, k) => distances[k] <= nearest).Average(j => values[j]);
         });
+    }
+
+    /// <summary>The same for one input. In the order of x, the nearest ones are just before and just after.</summary>
+    private Vector<double> AtNearestOnALine(Vector<double> values)
+    {
+        double[] x = [.. X.Column(0)];
+        int[] order = [.. Enumerable.Range(0, x.Length)];
+        Array.Sort(x, order);
+
+        var averages = new Vector<double>(x.Length);
+        for (var i = 0; i < x.Length; i++)
+        {
+            var before = i > 0 ? x[i] - x[i - 1] : double.PositiveInfinity;
+            var after = i < x.Length - 1 ? x[i + 1] - x[i] : double.PositiveInfinity;
+            var nearest = Math.Min(before, after) * EquallyNear;
+
+            // there can be several on each side, if they have the same x
+            var (first, last) = (i, i);
+            while (first > 0 && x[i] - x[first - 1] <= nearest) first--;
+            while (last < x.Length - 1 && x[last + 1] - x[i] <= nearest) last++;
+
+            averages[order[i]] = Enumerable.Range(first, last - first + 1)
+                .Where(j => j != i)
+                .Average(j => values[order[j]]);
+        }
+
+        return averages;
     }
 
     /// <summary>Predicts the function value at a point, not including observation noise.</summary>
