@@ -2,8 +2,8 @@
 
   <!--
     It is not in Covary.slnx, so that a call that F# no longer understands does not stop the build of the C# projects.
-    CI runs it after them, and somebody who only writes C# can leave it to us. To run it, call dotnet test in this
-    folder. EveryMember.fs is a report, which the workflow fsharp.yml writes once a week.
+    CI runs it as a job of its own, and somebody who only writes C# can leave it to us. To run it, call dotnet test in
+    this folder. EveryMember.fs is a report, which the workflow fsharp.yml writes once a week.
   -->
 
   <PropertyGroup>

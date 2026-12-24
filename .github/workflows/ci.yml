@@ -98,10 +98,6 @@ jobs:
         run: dotnet run examples/RunReadmes.cs
       - run: dotnet pack Covary.slnx --configuration Release --no-build
         if: env.LIBRARY == 'true'
-      # Last, and not in Covary.slnx, so that everything about the C# code is known by then
-      - name: Check that F# can still call Covary (if only this fails, leave it to us)
-        if: env.LIBRARY == 'true'
-        run: dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release
 
   # On its own, because it downloads Tailwind, and a failed download must not hold up the library
   site:
@@ -189,6 +185,22 @@ jobs:
             10.0.x
             11.0.x
       - run: dotnet test Covary.slnx --configuration Release -p:TestFramework=net11.0
+
+  # On its own, and no merge needs it, so that nobody who writes C# has to wait for a change in F#
+  fsharp:
+    name: F# can still call Covary (if this fails, leave it to us)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.library != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release
 
   # Rounding, line endings and cultures differ between systems and processors
   # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
