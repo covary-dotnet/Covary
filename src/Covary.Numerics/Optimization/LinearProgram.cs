@@ -12,7 +12,7 @@ namespace Covary.Numerics.Optimization;
 /// This is the simplex method, and suits up to about 500 constraints. A step takes time proportional to the inputs
 /// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS. Choose
 /// units so that the factors in one constraint are within about $10^{8}$ of each other. Further apart, rounding can
-/// give a value that is not the best.
+/// give a value that is not the best. The same can happen if two constraints agree to about 9 digits or more.
 /// <para>If only whole numbers make sense, such as how many vans to send, use <see cref="IntegerProgram"/>.</para>
 /// </remarks>
 public sealed class LinearProgram

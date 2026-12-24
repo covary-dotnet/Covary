@@ -12,8 +12,8 @@ namespace Covary.Numerics.LinearAlgebra;
 public static class MatrixOperations
 {
     private const string TooUncertain =
-        "Rounding leaves fewer than about 3 digits of this exponential, because the matrix is so large. If it is " +
-        "rates * time, take a shorter time, or use double if this is float";
+        "Rounding could leave fewer than about 3 digits of this exponential, because the matrix is so large. Try " +
+        "double if this is float. If the matrix is rates * time, a shorter time also helps";
 
     extension<T>(Matrix<T> matrix) where T : IFloatingPointIeee754<T>
     {
@@ -31,12 +31,14 @@ public static class MatrixOperations
 
         /// <summary>
         /// The Moore-Penrose pseudo-inverse $P$, which every matrix has: $Pb$ is the $x$ that brings $Ax$ closest to
-        /// $b$, and the shortest such $x$ if there are several. If $A$ has an inverse, that is $P$.
+        /// $b$, and the shortest such $x$ if there are several. If $A$ has an inverse, and no singular value counts as
+        /// 0, that is $P$.
         /// </summary>
         /// <remarks>
         /// $A = \begin{pmatrix} 1 &amp; 1 \end{pmatrix}$ has no inverse, because $x + y = 2$ has many solutions. $P$ is
         /// $\begin{pmatrix} 0.5 \\ 0.5 \end{pmatrix}$, and $P \cdot 2$ is the shortest, $(1, 1)$. Singular values that
-        /// <see cref="Svd{T}.Values"/> gives as 0 count as 0 here too.
+        /// <see cref="Svd{T}.Values"/> gives as 0 count as 0 here too, so use units that make the entries about equally
+        /// large.
         /// <para>
         /// To solve $Ax = b$, <see cref="Qr{T}"/> is more accurate if $A$ is nearly singular.
         /// </para>
@@ -60,7 +62,8 @@ public static class MatrixOperations
         /// <summary>
         /// The matrix exponential $e^A = I + A + A^2 / 2! + A^3 / 3! + \dots$, which says how a linear system moves. If
         /// $x$ changes at the rate $Ax$, it is $e^{At} x$ after a time $t$, or <c>(A * t).Exponential() * x</c>. It is
-        /// not $e^a$ of each entry $a$.
+        /// not $e^a$ of each entry $a$. It throws if rounding could leave fewer than about 3 digits, as above a size of
+        /// about $4.5 \cdot 10^{12}$, or 8,000 in <c>float</c>.
         /// </summary>
         /// <remarks>
         /// For $A = \begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$, every $x$ moves at a right angle to itself,
@@ -70,9 +73,16 @@ public static class MatrixOperations
         /// The error is compared with the largest entries. A small one beside them can be all rounding error, and so
         /// can a product with a vector in which they cancel. This does not say so.
         /// </para>
+        /// <para>
+        /// The size of $A$ is the larger of $\lVert A^2 \rVert^{1/2}$ and $\lVert A^3 \rVert^{1/3}$, where
+        /// $\lVert \cdot \rVert$ is the largest row sum of magnitudes. Units that make the entries about equally large
+        /// make it smaller. There is no limit for up to 16 variables that can be put in an order where each changes
+        /// only with later ones, such as position, speed and acceleration.
+        /// </para>
         /// </remarks>
         /// <exception cref="CalculationException">
-        /// An entry, or a step on the way to it, is too large to store, or rounding leaves fewer than about 3 digits.
+        /// An entry, or a step on the way to it, is too large to store, or rounding could leave fewer than about 3
+        /// digits.
         /// </exception>
         public Matrix<T> Exponential()
         {
@@ -94,7 +104,18 @@ public static class MatrixOperations
             // the series begins with 1, which rounds away the end of a small entry, and each squaring doubles what that
             // costs. For [-1, 1; 1, -1] * 1e20 all the tries below would agree, on 0 in place of 0.5
             var epsilon = Rounding.MachineEpsilonAsDouble<T>();
-            if (!(epsilon * size <= 0.001)) throw new CalculationException(TooUncertain);
+            if (!(epsilon * size <= 0.001))
+            {
+                // but if A^16 = 0, the series ends within the 18 terms below however large A is, so it needs no
+                // halvings. For position, speed and acceleration, A^3 = 0
+                // take the magnitudes of the entries, or terms that cancel in rounding could make a power 0
+                var power = Matrix<T>.Create(matrix.Rows, matrix.Rows, (i, j) => T.Abs(matrix[i, j]));
+                for (var k = 1; k < 16; k *= 2) power *= power;
+
+                if (LargestRowSum(power) != 0) throw new CalculationException(TooUncertain);
+
+                halvings = 0;
+            }
 
             var result = HalveAndSquare(matrix, halvings);
             var largest = LargestRowSum(result);
