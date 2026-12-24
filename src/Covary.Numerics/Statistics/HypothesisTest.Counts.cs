@@ -1,3 +1,4 @@
+using System.Numerics;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.ValueChecks;
@@ -148,9 +149,10 @@ public static partial class HypothesisTest
     /// </param>
     /// <returns>The count <c>table[0, 0]</c>, and an exact two-sided p-value.</returns>
     /// <remarks>
-    /// The p-value adds up all tables with the same totals that are no more likely than this one, as R and SciPy do.
-    /// SciPy's statistic is the odds ratio, $ad / (bc)$ if the rows are $a$, $b$ and $c$, $d$. The time grows with the
-    /// counts, so if all four are in the millions, use <see cref="ChiSquaredIndependence"/>.
+    /// The p-value adds up all tables with the same totals that are no more likely than this one, as SciPy does. R also
+    /// counts one that is up to 1e-7 more likely, so its p-value can be larger. SciPy's statistic is the odds ratio,
+    /// $ad / (bc)$ if the rows are $a$, $b$ and $c$, $d$. The time grows with the counts, so if all four are in the
+    /// millions, use <see cref="ChiSquaredIndependence"/>.
     /// <para>
     /// For a one-sided p-value, if you predicted a large <c>table[0, 0]</c>, use
     /// <c>NullDistribution.ProbabilityAbove(table[0, 0] - 1)</c>. The 1 keeps the count itself in. For a small one, use
@@ -180,14 +182,54 @@ public static partial class HypothesisTest
         var fewest = hits - Math.Min(hits, table[1, 1]);
         var most = hits + Math.Min(misses, table[1, 0]);
 
-        // 1 and 3 hits are equally likely, but can round differently. 1e-7 is far above that rounding
-        var observed = distribution.Probability(hits);
-        var pValue = Enumerable.Range(fewest, most - fewest + 1)
-            .Select(distribution.Probability)
-            .Where(probability => probability <= observed * (1 + 1e-7))
-            .Sum();
+        // 1 and 3 hits are equally likely, but can round differently. A log is right to 1e-9 or better, so if two are
+        // within 1e-7, count the ways in whole numbers
+        var observed = distribution.LogProbability(hits);
+        var pValue = 0.0;
+        foreach (var other in Enumerable.Range(fewest, most - fewest + 1))
+        {
+            var logProbability = distribution.LogProbability(other);
+            var probability = Math.Exp(logProbability);
+            if (probability == 0) continue;
+
+            var isTooClose = Math.Abs(logProbability - observed) < 1e-7;
+            if (isTooClose ? HasNoMoreWays(table, other) : logProbability < observed) pValue += probability;
+        }
 
         return new(hits, Math.Min(1, pValue), distribution);
+    }
+
+    /// <summary>
+    /// Whether at most as many samples give this number of hits as give <c>table[0, 0]</c>, for the same totals.
+    /// </summary>
+    private static bool HasNoMoreWays(Matrix<int> table, int other)
+    {
+        // K successes among N items and a sample of n give (K choose k) * ((N - K) choose (n - k)) ways to get k
+        // most factors cancel in ways(k + 1) / ways(k) = (K - k) * (n - k) / ((k + 1) * (N - K - n + k + 1))
+        var hits = table[0, 0];
+        var (successes, sampleSize) = ((long)hits + table[0, 1], (long)hits + table[1, 0]);
+        var neither = (long)table[1, 1] - hits;
+
+        // from the smaller count to the larger one, multiply those above the line and those below
+        var (from, to) = (Math.Min(hits, other), Math.Max(hits, other));
+        var above = Product(from, to, k => (successes - k) * (sampleSize - k));
+        var below = Product(from, to, k => (k + 1) * (neither + k + 1));
+
+        return other > hits ? above <= below : below <= above;
+    }
+
+    /// <summary>The product of factor(k) for k from one number up to, but not including, another.</summary>
+    private static BigInteger Product(long from, long to, Func<long, long> factor)
+    {
+        // each half on its own, so that the long multiplications are few
+        if (to - from > 1)
+        {
+            var middle = (from + to) / 2;
+
+            return Product(from, middle, factor) * Product(middle, to, factor);
+        }
+
+        return from == to ? 1 : factor(from);
     }
 
     private static void CheckCounts(Matrix<int> table)
