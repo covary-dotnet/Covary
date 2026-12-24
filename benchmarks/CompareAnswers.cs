@@ -33,7 +33,7 @@ foreach (var (name, answers) in new[] { ("main", main), ("the branch", here) })
 {
     var alone = answers.Values.Where(answer => !compared.Contains(answer)).GroupBy(answer => answer.Area)
         .Select(area => $"{area.Count():N0} about {area.Key}").ToArray();
-    if (alone.Length > 0) missing.Add($"Only {name} answered {string.Join(", ", alone)}.");
+    if (alone.Length > 0) missing.Add($"Only {name} could answer {string.Join(", ", alone)}.");
 }
 
 var changes = new List<Change>();
@@ -69,31 +69,35 @@ var counts = new[]
     (changes.Count - lost.Length - gained, "others changed"),
 }.Where(count => count.Item1 > 0).Select(count => count.Item1 > 1 ? $"{count.Item1:N0} {count.Item2}"
     : $"1 {count.Item2.Replace("s are", " is").Replace(" errors", " an error").Replace("others", "other")}").ToArray();
-var comment = new StringBuilder();
-if (missing.Count > 0) comment.AppendLine($"**Some questions were not compared.** {string.Join(' ', missing)}\n");
-if (Run("git", "diff", "--name-only", start, "--", questions) != "")
-{
-    comment.AppendLine("The branch also changes the questions, which are those of the branch for both.\n");
-}
-
-var areas = string.Join(", ", pairs.Select(pair => pair.Now.Area).Distinct());
-var nothing = missing.Count > 0 ? "No other answer changed" : "No answer changed";
-comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : nothing)}**, "
-    + $"of {pairs.Count:N0} about {areas}. {small:N0} more moved by less than their question allows.");
+var nothing = missing.Count > 0 ? "No other answers changed" : "No answers changed";
+var comment = new StringBuilder("## Does this change any answers?\n\n");
+comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : nothing)}.**");
+if (small > 0) comment.AppendLine($"\nMoved slightly, within the allowed error: {small:N0}.");
+if (missing.Count > 0) comment.AppendLine($"\n### Not compared\n\n{string.Join("\n\n", missing)}");
 if (changes.Count > 0)
 {
     // the first of each group before the second of any, so that one fault cannot hide another
     var rows = groups.SelectMany(group => group.Take(3).Select((change, place) => (change, place, group)))
         .OrderBy(row => row.place).Take(20).OrderBy(row => Array.IndexOf(groups, row.group));
-    comment.AppendLine("\n| | Input | main | This branch |\n| --- | --- | --- | --- |");
+    comment.AppendLine("\n### What changed\n\n| | Input | main | This pull request |\n| --- | --- | --- | --- |");
     foreach (var (change, _, group) in rows)
     {
-        comment.AppendLine($"| {change.Kind}{Apart(change)}. One of {group.Count():N0} in {change.Now.Area} "
+        comment.AppendLine($"| {change.Kind}{Apart(change)} (1 of {group.Count():N0} in {change.Now.Area}) "
             + $"| {Code(change.Now.Question, 500)} | {Code(Show(change.Old), 120)} | {Code(Show(change.Now), 120)} |");
     }
 
-    comment.AppendLine("\nchanges.txt, which is attached to the run, has all of them, and each input whole.");
+    comment.AppendLine("\nThe full list, with complete inputs, is in changes.txt, attached to the run.");
 }
+
+comment.AppendLine($"\n### How this was checked\n\nThe same {pairs.Count:N0} calculations were run on main and on this "
+    + "pull request, and each pair of answers was compared. Anything outside those calculations is not checked.");
+if (Run("git", "diff", "--name-only", start, "--", questions) != "")
+{
+    comment.AppendLine("\nThis pull request also changes the calculations. Both versions ran the new ones.");
+}
+
+var areas = pairs.GroupBy(pair => pair.Now.Area).Select(area => $"- {area.Key}: {area.Count():N0}");
+comment.AppendLine($"\n<details><summary>What was covered</summary>\n\n{string.Join('\n', areas)}\n\n</details>");
 
 var all = new StringBuilder();
 foreach (var group in groups)
@@ -135,7 +139,8 @@ Dictionary<(string Area, string Question, int Time), Answer> Ask(string name, st
     // the question is on one line, and its answer on the next. After a crash or an endless loop, the last has none
     var options = new JsonSerializerOptions { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
     var lines = File.ReadAllLines(folder + ".txt").Chunk(2).ToArray();
-    if (!hasEnded) missing.Add($"On {name} it stopped at {Code(lines[^1][0], 300)} ({Code(FirstLine(error), 200)}).");
+    if (!hasEnded) missing.Add(
+        $"The run on {name} stopped at {Code(lines[^1][0], 300)} ({Code(FirstLine(error), 200)}).");
     return lines.Where(line => line.Length == 2)
         .Select(line => JsonSerializer.Deserialize<Answer>(line[1], options)! with { Question = line[0] })
         .GroupBy(answer => (answer.Area, answer.Question))
@@ -196,7 +201,7 @@ static double Distance(double[] old, double[] now)
 }
 
 static string Apart(Change change) => !double.IsFinite(change.Size) ? ""
-    : change.Size >= 0.01 ? $", {100 * change.Size:F0}% apart" : $", {100 * change.Size:G2}% apart";
+    : change.Size >= 0.01 ? $", differs by {100 * change.Size:F0}%" : $", differs by {100 * change.Size:G2}%";
 
 static string Show(Answer answer) => answer.Error is not null ? FirstLine(answer.Error)
     : answer.Numbers.Length == 1 ? $"{answer.Numbers[0]}" : $"[{string.Join(", ", answer.Numbers)}]";
@@ -206,7 +211,7 @@ static string FirstLine(string text) => text.Trim().Split('\n')[0].Trim();
 // between backticks nothing is a link or a mention. A | would end the cell of the table
 static string Code(string text, int most) =>
     $"`{Regex.Replace(text.Length > most ? text[..most] : text, @"[`\\\s]+", " ").Replace("|", "\\|")}`"
-    + (text.Length > most ? " and so on" : "");
+    + (text.Length > most ? "..." : "");
 
 static string Run(string program, params string[] arguments) =>
     TryRun(120, out var output, program, arguments) ? output
