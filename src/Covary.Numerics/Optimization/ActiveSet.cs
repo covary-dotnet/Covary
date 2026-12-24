@@ -99,7 +99,7 @@ internal sealed class ActiveSet
             (slopes, sizes) = Slopes();
         }
 
-        var best = ChooseToLetGo(slopes, sizes);
+        var best = ChooseToLetGo(slopes, sizes, PathOf);
         if (best < 0)
         {
             // rounding of a price of 0 can have the wrong sign, as if a limit on the other side held the answer back
@@ -108,10 +108,7 @@ internal sealed class ActiveSet
             return SimplexOutcome.Optimal;
         }
 
-        // when it moves, the slopes of the free ones change. So they move along, by just enough to keep them at 0
-        var direction = -Math.Sign(slopes[best]);
-        var path = Path(free, -direction * cholesky.Solve(bends * Moves([best]).Column(0)));
-        path[best] = direction;
+        var path = PathOf(best);
 
         // rounding makes 1e-17 of a 0, and along a flat path of any length that would meet a limit far away. So leave
         // out an amount that alone would bend the value by almost nothing, beside the others
@@ -134,21 +131,37 @@ internal sealed class ActiveSet
 
         _isStuck = distance == 0;
         return null;
+
+        // when it moves, the slopes of the free ones change. So they move along, by just enough to keep them at 0
+        double[] PathOf(int column)
+        {
+            var direction = -Math.Sign(slopes[column]);
+            var path = Path(free, -direction * cholesky.Solve(bends * Moves([column]).Column(0)));
+            path[column] = direction;
+            return path;
+        }
     }
 
     /// <summary>The column of a held variable that lowers the value if it moves off its limit, or -1.</summary>
-    private int ChooseToLetGo(double[] slopes, double[] sizes)
+    private int ChooseToLetGo(double[] slopes, double[] sizes, Func<int, double[]> pathOf)
     {
-        var rounding = AlongColumns(InputRounding(), Math.Abs);
+        var rounding = InputRounding();
         var best = -1;
         for (var j = 0; j < _n; j++)
         {
             var v = _table.Held[j];
-            if (_isFree[v] || Math.Abs(slopes[j]) <= Flat * sizes[j] + rounding[j]) continue;
+            if (_isFree[v] || Math.Abs(slopes[j]) <= Flat * sizes[j]) continue;
             if (slopes[j] < 0 ? _table.Values[v] >= _table.High[v] : _table.Values[v] <= _table.Low[v]) continue;
 
             // the steepest, or the first after a step that did not move, for the reason in Simplex
-            if (best < 0 || (_isStuck ? v < _table.Held[best] : Math.Abs(slopes[j]) > Math.Abs(slopes[best]))) best = j;
+            var isNext = best < 0 || (_isStuck ? v < _table.Held[best] : Math.Abs(slopes[j]) > Math.Abs(slopes[best]));
+            if (!isNext) continue;
+
+            // inputs that are wrong by e change the slope along d by (H * d) . e, which is 0 where the value is flat
+            var path = pathOf(j);
+            var bend = _hessian * Vector<double>.From(Rates(path).AsSpan(0, _n));
+            var least = Enumerable.Range(0, _n).Sum(i => Math.Abs(bend[i]) * rounding[i]);
+            if (TensorPrimitives.Dot<double>(slopes, path) < -least) best = j;
         }
 
         return best;
@@ -274,8 +287,8 @@ internal sealed class ActiveSet
     }
 
     /// <summary>
-    /// What the rounding of the inputs does to the slope of each. If x is (3 - y) / 2 and y is 3, x may be 2e-16 and
-    /// not 0, and where the slope of x is x / 5, that looks like a slope to follow.
+    /// The rounding of each input that a constraint gives. If x is (3 - y) / 2 and y is 3, x may be 2e-16 and not 0,
+    /// and where the slope of x is x / 5, that looks like a slope to follow.
     /// </summary>
     private Vector<double> InputRounding()
     {
@@ -290,7 +303,7 @@ internal sealed class ActiveSet
             if (sizes.Length > 0) rounding[v] = 1e-15 * sizes.Min();
         }
 
-        return _hessianSizes * Vector<double>.From(rounding);
+        return Vector<double>.From(rounding);
     }
 
     /// <summary>From an amount for each input alone to one for each column, which moves several inputs.</summary>
@@ -349,7 +362,7 @@ internal sealed class ActiveSet
         // the inputs are only known to 1e-16 of the largest, so one that should be 0 can be 1e-17. This is what it does
         // to the slopes and the prices. Without it, a portfolio that is all in a deposit without risk was refused
         var known = 1e-15 * Math.Abs(TensorPrimitives.MaxMagnitude<double>(_table.Values.AsSpan(0, _n)));
-        var rounding = _hessianSizes * Vector<double>.Create(_n, _ => known) + InputRounding();
+        var rounding = _hessianSizes * (Vector<double>.Create(_n, _ => known) + InputRounding());
         var priceRounding = AlongColumns(rounding, Math.Abs);
 
         for (var i = 0; i < _n; i++)

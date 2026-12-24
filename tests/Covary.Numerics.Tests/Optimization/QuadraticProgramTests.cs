@@ -330,6 +330,48 @@ public class QuadraticProgramTests
         AssertClose([1 - 1e-8 / 1.5, 1e-8 / 0.75], program.Position);
     }
 
+    [Fact]
+    public void Minimize_WhenFiveSquaresMeetOnAConstraint_FindsTheirCentre()
+    {
+        // each square is 0 at its centre, and there 2 * -3 + 1 + 2 * 2 + 2 * -3 - 3 * 0 = -7. The four that are free
+        // are not quite at a slope of 0, and that counts for the fifth
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([
+                [2, 0, 0, 0, 0], [0, 8, 0, 0, 0], [0, 0, 3, 0, 0], [0, 0, 0, 2, 0], [0, 0, 0, 0, 6]]),
+            [6, -8, -6, 6, 0], [AtMost([2, 1, 2, 2, -3], -7)], lower: []);
+
+        AssertClose([-3, 1, 2, -3, 0], program.Position);
+    }
+
+    [Fact]
+    public void Minimize_WhenALargeInputHidesASmallSlope_StillFollowsIt()
+    {
+        // (x - y - 1)^2 / 2 - 1e-7z, where w is 1e9 and w + x - z = 1e9. So x is z, y follows at x - 1, and only the
+        // limit of 10 stops z. The rounding of x beside 1e9 is about 1e-7, but the square is flat that way
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[0, 0, 0, 0], [0, 1, -1, 0], [0, -1, 1, 0], [0, 0, 0, 0]]),
+            [0, -1, 1, -1e-7],
+            [Exactly([1, 1, 0, -1], 1e9)],
+            lower: [1e9, 0, -5, 0],
+            upper: [1e9, 100, 100, 10]);
+
+        AssertClose([1e9, 10, 9, 10], program.Position);
+        Assert.Equal(-0.5 - 1e-6, program.Value, 1e-12);
+    }
+
+    [Fact]
+    public void Minimize_WhenASlopeIsJustAboveTheRounding_FollowsIt()
+    {
+        // x^2 / 2 + z^2 / 2 - 1e-10z, where w is 1000 and w + x - z = 1000. So x is z, and the slope 2z - 1e-10 is 0
+        // at 5e-11. An x worked out beside 1000 is rounded by about 1e-13
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[0, 0, 0], [0, 1, 0], [0, 0, 1]]), [0, 0, -1e-10], [Exactly([1, 1, -1], 1000)],
+            lower: [1000, 0, 0], upper: [1000, 10, 10]);
+
+        Assert.Equal(5e-11, program.Position[1], 1e-12);
+        Assert.Equal(5e-11, program.Position[2], 1e-12);
+    }
+
     [Theory]
     [InlineData(1e-3)]
     [InlineData(1e-9)]
