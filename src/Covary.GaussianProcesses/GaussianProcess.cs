@@ -109,9 +109,10 @@ public sealed class GaussianProcess(
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of $y$, counted from the prior mean, as it can be far from
-    /// the center of a Linear kernel.
+    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
+    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
+    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
+    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -124,9 +125,10 @@ public sealed class GaussianProcess(
     /// input, such as an hour. The kernel needs a length scale for each, as in <c>new Rbf([6, 1000], 50)</c>, or On.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of $y$, counted from the prior mean, as it can be far from
-    /// the center of a Linear kernel.
+    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
+    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
+    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
+    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
