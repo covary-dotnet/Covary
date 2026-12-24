@@ -14,7 +14,7 @@ public class NistNonlinearTests
     // the curve, and how many digits have to agree with NIST's from both starts: those of the parameters, and those of
     // their standard errors. NIST prints 11 digits, and 9 is the most that is asked here
     // another computer rounds differently, and the search then stops elsewhere. So each number is at least half a digit
-    // below the worst of 1,200 trials, with the points in other orders, the last bit of the curve and its derivatives
+    // below the worst of 2,100 trials, with the points in other orders, the last bit of the curve and its derivatives
     // changed, or both
     // the standard errors come from the derivatives one step before the answer, so most have a digit or two less
     public static TheoryData<string, Func<double, Vector<Dual>, Dual>, int, int> Curves => new()
@@ -56,7 +56,7 @@ public class NistNonlinearTests
 
         // how a pasture and onions grow: slowly, then fast, then slowly again
         { "Rat42", (x, p) => p[0] / (1 + Dual.Exp(p[1] - p[2] * x)), 9, 7 },
-        { "Rat43", (x, p) => p[0] / Dual.Pow(1 + Dual.Exp(p[1] - p[2] * x), 1 / p[3]), 7, 7 },
+        { "Rat43", (x, p) => p[0] / Dual.Pow(1 + Dual.Exp(p[1] - p[2] * x), 1 / p[3]), 7, 6 },
 
         // the air pressure at Easter Island less that at Darwin, each month: a year, and two cycles of unknown length
         { "ENSO", ThreeCycles, 5, 6 },

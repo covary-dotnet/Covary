@@ -12,7 +12,7 @@ public class NistLinearTests
 {
     // the degree of the curve in x, and how many digits have to agree with NIST's: those of the coefficients, and those
     // of their standard errors, the residuals, R^2 and F
-    // another computer rounds differently, so each number is at least half a digit below the worst of 1,200 trials,
+    // another computer rounds differently, so each number is at least half a digit below the worst of 2,100 trials,
     // with the points in other orders, another last bit in the powers that are not whole numbers, or both
     public static TheoryData<string, int, int, int> WithIntercept => new()
     {
