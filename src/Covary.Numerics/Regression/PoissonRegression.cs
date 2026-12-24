@@ -9,13 +9,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// The mean count at each x, such as the accidents in a month. It is exp(line), where
-/// line = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ..., fitted by maximum likelihood as if each count were a
-/// <see cref="Poisson"/>. This is a generalised linear model with a log link: the line is the log of the mean.
+/// The mean count $\mu$ at each $x$, such as the accidents in a month. It is $\mu = e^z$ for a line
+/// $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood as if each count were a <see cref="Poisson"/>.
+/// Here $b_0$ is the intercept, and $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0. This is a
+/// generalised linear model with a log link: the line is the log of the mean, $z = \log \mu$.
 /// </summary>
 /// <remarks>
-/// When an input goes up by 1, the mean is multiplied by Math.Exp(slope). The points must be independent. If the counts
-/// come from different times, distances or numbers of people, pass those as exposures, and the curve is a rate.
+/// When an input goes up by 1, the mean is multiplied by $e^b$, where $b$ is its slope. The points must be independent.
+/// If the counts come from different times, distances or numbers of people, pass those as exposures, and the curve is a
+/// rate.
 /// <para>
 /// The standard errors, intervals and tests assume that the counts vary as a Poisson does. Most real counts vary more,
 /// and then the errors are too small. Look at <see cref="Dispersion"/>, and if it is clearly above 1, use
@@ -69,7 +71,7 @@ public sealed class PoissonRegression
     /// </summary>
     public bool IsQuasiPoisson { get; }
 
-    /// <summary>Fits the curve to one input. It needs at least three points, and x has to vary.</summary>
+    /// <summary>Fits the curve to one input. It needs at least three points, and $x$ has to vary.</summary>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
     public static PoissonRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<int> y)
     {
@@ -83,7 +85,7 @@ public sealed class PoissonRegression
     /// of drivers who drove 500 and 4,000 km. The mean count is then the exposure times the curve.
     /// </summary>
     /// <param name="x">Where each count was made.</param>
-    /// <param name="y">The counts themselves, and not rates, in the same order as x.</param>
+    /// <param name="y">The counts themselves, and not rates, in the same order as $x$.</param>
     /// <param name="exposures">
     /// The time, the distance or the number of people behind each count, above 0. The curve is the mean for an exposure
     /// of 1, so with 0.5 and 4 for 500 and 4,000 km, it is the accidents in 1,000 km.
@@ -98,8 +100,8 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The inputs separate some counts of 0 from the rest, such as a group where nothing happened. A mean closer to 0
@@ -110,7 +112,7 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// Fits several inputs at once to counts that come from different times, distances or numbers of people, with one
-    /// row in x for each point and one column for each input.
+    /// row in $x$ for each point and one column for each input.
     /// </summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
@@ -178,7 +180,7 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// The mean count at x. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
+    /// The mean count at $x$. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
     /// </summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows how the curve goes on.</remarks>
     public double Predict(double x) => Predict([x]);
@@ -194,13 +196,13 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// How far the slope of an input is likely to be from the true one, if the counts vary as a Poisson does: about the
-    /// standard deviation it would have if we could draw y again many times. After <see cref="AsQuasiPoisson"/> it
+    /// standard deviation it would have if we could draw $y$ again many times. After <see cref="AsQuasiPoisson"/> it
     /// allows for <see cref="Dispersion"/>. Inputs are counted from 0.
     /// </summary>
     public double StandardErrorOfSlope(int input) => ErrorScale * _line.StandardErrorOfSlope(input);
 
     /// <summary>
-    /// A confidence interval for the true slope of an input. Math.Exp of both ends gives one for the number that
+    /// A confidence interval for the true slope of an input. <c>Math.Exp</c> of both ends gives one for the number that
     /// multiplies the mean. Inputs are counted from 0.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence)
@@ -264,7 +266,7 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// A confidence interval for the true mean at x, for an exposure of 1 if you passed exposures. It stays above 0.
+    /// A confidence interval for the true mean at $x$, for an exposure of 1 if you passed exposures. It stays above 0.
     /// New counts often fall outside it, because they vary around the mean.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>

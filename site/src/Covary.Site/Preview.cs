@@ -32,6 +32,7 @@ public sealed class Preview
     private readonly string _content;
     private readonly IReadOnlyList<LibraryPackage> _library;
     private readonly string _output;
+    private readonly bool _withLessons;
 
     // one place is enough for any number of changes, because every file is read again
     private readonly Channel<bool> _changes = Channel.CreateBounded<bool>(1);
@@ -41,11 +42,12 @@ public sealed class Preview
     /// <param name="content">The folder of the lessons. Their code is compiled here after each change.</param>
     /// <param name="library">The packages, whose types get a page each.</param>
     /// <param name="output">A folder with the style sheets and scripts. The pages stay in memory.</param>
-    public Preview(string content, IReadOnlyList<LibraryPackage> library, string output)
+    public Preview(string content, IReadOnlyList<LibraryPackage> library, string output, bool withLessons = true)
     {
         _content = content;
         _library = library;
         _output = output;
+        _withLessons = withLessons;
     }
 
     /// <summary>Runs until somebody stops it.</summary>
@@ -125,7 +127,7 @@ public sealed class Preview
             }
 
             var content = new ContentFolder(pages.Select(file => new MarkdownFile(file.Name, file.Text)));
-            var result = SiteBuilder.Build(content, createLesson, _library, withDrafts: true);
+            var result = SiteBuilder.Build(content, createLesson, _library, withDrafts: true, _withLessons);
 
             return site with
             {

@@ -15,8 +15,8 @@ public static class Nuts
     /// Runs four chains, and gives their draws. Each draw holds a value for every unknown, in the order of initial.
     /// </summary>
     /// <param name="logDensity">
-    /// The log of the density, up to a constant, and its gradient, such as p => Gradient.ByReverseMode(LogDensity, p).
-    /// It is called from this thread, one call at a time.
+    /// The log of the density, up to a constant, and its gradient, such as
+    /// <c>p => Gradient.ByReverseMode(LogDensity, p)</c>. It is called from this thread, one call at a time.
     /// </param>
     /// <param name="initial">A guess for each unknown, inside its limits.</param>
     /// <param name="initialSpread">
@@ -41,7 +41,7 @@ public static class Nuts
     /// </param>
     /// <remarks>
     /// Choose this over Metropolis for more than about 10 unknowns. It suits up to about 200, and none that are whole
-    /// numbers, or that a condition such as p[0] &lt; p[1] cuts off.
+    /// numbers, or that a condition such as $p_0 &lt; p_1$ cuts off.
     /// <para>
     /// Where the density bends too sharply for a step, the step diverges, and the draws can miss that part, so Draws
     /// refuses to answer. PyMC and Stan only warn there, which is why targetAcceptance is 0.95 here and not their 0.8.

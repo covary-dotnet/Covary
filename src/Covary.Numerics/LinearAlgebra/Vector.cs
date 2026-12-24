@@ -11,16 +11,19 @@ namespace Covary.Numerics.LinearAlgebra;
 /// addition: 2,048 + 1 is 2,048.
 /// </typeparam>
 /// <remarks>
-/// As with arrays, v == w is false for two vectors with the same numbers. To compare them, use
-/// v.ToArray().SequenceEqual(w.ToArray()), or see whether their distance, (v - w).Norm, is small enough.
+/// As with arrays, <c>v == w</c> is false for two vectors with the same numbers. To compare them, use
+/// <c>v.ToArray().SequenceEqual(w.ToArray())</c>, or see whether their distance, <c>(v - w).Norm</c>, is small enough.
 /// </remarks>
+/// <param name="length">The number of entries, which all start at 0.</param>
 [CollectionBuilder(typeof(VectorOperations), nameof(VectorOperations.CreateVector))]
 public sealed class Vector<T>(int length) where T : INumberBase<T>
 {
     private readonly T[] _values = new T[length];
 
+    /// <summary>The number of entries.</summary>
     public int Length => length;
 
+    /// <summary>One entry, counted from 0.</summary>
     public T this[int index]
     {
         get => Entry(index);
@@ -30,6 +33,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
     /// <summary>A copy of part of the vector, so writing to it does not change this one.</summary>
     public Vector<T> this[Range range] => From(AsSpan()[range]);
 
+    /// <summary>The entries as a read-only span, without a copy.</summary>
     public ReadOnlySpan<T> AsSpan() => _values;
 
     /// <summary>The vector's own storage, so writing to the span changes the vector.</summary>
@@ -50,6 +54,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public ReadOnlySpan<T>.Enumerator GetEnumerator() => AsSpan().GetEnumerator();
 
+    /// <summary>Builds a vector by working out each entry from its index.</summary>
     public static Vector<T> Create(int length, Func<int, T> entry)
     {
         var result = new Vector<T>(length);
@@ -70,6 +75,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Joins two vectors: the entries of $a$, and then those of $b$.</summary>
     public static Vector<T> Concat(Vector<T> a, Vector<T> b)
     {
         // intentionally allowing concat of 0 length vectors.
@@ -82,7 +88,10 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>The sum of this[i] * other[i]. Complex values are not conjugated, unlike in InnerProduct.</summary>
+    /// <summary>
+    /// The dot product $\sum_i v_i w_i$ of this vector $v$ and another, $w$. Complex values are not conjugated, unlike
+    /// in InnerProduct.
+    /// </summary>
     public T Dot(Vector<T> other)
     {
         CheckSameLength(other);
@@ -102,7 +111,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return Dot(a[..half], b[..half]) + Dot(a[half..], b[half..]);
     }
 
-    /// <summary>The matrix where entry (i, j) is this[i] * other[j]. Complex values are not conjugated.</summary>
+    /// <summary>The matrix $vw^T$, where entry $(i, j)$ is $v_i w_j$. Complex values are not conjugated.</summary>
     public Matrix<T> OuterProduct(Vector<T> other)
     {
         var result = new Matrix<T>(Length, other.Length);
@@ -114,6 +123,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Multiplies entry by entry. For the dot product, use Dot.</summary>
     public Vector<T> PointwiseMultiply(Vector<T> other)
     {
         CheckSameLength(other);
@@ -125,6 +135,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
 
     // ----- operator overloads ------
 
+    /// <summary>The sum, entry by entry.</summary>
     public static Vector<T> operator +(Vector<T> a, Vector<T> b)
     {
         a.CheckSameLength(b);
@@ -134,6 +145,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>The difference, entry by entry.</summary>
     public static Vector<T> operator -(Vector<T> a, Vector<T> b)
     {
         a.CheckSameLength(b);
@@ -143,6 +155,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Every entry with its sign changed.</summary>
     public static Vector<T> operator -(Vector<T> v)
     {
         var result = new Vector<T>(v.Length);
@@ -150,7 +163,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>Adds the number to every entry. A textbook writes v + scalar * 1, with a vector of ones.</summary>
+    /// <summary>Adds the number to every entry. A textbook writes $v + c \mathbf{1}$, with a vector of ones.</summary>
     public static Vector<T> operator +(Vector<T> v, T scalar) => Create(v.Length, i => v[i] + scalar);
 
     /// <inheritdoc cref="op_Addition(Vector{T}, T)" />
@@ -162,6 +175,7 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
     /// <summary>The number minus each entry.</summary>
     public static Vector<T> operator -(T scalar, Vector<T> v) => -v + scalar;
 
+    /// <summary>Every entry times the number.</summary>
     public static Vector<T> operator *(Vector<T> v, T scalar)
     {
         var result = new Vector<T>(v.Length);
@@ -169,8 +183,10 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Every entry times the number.</summary>
     public static Vector<T> operator *(T scalar, Vector<T> v) => v * scalar;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static Vector<T> operator /(Vector<T> v, T scalar)
     {
         var result = new Vector<T>(v.Length);
@@ -181,8 +197,8 @@ public sealed class Vector<T>(int length) where T : INumberBase<T>
     // ----- text ------
 
     /// <summary>
-    /// The values to 6 digits, and most whole numbers in full, such as [1, 2.5, 0.333333]. Above 20 values it shows
-    /// both ends and the length. It is for people to read, and can change, so do not parse it.
+    /// The values to 6 digits, and most whole numbers in full, such as <c>[1, 2.5, 0.333333]</c>. Above 20 values it
+    /// shows both ends and the length. It is for people to read, and can change, so do not parse it.
     /// </summary>
     public override string ToString()
     {

@@ -6,8 +6,12 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Distributions;
 
-/// <summary>A normal (Gaussian) distribution. With a variance of 0 the value is always the mean.</summary>
-/// <remarks>For probabilities, about 12 digits are right, for answers down to 1e-300.</remarks>
+/// <summary>
+/// A normal (Gaussian) distribution $N(\mu, \sigma^2)$ with the mean $\mu$ and the variance $\sigma^2$, the bell curve
+/// with the density $e^{-(x - \mu)^2 / 2\sigma^2} / \sqrt{2\pi\sigma^2}$. With a variance of 0 the value is always the
+/// mean.
+/// </summary>
+/// <remarks>For probabilities, about 12 digits are right, for answers down to $10^{-300}$.</remarks>
 public sealed record Normal : IContinuousDistribution
 {
     // z, with a mean of 0 and a standard deviation of 1
@@ -44,13 +48,14 @@ public sealed record Normal : IContinuousDistribution
 
     /// <summary>
     /// A normal distribution from its mean and its variance, the square of the standard deviation. So
-    /// FromVariance(170, 100) is FromStandardDeviation(170, 10).
+    /// <c>FromVariance(170, 100)</c> is <c>FromStandardDeviation(170, 10)</c>.
     /// </summary>
     public static Normal FromVariance(double mean, double variance) => new(mean, variance);
 
     /// <summary>
-    /// Fits by maximum likelihood, so the variance divides by n: for n - 1, write
-    /// Normal.FromVariance(values.Mean(), values.SampleVariance()). No other normal makes the values more likely.
+    /// Fits by maximum likelihood, so the variance divides by $n$: for $n - 1$, write
+    /// <c>Normal.FromVariance(values.Mean(), values.SampleVariance())</c>. No other normal makes the values more
+    /// likely.
     /// </summary>
     /// <param name="values">Independent values, at least two that differ.</param>
     /// <exception cref="CalculationException">The values do not vary.</exception>
@@ -74,7 +79,7 @@ public sealed record Normal : IContinuousDistribution
     public double Variance { get; }
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     /// <exception cref="CalculationException">The variance is 0, so there is no density.</exception>
     public double Density(double x)
     {
@@ -103,7 +108,7 @@ public sealed record Normal : IContinuousDistribution
 
     /// <summary>
     /// The same with its derivative, for a gradient: the log of this prior on every weight is
-    /// weights.Map(prior.LogDensity).Sum(). Where the density is 0, the derivative is 0 too.
+    /// <c>weights.Map(prior.LogDensity).Sum()</c>. Where the density is 0, the derivative is 0 too.
     /// </summary>
     public Dual LogDensity(Dual x)
     {
@@ -111,7 +116,7 @@ public sealed record Normal : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), (Mean - x.Value) / Variance);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (double.IsNaN(x)) return double.NaN;
@@ -125,7 +130,7 @@ public sealed record Normal : IContinuousDistribution
         return AreaBelow((x - Mean) / StandardDeviation);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (Variance == 0) return 1 - CumulativeProbability(x);
@@ -136,8 +141,8 @@ public sealed record Normal : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For heights with
-    /// a mean of 170 and a standard deviation of 10, Quantile(0.975) is 189.6: 97.5% of people are shorter.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For heights with a
+    /// mean of 170 and a standard deviation of 10, <c>Quantile(0.975)</c> is 189.6: 97.5% of people are shorter.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because a normal has no smallest or largest value.</param>
     public double Quantile(double probability)
@@ -175,7 +180,7 @@ public sealed record Normal : IContinuousDistribution
 
     /// <summary>
     /// Draws many values, two from each random point, so a seed gives other values than repeated calls of
-    /// Sample(random).
+    /// <c>Sample(random)</c>.
     /// </summary>
     public double[] Sample(Random random, int count)
     {

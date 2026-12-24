@@ -3,10 +3,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A roll of a fair die. Every whole number from Min to Max is equally likely, and both ends are included.
+/// A whole number from $a$ to $b$, with both ends included, where each has the probability $1 / (b - a + 1)$. The roll
+/// of a fair die goes from 1 to 6.
 /// </summary>
 public sealed record DiscreteUniform
 {
+    /// <param name="min">The smallest value, $a$.</param>
+    /// <param name="max">The largest value, $b$, which can also happen.</param>
     public DiscreteUniform(int min, int max)
     {
         if (max < min)
@@ -16,16 +19,21 @@ public sealed record DiscreteUniform
         Max = max;
     }
 
+    /// <summary>The smallest value, $a$.</summary>
     public int Min { get; }
+
+    /// <summary>The largest value, $b$.</summary>
     public int Max { get; }
 
     // 1 to 6 is 6 - 1 + 1 = 6 values, because both ends count
     // every int together makes 2^32 values, which an int cannot hold but a long can
     private long Count => (long)Max - Min + 1;
 
+    /// <summary>The mean, $(a + b) / 2$.</summary>
     // the values pair up around the middle: on a die, 1 + 6 = 2 + 5 = 3 + 4 = 7, so the average is 7 / 2
     public double Mean => ((double)Min + Max) / 2;
 
+    /// <summary>The variance, $((b - a + 1)^2 - 1) / 12$.</summary>
     public double Variance
     {
         get
@@ -41,6 +49,7 @@ public sealed record DiscreteUniform
         }
     }
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>The probability mass function: the probability of exactly this value.</summary>
@@ -64,7 +73,7 @@ public sealed record DiscreteUniform
 
     /// <summary>
     /// The probability of more than this value. The value itself does not count, so for 5 or more on a die, ask for
-    /// ProbabilityAbove(4).
+    /// <c>ProbabilityAbove(4)</c>.
     /// </summary>
     public double ProbabilityAbove(int value)
     {
@@ -92,11 +101,13 @@ public sealed record DiscreteUniform
         return CumulativeProbability(value) >= probability ? value : value + 1;
     }
 
+    /// <summary>Draws one value.</summary>
     public int Sample(Random random)
     {
         // the upper end of NextInt64 is left out, so go one past Max. For int.MaxValue, only a long has room for that
         return (int)random.NextInt64(Min, (long)Max + 1);
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 }

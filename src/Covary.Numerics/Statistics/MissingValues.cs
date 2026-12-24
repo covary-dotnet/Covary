@@ -8,10 +8,10 @@ public static class MissingValues
     /// it is null, NaN or a blank text.
     /// </summary>
     /// <param name="records">
-    /// For two lists, x.Zip(y) in one call, because skipped one by one they no longer match. Check first that they are
-    /// equally long, as Zip does not.
+    /// For two lists, pass <c>x.Zip(y)</c> in one call, because skipped one by one they no longer match. Check first
+    /// that they are equally long, as Zip does not.
     /// </param>
-    /// <param name="value">A value that the calculation uses, as in h => h.Area, and not a condition.</param>
+    /// <param name="value">A value that the calculation uses, as in <c>h => h.Area</c>, and not a condition.</param>
     /// <param name="more">The other values that it uses. A record is kept or skipped as a whole.</param>
     /// <returns>Both parts in the order of the records.</returns>
     /// <remarks>
