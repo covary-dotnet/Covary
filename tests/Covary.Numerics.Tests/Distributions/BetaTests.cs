@@ -163,19 +163,20 @@ public class BetaTests
 
         // a / b, where a search would start, rounds to 0 here, and from there it would never end
         var search = Task.Run(() => new Beta(1e-300, 1.7e308).Quantile(0.3));
-        Assert.Equal(0, await search.WaitAsync(TimeSpan.FromSeconds(30)));
+        Assert.Equal(0, await search.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task Probabilities_WhenBothParametersAreTooLarge_ThrowAndDoNotHang()
     {
         var limit = TimeSpan.FromSeconds(30);
+        var stop = TestContext.Current.CancellationToken;
         var beta = new Beta(1e30, 1e30);
 
         var error = await Assert.ThrowsAsync<CalculationException>(
-            () => Task.Run(() => beta.CumulativeProbability(0.5)).WaitAsync(limit));
+            () => Task.Run(() => beta.CumulativeProbability(0.5)).WaitAsync(limit, stop));
         Assert.Contains("neither can be above 1e20", error.Message);
-        await Assert.ThrowsAsync<CalculationException>(() => Task.Run(() => beta.Quantile(0.3)).WaitAsync(limit));
+        await Assert.ThrowsAsync<CalculationException>(() => Task.Run(() => beta.Quantile(0.3)).WaitAsync(limit, stop));
     }
 
     [Fact]

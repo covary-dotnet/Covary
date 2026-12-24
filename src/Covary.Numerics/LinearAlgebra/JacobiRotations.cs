@@ -52,15 +52,8 @@ internal static class JacobiRotations
         return (c, s);
     }
 
-    public static void RotateRows<T>(Matrix<T> matrix, int p, int q, T c, T s) where T : INumberBase<T>
-    {
-        var rowP = matrix.WritableRow(p);
-        var rowQ = matrix.WritableRow(q);
-        for (var k = 0; k < rowP.Length; k++)
-        {
-            (rowP[k], rowQ[k]) = (c * rowP[k] - s * rowQ[k], s * rowP[k] + c * rowQ[k]);
-        }
-    }
+    public static void RotateRows<T>(Matrix<T> matrix, int p, int q, T c, T s) where T : INumberBase<T> =>
+        Entries.Rotate(matrix.WritableRow(p), matrix.WritableRow(q), c, s);
 
     public static void RotateColumns<T>(Matrix<T> matrix, int p, int q, T c, T s) where T : INumberBase<T>
     {

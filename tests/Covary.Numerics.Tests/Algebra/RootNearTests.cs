@@ -176,6 +176,162 @@ public class RootNearTests
     }
 
     [Fact]
+    public void Near_WhenRoundingHidesARootFromAStartAtZero_SaysSo()
+    {
+        // 0.6 + 0.3 - 0.9 is 0, but -1e-16 in doubles, and nothing is small beside an x that starts and ends at 0
+        static Vector<Dual> F(Vector<Dual> p) => Equations(p[0] + 0.6 + 0.3 - 0.9);
+
+        var error = Assert.Throws<CalculationException>(() => Root.Near(F, Start(0)));
+
+        Assert.Contains("The steps end at [0], which is not a root, or is one that rounding hides", error.Message);
+        AssertClose([0], Root.Near(F, Start(1)), 1e-15);
+
+        // one unknown that starts at 0 is enough
+        var system = Assert.Throws<CalculationException>(
+            () => Root.Near(p => Equations(F(p)[0], p[1] - 2), Start(0, 3)));
+        Assert.Contains("or is one that rounding hides", system.Message);
+
+        // with 1e-6 * x, a start of 1 is still too close to 0
+        static Vector<Dual> Slow(Vector<Dual> p) => Equations(1e-6 * p[0] + 0.6 + 0.3 - 0.9);
+        Assert.Throws<CalculationException>(() => Root.Near(Slow, Start(1)));
+        AssertClose([0], Root.Near(Slow, Start(1e6)), 1e-9);
+    }
+
+    [Theory]
+    [InlineData(1e-6, 47)]
+    [InlineData(1, 54)]
+    [InlineData(1e6, 38)]
+    public void Near_ForManySumsThatCancel_FindsEveryRootFromAStartOfTheirSize(double size, int refusedFromZero)
+    {
+        // a + b + x - c - d is 0 at x = 0, because d is worked out exactly, as a decimal
+        var random = new Random(1);
+        decimal Amount() => random.Next(1, 10_000_000) / 10_000_000m * (decimal)size;
+
+        var refused = 0;
+        for (var trial = 0; trial < 100; trial++)
+        {
+            var (a, b, c) = (Amount(), Amount(), Amount());
+            var d = a + b - c;
+            Vector<Dual> F(Vector<Dual> p) => Equations((double)a + (double)b + p[0] - (double)c - (double)d);
+
+            Assert.Equal(0, Root.Near(F, Start(size))[0] / size, 1e-15);
+            Assert.Equal(0, Root.Near(F, Start(-size / 100))[0] / size, 1e-15);
+
+            if (Record.Exception(() => Root.Near(F, Start(0))) is CalculationException) refused++;
+        }
+
+        Assert.Equal(refusedFromZero, refused);
+    }
+
+    [Theory]
+    [InlineData(0, 24)]
+    [InlineData(0.1, 1)]
+    public void Near_ForManyCirclesThroughZero_FindsMoreRootsFromAStartBesideIt(double start, int refusals)
+    {
+        // the line y = x crosses a circle around (a, b) at (0, 0), if a^2 + b^2 is the square of its radius
+        var random = new Random(1);
+        var refused = 0;
+        for (var trial = 0; trial < 100; trial++)
+        {
+            var (a, b) = (random.Next(1, 30), random.Next(1, 30));
+            Vector<Dual> F(Vector<Dual> p)
+            {
+                var (x, y) = (p[0] - a / 10.0, p[1] - b / 10.0);
+                return Equations(x * x + y * y - (a * a + b * b) / 100.0, p[0] - p[1]);
+            }
+
+            var error = Record.Exception(() => AssertClose([0, 0], Root.Near(F, Start(start, start)), 1e-14));
+
+            if (error is CalculationException) refused++;
+            else Assert.Null(error);
+        }
+
+        Assert.Equal(refusals, refused);
+    }
+
+    [Theory]
+    [InlineData(1e-20)]
+    [InlineData(1e-12)]
+    [InlineData(1)]
+    public void Near_WhenItStartsAtZeroAndThereIsNoRoot_ThrowsCalculationException(double unit)
+    {
+        // the parabola is 1e-9 above 0 at its lowest point, and tan is infinite where it starts
+        Assert.Throws<CalculationException>(
+            () => Root.Near(p => Equations(Dual.Pow(p[0] / unit - 1, 2) + 1e-9), Start(0)));
+        Assert.Throws<CalculationException>(
+            () => Root.Near(p => Equations(Dual.Tan(p[0] / unit + Math.PI / 2)), Start(0)));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(60_000)]
+    public void Near_WhenFunctionJumpsOverZero_ThrowsCalculationException(double start)
+    {
+        // a bonus of 100 is paid from sales of 50,000 on, so the total goes from 40,000 to 40,100 and is never 40,050
+        Assert.Throws<CalculationException>(() => Root.Near(
+            p => Equations(0.8 * p[0] + (p[0].Value >= 50_000 ? 100 : 0) - 40_050), Start(start)));
+    }
+
+    [Fact]
+    public void Near_ForManyLinesThatJumpOverZero_ThrowsCalculationException()
+    {
+        // m * (x - at) goes from below 0 to above 0 at x = at, but never through it. Half of the jumps are at 0
+        var random = new Random(1);
+        for (var trial = 0; trial < 20; trial++)
+        {
+            var at = trial % 2 == 0 ? 0 : 20 * random.NextDouble() - 10;
+            var (m, below, above) = (10 * random.NextDouble(), -random.NextDouble() - 0.01, random.NextDouble() + 0.01);
+
+            foreach (var start in new[] { 0, 1, at })
+                Assert.Throws<CalculationException>(() => Root.Near(
+                    p => Equations(m * (p[0] - at) + (p[0].Value >= at ? above : below)), Start(start)));
+        }
+    }
+
+    [Fact]
+    public void Near_WhenRoundingIsLargerThanTheRoot_ThrowsCalculationException()
+    {
+        // x + 1e18 only changes when x moves by more than 64, so from 1 there is no way to 5
+        Assert.Throws<CalculationException>(() => Root.Near(p => Equations(p[0] + 1e18 - 1e18 - 5), Start(1)));
+    }
+
+    [Theory]
+    [InlineData(0.217)]
+    [InlineData(0.732)]
+    public void Near_WhenFunctionLevelsOffAboveZero_ThrowsCalculationException(double above)
+    {
+        // e^-x is so flat from about 720 that the next step is infinite
+        Assert.Throws<CalculationException>(() => Root.Near(p => Equations(Dual.Exp(-p[0]) + above), Start(0)));
+    }
+
+    [Fact]
+    public void Near_WhenItStartsInACorner_DoesNotMistakeItForARoot()
+    {
+        static Dual Size(Dual x) => x.Value < 0 ? -x : x;
+
+        // |x| + 1 turns back at 0, and is never below 1. With - x^2 / 50 it has roots, but near 51 and -51
+        Assert.Throws<CalculationException>(() => Root.Near(p => Equations(Size(p[0]) + 1), Start(0)));
+        Assert.Throws<CalculationException>(
+            () => Root.Near(p => Equations(Size(p[0]) + 1 - p[0] * p[0] / 50), Start(0)));
+    }
+
+    [Fact]
+    public void Near_WhenOneOfTwoEquationsHasNoRoot_ThrowsCalculationException()
+    {
+        // on the line x + y = 0 the second equation jumps from -1 to 1 where x + 1.01y is 0
+        Assert.Throws<CalculationException>(() => Root.Near(p =>
+        {
+            var line = p[0] + 1.01 * p[1];
+            return Equations(p[0] + p[1], line + (line.Value >= 0 ? 1 : -1));
+        }, Start(0, 0)));
+
+        // a power of e is above 0, and so never -0.5
+        Assert.Throws<CalculationException>(() => Root.Near(
+            p => Equations(Dual.Exp(5 * p[1] - p[0]) + 0.5, p[0] - 2 * p[1] - 1), Start(0, 0)));
+    }
+
+    [Fact]
     public void Near_WhenOneUnknownIsMuchSmaller_KeepsItsRoot()
     {
         // y^2 = y has the roots 0 and 1, and the start is exactly at the second
@@ -199,7 +355,7 @@ public class RootNearTests
         Assert.Contains("The steps end at [", stuck.Message);
 
         var endless = Assert.Throws<CalculationException>(() => Root.Near(p => Equations(1 / p[0]), Start(1)));
-        Assert.Contains("The steps end at [1.26765E+30], which is not a root", endless.Message);
+        Assert.Contains("The steps end at [1.26765E+30], which is not a root. There", endless.Message);
     }
 
     [Fact]

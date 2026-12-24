@@ -138,6 +138,23 @@ public class QrTests
         AssertClose([1, 3], Vector<double>.From([fit[0], fit[1] * unit]), 1e-14);
     }
 
+    [Theory]
+    [InlineData(0.5)]
+    [InlineData(0.2)]
+    [InlineData(0.05)]
+    public void SolveClosest_WhenColumnsShareMostOfTheirLength_KeepsTheDigits(double ownPart)
+    {
+        // every column is the same wave plus a small part of its own, so the first direction takes most of each
+        var random = new Random(3);
+        var a = Matrix<double>.Create(200, 60, (i, _) => Math.Sin(i) + ownPart * (2 * random.NextDouble() - 1));
+        var ones = Vector<double>.Create(60, _ => 1);
+
+        var x = Qr<double>.Factorize(a).SolveClosest(a * ones);
+
+        // the condition number is about 20 / ownPart, and epsilon is 2e-16. Allow 20 times their product
+        AssertClose(ones, x, 20 * 20 / ownPart * 2e-16);
+    }
+
     [Fact]
     public void Factorize_WhenCalled_LeavesInputUnchanged()
     {
@@ -177,6 +194,28 @@ public class QrTests
         var error = Assert.Throws<CalculationException>(() => Qr<double>.Factorize(a));
 
         Assert.Contains("a linear combination of the other columns", error.Message);
+    }
+
+    [Theory]
+    [InlineData(0, 1, 2, 3)]
+    [InlineData(3, 2, 1, 0)]
+    [InlineData(1, 3, 0, 2)]
+    [InlineData(2, 0, 3, 1)]
+    public void Factorize_WhenAnotherColumnHasLittleLeft_DoesNotBlameThatOne(int first, int second, int third, int last)
+    {
+        // column 2 is made from columns 0 and 1. Column 3 is almost column 1, but keeps a billionth of its own
+        int[] places = [first, second, third, last];
+        var a = Matrix<double>.Create(10, 4, (i, j) => places[j] switch
+        {
+            0 => 1,
+            1 => Math.Sin(i),
+            2 => 0.3 + 0.7 * Math.Sin(i),
+            _ => Math.Sin(i) + 1e-9 * Math.Cos(3 * i),
+        });
+
+        var error = Assert.Throws<CalculationException>(() => Qr<double>.Factorize(a));
+
+        Assert.DoesNotContain($"Column {Array.IndexOf(places, 3)} ", error.Message);
     }
 
     [Fact]
