@@ -65,5 +65,5 @@ public static class MissingValues
 
     // by name, as Covary does not depend on FSharp.Core. Few types are generic, so the names are seldom read
     private static bool IsOptionOfFSharp(Type type) => type is
-        { IsGenericType: true, Namespace: "Microsoft.FSharp.Core", Name: "FSharpOption`1" or "FSharpValueOption`1" };
+    { IsGenericType: true, Namespace: "Microsoft.FSharp.Core", Name: "FSharpOption`1" or "FSharpValueOption`1" };
 }
