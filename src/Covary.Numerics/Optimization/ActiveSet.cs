@@ -267,9 +267,28 @@ internal sealed class ActiveSet
     /// <summary>H * x + c, the slope for each input alone.</summary>
     private (Vector<double> Gradient, Vector<double> Sizes) Gradient()
     {
-        var x = Vector<double>.From(_table.Values.AsSpan(0, _n));
+        var x = Inputs();
         var sizes = _hessianSizes * Vector<double>.Create(_n, i => Math.Abs(x[i]));
         return (_hessian * x + _costs, sizes + Vector<double>.Create(_n, i => Math.Abs(_costs[i])));
+    }
+
+    /// <summary>
+    /// The inputs, with a 0 for one that is only rounding of its terms. If x is (3 - y) / 2 and y is 3, x may be 2e-16,
+    /// and where the slope of x is x / 5, that looks like a slope to follow.
+    /// </summary>
+    private Vector<double> Inputs()
+    {
+        var x = _table.Values.AsSpan(0, _n).ToArray();
+        for (var i = 0; i < _m; i++)
+        {
+            var v = _table.Summed[i];
+            if (v >= _n) continue;
+
+            var size = Enumerable.Range(0, _n).Sum(j => Math.Abs(_table.Factors[i, j] * _table.Values[_table.Held[j]]));
+            if (Math.Abs(x[v]) <= 1e-15 * size) x[v] = 0;
+        }
+
+        return Vector<double>.From(x);
     }
 
     /// <summary>From an amount for each input alone to one for each column, which moves several inputs.</summary>

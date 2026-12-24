@@ -269,6 +269,63 @@ public class QuadraticProgramTests
     }
 
     [Fact]
+    public void Minimize_WhenTheLowestPointIsOnAConstraint_FindsItWithAPriceOfZero()
+    {
+        // each square is 0 at its centre, so nothing is lower, and the constraint is just met there
+        AssertFindsCentre(squares: (0.1, 0.1), centre: (0, 3), row: (2, 1));
+
+        var random = new Random(1);
+        for (var trial = 0; trial < 4000; trial++)
+        {
+            var squares = (random.Next(1, 10) / 10.0, random.Next(1, 10) / 10.0);
+            AssertFindsCentre(squares, centre: (Whole(), Whole()), row: (Whole(), Whole()));
+        }
+
+        int Whole() => random.Next(-3, 4);
+
+        static void AssertFindsCentre((double P, double Q) squares, (int X, int Y) centre, (int A, int B) row)
+        {
+            // p(x - centre)^2 has the second derivative 2p, and the slope -2p * centre at 0
+            var (p, q) = squares;
+            var program = QuadraticProgram.Minimize(
+                Matrix<double>.From([[2 * p, 0], [0, 2 * q]]),
+                [-2 * p * centre.X, -2 * q * centre.Y],
+                [AtLeast([row.A, row.B], row.A * centre.X + row.B * centre.Y)],
+                lower: []);
+
+            AssertClose([centre.X, centre.Y], program.Position);
+            AssertClose([0], program.ShadowPrices);
+        }
+    }
+
+    [Fact]
+    public void Minimize_WhenASlopeIsSmallBesideItsTerms_StillFollowsIt()
+    {
+        // at (1, 0) the slope of y is 0.5 - 0.5 - 1e-8. Both slopes are 0 at y = 1e-8 / 0.75 and x = 1 - y / 2
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[1, 0.5], [0.5, 1]]), [-1, -0.5 - 1e-8], [], lower: [0, 0]);
+
+        AssertClose([1 - 1e-8 / 1.5, 1e-8 / 0.75], program.Position);
+    }
+
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1e-9)]
+    [InlineData(1e-12)]
+    public void Minimize_WhenTheLowestPointIsJustBeyondAConstraint_StopsOnIt(double beyond)
+    {
+        // 0.1x^2 + 0.1(y - 3 + d)^2 with 2x + y >= 3. The way back from (0, 3 - d) is d / 5 times (2, 1)
+        var program = QuadraticProgram.Minimize(
+            0.2 * Matrix<double>.Identity(2), [0, -0.2 * (3 - beyond)], [AtLeast([2, 1], 3)], lower: []);
+
+        // 3 is rounded by about 4e-16, and so is d
+        Assert.Equal(0.4 * beyond, program.Position[0], 2e-15);
+        Assert.Equal(3 - 0.8 * beyond, program.Position[1], 2e-15);
+        Assert.Equal(0.04 * beyond, program.ShadowPrices[0], 2e-16);
+        Assert.NotEqual(0, program.ShadowPrices[0]);
+    }
+
+    [Fact]
     public void Minimize_WhenOneInputHardlyBendsTheValue_GivesItWhatIsLeft()
     {
         // the first two are lowest at 1.5 and 0. The third would go on to 4, but only 4.5 - 1.5 = 3 is left. Its slope
