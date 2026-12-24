@@ -123,9 +123,9 @@ internal sealed class StateSpacePosterior : Posterior
             Alpha[i] = (residuals[i] - mean[0, 0] - pull) / (covariance[0, 0] + noise[i]);
             _inverseDiagonal[i] = 1 / (Condition(covariance, later.J)[0, 0] + noise[i]);
 
-            var r = later.R;
-            r[0, 0] += Alpha[i];
-            _evidence[t] = new Evidence(r, later.J + PrecisionOf(noise[i]));
+            _evidence[t] = new Evidence(
+                later.R + Alpha[i] * Identity(_curve.Size).Column(0),
+                later.J + PrecisionOf(noise[i]));
         }
     }
 
@@ -248,7 +248,8 @@ internal sealed class StateSpacePosterior : Posterior
         var (f, q) = step;
         var back = f.Transpose();
 
-        return new Evidence(back * later.R, back * Condition(later.J, q) * f);
+        // squared last, so that rounding leaves a precision that is still possible
+        return new Evidence(back * later.R, Square(back * RootOfCondition(later.J, q)));
     }
 
     /// <summary>What the state is multiplied by in a step, if the evidence after it is known.</summary>
