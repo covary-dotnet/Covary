@@ -24,7 +24,8 @@ public sealed class Spectrum
 
     /// <summary>
     /// The highest peaks, with the highest first, and fewer than count if there are not so many. A peak is an amplitude
-    /// above both of its neighbours. The mean, at frequency 0, is not one.
+    /// above both of its neighbours, and above what can be rounding: 1e-14 of the largest wave and 2e-15 of the mean.
+    /// The mean, at frequency 0, is not one.
     /// </summary>
     /// <remarks>
     /// Noise makes low peaks everywhere, and without a window higher ones beside a wave, up to about a fifth of it. A

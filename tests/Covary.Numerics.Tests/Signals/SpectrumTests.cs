@@ -170,6 +170,7 @@ public class SpectrumTests
     [InlineData(1, 0, 10, true)] // 2.2e-15 cannot
     [InlineData(0, 1, 40, false)] // 8.9e-15 of the largest wave can
     [InlineData(0, 1, 50, true)] // 1.1e-14 cannot
+    [InlineData(4, 1, 60, true)] // 1.3e-14 is above both limits, though not above their sum
     public void Peaks_WhenAWaveIsCloseToRounding_DependsOnTheMeanAndTheLargestWave(
         double mean, double largest, int gaps, bool isPeak)
     {
