@@ -425,11 +425,11 @@ public class DifferentialEquationStiffTests
         var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveStiff(
             (_, y) => Slope(y, y[0]), initial, range: (0, 3000), 1e-8));
         var path = DifferentialEquation.SolveStiff(
-            (_, y) => Slope(y, Math.Max(1e-20, y[0])), initial, range: (0, 3000), 1e-8);
+            (_, y) => Slope(y, Math.Max(0, y[0])), initial, range: (0, 3000), 1e-8);
 
-        // the root is exp(-t / 2), and the area under it is 2. The limit adds 1e-10 for each second
-        Assert.Contains("Math.Max(1e-20, y) inside a root", error.Message);
-        Assert.Equal(2 + 3e-7, path.Values[^1][1], 1e-6);
+        // the root is exp(-t / 2), and the area under it is 2
+        Assert.Contains("Math.Max(0, y) inside a root", error.Message);
+        Assert.Equal(2, path.Values[^1][1], 1e-6);
     }
 
     [Fact]

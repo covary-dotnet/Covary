@@ -259,8 +259,8 @@ public static partial class DifferentialEquation
         if (!TensorPrimitives.IsFiniteAll(atStart.AsSpan()))
             throw new CalculationException(
                 $"slope has no value where the solution got to, at t = {t}. The solution may grow without limit near " +
-                "there, or a value that settles at 0 ended up slightly below it: then use Math.Max(1e-20, y) inside " +
-                "a root or a log");
+                "there, or a value that settles at 0 ended up slightly below it: then use Math.Max(0, y) inside a " +
+                "root, or Math.Max(1e-20, y) inside a log");
 
         Vector<double> Slope(Vector<double> value) => SlopeAt(slope, t, value);
         var columns = DerivativesAt(Slope, y, atStart);
@@ -268,8 +268,8 @@ public static partial class DifferentialEquation
         if (failed >= 0)
             throw new CalculationException(
                 $"slope has no value, or changes without limit, at t = {t} if y[{failed}] changes a little, to " +
-                $"{MovedALittle(y, failed)[failed]}. Keep the inside of a root or a log above 0, as with " +
-                "Math.Max(1e-20, y)");
+                $"{MovedALittle(y, failed)[failed]}. Use Math.Max(0, y) inside a root, or Math.Max(1e-20, y) inside " +
+                "a log");
 
         // near 0 a move of 1e-8 * |y| can round away: for (1 + y)^2 - 1 at y = 1e-9 it is 1e-17, and 1 + y stays the
         // same. One of 0.1 * tolerance, 1e-8 * size, is longer, but wrong where slope bends, as log(y) does near 0. A
