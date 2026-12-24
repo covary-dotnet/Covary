@@ -11,7 +11,9 @@ public static partial class HypothesisTest
     /// die against 10 of each number.
     /// </summary>
     /// <param name="observed">How often each outcome happened. These are counts, not shares or percentages.</param>
-    /// <param name="expected">The probability of each outcome times the total of observed.</param>
+    /// <param name="expected">
+    /// The probability of each outcome times the total of observed. They must add up to it, to within 1e-8 of it.
+    /// </param>
     /// <param name="estimatedParameters">
     /// How many parameters of the distribution you estimated from the same counts, such as 1 for the rate of a Poisson.
     /// Without this the p-value is too large.
