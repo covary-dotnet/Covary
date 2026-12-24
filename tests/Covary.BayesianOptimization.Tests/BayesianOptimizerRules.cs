@@ -62,7 +62,7 @@ public class BayesianOptimizerRules
                 var there = Improvement.LogExpected(search.Predict(search.Suggest()), best);
                 Assert.Equal(1, Math.Exp(there) / expected, 1e-9);
 
-                // Suggest looks at 1,000 points and climbs from the best four, so it can miss a narrow hill
+                // Suggest climbs from the best 3 of 1,000 points and from the best try, so it can miss a narrow hill
                 var others = new PhiloxRandom(seed, stream: 1);
                 for (var i = 0; i < 200; i++)
                 {
