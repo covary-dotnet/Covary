@@ -20,7 +20,7 @@ public sealed record GeneralizedPareto : IContinuousDistribution
 {
     /// <param name="threshold">The smallest value.</param>
     /// <param name="scale">Above 0.</param>
-    /// <param name="shape">Usually between -0.5 and 1. Often called xi.</param>
+    /// <param name="shape">Usually between -0.5 and 1. Often called $\xi$.</param>
     public GeneralizedPareto(double threshold, double scale, double shape)
     {
         CheckFinite(threshold, nameof(threshold));

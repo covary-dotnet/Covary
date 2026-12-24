@@ -19,8 +19,8 @@ public sealed class Dirichlet
     private readonly double _total;
 
     /// <param name="parameters">
-    /// One for each share, above 0, and at least two. Often called alpha. The larger their total, the closer the shares
-    /// are to their means.
+    /// One for each share, above 0, and at least two. Often called $\alpha$. The larger their total, the closer the
+    /// shares are to their means.
     /// </param>
     public Dirichlet(ReadOnlySpan<double> parameters)
     {

@@ -48,7 +48,7 @@ public sealed class Posterior
     public double LogMarginalLikelihood { get; }
 
     /// <summary>
-    /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
+    /// The noise that Fit used for each observation, in the units of $y$ squared: NoiseVariance of the model plus the
     /// square of the standard error, or what rounding makes if that is more.
     /// </summary>
     public Vector<double> NoiseVariances

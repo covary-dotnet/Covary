@@ -71,10 +71,10 @@ public readonly partial struct Dual(double value, double derivative) : INumberBa
         return x.Value < 0 ? -x : x;
     }
 
-    /// <summary>The larger of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The larger of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Dual Max(Dual a, Dual b) => Choose(Math.Max(a.Value, b.Value), a, b);
 
-    /// <summary>The smaller of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The smaller of $a$ and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Dual Min(Dual a, Dual b) => Choose(Math.Min(a.Value, b.Value), a, b);
 
     /// <summary>At 0 the derivative is infinite, unless that of $x$ is 0. Then this one is 0 too.</summary>

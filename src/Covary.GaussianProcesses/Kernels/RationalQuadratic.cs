@@ -22,7 +22,7 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
 
     /// <summary>
     /// One for each input, in its units. Two points this far apart in one input, and equal in the others, have a
-    /// covariance of 61% of the variance when alpha is large, and more when it is small.
+    /// covariance of 61% of the variance when $\alpha$ is large, and more when it is small.
     /// </summary>
     public double[] LengthScales => _distance.LengthScales;
 

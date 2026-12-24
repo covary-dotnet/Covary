@@ -79,13 +79,13 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Factorises a, from the entries on and below its diagonal, or returns false where
+    /// Factorises $A$, from the entries on and below its diagonal, or returns false where
     /// <see cref="Factorize(Matrix{T})"/> would say that it is not positive definite, or if an entry is NaN or
     /// infinity. If it can be factorised but is not symmetric, that is a mistake, so it still throws. A matrix that
     /// holds only rounding errors usually gives false, but throws if by chance it can be factorised.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// What the halves of a differ by can change an answer by a tenth or more.
+    /// What the halves of $A$ differ by can change an answer by a tenth or more.
     /// </exception>
     public static bool TryFactorize(Matrix<T> a, [NotNullWhen(true)] out Cholesky<T>? cholesky)
     {

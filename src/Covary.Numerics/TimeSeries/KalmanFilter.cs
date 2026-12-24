@@ -23,8 +23,9 @@ namespace Covary.Numerics.TimeSeries;
 /// off, it can lose the track while Covariance says that it is sure. NormalizedInnovationSquared often shows that.
 /// </para>
 /// <para>
-/// The two halves of a covariance may differ by rounding, up to 6e-6 of the product of the two standard deviations. The
-/// lower half decides whether values can vary like that, and is what Update reads of its noise. The rest uses both.
+/// The two halves of a covariance may differ by rounding, up to $6 \times 10^{-6}$ of the product of the two standard
+/// deviations. The lower half decides whether values can vary like that, and is what Update reads of its noise. The
+/// rest uses both.
 /// </para>
 /// </remarks>
 public sealed class KalmanFilter

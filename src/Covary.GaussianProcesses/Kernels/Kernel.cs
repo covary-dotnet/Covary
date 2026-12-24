@@ -34,7 +34,7 @@ public abstract class Kernel
     }
 
     /// <summary>
-    /// Applies this kernel to some of the inputs: 1..3 is inputs 1 and 2, and 1.. is all but the first.
+    /// Applies this kernel to some of the inputs: <c>1..3</c> is inputs 1 and 2, and <c>1..</c> is all but the first.
     /// </summary>
     public Kernel On(Range inputs) => new KernelOnInputs(this, inputs);
 

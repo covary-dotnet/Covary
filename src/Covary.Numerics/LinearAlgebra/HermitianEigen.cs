@@ -10,7 +10,7 @@ namespace Covary.Numerics.LinearAlgebra;
 /// $(i, j)$, $a_{ji} = \overline{a_{ij}}$, so its diagonal is real. The eigenvalues are real too.
 /// </summary>
 /// <remarks>
-/// In quantum mechanics they are what a measurement can give. The spin of an electron along y belongs to
+/// In quantum mechanics they are what a measurement can give. The spin of an electron along $y$ belongs to
 /// $\begin{pmatrix} 0 &amp; -i \\ i &amp; 0 \end{pmatrix}$, which sends $(1, i)$ to $(1, i)$, and $(1, -i)$ to
 /// $(-1, i)$. So the eigenvalues are 1 and -1: the spin is up or down, by half of Planck's reduced constant.
 /// <para><see cref="SymmetricEigen{T}"/> does the same for a real matrix.</para>

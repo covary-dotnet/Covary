@@ -24,7 +24,7 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     /// The $\mu$ of the formula. For any shape, $1 / e$ of the values, or 37%, are below it.
     /// </param>
     /// <param name="scale">Above 0.</param>
-    /// <param name="shape">Usually between -0.5 and 0.5. Often called xi.</param>
+    /// <param name="shape">Usually between -0.5 and 0.5. Often called $\xi$.</param>
     public GeneralizedExtremeValue(double location, double scale, double shape)
     {
         CheckFinite(location, nameof(location));

@@ -43,7 +43,7 @@ public readonly struct CsvRow
     public string? StringOrNull(string column) =>
         Field(column) is { } text && !_missing.Contains(text) ? text : null;
 
-    /// <summary>Reads a finite number such as -1.5 or $2 \times 10^{-3}$. Thousands separators are an error.</summary>
+    /// <summary>Reads a finite number such as -1.5 or <c>2e-3</c>. Thousands separators are an error.</summary>
     public double Double(string column)
     {
         // Float allows a sign, a decimal point, an exponent and spaces around the number, but no thousands separators.

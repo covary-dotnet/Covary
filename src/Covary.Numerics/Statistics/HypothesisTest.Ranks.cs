@@ -29,7 +29,7 @@ public static partial class HypothesisTest
     /// small p-value. Only values that are exactly equal are ties, so round yours if a calculation made them.
     /// The p-value is exact up to 10,000 pairs, such as two groups of 100, or up to 50,000 if you ask for that, and
     /// always if a group has only 1 value. Otherwise it comes from a normal curve, which can make small ones far too
-    /// large: 1.2e-4 instead of 1.1e-10 for 5 values near the top of 2,502.
+    /// large: $1.2 \times 10^{-4}$ instead of $1.1 \times 10^{-10}$ for 5 values near the top of 2,502.
     /// </remarks>
     public static NonparametricTestResult MannWhitney(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, PValueMethod? method = null)
@@ -80,7 +80,7 @@ public static partial class HypothesisTest
     /// large: for 500 pairs, by about 3% at 0.001.
     /// <para>
     /// Subtract a common start from large whole numbers first, such as microseconds since 1970, because values within
-    /// 1e-15 of their size count as equal.
+    /// $10^{-15}$ of their size count as equal.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">No pair differs.</exception>

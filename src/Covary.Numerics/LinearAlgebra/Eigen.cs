@@ -70,7 +70,7 @@ public sealed class Eigen
     /// </remarks>
     public bool IsNearlyDefective { get; }
 
-    /// <summary>Finds the eigenvalues and eigenvectors of a.</summary>
+    /// <summary>Finds the eigenvalues and eigenvectors of $A$.</summary>
     /// <exception cref="CalculationException">They do not converge.</exception>
     public static Eigen Factorize(Matrix<double> a)
     {

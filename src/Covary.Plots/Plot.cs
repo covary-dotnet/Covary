@@ -26,10 +26,10 @@ public sealed partial class Plot
     /// </summary>
     public string? Title { get; set; }
 
-    /// <summary>What the x axis shows, such as "Time (s)", or null for no label.</summary>
+    /// <summary>What the $x$ axis shows, such as "Time (s)", or null for no label.</summary>
     public string? XLabel { get; set; }
 
-    /// <summary>What the y axis shows, such as "Height (m)", or null for no label.</summary>
+    /// <summary>What the $y$ axis shows, such as "Height (m)", or null for no label.</summary>
     public string? YLabel { get; set; }
 
     /// <summary>Joins the points in the order given. NaN in $y$ leaves a gap.</summary>
@@ -135,7 +135,7 @@ public sealed partial class Plot
     /// <summary>
     /// Divides the range of the values into equal bins, and draws a bar for how many values fall in each.
     /// With density, the areas of the bars add up to 1, like the area under a probability density, so the two compare.
-    /// Without a number of bins, n values get 2 * n^(1/3) by the Rice rule, or a single one if they are all equal.
+    /// Without a number of bins, $n$ values get $2 n^{1/3}$ by the Rice rule, or a single one if they are all equal.
     /// </summary>
     /// <remarks>
     /// A value on the edge between two bins goes in the one on its right, and the largest value in the last bin. With

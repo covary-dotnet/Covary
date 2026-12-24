@@ -28,8 +28,8 @@ public sealed record Beta : IContinuousDistribution
     // from here on, the first term that DigammaChange leaves out, 1 / (120 * x^4), is below 1e-14
     private const double LargeParameter = 1_000;
 
-    /// <param name="a">Above 0. Often called alpha. A larger a moves $x$ towards 1.</param>
-    /// <param name="b">Above 0. Often called beta. A larger $b$ moves $x$ towards 0.</param>
+    /// <param name="a">Above 0. Often called $\alpha$. A larger $a$ moves $x$ towards 1.</param>
+    /// <param name="b">Above 0. Often called $\beta$. A larger $b$ moves $x$ towards 0.</param>
     public Beta(double a, double b)
     {
         CheckPositive(a, nameof(a));

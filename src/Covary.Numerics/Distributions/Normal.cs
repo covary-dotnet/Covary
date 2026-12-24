@@ -180,7 +180,7 @@ public sealed record Normal : IContinuousDistribution
 
     /// <summary>
     /// Draws many values, two from each random point, so a seed gives other values than repeated calls of
-    /// Sample(random).
+    /// <c>Sample(random)</c>.
     /// </summary>
     public double[] Sample(Random random, int count)
     {

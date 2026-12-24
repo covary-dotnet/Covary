@@ -47,6 +47,8 @@ public enum PValueMethod
     /// </summary>
     Asymptotic,
 
-    /// <summary>From random shuffles, so it is never less than 1 / (shuffles + 1). Only Kendall has it.</summary>
+    /// <summary>
+    /// From random shuffles, so it is never less than $1 / (n + 1)$ for $n$ shuffles. Only Kendall has it.
+    /// </summary>
     Permutation,
 }

@@ -31,8 +31,7 @@ public sealed class IntegerProgram
     /// An input keeps its limits to within rounding, so 3 is allowed if upper is <c>0.3 / 0.1</c>. A sum may miss its
     /// limit by up to $10^{-9}$ of its terms, as in a <see cref="LinearProgram"/>. If its factors and inputs are whole
     /// and its terms stay below $2^{53}$, that is at most $10^{-6}$, or the last digits of a larger limit. If several
-    /// positions are equally
-    /// good, this is one of them.
+    /// positions are equally good, this is one of them.
     /// </remarks>
     public Vector<double> Position { get; }
 
