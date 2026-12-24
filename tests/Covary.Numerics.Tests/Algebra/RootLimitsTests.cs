@@ -102,7 +102,7 @@ public class RootLimitsTests
 
             // at 0 the unknown has no size of its own, and counts as a millionth of its start
             Assert.Throws<CalculationException>(() => Root.Near(
-                x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + 1e-17 * start * start)]),
+                x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + 2e-23 * start * start)]),
                 [start * width]));
         }
     }
