@@ -418,33 +418,49 @@ internal sealed class ActiveSet
         // two constraints that are nearly the same can have prices of 1e11 that cancel, and 1e-9 of those would hide
         // any slope. So beyond the largest slope of the inputs, only the last digits of the prices count
         var largest = TensorPrimitives.Max(sizes.AsSpan());
-        var room = 0.0;
+        var priced = new double[_n];
         for (var i = 0; i < _n; i++)
         {
-            var (priced, least) = (0.0, rounding[i]);
+            var least = rounding[i];
             for (var j = 0; j < _n; j++)
             {
                 if (_table.Held[j] < _n) continue;
                 var factor = Math.Abs(_table.Rows[_table.Held[j] - _n, i]);
-                priced += factor * Math.Abs(_slopes[j]);
+                priced[i] += factor * Math.Abs(_slopes[j]);
                 least += factor * priceRounding[j];
             }
 
-            least += 1e-9 * sizes[i] + Math.Min(1e-9 * priced, 1e-8 * largest + 1e-14 * priced);
-            room += (1e-9 * sizes[i] + 1e-14 * priced) * Math.Abs(_table.Values[i])
-                + (sizes[i] + rounding[i] + priced) * inputRounding[i];
+            least += 1e-9 * sizes[i] + Math.Min(1e-9 * priced[i], 1e-8 * largest + 1e-14 * priced[i]);
             if (Math.Abs(rest[i]) <= least) continue;
             if (_table.Values[i] != (rest[i] > 0 ? _table.Low[i] : _table.High[i])) return false;
         }
 
-        // a constraint only has a price on its limit. So the prices times the sums are the prices times the limits
-        var sums = (gradient - rest).Dot(Vector<double>.From(_table.Values.AsSpan(0, _n)));
+        return PricesFitTheLimits(gradient - rest, sizes, priced, inputRounding);
+    }
+
+    /// <summary>
+    /// A constraint only has a price on its limit (complementary slackness), so the prices times the sums are the
+    /// prices times the limits. A huge price shows here if its sum is a little off the limit.
+    /// </summary>
+    private bool PricesFitTheLimits(
+        Vector<double> explained, Vector<double> sizes, double[] priced, Vector<double> inputRounding)
+    {
         var limits = 0.0;
         for (var j = 0; j < _n; j++)
         {
             if (_table.Held[j] >= _n) limits += _slopes[j] * _table.Values[_table.Held[j]];
         }
 
+        // the rounding of each slope times its input, and of each input times its slope
+        var rounding = _hessianSizes * inputRounding;
+        var room = 0.0;
+        for (var i = 0; i < _n; i++)
+        {
+            room += (1e-9 * sizes[i] + 1e-14 * priced[i]) * Math.Abs(_table.Values[i])
+                + (sizes[i] + rounding[i] + priced[i]) * inputRounding[i];
+        }
+
+        var sums = explained.Dot(Vector<double>.From(_table.Values.AsSpan(0, _n)));
         return Math.Abs(sums - limits) <= room;
     }
 }

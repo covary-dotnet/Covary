@@ -58,7 +58,8 @@ public sealed class QuadraticProgram
     /// <param name="hessian">
     /// The second derivatives, which are 2 times the factors of the squares. For $x^2 + 3y^2$ it is
     /// $\begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 6 \end{pmatrix}$. The value may not bend down in any direction, so a
-    /// covariance is always right. If its two halves differ by rounding, their mean is used, which gives the same value.
+    /// covariance is always right. If its two halves differ by rounding, up to 6e-6 of the diagonal, their mean is
+    /// used, which gives the same value.
     /// </param>
     /// <param name="costs">
     /// What each 1 of an input adds, or zeros. For 3 times the variance less the return, pass <c>3 * 2 * covariance</c>
