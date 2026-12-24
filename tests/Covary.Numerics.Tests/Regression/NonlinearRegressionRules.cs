@@ -37,7 +37,7 @@ public class NonlinearRegressionRules
             Generate.Elements("height is a * b", "too few places", "flat", "too fast"),
             (curve, why) =>
             {
-                // about 1 in 1,000 flat points still get an answer where the constant has to be found, a known fault
+                // flat points where the constant has to be found are counted with the known faults
                 Property.Assume(why != "flat" || curve.IsConstantKnown);
                 Property.Assume(why != "too fast" || curve.Shape == "decay");
                 CoverHardCurves(curve);
