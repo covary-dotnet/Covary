@@ -12,26 +12,26 @@ public class NistLinearTests
 {
     // the degree of the curve in x, and how many digits have to agree with NIST's: those of the coefficients, and those
     // of their standard errors, the residuals, R^2 and F
-    // the points in another order round differently, and so does another computer. Each number is what the worst of 200
-    // orders reached, rounded down
+    // another computer rounds differently, so each number is at least half a digit below the worst of 1,200 trials,
+    // with the points in other orders, another last bit in the powers that are not whole numbers, or both
     public static TheoryData<string, int, int, int> WithIntercept => new()
     {
         // two ways to measure ozone, and the reading of a load cell
-        { "Norris", 1, 12, 13 },
+        { "Norris", 1, 11, 12 },
         { "Pontius", 2, 11, 12 },
 
         // employment in the US, with six inputs that nearly determine each other
-        { "Longley", 1, 13, 14 },
+        { "Longley", 1, 12, 13 },
 
         // x goes from -9 to -3, so its ten powers nearly determine each other. Rounding each power to a double leaves 7
         // or 8 digits, even if everything after that is exact
-        { "Filip", 10, 7, 7 },
+        { "Filip", 10, 6, 6 },
 
         // 1 + x + x^2 + x^3 + x^4 + x^5 for x from 0 to 20, plus errors, 100 times as large in each set as in the one
         // before. They are orthogonal to the powers, so every coefficient stays 1. The fit measures each power from its
         // mean, and rounding that leaves about 10, 8 and 6 digits, even if everything after it is exact
-        { "Wampler3", 5, 9, 13 },
-        { "Wampler4", 5, 7, 13 },
+        { "Wampler3", 5, 8, 12 },
+        { "Wampler4", 5, 7, 12 },
         { "Wampler5", 5, 5, 12 }
     };
 
@@ -68,8 +68,8 @@ public class NistLinearTests
     }
 
     [Theory]
-    [InlineData("Wampler1", 9)] // 1 + x + x^2 + x^3 + x^4 + x^5
-    [InlineData("Wampler2", 12)] // 1 + 0.1x + 0.01x^2 + 0.001x^3 + 0.0001x^4 + 0.00001x^5
+    [InlineData("Wampler1", 8)] // 1 + x + x^2 + x^3 + x^4 + x^5
+    [InlineData("Wampler2", 11)] // 1 + 0.1x + 0.01x^2 + 0.001x^3 + 0.0001x^4 + 0.00001x^5
     public void Fit_WhenTheCurveGoesThroughEveryPoint_LeavesOnlyRounding(string name, int digits)
     {
         var nist = Read(name);
@@ -106,8 +106,8 @@ public class NistLinearTests
 
         var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, (x, p) => p[0] * x, [1]);
 
-        // NIST prints 15 digits, and the last one is rounded
-        nist.AssertCertified(fit, digits: 14, digitsOfErrors: 14, digitsOfResiduals: 14);
+        // NIST prints 15 digits. The rest is for rounding, as in the table
+        nist.AssertCertified(fit, digits: 14, digitsOfErrors: 13, digitsOfResiduals: 13);
     }
 
     /// <summary>The inputs as they are, or the powers of the only one: x, x^2 and so on.</summary>
