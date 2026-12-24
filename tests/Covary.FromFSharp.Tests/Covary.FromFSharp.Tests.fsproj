@@ -25,6 +25,7 @@
     <Compile Include="BayesianOptimization.fs" />
     <Compile Include="Plots.fs" />
     <Compile Include="Data.fs" />
+    <Compile Include="Readmes.fs" />
   </ItemGroup>
 
   <ItemGroup>
