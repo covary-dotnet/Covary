@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Nullable>disable</Nullable> <!-- as in a new F# project -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors> <!-- a call that only works with a warning is not a good one -->
+  </PropertyGroup>
+
+  <!-- F# compiles files in this order. A file for a new namespace goes above EveryMember.fs. -->
+  <ItemGroup>
+    <Compile Include="Numerics.fs" />
+    <Compile Include="Numerics/Algebra.fs" />
+    <Compile Include="Numerics/Arithmetic.fs" />
+    <Compile Include="Numerics/Calculus.fs" />
+    <Compile Include="Numerics/Distributions.fs" />
+    <Compile Include="Numerics/Interpolation.fs" />
+    <Compile Include="Numerics/LinearAlgebra.fs" />
+    <Compile Include="Numerics/Optimization.fs" />
+    <Compile Include="Numerics/Regression.fs" />
+    <Compile Include="Numerics/Sampling.fs" />
+    <Compile Include="Numerics/Signals.fs" />
+    <Compile Include="Numerics/SpecialFunctions.fs" />
+    <Compile Include="Numerics/Statistics.fs" />
+    <Compile Include="Numerics/TimeSeries.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/*/*.csproj" />
+  </ItemGroup>
+
+</Project>
