@@ -6,6 +6,10 @@ namespace Covary.GaussianProcesses.Kernels;
 /// The rational quadratic kernel, a mixture of Rbf kernels with different length scales, for a curve with both slow and
 /// quick changes.
 /// </summary>
+/// <remarks>
+/// The time of a fit grows with the cube of the number of observations. With one input and more than about 1,000 of
+/// them, <see cref="Matern52"/> is far faster.
+/// </remarks>
 public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double alpha, double variance) : Kernel
 {
     private readonly Distance _distance = new(lengthScales);

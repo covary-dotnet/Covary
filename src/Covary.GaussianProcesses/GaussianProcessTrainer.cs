@@ -26,6 +26,11 @@ public sealed class GaussianProcessTrainer(
     /// prior. Training can stop at a local maximum, so several starts are safer than one. A start that fails
     /// numerically is left out, and Starts of the result says why.
     /// </summary>
+    /// <remarks>
+    /// Each step fits all observations, so the time grows with the cube of their number, but only with the number for a
+    /// Matern kernel of one input. The score grows with them too, so for many, give the optimiser a tolerance of about
+    /// 1e-5 for each 1,000.
+    /// </remarks>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
     /// </exception>

@@ -70,7 +70,7 @@ public sealed class GaussianProcess(
         var mean = MeanAt(points);
         var k = Matrix<double>.CreateSymmetric(
             points.Rows, (i, j) => Kernel.Covariance(points.Row(i), points.Row(j)));
-        CheckCovariance(k, nameof(points));
+        CheckCovariance(k.Rows, (i, j) => k[i, j], nameof(points));
 
         try
         {
@@ -87,8 +87,11 @@ public sealed class GaussianProcess(
     /// <summary>Conditions the model on observations. A GaussianProcessTrainer chooses the settings too.</summary>
     /// <remarks>
     /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
-    /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too. The time
-    /// grows with the cube of the number of observations.
+    /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
+    /// <para>
+    /// The time grows with the cube of the number of observations. With one input, Matern12, Matern32 and Matern52 are
+    /// worked out another way, by a Kalman filter: the answer is the same, but the time grows only with the number.
+    /// </para>
     /// <para>
     /// If some observations are surer than others, pass the standard error of each as a third argument.
     /// </para>
@@ -154,7 +157,7 @@ public sealed class GaussianProcess(
         }
 
         // a covariance that is not finite fails too, so look for one before blaming the noise
-        CheckCovariance(BuildCovarianceMatrix(x, standardErrors), nameof(x));
+        CheckCovariance(x.Rows, CovarianceOf(x, standardErrors), nameof(x));
         throw new CalculationException(Posterior.TooLittleNoise);
     }
 
@@ -163,10 +166,20 @@ public sealed class GaussianProcess(
         Matrix<double> x, ReadOnlySpan<double> y, Vector<double> residuals, double[]? standardErrors,
         [NotNullWhen(true)] out Posterior? posterior)
     {
+        if (Kernel.StateSpace() is { } curve)
+        {
+            // a Matern curve of one input can be followed from left to right, with no covariance for every pair
+            posterior = new StateSpacePosterior(this, curve, x, y, standardErrors, residuals);
+
+            // a standard error of 1e200 is finite, but its square is not
+            return posterior.NoiseVariances.ToArray().All(double.IsFinite);
+        }
+
         posterior = null;
 
         // Ky = K(x, x) + D, where D has the noise of each observation on its diagonal
-        var ky = BuildCovarianceMatrix(x, standardErrors);
+        // the covariance of i with j is the covariance of j with i, so K is symmetric
+        var ky = Matrix<double>.CreateSymmetric(x.Rows, CovarianceOf(x, standardErrors));
         if (!Cholesky<double>.TryFactorize(ky, out var cholesky)) return false;
 
         // Ky alpha = y - m(x)
@@ -306,27 +319,27 @@ public sealed class GaussianProcess(
     internal static string Describe(ReadOnlySpan<double> point) => string.Join(", ", point.ToArray());
 
     /// <summary>Checks that every covariance is finite. The name is that of the points.</summary>
-    private static void CheckCovariance(Matrix<double> covariance, string name)
+    private static void CheckCovariance(int count, Func<int, int, double> covariance, string name)
     {
-        for (var i = 0; i < covariance.Rows; i++)
+        for (var i = 0; i < count; i++)
         {
             for (var j = 0; j <= i; j++)
             {
-                if (!double.IsFinite(covariance[i, j]))
+                var value = covariance(i, j);
+                if (!double.IsFinite(value))
                     throw new CalculationException(
-                        $"The covariance of {name}[{i}] and {name}[{j}] is {covariance[i, j]}, but must be finite");
+                        $"The covariance of {name}[{i}] and {name}[{j}] is {value}, but must be finite");
             }
         }
     }
 
-    internal Matrix<double> BuildCovarianceMatrix(Matrix<double> x, double[]? standardErrors)
+    /// <summary>The covariance of observations i and j, which is entry (i, j) of Ky.</summary>
+    private Func<int, int, double> CovarianceOf(Matrix<double> x, double[]? standardErrors)
     {
         // the noise of one observation says nothing about another, so D is diagonal
-        // the covariance of i with j is the covariance of j with i, so K is symmetric
         var noise = new ObservationNoise(this, x, standardErrors);
 
-        return Matrix<double>.CreateSymmetric(
-            x.Rows, (i, j) => Kernel.Covariance(x.Row(i), x.Row(j)) + (i == j ? noise.At(i) : 0));
+        return (i, j) => Kernel.Covariance(x.Row(i), x.Row(j)) + (i == j ? noise.At(i) : 0);
     }
 
     private static double Score(Vector<double> residuals, Vector<double> alpha, Cholesky<double> cholesky)

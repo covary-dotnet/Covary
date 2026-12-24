@@ -23,20 +23,13 @@ public abstract class Posterior
     private readonly double[]? _standardErrors;
 
     private protected Posterior(
-        GaussianProcess model,
-        Matrix<double> x,
-        ReadOnlySpan<double> y,
-        double[]? standardErrors,
-        Vector<double> alpha,
-        double logMarginalLikelihood)
+        GaussianProcess model, Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         Model = model;
         X = x.Copy();
         _y = [.. y];
         _standardErrors = standardErrors;
         Noise = new ObservationNoise(Model, X, standardErrors);
-        Alpha = alpha;
-        LogMarginalLikelihood = logMarginalLikelihood;
     }
 
     private protected GaussianProcess Model { get; }
@@ -44,13 +37,13 @@ public abstract class Posterior
     private protected ObservationNoise Noise { get; }
 
     /// <summary>Ky^-1 * (y - m(x)), where Ky is the covariance of the observations with their noise.</summary>
-    internal Vector<double> Alpha { get; }
+    internal abstract Vector<double> Alpha { get; }
 
     /// <summary>
     /// The log of the density that the prior, noise included, gives to these observations. Higher is better when
     /// comparing settings, or standard errors, for the same x and y.
     /// </summary>
-    public double LogMarginalLikelihood { get; }
+    public abstract double LogMarginalLikelihood { get; }
 
     /// <summary>
     /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
@@ -65,7 +58,7 @@ public abstract class Posterior
     /// If it is false, the band is too narrow: use a shorter length scale, or start training from one. True does not
     /// prove that the curve is right. With fewer than about 10 observations it is nearly always true, and with fewer
     /// than about 50, or more than 4 inputs, it misses many bad curves. Even with many, it does not see a miss below a
-    /// third of the noise. It is worked out each time, which takes longer than Fit.
+    /// third of the noise. It is worked out each time, which can take longer than Fit.
     /// </remarks>
     public bool FollowsReadings
     {

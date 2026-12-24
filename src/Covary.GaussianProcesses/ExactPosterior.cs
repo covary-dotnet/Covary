@@ -11,8 +11,11 @@ internal sealed class ExactPosterior(
     double[]? standardErrors,
     Cholesky<double> cholesky,
     Vector<double> alpha,
-    double logMarginalLikelihood) : Posterior(model, x, y, standardErrors, alpha, logMarginalLikelihood)
+    double logMarginalLikelihood) : Posterior(model, x, y, standardErrors)
 {
+    internal override Vector<double> Alpha { get; } = alpha;
+    public override double LogMarginalLikelihood { get; } = logMarginalLikelihood;
+
     private protected override (double Shift, double Variance) CurveAt(ReadOnlySpan<double> x)
     {
         // kStar_i = covariance between x and row i of X, for each training point
