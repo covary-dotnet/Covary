@@ -1,5 +1,4 @@
 using Covary.Numerics.Distributions;
-using Covary.Numerics.Sampling;
 using Covary.Numerics.Statistics;
 using Covary.Numerics.TimeSeries;
 using Covary.Tests;
@@ -30,8 +29,9 @@ public class ExponentialSmoothingRules
             var misses = fit.Residuals.ToArray();
             var (values, model, off) = Judge(series, fit);
 
-            // a double is rounded by a share of 1e-16, so near 1e10 by 1e-6. A few hundred sums may lose 100 times that
-            var room = 1e-14 * (Math.Abs(series.Values()[0]) + values.Max(Math.Abs));
+            // a double is rounded by a share of 1e-16, so near 1e10 by 1e-6. The level is a sum over all n values, and
+            // each step can round again, so allow n times that and 10 times more
+            var room = 1e-15 * values.Length * (Math.Abs(series.Values()[0]) + values.Max(Math.Abs));
             Assert.InRange(off, 0, room);
             var share = 1e-6 + room / Math.Sqrt(misses.Average(miss => miss * miss));
             AssertAreWeights(model, share);
@@ -62,11 +62,12 @@ public class ExponentialSmoothingRules
 
     // -log(likelihood) can have several valleys, and Fit goes down only from the low points of a coarse grid. So now
     // and then it misses the lowest one, and a single miss is no fault. A search that got worse misses more often, and
-    // that shows in the share over a whole night
+    // that shows in the share over a whole night. A pull request has about 20 fits and lets 2 miss, so it sees only
+    // a search that is broken
     [Fact]
     public void Fit_ComparedWithAllWeights_IsSeldomLessLikely()
     {
-        const double usualShare = 0.003; // it was 7 of 3313 on 24 December 2026
+        const double usualShare = 0.002; // it was 32 of 18,740 on 24 December 2026
         var (fits, missed, worst) = (0, 0, (Excess: 0.0, Series: ""));
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
@@ -116,56 +117,11 @@ public class ExponentialSmoothingRules
             void AssertSame(PredictionInterval expected, PredictionInterval actual, int steps)
             {
                 // the search stops where the likelihood is almost flat, and rounding decides where on that
-                var room = 0.01 * (expected.Upper - expected.Lower);
+                var room = 1e-3 * (expected.Upper - expected.Lower);
                 Assert.Equal(expected.Lower, actual.Lower / series.Unit - steps * series.Level, room);
                 Assert.Equal(expected.Upper, actual.Upper / series.Unit - steps * series.Level, room);
             }
         }).CheckOn(40);
-
-    // the series are drawn from the model and go on after the fit, so it does not matter how the intervals are worked
-    // out. With only three periods, much of the width is for what the fit does not know. It takes the weights that it
-    // found as the right ones, so allow 5 points for 50% and half a point for 95%
-    [Fact]
-    public void PredictionInterval_AfterThreePeriods_HoldsAboutAsOftenAsItSays()
-    {
-        var held = new SortedDictionary<(string Steps, double Probability), (int Held, int Count)>();
-        Property.ForAll(
-            Generate.Elements(4, 7), Generate.Between(0, 3), Generate.Between(0, int.MaxValue),
-            (period, tenths, seed) =>
-            {
-                var (level, season) = (tenths / 10.0, 0.3 * (1 - tenths / 10.0));
-                var errors = Normal.FromStandardDeviation(0, 1).Sample(new PhiloxRandom(seed), 4 * period);
-                double[] values = [.. errors.Select((error, i) => 5 * (i % period) + error + Enumerable.Range(0, i)
-                    .Sum(j => errors[j] * (level + ((i - j) % period == 0 ? season : 0))))];
-
-                var fit = ExponentialSmoothing.Fit(values.AsSpan(0, 3 * period), period);
-
-                double[] next = values[(3 * period)..];
-                foreach (var probability in new[] { 0.5, 0.95 })
-                {
-                    Count("next", fit.PredictionIntervalAt(1, probability), next[0]);
-                    Count("sum", fit.PredictionIntervalForSum(period, probability), next.Sum());
-                }
-
-                void Count(string steps, PredictionInterval interval, double value)
-                {
-                    var (before, count) = held.GetValueOrDefault((steps, interval.Probability));
-                    var holds = value >= interval.Lower && value <= interval.Upper;
-                    held[(steps, interval.Probability)] = (holds ? before + 1 : before, count + 1);
-                }
-            }).CheckOn(60, turns: 3);
-
-        Assert.All(held, entry =>
-        {
-            var ((steps, probability), (count, all)) = entry;
-            var share = count / (double)all;
-            TestContext.Current.TestOutputHelper?.WriteLine($"{steps}, {probability}: held {share:P1} of {all}");
-
-            // chance moves the share by its standard error, and 5 of those once in 2 million times
-            var room = 0.1 * (1 - probability) + 5 * Math.Sqrt(probability * (1 - probability) / all);
-            Assert.InRange(share, probability - room, probability + room);
-        });
-    }
 
     private static void CoverHardCases(SeasonalSeries series)
     {

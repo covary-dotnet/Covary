@@ -10,6 +10,10 @@ namespace Covary.Numerics.Tests.TimeSeries;
 /// The filter and the smoother go from step to step. All states and readings together are one large normal
 /// distribution, so the same answers come from that at once, in exact fractions.
 /// </summary>
+/// <remarks>
+/// They find a wrong formula, and hardly ever a lost digit: the tolerance has to allow for what rounding can take from
+/// the hardest models. The tests named KeepsItsDigits look for that.
+/// </remarks>
 public class KalmanRules
 {
     [Fact]
