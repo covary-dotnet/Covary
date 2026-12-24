@@ -4,16 +4,17 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The Airy functions Ai and Bi, the two solutions of y'' = x * y. They are waves for x below 0. Above 0, Ai fades and
-/// Bi grows. They describe the light near a rainbow, and a quantum particle that runs up a slope.
+/// The Airy functions $\mathrm{Ai}$ and $\mathrm{Bi}$, two solutions of $y'' = xy$. They are waves for $x$ below 0.
+/// Above 0, $\mathrm{Ai}$ fades and $\mathrm{Bi}$ grows. They describe the light near a rainbow, and a quantum particle
+/// that runs up a slope.
 /// </summary>
 /// <remarks>
-/// At least 13 digits are right for x above -1, for answers down to 1e-300. Below -1, where they are waves, the error
-/// is at most about 1e-14 of the height of the wave. Close to a zero, such as -2.3381 for Ai, that is a larger share of
-/// the answer, which is nearly 0.
+/// At least 13 digits are right for $x$ above -1, for answers down to $10^{-300}$. Below -1, where they are waves, the
+/// error is at most about $10^{-14}$ of the height of the wave. Close to a zero, such as -2.3381 for Ai, that is a
+/// larger share of the answer, which is nearly 0.
 /// <para>
-/// Where Ai is too small for a double, its log is log(x / 3) / 2 - log(pi) + BesselFunction.LogK(1.0 / 3, z), with
-/// z = 2.0 / 3 * x^1.5.
+/// Where Ai is too small for a double, its log is $\tfrac{1}{2} \log(x / 3) - \log \pi + \log K_{1/3}(z)$, with
+/// $z = \tfrac{2}{3} x^{3/2}$. The last term is <c>BesselFunction.LogK(1.0 / 3, z)</c>.
 /// </para>
 /// </remarks>
 public static class AiryFunction
@@ -28,8 +29,10 @@ public static class AiryFunction
     // further out, Angle keeps fewer than 14 decimal places
     private const double SmallestX = -1e12;
 
-    /// <summary>The Airy function Ai(x). Ai(0) = 0.3550, and it is 0 above about x = 108.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The Airy function $\mathrm{Ai}(x)$. $\mathrm{Ai}(0) = 0.3550$, and it is 0 above about $x = 108$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double Ai(double x)
     {
         CheckX(x);
@@ -40,8 +43,10 @@ public static class AiryFunction
         return ValueAtZero * f.Value - FallAtZero * g.Value;
     }
 
-    /// <summary>The Airy function Bi(x). Bi(0) = 0.6149, and it is infinity above about x = 104.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The Airy function $\mathrm{Bi}(x)$. $\mathrm{Bi}(0) = 0.6149$, and it is infinity above about $x = 104$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double Bi(double x)
     {
         CheckX(x);
@@ -51,8 +56,8 @@ public static class AiryFunction
         return Math.Sqrt(3) * (ValueAtZero * f.Value + FallAtZero * g.Value);
     }
 
-    /// <summary>The derivative of <see cref="Ai"/>. Ai'(0) = -0.2588.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>The derivative of <see cref="Ai"/>. $\mathrm{Ai}'(0) = -0.2588$.</summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double AiDerivative(double x)
     {
         CheckX(x);
@@ -63,8 +68,10 @@ public static class AiryFunction
         return ValueAtZero * f.Derivative - FallAtZero * g.Derivative;
     }
 
-    /// <summary>The derivative of <see cref="Bi"/>. Bi'(0) = 0.4483, and it is infinity above about x = 104.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The derivative of <see cref="Bi"/>. $\mathrm{Bi}'(0) = 0.4483$, and it is infinity above about $x = 104$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double BiDerivative(double x)
     {
         CheckX(x);

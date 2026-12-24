@@ -6,11 +6,11 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// A bell with tails so heavy that it has no mean. The average of many values is as uncertain as one value, so use the
-/// median. A standard normal divided by another has a Cauchy distribution, with a median of 0 and a scale of 1.
+/// median $m$. With a scale $s$, its density is $1 / (\pi s (1 + z^2))$, where $z = (x - m) / s$.
 /// </summary>
 /// <remarks>
-/// For any other two normals with a mean of 0, the scale is the ratio of their standard deviations. For probabilities,
-/// about 15 digits are right.
+/// A standard normal divided by another is a Cauchy with $m = 0$ and $s = 1$. For any two independent normals with a
+/// mean of 0, $s$ is the ratio of their standard deviations. For probabilities, about 15 digits are right.
 /// </remarks>
 public sealed record Cauchy : IContinuousDistribution
 {
@@ -25,7 +25,10 @@ public sealed record Cauchy : IContinuousDistribution
         Scale = scale;
     }
 
+    /// <summary>The median $m$, the middle of the bell.</summary>
     public double Median { get; }
+
+    /// <summary>The scale $s$. Half of the values are within this distance of the median.</summary>
     public double Scale { get; }
 
     /// <summary>Always NaN, because there is no mean.</summary>
@@ -39,7 +42,7 @@ public sealed record Cauchy : IContinuousDistribution
     /// <summary>Always NaN, as the variance is.</summary>
     public double StandardDeviation => double.NaN;
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = 1 / (pi * scale * (1 + z^2)), where z = (x - median) / scale
@@ -62,10 +65,10 @@ public sealed record Cauchy : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), -2 * z / (1 + z * z) / Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => AreaBelow((x - Median) / Scale);
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the median. 1 - CumulativeProbability(x) would lose a small answer
@@ -73,8 +76,8 @@ public sealed record Cauchy : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a median of 0 and
-    /// a scale of 1, Quantile(0.975) is 12.7, where a standard normal has 1.96.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a median of 0
+    /// and a scale of 1, <c>Quantile(0.975)</c> is 12.7, where a standard normal has 1.96.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>
     public double Quantile(double probability)

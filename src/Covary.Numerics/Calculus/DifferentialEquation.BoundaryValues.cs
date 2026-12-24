@@ -13,31 +13,31 @@ public static partial class DifferentialEquation
     private const double ShortestChange = 0.01;
 
     /// <summary>
-    /// Solves y' = slope(t, y) where y is not known at the start, but has to meet conditions at both ends of the range
+    /// Solves $y' = f(t, y)$ where $y$ is not known at the start, but has to meet conditions at both ends of the range
     /// (a boundary value problem), such as a beam that rests on two supports. It uses collocation: a cubic for each
     /// interval, which has the slope that the equation asks for at both ends and in the middle.
     /// </summary>
-    /// <param name="slope">How fast y changes, from the time or place t and the value of y there.</param>
+    /// <param name="slope">How fast $y$ changes, from the time or place $t$ and the value of $y$ there.</param>
     /// <param name="conditions">
-    /// Takes y at the start and at the end of range, and gives as many numbers as y has, which should all be 0. For
-    /// y[0] = 0 at the start and y[0] = 1 at the end, write (start, end) => [start[0], end[0] - 1].
+    /// Takes $y$ at the start and at the end of range, and gives as many numbers as $y$ has, which should all be 0. For
+    /// a first value of 0 at the start and 1 at the end, write <c>(start, end) => [start[0], end[0] - 1]</c>.
     /// </param>
     /// <param name="guess">
-    /// Roughly what y is at each t. If slope and conditions are linear in y, t => [0, 0] is enough. If there are
-    /// several solutions, it decides which of them you get.
+    /// Roughly what $y$ is at each $t$. If slope and conditions are linear in $y$, <c>t => [0, 0]</c> is enough. If
+    /// there are several solutions, it decides which of them you get.
     /// </param>
-    /// <param name="range">The start and the end, in the units of t in slope.</param>
+    /// <param name="range">The start and the end, in the units of $t$ in slope.</param>
     /// <param name="tolerance">
-    /// The error to allow in each value of y, in its units, or as a share of its largest size over the range if that is
-    /// above 1. Try 1e-8 first.
+    /// The error to allow in each value of $y$, in its units, or as a share of its largest size over the range if that
+    /// is above 1. Try $10^{-8}$ first.
     /// </param>
     /// <remarks>
-    /// It measures the error, by solving again with every interval halved. The tolerance has to be far below y itself,
-    /// such as the sag of a beam in metres. A change of slope shorter than 1/200 of the range can be missed.
+    /// It measures the error, by solving again with every interval halved. The tolerance has to be far below $y$
+    /// itself, such as the sag of a beam in metres. A change of slope shorter than 1/200 of the range can be missed.
     /// <para>
     /// An exception does not prove that there is no solution. Try another guess, or solve an easier problem first, such
     /// as one with a smaller load, and pass the At of its path as the guess. For an unknown constant, such as a
-    /// frequency, add a value to y whose slope is 0, and one more condition.
+    /// frequency, add a value to $y$ whose slope is 0, and one more condition.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

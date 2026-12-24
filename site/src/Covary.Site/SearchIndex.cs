@@ -80,6 +80,6 @@ internal static class SearchIndex
         .. new[] { comment.Remarks, comment.Returns }
             .Concat(comment.Parameters.Select(parameter => $"{parameter.Name}: {parameter.Text}"))
             .Concat(comment.Exceptions.Select(exception => exception.Text))
-            .Select(html => WebUtility.HtmlDecode(Regex.Replace(html, @"<[^>]*>|\s+", " "))),
+            .Select(html => SiteSetup.ToText(WebUtility.HtmlDecode(Regex.Replace(html, @"<[^>]*>|\s+", " ")))),
     ];
 }
