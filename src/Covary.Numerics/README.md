@@ -1,6 +1,6 @@
 # Covary.Numerics
 
-Maths and statistics for .NET 10.
+Maths and statistics for .NET 10 and 11.
 
 Coming from Math.NET, NumPy or SciPy? See [what everything is called](https://github.com/covary-dotnet/Covary/blob/main/src/Covary.Numerics/ComingFrom.md).
 
