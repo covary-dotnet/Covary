@@ -1,0 +1,117 @@
+# Writes what compare-answers.yml found in a comment on the pull request, and keeps to one comment.
+#
+# GitHub always takes this file from main, whatever the pull request changes. It checks nothing out and builds nothing,
+# because it is the one that may write. A stranger decides what is in the file that it reads. So that file is never
+# unpacked or run, the pull request to write on comes from GitHub, and all text from the file ends up between
+# backticks, without the signs that could end them. There it cannot be a link, an image, HTML or the name of a person.
+name: Comment on answers
+
+on:
+  workflow_run:
+    workflows: [Compare answers]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: comment-on-answers-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  comment:
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      pull-requests: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      RUN: ${{ github.event.workflow_run.id }}
+      RUN_URL: ${{ github.event.workflow_run.html_url }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      FORK: ${{ github.event.workflow_run.head_repository.id }}
+      HEAD: ${{ github.event.workflow_run.head_repository.owner.login }}:${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Fetch the file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh api "repos/$GH_REPO/actions/runs/$RUN/artifacts?name=answers" \
+            --jq '[.artifacts[] | select(.size_in_bytes < 5000000)] | max_by(.id).id // empty')
+          if [ -n "$id" ]; then gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > answers.zip; fi
+
+      # without a token, and nothing from the file is printed, because a log can hold commands
+      - name: Write the comment
+        run: |
+          python3 -I - <<'PYTHON'
+          import json, os, re, zipfile
+
+          def text(value, most):
+              value = str(value)
+              value = value[:most] + ("..." if len(value) > most else "")
+              value = re.sub(r"[^A-Za-z0-9 .,;:()\[\]{}<>=+*/%&!?'\"_^~|-]", "?", value).strip()
+              return "`" + (value or "-").replace("|", "\\|") + "`"
+
+          def count(name):
+              value = report[name]
+              return value if type(value) is int and 0 <= value < 10**9 else 0
+
+          def comment():
+              refused, answered, changed = count("refused"), count("answered"), count("changed")
+              parts = [
+                  "1 is now an error" if refused == 1 else f"{refused:,} are now errors" if refused else "",
+                  "1 was an error on main" if answered == 1 else f"{answered:,} were errors on main" if answered else "",
+                  "1 is another number" if changed == 1 else f"{changed:,} are other numbers" if changed else ""]
+              total = refused + answered + changed
+              yield (f"**{total:,} of {count('asked'):,} answers changed: {', '.join(filter(None, parts))}.**"
+                  f" Where the right answer is known, main had it {count('rightOnMain'):,} times and this branch "
+                  f"{count('rightOnBranch'):,} times."
+                  if total else f"None of {count('asked'):,} answers changed.")
+              for note in report["notes"][:10]:
+                  yield "\n" + text(note, 300)
+              if not total:
+                  return
+
+              yield "\n| | Area | Input | main | This branch | Right |\n| --- | --- | --- | --- | --- | --- |"
+              kinds = {"Refused": "Now an error", "Answered": "Was an error", "Changed": "Another number"}
+              for row in report["rows"][:20]:
+                  right = row["right"] if row["right"] in ("main", "branch", "both", "neither") else "not known"
+                  size = f", {text(row['size'], 20)} apart" if row["size"] else ""
+                  cells = [
+                      text(row["area"], 40), text(row["input"], 500), text(row["main"], 120), text(row["branch"], 120)]
+                  yield f"| {kinds.get(row['kind'], '?')}{size} | {' | '.join(cells)} | {right} |"
+              yield (f"\n{count('rounding'):,} more differ by rounding or are as right as before. "
+                  f"[This run]({os.environ['RUN_URL']}#artifacts) has all of them in changes.txt.")
+
+          try:
+              with zipfile.ZipFile("answers.zip").open("changes.json") as file:
+                  content = file.read(1_000_001)
+              if len(content) > 1_000_000:
+                  raise ValueError
+              report = json.loads(content)
+              body = "\n".join(comment())
+          except Exception:
+              body = f"The answers could not be compared. [This run]({os.environ['RUN_URL']}) says why."
+
+          with open("comment.md", "w") as file:
+              file.write(f"<!-- answers -->\n{body}\n\nFor {os.environ['SHA'][:8]}, by the code of this pull request.\n")
+          PYTHON
+
+      # a fork can have the same branch names and commits as somebody else, but not the same number
+      - name: Put it on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh api --method GET "repos/$GH_REPO/pulls" -f state=open -f base=main -f head="$HEAD" \
+            --jq '.[] | select(.head.sha == env.SHA and (.head.repo.id | tostring) == env.FORK) | .number')
+          if [ -z "$number" ]; then exit 0; fi # it is closed, or has a newer commit
+
+          comment=$(gh api --paginate "repos/$GH_REPO/issues/$number/comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- answers -->"))) | .id' | head -n 1)
+          if [ -n "$comment" ]; then
+            gh api --silent --method PATCH "repos/$GH_REPO/issues/comments/$comment" -F body=@comment.md
+          else
+            gh api --silent --method POST "repos/$GH_REPO/issues/$number/comments" -F body=@comment.md
+          fi
