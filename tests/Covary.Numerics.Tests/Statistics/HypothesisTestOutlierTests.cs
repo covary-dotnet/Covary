@@ -37,6 +37,7 @@ public class HypothesisTestOutlierTests
     [InlineData(1, 1e6)]
     [InlineData(1e-100, 0)]
     [InlineData(1e100, 0)]
+    [InlineData(1, 1.79e15)] // microseconds since 1970, where doubles are 0.25 apart
     public void Grubbs_WhenUnitsChange_GivesTheSameAnswer(double scale, double offset)
     {
         // 1 to 20 and 1000. From mpmath, as above. A p-value this small would show any digits that cancel
@@ -46,6 +47,40 @@ public class HypothesisTestOutlierTests
 
         Assert.Equal(4.36280242121521835, result.Statistic, precision: 12);
         Assert.Equal(4.80256648201435250e-30, result.PValue, 1e-42);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1.79e15)]
+    [InlineData(-1.79e15)]
+    public void Grubbs_WhenTheMeanHasToRound_StillMeasuresFromIt(double start)
+    {
+        // the mean is 31 / 3 and the squares of the distances add up to 1732 - 62^2 / 6 = 3274 / 3
+        var result = HypothesisTest.Grubbs([start + 1, start + 4, start + 9, start + 3, start + 5, start + 40]);
+
+        Assert.Equal(89 / 3.0 / Math.Sqrt(3274 / 15.0), result.Statistic, precision: 13);
+
+        // the others have a mean of 4.4 and a variance of 35.2 / 4 = 8.8, so t = 35.6 / root(8.8 * 6 / 5)
+        // with 4 degrees of freedom, the area between -t and t is (3 * s - s^3) / 2 for s = t / root(4 + t^2)
+        var t = 35.6 / Math.Sqrt(8.8 * 6 / 5);
+        var s = t / Math.Sqrt(4 + t * t);
+        Assert.Equal(6 * (1 - (3 * s - s * s * s) / 2), result.PValue, precision: 13);
+    }
+
+    [Fact]
+    public void Grubbs_WhenRoundingTheMeanWouldPickAnotherValue_PicksTheFurthest()
+    {
+        // the mean is 5.1, so 0 is the furthest. Doubles are 0.25 apart there, and from 5 the 10 would be as far
+        // the second is the mirror image. The squares add up to 399 - 51^2 / 10 = 138.9
+        const double Start = 2.25e15;
+        double[][] samples = [[10, 0, 1, 1, 2, 9, 9, 5, 5, 9], [0, 10, 9, 9, 8, 1, 1, 5, 5, 1]];
+
+        foreach (var values in samples)
+        {
+            var result = HypothesisTest.Grubbs([.. values.Select(value => Start + value)]);
+
+            Assert.Equal(5.1 / Math.Sqrt(138.9 / 9), result.Statistic, precision: 13);
+        }
     }
 
     [Theory]
