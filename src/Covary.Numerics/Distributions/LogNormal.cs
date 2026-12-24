@@ -14,7 +14,8 @@ namespace Covary.Numerics.Distributions;
 /// <remarks>
 /// Create it from the distribution of its log: <c>new LogNormal(Normal.FromStandardDeviation(0, 0.5))</c>. A value with
 /// a mean of $m$ and a standard deviation of $s$ has $\sigma^2 = \log(1 + (s / m)^2)$ and
-/// $\mu = \log m - \sigma^2 / 2$. For probabilities, about 12 digits are right.
+/// $\mu = \log m - \sigma^2 / 2$. For probabilities, about 12 digits are right, or 8 for $\sigma = 10^{-6}$, where
+/// rounding $\log x$ costs more.
 /// </remarks>
 public sealed record LogNormal : IContinuousDistribution
 {
@@ -28,7 +29,9 @@ public sealed record LogNormal : IContinuousDistribution
 
     /// <summary>Fits by maximum likelihood: no other log-normal makes the values more likely.</summary>
     /// <param name="values">Independent values above 0, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The logs of the values do not vary by more than rounding, which is about $10^{-15}$ for values near 1.
+    /// </exception>
     public static LogNormal Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));
