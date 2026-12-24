@@ -25,6 +25,7 @@ public class TextPagesTests
     [Fact]
     public void Write_ForAType_HasItsMembersAsMarkdown()
     {
+        CodePart[] signature = [new("void ", ""), new("Grow", ""), new("()", "")];
         var type = TestSite.Library[0].Types[0] with
         {
             Name = "Disc<T>",
@@ -33,7 +34,7 @@ public class TextPagesTests
             Comment = Comment(
                 "Area $r < 2$, or\n    <a href=\"/library/shapes/row/#Of\"><code>Row</code></a>.",
                 "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>"),
-            Groups = [new(null, [new("Grow", [new("void ", ""), new("Grow", ""), new("()", "")], 1, Comment("Grows."))])],
+            Groups = [new(null, [new("Grow", signature, 1, Comment("Grows."))])],
         };
         var pages = TextPages.Write([TestSite.Package with { Types = [type] }]);
 
