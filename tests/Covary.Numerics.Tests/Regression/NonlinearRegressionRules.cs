@@ -71,6 +71,7 @@ public class NonlinearRegressionRules
     [Fact]
     public void Fit_WhenPointsAreFarFromTheCurve_IsAsCloseAsTheBestOfAllRates() =>
         Property.ForAll(
+            // beside a constant of 3e8, about 1 in 35,000 is refused at the closest curve
             FarFromTheCurve.Where(curve => Math.Abs(curve.Constant) < 1e8), AssertIsAsCloseAsTheBestOfAllRates)
             .CheckOn(300, turns: 2);
 
@@ -103,7 +104,8 @@ public class NonlinearRegressionRules
 
     /// <summary>
     /// The root of the lowest sum of squares, in heights, and a start with a rate up to 4% from it. Null if the lowest
-    /// or the highest rate that is tried does best, as there may be no closest curve then, or if it meets every point.
+    /// or the highest rate that is tried does best, as there may be no closest curve then, if it meets every point, or
+    /// if the start may lead elsewhere.
     /// </summary>
     private static (double Distance, double[] Start)? ClosestOfAllRates(HardCurve curve)
     {
@@ -149,7 +151,12 @@ public class NonlinearRegressionRules
         var sum = For(low).Sum;
         if (sum < 1e-20) return null;
 
+        // a wave with much noise can have a second lowest sum near the first, and the fit may end at either from a
+        // start between them. So the sum has to rise from the best rate to the start, and as far again
         var start = low * (1 + 0.002 * curve.GuessPercent[1]);
+        double[] sums = [.. Enumerable.Range(0, 11).Select(i => For(low + i / 5.0 * (start - low)).Sum)];
+        if (sums.Zip(sums[1..]).Any(pair => pair.Second < pair.First)) return null;
+
         var (_, a, b) = For(start);
         double[] plain = isWave ? [double.Hypot(a, b), start, Math.Atan2(b, a)] : [a, start, b + curve.Constant];
 

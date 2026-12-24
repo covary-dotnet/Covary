@@ -28,8 +28,8 @@ internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] 
     public static Generator<SmallProgram> Quadratic { get; } = Draw(mostCurves: 3, closestToParallel: 10);
 
     /// <summary>
-    /// The same, with limits that differ by as little as 2^-40. LinearProgram and QuadraticProgram can still refuse those,
-    /// or miss the lowest value a little, so they are a known fault and not in the rule.
+    /// The same, with limits that differ by as little as 2^-40. LinearProgram and QuadraticProgram can still refuse
+    /// those, or miss the lowest value a little, so they are a known fault and not in the rule.
     /// </summary>
     public static Generator<SmallProgram> NearlyParallel { get; } = Draw(mostCurves: 3, closestToParallel: 40);
 
