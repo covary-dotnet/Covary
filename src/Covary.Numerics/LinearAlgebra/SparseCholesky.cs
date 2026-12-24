@@ -39,9 +39,13 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
     public T LogDeterminant { get; }
 
     /// <summary>Factorises a into L * L^T, with its rows and columns in another order.</summary>
-    /// <param name="a">Both halves have to be stored, equal apart from rounding.</param>
+    /// <param name="a">
+    /// Both halves have to be stored. They may differ by rounding, as in <see cref="Cholesky{T}"/>: for a double, by up
+    /// to 6e-6 of the product of the two standard deviations.
+    /// </param>
     /// <exception cref="CalculationException">
-    /// a is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
+    /// a is not positive definite, or so close to singular that rounding can change an answer by a tenth or more. The
+    /// limit is a condition number of 4.5e14 for a double, as in Cholesky.
     /// </exception>
     public static SparseCholesky<T> Factorize(SparseMatrix<T> a)
     {

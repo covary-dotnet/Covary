@@ -46,6 +46,10 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     /// Factorises a symmetric matrix into V * D * V^T, its eigendecomposition. The entries on and below the
     /// diagonal are used.
     /// </summary>
+    /// <remarks>
+    /// Those above may differ from them by rounding. For a double that is 6e-6 * root(|a_{i,i} * a_{j,j}|), or 1e-12 of
+    /// the largest entry if that is more. An eigenvalue smaller than the difference has no certain digit.
+    /// </remarks>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static SymmetricEigen<T> Factorize(Matrix<T> a)
     {

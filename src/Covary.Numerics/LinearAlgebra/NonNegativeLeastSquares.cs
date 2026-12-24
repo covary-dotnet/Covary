@@ -17,7 +17,7 @@ public static class NonNegativeLeastSquares
     /// </summary>
     /// <remarks>
     /// An amount that is held at 0 is exactly 0. It does not prove that nothing is there, only that more of it would
-    /// not fit better. Rounding can also leave 1e-16 of one that is not there.
+    /// not fit better by more than rounding, about 2e-15 of b. Rounding can also leave 1e-16 of one that is not there.
     /// There are no standard errors, because the limit at 0 spoils them. For an interval, fit many times with
     /// <see cref="Statistics.Bootstrap"/>.
     /// </remarks>

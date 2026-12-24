@@ -307,6 +307,10 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>Finds x where Ax = b, for the matrix A that was factorised.</summary>
+    /// <remarks>
+    /// Factorize judges the error in units of the standard deviations. If those are far apart, an unknown that belongs
+    /// to a small one can be off by more than a tenth of the largest, and this does not say so. Lu does.
+    /// </remarks>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
         // A = L * L^T, so solve Lz = b, then L^T x = z

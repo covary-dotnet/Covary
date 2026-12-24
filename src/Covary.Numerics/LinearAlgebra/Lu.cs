@@ -59,7 +59,8 @@ public sealed class Lu<T> where T : INumberBase<T>
     /// </summary>
     /// <remarks>
     /// A small determinant does not mean this: 0.1 * I with 400 rows has a determinant of 1e-400, but is easy to solve.
-    /// Rounding can hide a singular matrix, and can make a matrix that is very close to singular count as one.
+    /// Rounding can hide a singular matrix, and can make a matrix that is very close to singular count as one: a pivot
+    /// under 100 epsilon of what elimination took from it counts as 0. That is 2.2e-14 for a double.
     /// </remarks>
     public bool IsSingular { get; }
 
