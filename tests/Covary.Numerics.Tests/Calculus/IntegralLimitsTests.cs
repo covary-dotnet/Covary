@@ -101,8 +101,9 @@ public class IntegralLimitsTests
             ("s", s => s, 0.5),
             ("|s - 0.3|", s => Math.Abs(s - 0.3), (0.09 + 0.49) / 2),
             ("root|s - 0.3|", s => Math.Sqrt(Math.Abs(s - 0.3)), 2.0 / 3 * (Math.Pow(0.3, 1.5) + Math.Pow(0.7, 1.5))),
+            ("a climb, then a jump", s => s < 0.3 ? 1 + s : 0, 0.3 + 0.09 / 2),
             ("a jump, then a fall", s => s < 0.3 ? 0 : 2 - s, 2 * 0.7 - (1 - 0.09) / 2),
-            ("a jump, with rounding", s => Math.Pow(Math.Cos(9 * s), 2) + Math.Pow(Math.Sin(9 * s), 2) + (s < 0.3 ? 0 : 1), 1.7)
+            ("a jump, with rounding", s => (s < 0.3 ? 0 : 1) + Math.Pow(Math.Cos(s), 2) + Math.Pow(Math.Sin(s), 2), 1.7)
         ];
 
         var gap = Math.BitIncrement(start) - start;
