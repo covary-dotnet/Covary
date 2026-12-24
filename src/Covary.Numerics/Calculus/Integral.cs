@@ -29,8 +29,8 @@ public static class Integral
     /// In a finite range, a spike narrower than about 1/90 of it can be missed. The answer is then the area without the
     /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
-    /// Far from 0 the answer is only as good as the doubles, which are $10^{-10}$ apart at 739000. A jump there can put
-    /// it off by up to 2 of these gaps times the height, and so can a slope. It throws if 1 gap could move it by 1%.
+    /// Far from 0 the answer is only as good as the doubles, which are $10^{-10}$ apart at 739000. A jump or steep
+    /// slope there can put it off by about 2 of these gaps times its height. It throws if 1 gap could move it by 1%.
     /// </para>
     /// <para>
     /// An end can be infinite, if $f$ fades like $1 / x^{1.1}$ or faster, but waves that fade slowly throw, as
@@ -76,8 +76,8 @@ public static class Integral
     internal static (double Area, double Size) AddUpStrips(
         Func<double, double> f, double from, double to, int firstStrips, Func<double, double> xAt, bool xIsExact)
     {
-        // a strip needs 7 different doubles, or its two estimates use the same values and agree by accident. So before
-        // it is that narrow, look whether f grows without limit there
+        // in a narrower strip, points that should be apart may be the same double, and then its two estimates agree by
+        // accident. So look there whether f grows without limit, or only jumps
         // measure the gaps between doubles at the end furthest from 0, where they are widest
         var narrowest = Rounding.ShortestStep(Math.Max(Math.Abs(from), Math.Abs(to)));
 

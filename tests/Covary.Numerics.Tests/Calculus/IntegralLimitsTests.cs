@@ -92,8 +92,9 @@ public class IntegralLimitsTests
     [InlineData(1.7e9)]
     public void Between_WhenACurveIsFarFromZero_FindsTheAreaToTheGapBetweenDoubles(double start)
     {
-        // s goes from 0 to 1. Three steps, a sawtooth, a line, a corner and a sharp dip, with areas from triangles and
-        // from 2/3 * s^(3/2), which has slope root(s). The last jump is from 1 to 2, where the 1 is cos^2 + sin^2
+        // s goes from 0 to 1. Three steps, a sawtooth, a line, a corner and two sharp dips, with areas from triangles
+        // and from s^(p + 1) / (p + 1), which has derivative s^p. The last jump is from 1 to 2, where the 1 is
+        // cos^2 + sin^2
         (string Name, Func<double, double> F, double Area)[] curves =
         [
             ("floor(3.7s)", s => Math.Floor(3.7 * s), (1 + 2 + 3 * 0.7) / 3.7),
@@ -101,6 +102,7 @@ public class IntegralLimitsTests
             ("s", s => s, 0.5),
             ("|s - 0.3|", s => Math.Abs(s - 0.3), (0.09 + 0.49) / 2),
             ("root|s - 0.3|", s => Math.Sqrt(Math.Abs(s - 0.3)), 2.0 / 3 * (Math.Pow(0.3, 1.5) + Math.Pow(0.7, 1.5))),
+            ("|s - 0.3|^0.2", s => Math.Pow(Math.Abs(s - 0.3), 0.2), (Math.Pow(0.3, 1.2) + Math.Pow(0.7, 1.2)) / 1.2),
             ("a climb, then a jump", s => s < 0.3 ? 1 + s : 0, 0.3 + 0.09 / 2),
             ("a jump, then a fall", s => s < 0.3 ? 0 : 2 - s, 2 * 0.7 - (1 - 0.09) / 2),
             ("a jump, with rounding", s => (s < 0.3 ? 0 : 1) + Math.Pow(Math.Cos(s), 2) + Math.Pow(Math.Sin(s), 2), 1.7)
@@ -133,6 +135,11 @@ public class IntegralLimitsTests
         Assert.Equal(400, Area(200), 4.0);
         var error = Assert.Throws<CalculationException>(() => Area(50));
         Assert.Contains("The rounding of x can move the area", error.Message);
+
+        // 21 jumps, 47 gaps apart, are 4% of 1000 gaps with a height of 1/2, though each is only 0.2%
+        error = Assert.Throws<CalculationException>(() => Integral.Between(
+            x => Math.Floor((x - start) / gap / 47) % 2, start, start + 1000 * gap));
+        Assert.Contains("The rounding of x can move the area", error.Message);
     }
 
     [Theory]
@@ -164,11 +171,26 @@ public class IntegralLimitsTests
                     };
 
                     if (i >= 4 && power < 1) continue;
-                    var error = Record.Exception(() => Integral.Between(f, start, start + width));
+                    // a month upside down, so that the area is minus infinity
+                    var sign = width == 30 ? -1 : 1;
+                    var error = Record.Exception(() => Integral.Between(x => sign * f(x), start, start + width));
                     Assert.True(
                         error is CalculationException && error.Message.Contains("may grow without limit"),
-                        $"1 / |x - {peak:R}|^{power}, case {i}, {width} wide: {error}");
+                        $"{sign} / |x - {peak:R}|^{power}, case {i}, {width} wide: {error}");
                 }
+    }
+
+    [Fact]
+    public void Between_WhenAJumpIsBesideAnEnd_AsksForNoPointOutsideTheRange()
+    {
+        // doubles are 2^-33 apart here, and the jump is 1 to 30 of these gaps from an end
+        var gap = Math.Pow(2, -33);
+        for (var i = 1; i <= 30; i++)
+            foreach (var jump in new[] { 739_000 + i * gap, 739_001 - i * gap })
+            {
+                double Step(double x) => x is < 739_000 or > 739_001 ? double.NaN : x < jump ? 1 : 3;
+                Assert.Equal(jump - 739_000 + 3 * (739_001 - jump), Integral.Between(Step, 739_000, 739_001), 1e-9);
+            }
     }
 
     [Fact]
