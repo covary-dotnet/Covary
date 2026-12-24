@@ -492,6 +492,119 @@ public class QuadraticProgramTests
         double Next() => 2 * random.NextDouble() - 1;
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Minimize_WhenRoundingPutsAnInputBeyondItsLimit_GoesBackAndFindsTheLowest(double unit)
+    {
+        // each input alone is lowest at 5/3, 8/3, 3/2 and -3, which is below 0. The sums are then 0.983, 0.983, -0.433
+        // and 0.8, so no constraint matters. On the way the last input went to -0.94, and was only set to 0
+        AssertFinds([5 / 3.0, 8 / 3.0, 1.5, 0], -259 / 12.0, [3, 3, 6, 1], [-5, -8, -9, 3],
+            [-0.7, 0.3, 0.9, -0.3], [-0.7, 0.30000000002, 0.9, -0.3], [8e-8, -0.5, 0.6, 0.7], [-0.3, 0.6, -0.2, -0.7]);
+
+        // with a price of p, the slopes are 0 at y = (7 + 0.4p) / 4, z = 2 + 0.8p / 3 and w = -1 - 0.9p, so the
+        // constraint on 0.4y + 0.8z - 0.9w gives p = -60/29. The first answer broke it by 23%
+        AssertFinds([0, 179 / 116.0, 42 / 29.0, 25 / 29.0], -2401 / 232.0, [7, 4, 3, 1], [1, -7, -6, 1],
+            [-0.4, 0.6, 8e-6, -0.4], [0.7, 0.4, 0.8, -0.9], [0.7, 0.4, 0.8, -0.899999999996]);
+
+        void AssertFinds(double[] position, double value, double[] squares, double[] costs, params double[][] rows)
+        {
+            var program = QuadraticProgram.Minimize(
+                Matrix<double>.CreateSymmetric(4, (i, j) => i == j ? squares[i] / (unit * unit) : 0),
+                [.. costs.Select(cost => cost / unit)],
+                [.. rows.Select(row => AtMost([.. row.Select(factor => factor / unit)], 1))],
+                lower: new double[4],
+                upper: [9 * unit, 9 * unit, 9 * unit, 9 * unit]);
+
+            // the two rows are 4e-12 apart, so the first is off by as much
+            for (var i = 0; i < 4; i++) Assert.Equal(position[i], program.Position[i] / unit, 1e-11);
+            Assert.Equal(value, program.Value, 1e-11);
+        }
+    }
+
+    [Fact]
+    public void Minimize_WhenConstraintsAreNearlyTheSame_DoesNotRefuseWhatIsOnlyRounded()
+    {
+        // without the constraints on 0.4x + 0.3y - 0.15z and 0.2x + 0.4y + 0.15z, x and y would be 2 and 8. Both hold,
+        // with prices of -10 and -10, and then z has a slope of exactly 0
+        var first = QuadraticProgram.Minimize(
+            Matrix<double>.From([[4, 0, 0], [0, 1, 0], [0, 0, 7]]), [-8, -8, 0],
+            [
+                AtMost([0.4000000000014, 0.3000000000014, -0.15], 0.5), AtMost([0.1, 0.9, 0], 1),
+                AtMost([0.8, 0.6, -0.3], 1), AtMost([-0.8, 0, 1e-9], 1), AtMost([0.4, 0.8, 0.3], 1),
+                AtMost([0.1999999999997, 0.4, 0.15], 0.5)
+            ],
+            lower: [0, 0, 0], upper: [9, 9, 9]);
+        AssertNear([0.5, 1, 0], -11, first);
+
+        // at (0, 0, 2, 1) the slopes are 2.4, -0.9, 0.8 and -0.6. That is -1 times the row, and 3 more for the first,
+        // which is at 0. On the way the table is off by 1e-7
+        var second = QuadraticProgram.Minimize(
+            Matrix<double>.From([[11, 2, -2, 3], [2, 3, 0, 1], [-2, 0, 14, 2], [3, 1, 2, 7]]),
+            [3.4, -1.9, -29.2, -11.6],
+            [
+                AtMost([0.6000000002, 0.9, -0.7999999998, 0.5999999998], -0.9999999998000001),
+                AtMost([0.6, 0.9, -0.8, 0.6], -1), AtMost([1, 1, 1, 1], 4)
+            ],
+            lower: new double[4], upper: [9, 9, 9, 9]);
+        AssertNear([0, 0, 2, 1], -34.5, second);
+
+        static void AssertNear(double[] position, double value, QuadraticProgram program)
+        {
+            for (var i = 0; i < position.Length; i++) Assert.Equal(position[i], program.Position[i], 1e-9);
+            Assert.Equal(value, program.Value, 1e-9);
+        }
+    }
+
+    [Fact]
+    public void Minimize_WhenConstraintsAreNearlyTheSame_FindsAPositionKnownBeforehand()
+    {
+        var random = new Random(1);
+        var refused = 0;
+        for (var trial = 0; trial < 1000; trial++)
+        {
+            // choose the position, the limits that hold it and their prices, and then the costs that make the slopes
+            // fit: H * x + c = price * row, and a push of at least 0 for an input that is at 0
+            double[] position = [.. Enumerable.Range(0, 4).Select(_ => (double)Math.Max(0, random.Next(-3, 6)))];
+            var root = Matrix<double>.Create(4, 4, (_, _) => random.Next(-2, 3));
+            var hessian = root.Transpose() * root + Matrix<double>.Identity(4);
+            double[] row = [.. position.Select(_ => random.Next(-9, 10) / 10.0)];
+            var difference = Math.Pow(10, -6 - trial % 5);
+            double[] almost = [.. row.Select(factor => factor + difference * random.Next(-3, 4))];
+            var price = -random.Next(0, 6);
+            var slopes = hessian * Vector<double>.From(position);
+            double[] costs = [.. position.Select(
+                (x, i) => price * row[i] - slopes[i] + (x == 0 ? random.Next(0, 4) : 0))];
+            LinearConstraint[] constraints =
+            [
+                AtMost(almost, Sum(almost) + (trial % 3 == 0 ? difference : 0)), AtMost(row, Sum(row)),
+                AtMost([1, 1, 1, 1], position.Sum() + 1)
+            ];
+
+            QuadraticProgram? program = null;
+            var error = Record.Exception(() =>
+                program = QuadraticProgram.Minimize(hessian, costs, constraints, new double[4], upper: [9, 9, 9, 9]));
+
+            if (error is not null)
+            {
+                Assert.IsType<CalculationException>(error);
+                refused++;
+                continue;
+            }
+
+            // where both of the pair hold it, the last digits of their limits are divided by the difference
+            var lowest = Vector<double>.From(position);
+            Assert.Equal(lowest.Dot(slopes) / 2 + lowest.Dot(Vector<double>.From(costs)), program!.Value, 1e-7);
+            for (var i = 0; i < 4; i++) Assert.Equal(position[i], program.Position[i], 1e-14 / difference);
+
+            double Sum(double[] factors) => factors.Zip(position, (factor, x) => factor * x).Sum();
+        }
+
+        // where both of the pair hold the position, their prices can be lost in rounding
+        Assert.Equal(37, refused);
+    }
+
     [Fact]
     public void Minimize_WhenFactorsOfAConstraintAreFarApart_FindsTheLowest()
     {
@@ -517,6 +630,17 @@ public class QuadraticProgramTests
             hessian, [3, -5, -8], [AtLeast([300000, 100000, 3e-7], 3e-7)], lower: [0, 0, 0]));
 
         Assert.StartsWith("No answer was found, because rounding became too large", error.Message);
+
+        // two constraints that are nearly the same had prices of 2e12 and -2e12, which hid that (0, 3, 0) is not the
+        // lowest. The value there is 25.5, and 1.68 is possible
+        hessian = Matrix<double>.From([[2, -1, -3], [-1, 5, 2], [-3, 2, 9]]);
+        LinearConstraint[] constraints =
+        [
+            AtMost([0.9, 0.5, 0.8], 1.5), AtMost([0.7, 7e-7, 0.4], 1), AtMost([0.7, 4e-7, 0.9], 1),
+            AtMost([0.4, -0.6, 0.2], 1), AtLeast([0.900000000005, 0.5, 0.8], 1.5)
+        ];
+        Assert.Throws<CalculationException>(
+            () => QuadraticProgram.Minimize(hessian, [1, 1, -4], constraints, lower: [0, 0, 0], upper: [9, 9, 9]));
     }
 
     [Fact]
