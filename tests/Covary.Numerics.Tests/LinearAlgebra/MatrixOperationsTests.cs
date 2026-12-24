@@ -216,6 +216,19 @@ public class MatrixOperationsTests
     }
 
     [Fact]
+    public void Exponential_WhenRoundingAloneMakesAPowerZero_Throws()
+    {
+        // [x, y; -x^2 / y, -x] has the square 0, but -x^2 / y is rounded, so the square is -0.52 * I. In a float it
+        // still comes out as 0. The series up to A^2 then gives 4.85e11 in (1, 0), and mpmath 4.64e11
+        const float X = 4400;
+        const float Y = 9700;
+        var a = new Matrix<float>(9, 9);
+        (a[1, 1], a[1, 8], a[8, 0], a[8, 1], a[8, 8]) = (X, Y, 1e8f, -X * X / Y, -X);
+
+        Assert.Throws<CalculationException>(() => a.Exponential());
+    }
+
+    [Fact]
     public void Exponential_WhenOnlyTheUnitsMakeItLarge_ThrowsAboveItsLimit()
     {
         // A^2 = I, so e^A = cosh(1) * I + sinh(1) * A. The size is the cube root of 1e36 or 1e40, and the limit is

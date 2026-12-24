@@ -62,8 +62,8 @@ public static class MatrixOperations
         /// <summary>
         /// The matrix exponential $e^A = I + A + A^2 / 2! + A^3 / 3! + \dots$, which says how a linear system moves. If
         /// $x$ changes at the rate $Ax$, it is $e^{At} x$ after a time $t$, or <c>(A * t).Exponential() * x</c>. It is
-        /// not $e^a$ of each entry $a$. It throws if $A$ is above about $4.5 \cdot 10^{12}$ in size, or 8,000 in
-        /// <c>float</c>.
+        /// not $e^a$ of each entry $a$. It throws if rounding could leave fewer than about 3 digits, as above a size of
+        /// about $4.5 \cdot 10^{12}$, or 8,000 in <c>float</c>.
         /// </summary>
         /// <remarks>
         /// For $A = \begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$, every $x$ moves at a right angle to itself,
@@ -75,8 +75,9 @@ public static class MatrixOperations
         /// </para>
         /// <para>
         /// The size of $A$ is the larger of $\lVert A^2 \rVert^{1/2}$ and $\lVert A^3 \rVert^{1/3}$, where
-        /// $\lVert \cdot \rVert$ is the largest row sum of magnitudes. There is no limit if $A^{16} = 0$, as for
-        /// position, speed and acceleration. Units that make the entries about equally large make the size smaller.
+        /// $\lVert \cdot \rVert$ is the largest row sum of magnitudes. Units that make the entries about equally large
+        /// make it smaller. There is no limit for up to 16 variables that can be put in an order where each changes
+        /// only with later ones, such as position, speed and acceleration.
         /// </para>
         /// </remarks>
         /// <exception cref="CalculationException">
@@ -107,8 +108,9 @@ public static class MatrixOperations
             {
                 // but if A^16 = 0, the series ends within the 18 terms below however large A is, so it needs no
                 // halvings. For position, speed and acceleration, A^3 = 0
-                var power = square;
-                for (var k = 2; k < 16; k *= 2) power *= power;
+                // take the magnitudes of the entries, or terms that cancel in rounding could make a power 0
+                var power = Matrix<T>.Create(matrix.Rows, matrix.Rows, (i, j) => T.Abs(matrix[i, j]));
+                for (var k = 1; k < 16; k *= 2) power *= power;
 
                 if (LargestRowSum(power) != 0) throw new CalculationException(TooUncertain);
 
