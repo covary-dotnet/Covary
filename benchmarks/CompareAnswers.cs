@@ -33,7 +33,7 @@ foreach (var (name, answers) in new[] { ("main", main), ("the branch", here) })
 {
     var alone = answers.Values.Where(answer => !compared.Contains(answer)).GroupBy(answer => answer.Area)
         .Select(area => $"{area.Count():N0} about {area.Key}").ToArray();
-    if (alone.Length > 0) missing.Add($"Only {name} could answer {string.Join(", ", alone)}.");
+    if (alone.Length > 0) missing.Add($"Only {name} answered {string.Join(", ", alone)}.");
 }
 
 var changes = new List<Change>();
@@ -93,7 +93,8 @@ comment.AppendLine($"\n### How this was checked\n\nThe same {pairs.Count:N0} cal
     + "pull request, and each pair of answers was compared. Anything outside those calculations is not checked.");
 if (Run("git", "diff", "--name-only", start, "--", questions) != "")
 {
-    comment.AppendLine("\nThis pull request also changes the calculations. Both versions ran the new ones.");
+    comment.AppendLine(
+        "\nThis pull request also changes the calculations. Both versions ran the new ones where they could.");
 }
 
 var areas = pairs.GroupBy(pair => pair.Now.Area).Select(area => $"- {area.Key}: {area.Count():N0}");
