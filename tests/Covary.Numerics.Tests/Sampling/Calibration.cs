@@ -67,8 +67,10 @@ internal sealed class Calibration
     public static Calibration Run<TData>(
         Simulation<TData> model, Func<TData, Random, Draws> sample, int dataSets, long seed)
     {
+        // without a limit .NET adds a thread every second, as each step is long, and they get in each other's way
         var results = new DataSet[dataSets];
-        Parallel.For(0, dataSets, i =>
+        var limit = new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount };
+        Parallel.For(0, dataSets, limit, i =>
         {
             try
             {
@@ -127,8 +129,7 @@ internal sealed class Calibration
     /// <remarks>
     /// A refused data set still counts, with the draws that <see cref="Draws.Values"/> gives. Whether a chain diverges
     /// depends on where it went, so leaving out those that did would take away draws from the hard part of the
-    /// posterior, and the ranks of a right sampler would no longer be uniform. Running it again until it passes does
-    /// the same.
+    /// posterior, and nothing would promise uniform ranks any more. Running it again until it passes does the same.
     /// </remarks>
     private static string? RefusalOf(Draws draws, int unknowns)
     {
