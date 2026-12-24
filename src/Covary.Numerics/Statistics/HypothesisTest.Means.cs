@@ -220,11 +220,12 @@ public static partial class HypothesisTest
     /// To compare only the means, use <see cref="WelchT"/>. If the means are equal but the variances are not, this
     /// p-value can be small too often, as for <see cref="PooledT"/>.
     /// <para>
-    /// Whole numbers up to $2^{53}$ are compared exactly. So are decimals of up to 9 digits with the same number of
-    /// places, and values that are all within 1e-12 of the largest value of such decimals: 75.1 - 74.9, which is
-    /// 0.19999999999998863, counts as 0.2. Otherwise differences count as equal within 1e-14 of the largest value. That
-    /// is 2e-5 for seconds since 1970, and can miss ties between changes that are under 1/4000 of the readings, or were
-    /// converted to another unit. Give whole numbers there.
+    /// Whole numbers up to $2^{53}$ are compared exactly, and so are decimals of up to 9 digits with the same number of
+    /// places. Values that are all within 1e-12 of the largest value of such decimals count as those decimals. So
+    /// 75.1 - 74.9, which is 0.19999999999998863, counts as 0.2, but 10000000.000001 also counts as 10000000.
+    /// Otherwise differences count as equal within 1e-14 of the largest value. That is 2e-5 for seconds since 1970, and
+    /// can miss ties between changes that are under 1/4000 of the readings, or were converted, such as from kg to lb.
+    /// In such cases, give whole numbers of the smallest step.
     /// </para>
     /// </remarks>
     public static HypothesisTestResult Permutation(

@@ -526,6 +526,8 @@ public class HypothesisTestMeanTests
     [InlineData(75, 10, 1)]
     [InlineData(75, 10, 1000)] // kg to g, which makes the rounding 1000 times as large too
     [InlineData(75, 10, 1e-6)]
+    [InlineData(75, 10, 1e9)] // GHz to Hz, up to 700,000,000
+    [InlineData(75, 10, -1)]
     [InlineData(300, 100, 1)]
     [InlineData(1900, 10, 1)] // the largest change is about 1/4000 of the readings
     public void Permutation_WhenValuesAreChanges_GivesTheShareOfAllSplits(int reading, int stepsPerUnit, double unit)
@@ -550,6 +552,33 @@ public class HypothesisTestMeanTests
                 AssertMean(share, result.PValue, share * (1 - share), Shuffles);
             }
         }
+    }
+
+    [Fact]
+    public void Permutation_WhenOnlyTheLastValueIsNotADecimal_DoesNotRoundIt()
+    {
+        // one value against three: 0.3 is further from the mean of the others than 0.6, 0.6 or 1/3 would be
+        // 1/3 rounded to 0.3 would make all four as far apart
+        const int Shuffles = 4_999;
+        var result = HypothesisTest.Permutation([0.3], [0.6, 0.6, 1 / 3.0], new Random(1), Shuffles);
+
+        AssertMean(1 / 4.0, result.PValue, 1 / 4.0 * 3 / 4.0, Shuffles);
+    }
+
+    [Fact]
+    public void Permutation_WhenStepsAreTinyBesideTheValues_TellsThemApartOnlyAsWholeNumbers()
+    {
+        // 1 to 9 millionths above 10 million are within 1e-12 of it, so they all count as 10 million
+        double[] first = [1, 2, 3, 1, 2];
+        double[] second = [7, 8, 9, 6, 8];
+        static double[] Above(double[] steps) => [.. steps.Select(step => 1e7 + step * 1e-6)];
+
+        Assert.Equal(1, HypothesisTest.Permutation(Above(first), Above(second), new Random(1), shuffles: 99).PValue);
+
+        // as whole numbers, only this split and its mirror image of the 252 are as far apart
+        const int Shuffles = 4_999;
+        var result = HypothesisTest.Permutation(first, second, new Random(1), Shuffles);
+        AssertMean(2 / 252.0, result.PValue, 2 / 252.0, Shuffles);
     }
 
     [Theory]
