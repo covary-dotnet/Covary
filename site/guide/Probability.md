@@ -81,4 +81,4 @@ let fitted = Normal.Fit(sample)
 printfn $"{fitted.Mean:F1}, {fitted.StandardDeviation:F1}"   // 9.9, 2.0
 ```
 
-`Fit` estimates the distribution from the values. Many distributions have one, but not all. The [list of distributions](/library/numerics/distributions/) has the others, from Bernoulli to Wishart.
+`Fit` estimates the distribution from the values. Many distributions have one, but not all. The [list of distributions](/library/numerics/distributions/) has them all, from Bernoulli to Wishart.
