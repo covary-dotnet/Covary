@@ -28,7 +28,8 @@ internal static class SearchIndex
     {
         var entries = new
         {
-            Lessons = lessons.Select(lesson => ReadLesson(lesson, contents.Find(lesson))),
+            Lessons = Guide.All.Select(ReadGuide)
+                .Concat(lessons.Select(lesson => ReadLesson(lesson, contents.Find(lesson)))),
             Library = library
                 .SelectMany(package => package.Areas)
                 .SelectMany(area => area.Types.SelectMany(type => ReadType(type, area))),
@@ -36,6 +37,14 @@ internal static class SearchIndex
 
         return JsonSerializer.Serialize(entries, JsonSerializerOptions.Web);
     }
+
+    /// <summary>By its headings and not its text, which would put it before each type that it uses.</summary>
+    private static SearchEntry ReadGuide(Guide guide) => new(
+        guide.Title,
+        "Guide",
+        guide.Address,
+        guide.Opening,
+        string.Join(". ", guide.File.Sections.Select(section => section.Title)));
 
     private static SearchEntry ReadLesson(MarkdownFile lesson, ContentsEntry? entry) =>
         new(lesson.Title, entry?.Subject.Name ?? "", lesson.Address, entry?.Summary ?? "", lesson.Text);
