@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Numerics;
+using System.Runtime.InteropServices;
 using Covary.Numerics.Statistics;
 
 namespace Covary.Numerics.Tests.Statistics;
@@ -151,6 +154,97 @@ public class SampleStatisticsTests
     }
 
     [Fact]
+    public void Statistics_WhenWholeNumbersHaveMoreDigitsThanADouble_LoseNone()
+    {
+        // DateTime.Ticks of five moments. The mean is 400 above the start, and the squares of -300, -200, -100, 100 and
+        // 500 add up to 400,000. Doubles are 128 apart there
+        const long Start = 639000000000000000;
+        long[] ticks = [Start + 100, Start + 200, Start + 300, Start + 500, Start + 900];
+
+        Assert.Equal(100_000, ticks.SampleVariance());
+        Assert.Equal(80_000, ticks.PopulationVariance());
+        Assert.Equal(100_000, ticks.Covariance(ticks));
+        Assert.Equal(1000, ticks.Covariance<long, double>([1, 2, 3, 5, 9]));
+        Assert.Equal(1000, new double[] { 1, 2, 3, 5, 9 }.Covariance<double, long>(ticks));
+
+        AssertStepsOfOne(long.MaxValue - 9, long.MinValue, i => i);
+        AssertStepsOfOne(ulong.MaxValue - 9, ulong.MinValue, i => (ulong)i);
+        AssertStepsOfOne(Int128.MaxValue - 9, Int128.MinValue, i => i);
+        AssertStepsOfOne(UInt128.MaxValue - 9, UInt128.MinValue, i => (UInt128)i);
+        AssertStepsOfOne(BigInteger.Pow(10, 60), -BigInteger.Pow(10, 60), i => i);
+        AssertStepsOfOne(1e27m, -1e27m, i => i);
+
+        static void AssertStepsOfOne<T>(T high, T low, Func<int, T> from) where T : INumber<T>
+        {
+            foreach (var start in new[] { high, T.Zero, low })
+            {
+                // the mean is 4 above the start, and the squares of -3, -2, -1, 1 and 5 add up to 40
+                T[] values = [.. new[] { 9, 1, 2, 3, 5 }.Select(i => start + from(i))];
+                T[] falling = [.. new[] { 1, 9, 8, 7, 5 }.Select(i => start + from(i))];
+
+                Assert.Equal(double.CreateChecked(start + from(4)), values.Mean());
+                Assert.Equal(10, values.SampleVariance(), precision: 12);
+                Assert.Equal(-10, values.Covariance(falling), precision: 12);
+                Assert.Equal(-1, values.Correlation(falling), precision: 12);
+            }
+        }
+    }
+
+    [Fact]
+    public void Statistics_WhenWholeNumbersSpanTheWholeRange_DoNotOverflow()
+    {
+        // two values a distance d apart have a mean halfway and a variance of d^2 / 2, here with d = 2^64 or 2^128
+        long[] longs = [long.MinValue, long.MaxValue];
+        ulong[] ulongs = [ulong.MaxValue, 0];
+        Int128[] int128s = [Int128.MaxValue, Int128.MinValue];
+
+        Assert.Equal(0, longs.Mean());
+        Assert.Equal(Math.Pow(2, 63), ulongs.Mean());
+        Assert.Equal(Math.Pow(2, 127), longs.SampleVariance());
+        Assert.Equal(Math.Pow(2, 127), ulongs.SampleVariance());
+        Assert.Equal(-Math.Pow(2, 127), longs.Covariance(ulongs));
+        Assert.Equal(Math.Pow(2, 255), int128s.SampleVariance());
+    }
+
+    [Fact]
+    public void Statistics_WhenValuesAreDecimals_UseAllTheirDigits()
+    {
+        // 0.01 0.02 0.03 0.05 0.09 above the start, where doubles are 16,384 apart
+        decimal[] amounts = [1e20m + 0.01m, 1e20m + 0.02m, 1e20m + 0.03m, 1e20m + 0.05m, 1e20m + 0.09m];
+
+        Assert.Equal(0.001, amounts.SampleVariance(), precision: 15);
+        Assert.Equal(0.1, amounts.Covariance<decimal, int>([1, 2, 3, 5, 9]), precision: 13);
+        Assert.Equal(1, amounts.Correlation<decimal, int>([1, 2, 3, 5, 9]), precision: 13);
+    }
+
+    [Theory]
+    [InlineData("1e-6")]
+    [InlineData("1")]
+    [InlineData("1e6")]
+    public void Correlation_WhenDecimalsVaryByTheirLastDigits_ThrowsOnlyForRounding(string text)
+    {
+        // a decimal keeps 28 digits, and at most 28 after the point. 1m / 3 * 3 is 0.9999999999999999999999999999
+        var size = decimal.Parse(text, NumberStyles.Float, CultureInfo.InvariantCulture);
+        var step = 1e-28m * Math.Max(1, size);
+        double[] y = [1, 2, 3];
+
+        Assert.Throws<CalculationException>(() => new[] { size / 3 * 3, size, size }.Correlation(y));
+        Assert.Throws<CalculationException>(() => new[] { size - 9 * step, size, size + 9 * step }.Correlation(y));
+        Assert.Equal(1, new[] { size - 11 * step, size, size + 11 * step }.Correlation(y), precision: 14);
+    }
+
+    [Fact]
+    public void Correlation_WhenWholeNumbersAreAllEqual_Throws()
+    {
+        long[] same = [639000000000000001, 639000000000000001, 639000000000000001];
+        long[] almost = [639000000000000001, 639000000000000001, 639000000000000002];
+
+        Assert.Throws<CalculationException>(() => same.Correlation(almost));
+        Assert.Throws<CalculationException>(() => almost.Correlation(same));
+        Assert.Equal(1, almost.Correlation(almost), precision: 14);
+    }
+
+    [Fact]
     public void Correlation_WhenPointsLieOnACurve_CanBeZero()
     {
         // y = x^2, so x decides y exactly, but the falling half cancels the rising half
@@ -281,6 +375,15 @@ public class SampleStatisticsTests
         Assert.Throws<ArgumentException>("values", () => values.SampleVariance());
         Assert.Throws<ArgumentException>("values", () => values.SampleStandardDeviation());
         Assert.Throws<ArgumentException>("x", () => values.Covariance(values));
+    }
+
+    [Fact]
+    public void Correlation_OfNFloat_ThrowsForRoundingAsForADouble()
+    {
+        NFloat[] rises = [1, 2, 3];
+        NFloat[] onlyRounding = [(NFloat)0.1 + (NFloat)0.2, (NFloat)0.3, (NFloat)0.3];
+
+        Assert.Throws<CalculationException>(() => onlyRounding.Correlation(rises));
     }
 
     [Fact]
