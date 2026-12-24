@@ -345,10 +345,12 @@ internal sealed class Simplex
         var costs = _table.Rows.Row(_m);
         var (bound, size) = LowerBound(_slopes, costs);
 
-        // an input that should be 0 is only known to 1e-16 of the largest, so count each as at least 1e-4 of that
+        // a held input is exact, but a summed one that should be 0 is only known to 1e-16 of the largest. So count each
+        // of those as 1e-4 of the largest too
         var least = 1e-4 * Math.Abs(TensorPrimitives.MaxMagnitude(x));
         var terms = 0.0;
-        for (var j = 0; j < _n; j++) terms += Math.Abs(costs[j]) * Math.Max(Math.Abs(x[j]), least);
+        for (var j = 0; j < _n; j++) terms += Math.Abs(costs[j] * x[j]);
+        foreach (var v in _table.Summed.Where(v => v < _n)) terms += Math.Abs(costs[v]) * least;
 
         return Math.Abs(TensorPrimitives.Dot(costs, x) - bound) + 1e-16 * size <= 1e-5 * terms;
     }
@@ -391,12 +393,16 @@ internal sealed class Simplex
             }
         }
 
+        // where every plan costs the same, a rest that should be 0 can be -1e-16, from the rounding of the prices, and
+        // times a missing limit that is infinite. The slopes have shown that no input should move, so count such an
+        // input where it is
+        var priceRounding = 1e-9 * Math.Abs(TensorPrimitives.MaxMagnitude(costs));
         for (var j = 0; j < _n; j++)
         {
             // where terms of 7000 add up to -4, their rounding can look like a conflict
             size += totals[j] * Math.Abs(_table.Values[j]);
-            if (Math.Abs(rest[j]) <= _rounded * totals[j]) continue;
-            var least = rest[j] * (rest[j] > 0 ? _table.Low : _table.High)[j];
+            var isRounding = Math.Abs(rest[j]) <= _rounded * totals[j] + priceRounding;
+            var least = rest[j] * (isRounding ? _table.Values : rest[j] > 0 ? _table.Low : _table.High)[j];
             (bound, size) = (bound + least, size + Math.Abs(least));
         }
 

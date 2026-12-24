@@ -151,6 +151,59 @@ public class LinearProgramRoundingTests
     }
 
     [Fact]
+    public void Minimize_WhenManyPlansCostTheSame_IsNotStoppedByRounding()
+    {
+        // the cost is 3 times the first sum, which is at least 1
+        var three = LinearProgram.Minimize(
+            [0, 1.5, 4.2], [AtLeast([0, 0.5, 1.4], 1), AtLeast([0.3, 0, 5.4], 1)], lower: [0, 0, 0]);
+        Assert.Equal(3, three.Value, 1e-12);
+
+        // and here a tenth of the first sum
+        var tenth = LinearProgram.Minimize(
+            [0, 0.31, 0.5, 0], [AtLeast([0, 3.1, 5, 0], 73), AtLeast([5.1, 0, 5.7, 1], 32)], lower: new double[4]);
+        Assert.Equal(7.3, tenth.Value, 1e-12);
+
+        // 120 times the second sum is at least 120, and y = 10 alone keeps all three
+        var both = LinearProgram.Minimize(
+            [120, 12, 0.1, 10],
+            [AtLeast([0.1, 0, 0, 1], 0), AtLeast([1, 0.1, 0, 0], 1), AtLeast([0, 0.1, 0.1, 0], 1)],
+            lower: new double[4]);
+        Assert.Equal(120, both.Value, 1e-10);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(3)]
+    public void Minimize_WhenTheCostIsAMultipleOfAConstraint_AlwaysFindsTheValue(int largestPower)
+    {
+        // the first sum is at least what it is at x, so no plan costs less than price times that. The others hold at x
+        // too, so x costs just that. Each input and constraint has a unit from 10^-largestPower to 10^largestPower
+        var random = new Random(1);
+        double Unit() => Math.Pow(10, random.Next(-largestPower, largestPower + 1));
+        double Factor() => random.Next(3) == 0 ? 0 : Math.Round(9 * random.NextDouble(), 1) + 0.1;
+        for (var trial = 0; trial < 1000; trial++)
+        {
+            var inputs = random.Next(2, 6);
+            double[] units = [.. Enumerable.Range(0, inputs).Select(_ => Unit())];
+            double[] x = [.. units.Select(unit => random.Next(1, 9) / unit)];
+            var rows = Enumerable.Range(0, random.Next(2, 6))
+                .Select(_ => Unit())
+                .Select(unit => Vector<double>.Create(inputs, j => Factor() * units[j] * unit))
+                .ToArray();
+            var price = random.Next(1, 30) / 10.0;
+            var limits = rows.Select((row, i) => row.Dot(Vector<double>.From(x)) * (i == 0 ? 1 : random.NextDouble()));
+
+            var result = LinearProgram.Minimize(
+                (price * rows[0]).AsSpan(),
+                [.. rows.Zip(limits, (row, limit) => AtLeast(row.AsSpan(), limit))],
+                lower: new double[inputs]);
+
+            var expected = price * rows[0].Dot(Vector<double>.From(x));
+            Assert.Equal(expected, result.Value, 1e-12 * expected);
+        }
+    }
+
+    [Fact]
     public void ShadowPrices_WhenALimitDoesNotMatter_AreExactly0()
     {
         // -7x + 8y is (8e5y - 7e5x) / 1e5, so only the second limit matters. The first once got a price of 1e-21
@@ -171,10 +224,18 @@ public class LinearProgramRoundingTests
         // 1e6 times the first leaves x <= 3 for the second, and y is highest at (3, 3). It seemed to have no end
         AssertTooMuchRounding(AtLeast([-6e6, 6000001], 3), AtMost([-5999999999999, 6000001e6], 3000003));
 
+        // the first again, with a third input that costs a lot and is not needed. That must not hide the lost digits
+        AssertTooMuchRounding(
+            AtLeast([3e7, 1, 0], 60000001),
+            AtMost([300000000000001, 10000001, 0], 600000010000003),
+            AtMost([0, 1, -1], 1000));
+
         static void AssertTooMuchRounding(params LinearConstraint[] constraints)
         {
+            double[] gains = [0, 1, -1e5];
+            var inputs = constraints[0].Factors.Length;
             var error = Assert.Throws<CalculationException>(
-                () => LinearProgram.Maximize([0, 1], constraints, lower: [0, 0]));
+                () => LinearProgram.Maximize(gains.AsSpan(0, inputs), constraints, lower: new double[inputs]));
             Assert.Contains("rounding became too large", error.Message);
         }
     }
