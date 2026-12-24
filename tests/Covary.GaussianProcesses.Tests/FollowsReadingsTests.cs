@@ -88,6 +88,24 @@ public class FollowsReadingsTests
         Assert.True(HalfOfTheWay.Fit([0], [2]).FollowsReadings);
     }
 
+    [Theory]
+    [InlineData(48, true)]
+    [InlineData(50, false)]
+    public void FollowsReadings_WhenThereAreManyReadings_AllowsATenth(int runsOfFour, bool expected)
+    {
+        // runs of 4 and then runs of 2, each with the other sign. Two in each run of 4 match both neighbours, and so do
+        // the first and the last reading, with their only one. That is 98 or 102 of 1000. 3 / root(1000) is only 0.095
+        double[] signs = [.. Enumerable.Range(0, 1000)
+            .Select(i => i < 4 * runsOfFour ? i / 4 : runsOfFour + (i - 4 * runsOfFour) / 2)
+            .Select(run => run % 2 == 0 ? 1.0 : -1)];
+        double[] x = [.. Enumerable.Range(0, 1000).Select(i => 100.0 * i)];
+
+        // with so small a variance the curve stays at 0, and its band allows almost nothing
+        var flat = new GaussianProcess(new Rbf(lengthScale: 1, variance: 1e-6), noiseVariance: 1);
+
+        Assert.Equal(expected, flat.Fit(x, signs).FollowsReadings);
+    }
+
     [Fact]
     public void FollowsReadings_WhenReadingsAreExact_IsTrue()
     {

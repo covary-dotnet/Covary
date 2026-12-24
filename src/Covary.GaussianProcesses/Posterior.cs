@@ -66,9 +66,10 @@ public sealed class Posterior
     /// False if the curve misses a pattern in the observations, such as a wave, by more than its own band allows.
     /// </summary>
     /// <remarks>
-    /// True does not prove that the curve is right: with fewer than about 300 observations, or more than 4 inputs, this
-    /// sees little. If it is false, start from a shorter length scale. It is worked out each time, which takes longer
-    /// than Fit.
+    /// If it is false, the band is too narrow: use a shorter length scale, or start training from one. True does not
+    /// prove that the curve is right. With fewer than about 10 observations it is nearly always true, and with fewer
+    /// than about 50, or more than 4 inputs, it misses many bad curves. Even with many, it does not see a miss below a
+    /// third of the noise. It is worked out each time, which takes longer than Fit.
     /// </remarks>
     public bool FollowsReadings
     {
@@ -85,14 +86,13 @@ public sealed class Posterior
             // about sum_i(miss_i^2 / noise_i). For r = 1, 1, -1, -1 in a row it is 1 + 0 + 0 + 1 = 2
             var shared = r.Dot(AtNearest(r));
 
-            // shared / sum_i(r_i^2) is Moran's I, or for evenly spaced x the autocorrelation at lag 1
-            // noise alone gives 0, give or take 1 / root(n), so allow 3 times that. For many observations that is
-            // almost nothing, so allow at least 0.1, which hardly moves the curve
+            // shared / sum_i(r_i^2) is about Moran's I. Noise alone gives 0, give or take 1 / root(n), or 1.4 / root(n)
+            // if the observations come in pairs. Allow 3 / root(n), and at least 0.1, a miss of a third of the noise
             var chance = Math.Max(0.1, 3 / Math.Sqrt(r.Length)) * r.SquaredNorm;
 
             // the band allows a miss_i^2 of about the variance of the curve, noise_i - noise_i^2 * (Ky^-1)_{i,i}
-            // with noise as large as the prior variance, that is 1/2 of the noise for each of three observations far
-            // apart, so 3/2 in all. At one place it is 1/4 each, so 3/4: together they fix less than one value
+            // divided by noise_i, that adds up to the effective number of parameters: 3 * 1/2 for three observations
+            // far apart, with as much noise as prior variance
             var inverse = _cholesky.Inverse();
             var effectiveParameters = Enumerable.Range(0, r.Length).Sum(i => 1 - noise[i] * inverse[i, i]);
 
