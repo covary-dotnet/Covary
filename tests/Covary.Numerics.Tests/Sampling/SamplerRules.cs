@@ -156,7 +156,8 @@ public class SamplerRules
 
             var r = chains.Correlation;
             var share = effective / (4 * chains.Length * (1 - r) / (1 + r));
-            Assert.InRange(share, 0.15, 4);
+            // one estimate is rough: among 500 of them the lowest share was 0.29, and the highest 1.5
+            Assert.InRange(share, 0.1, 2.5);
             (sum, count) = (sum + share, count + 1);
 
             // Mean asks for 400
@@ -165,7 +166,7 @@ public class SamplerRules
             Assert.Equal(draws.Values(p => p[0]).Average(), draws.Mean(p => p[0]), rounding);
         }).CheckOn(25);
 
-        // one estimate is rough, and their average is not
+        // their average is not rough, and shows an error of the formula
         Assert.Equal(1, sum / count, 0.05);
     }
 
