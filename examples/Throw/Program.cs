@@ -53,4 +53,4 @@ void Draw(Trajectory<Vector<double>> path, string label, PlotColor color) =>
 Draw(Throw(45, drag: 0), "45 degrees, without air", PlotColor.Green);
 Draw(Throw(45, Drag), "45 degrees, with air", PlotColor.Rust);
 Draw(Throw(best, Drag), $"{best:F1} degrees, the best with air", PlotColor.Blue);
-File.WriteAllText("throw.svg", plot.ToSvg());
+plot.Save("throw.svg");

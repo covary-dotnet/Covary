@@ -4,7 +4,7 @@ using Covary.Numerics.Distributions;
 namespace Covary.BayesianOptimization;
 
 /// <summary>How much better than the best so far a point is likely to be, where a higher score is better.</summary>
-internal static class ExpectedImprovement
+internal static class Improvement
 {
     // at z = -30 the area below z is about 1e-197, and near z = -38 it rounds to 0
     private const double FarBelow = -30;
@@ -13,7 +13,7 @@ internal static class ExpectedImprovement
     /// The log of the expected improvement, which puts points in the same order. It still tells them apart where the
     /// improvement itself would round to 0.
     /// </summary>
-    public static double Log(Prediction prediction, double best)
+    public static double LogExpected(Prediction prediction, double best)
     {
         // the score is a normal: score = mean + s * u, where u has a mean of 0 and a variance of 1
         // improvement = max(score - best, 0) = s * max(z + u, 0), where z = (mean - best) / s

@@ -17,7 +17,7 @@ Console.WriteLine(points.Count);                     // 3
 Console.WriteLine(points.Count(p => p.Y is null));   // 1
 ```
 
-For a file on disk, use `File.OpenText("points.csv")`.
+For a file on disk, pass its path: `Csv.Read("points.csv", ...)`.
 
 A missing or badly written value is an error that names the record and the column. To allow a missing one, use the method that ends in `OrNull`.
 

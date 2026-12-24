@@ -216,7 +216,12 @@ internal sealed class Simplex
         for (var i = 0; i < _m; i++) weights[i] = -_table.Outside(_n + i);
         for (var j = 0; j < _n; j++)
         {
-            if (_table.Held[j] >= _n) weights[_table.Held[j] - _n] = slopes[j];
+            var v = _table.Held[j];
+            var limit = (slopes[j] > 0 ? _table.Low : _table.High)[v];
+
+            // beside a missing limit a slope is 0 apart from rounding, but 1e-17 times infinity would still be infinite
+            if (v < _n || double.IsInfinity(limit)) continue;
+            weights[v - _n] = slopes[j];
         }
 
         // their limits say how much that has to be at least
@@ -238,6 +243,8 @@ internal sealed class Simplex
                 total += Math.Abs(weights[i] * _table.Rows[i, j]);
             }
 
+            // where terms of 7000 add up to -4, their rounding can look like a conflict
+            size += total * Math.Abs(_table.Values[j]);
             if (Math.Abs(factor) <= SimplexTable.RoundedZero * total) continue;
             var limit = factor * (factor > 0 ? _table.High : _table.Low)[j];
             (most, size) = (most + limit, size + Math.Abs(limit));

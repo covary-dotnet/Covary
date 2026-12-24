@@ -124,14 +124,23 @@ internal sealed partial class PlotRenderer
         _svg.EndElement();
     }
 
-    private void DrawStroke(string path, PlotColor color, double width = 2) => _svg.WriteElement(
-        "path",
-        ("d", path),
-        ("fill", "none"),
-        ("stroke", color.ToString()),
-        ("stroke-width", Number(width)),
-        ("stroke-linecap", "round"),
-        ("stroke-linejoin", "round"));
+    private void DrawStroke(string path, PlotColor color, double width = 2, bool dashed = false)
+    {
+        // two dashes and the gap between them just fill the 14 pixels of a line in the legend
+        (string, string)[] dashes = dashed ? [("stroke-dasharray", "4 6")] : [];
+
+        _svg.WriteElement(
+            "path",
+            [
+                ("d", path),
+                ("fill", "none"),
+                ("stroke", color.ToString()),
+                ("stroke-width", Number(width)),
+                ("stroke-linecap", "round"),
+                ("stroke-linejoin", "round"),
+                .. dashes,
+            ]);
+    }
 
     private void DrawCappedBars(IEnumerable<(Vector2 From, Vector2 To)> bars, PlotColor color, bool horizontal = false)
     {
@@ -154,6 +163,30 @@ internal sealed partial class PlotRenderer
         ("cy", Number(y)),
         ("r", "4"),
         ("fill", color.ToString()));
+
+    // half of the outline is outside the radius, so a ring is as large as a dot
+    private void DrawRing(double x, double y, PlotColor color) => _svg.WriteElement(
+        "circle",
+        ("cx", Number(x)),
+        ("cy", Number(y)),
+        ("r", "3"),
+        ("fill", "none"),
+        ("stroke", color.ToString()),
+        ("stroke-width", "2"));
+
+    private void DrawPoint(Series series, double x, double y)
+    {
+        if (series.Dashed) DrawRing(x, y, series.Color);
+        else DrawDot(x, y, series.Color);
+    }
+
+    private void DrawArea(Series series, string path)
+    {
+        if (series.Kind == SeriesKind.Band) DrawFill(path, series.Color);
+        else DrawBlocks(path, series.Color);
+
+        if (series.Dashed) DrawStroke(path, series.Color, width: 1.5, dashed: true);
+    }
 
     // the outline is there for a point between two gaps, which has height but no width to fill
     // opacity fades the finished shape. Fading the fill and outline separately would darken the edge where they overlap
@@ -249,16 +282,17 @@ internal sealed partial class PlotRenderer
             // a small sample of the real thing, so a line and its band can share a colour and still be told apart
             switch (series.Kind)
             {
-                case SeriesKind.Line: DrawStroke($"M{Number(left)} {Number(y)}H{Number(right)}", series.Color); break;
-                case SeriesKind.Scatter: DrawDot(middle, y, series.Color); break;
+                case SeriesKind.Line:
+                    DrawStroke($"M{Number(left)} {Number(y)}H{Number(right)}", series.Color, dashed: series.Dashed);
+                    break;
+                case SeriesKind.Scatter: DrawPoint(series, middle, y); break;
                 case SeriesKind.ErrorBars:
                     var dot = new Vector2((float)middle, (float)y);
                     var reach = new Vector2(0, 6);
-                    DrawDot(middle, y, series.Color);
+                    DrawPoint(series, middle, y);
                     DrawCappedBars([(dot + reach, dot - reach)], series.Color);
                     break;
-                case SeriesKind.Band: DrawFill(block, series.Color); break;
-                case SeriesKind.Bars or SeriesKind.Boxes: DrawBlocks(block, series.Color); break;
+                case SeriesKind.Band or SeriesKind.Bars or SeriesKind.Boxes: DrawArea(series, block); break;
             }
 
             _svg.DrawText(series.Label, left + PlotLayout.LegendTextIndent, y + 4, "start");
@@ -273,6 +307,8 @@ internal sealed partial class PlotRenderer
         new((float)_area.MapX(point.X), (float)_area.MapY(point.Y));
 
     private string Point(double x, double y) => $"{Number(_area.MapX(x))} {Number(_area.MapY(y))}";
+
+    private static string Pixel((double X, double Y) pixel) => $"{Number(pixel.X)} {Number(pixel.Y)}";
 
     private static string Pixel(Vector2 pixel) => $"{Number(pixel.X)} {Number(pixel.Y)}";
 }

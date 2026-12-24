@@ -84,6 +84,52 @@ public class EigenTests
     }
 
     [Fact]
+    public void Factorize_WhenValuesAreKnown_FindsThemWithTheirVectors()
+    {
+        var random = new Random(4);
+        for (var trial = 0; trial < 100; trial++)
+        {
+            // [a, -b; b, a] has the values a + bi and a - bi. Other whole numbers above the blocks do not change them
+            var n = 2 * random.Next(1, 6);
+            var expected = new Complex[n];
+            var a = Matrix<double>.Create(n, n, (i, j) => j > i ? random.Next(-2, 3) : 0);
+            for (var k = 0; k < n; k += 2)
+            {
+                var (real, imaginary) = (random.Next(-5, 6), k + 1);
+                (a[k, k], a[k, k + 1], a[k + 1, k], a[k + 1, k + 1]) = (real, -imaginary, imaginary, real);
+                (expected[k], expected[k + 1]) = (new Complex(real, imaginary), new Complex(real, -imaginary));
+            }
+
+            ChangeAxes(a, random, steps: n);
+            var eigen = Eigen.Factorize(a);
+
+            AssertContains(expected, eigen.Values, 1e-9);
+            AssertDefinitionHolds(a, eigen, 1e-14);
+        }
+    }
+
+    [Theory]
+    [InlineData(1000)]
+    [InlineData(-3)]
+    public void Factorize_WhenAMultipleOfTheIdentityIsAdded_MovesOnlyTheValues(double shift)
+    {
+        // (A + s * I) * v = (value + s) * v
+        var random = new Random(5);
+        var a = Matrix<double>.Create(8, 8, (_, _) => random.NextDouble() - 0.5);
+
+        var eigen = Eigen.Factorize(a);
+        var moved = Eigen.Factorize(a + shift * Matrix<double>.Identity(8));
+
+        for (var k = 0; k < 8; k++)
+        {
+            Assert.Equal(0, (eigen.Values[k] + shift - moved.Values[k]).Magnitude, 1e-11);
+            AssertClose(eigen.Vectors.Column(k).AsSpan(), moved.Vectors.Column(k), 1e-10);
+        }
+
+        Assert.False(moved.IsNearlyDefective);
+    }
+
+    [Fact]
     public void Factorize_WhenGivenACompanionMatrix_ReturnsTheRootsOfItsPolynomial()
     {
         // (x - 1) * (x - 2) * (x - 3) = x^3 - 6x^2 + 11x - 6, and if x is a root, the vector is [x^2, x, 1]
@@ -114,6 +160,190 @@ public class EigenTests
 
         Assert.Equal(5e-20, values[1].Real, 1e-34);
         Assert.Equal(2e-20, values[2].Real, 1e-34);
+    }
+
+    [Fact]
+    public void Factorize_WhenAColumnIsOnlyRounding_KeepsTheVectors()
+    {
+        // the last entry should be 0, but is 5.6e-17. By hand, x^2 - 5x - 2 = 0 gives 5.37228 for the first value, and
+        // rows 1 and 3 give [1, (value - 1) / 2, (1 + 2.18614) / value] for its vector
+        var a = Matrix<double>.From([[1, 2, 0], [3, 4, 0], [1, 1, 0.1 + 0.2 - 0.3]]);
+
+        var eigen = Eigen.Factorize(a);
+
+        var value = (5 + Math.Sqrt(33)) / 2;
+        var second = (value - 1) / 2;
+        var expected = Vector<Complex>.From([1, second, (1 + second) / value]);
+        Assert.Equal(value, eigen.Values[0].Real, 1e-14);
+        AssertClose((expected / expected.Norm).AsSpan(), eigen.Vectors.Column(0), 1e-15);
+        AssertDefinitionHolds(a, eigen, 1e-15);
+    }
+
+    [Fact]
+    public void Factorize_WhenBlocksAreJoinedOneWay_FindsTheValuesOfEachAlone()
+    {
+        var random = new Random(6);
+        for (var trial = 0; trial < 60; trial++)
+        {
+            // three blocks of 1 to 3 rows, up to 1e12 apart in size, with 0 on one side of them, in any order of axes
+            var ends = new[] { random.Next(1, 4), random.Next(4, 7), random.Next(7, 10) };
+            var sizes = ends.Select(_ => Math.Pow(10, -random.Next(13))).ToArray();
+            var n = ends[^1];
+            var block = Enumerable.Range(0, n).Select(i => ends.Count(end => end <= i)).ToArray();
+            var axes = Enumerable.Range(0, n).ToArray();
+            random.Shuffle(axes);
+            var a = new Matrix<double>(n, n);
+            for (var i = 0; i < n; i++)
+            {
+                for (var j = 0; j < n; j++)
+                {
+                    var entry = random.NextDouble() - 0.5;
+                    if (block[i] == block[j]) a[axes[i], axes[j]] = sizes[block[i]] * entry;
+                    if (block[i] > block[j]) a[axes[i], axes[j]] = entry;
+                }
+            }
+
+            var eigen = Eigen.Factorize(a);
+
+            AssertDefinitionHolds(a, eigen, 1e-14);
+            for (var b = 0; b < ends.Length; b++)
+            {
+                var own = axes.Where((_, i) => block[i] == b).ToArray();
+                var alone = Eigen.Factorize(Matrix<double>.Create(own.Length, own.Length, (i, j) => a[own[i], own[j]]));
+                AssertContains(alone.Values.AsSpan(), eigen.Values, 1e-12 * sizes[b]);
+            }
+        }
+    }
+
+    [Fact]
+    public void Factorize_WhenAxesOfTwoBlocksAlternate_FindsBoth()
+    {
+        // axes 1 and 3 hold [1, 2; 3, 4], with the values (5 +- root(33)) / 2, and axes 2 and 4 hold 1e-20 times that
+        const double tiny = 1e-20;
+        var a = Matrix<double>.From([[1, 0, 2, 0], [0, tiny, 0, 2 * tiny], [3, 0, 4, 0], [0, 3 * tiny, 0, 4 * tiny]]);
+
+        var eigen = Eigen.Factorize(a);
+
+        var values = eigen.Values;
+        double[] expected = [(5 + Math.Sqrt(33)) / 2, (5 - Math.Sqrt(33)) / 2];
+        AssertClose([expected[0], expected[0] * tiny, expected[1] * tiny, expected[1]], values, 1e-14);
+        Assert.Equal(expected[0], values[1].Real / tiny, 1e-14);
+        Assert.Equal(expected[1], values[2].Real / tiny, 1e-14);
+
+        // the second entry of [1, y] is y = (value - 1) / 2, for both blocks
+        for (var k = 0; k < 2; k++)
+        {
+            Assert.Equal((expected[k] - 1) / 2, (eigen.Vectors[2, 3 * k] / eigen.Vectors[0, 3 * k]).Real, 1e-14);
+            Assert.Equal((expected[k] - 1) / 2, (eigen.Vectors[3, k + 1] / eigen.Vectors[1, k + 1]).Real, 1e-14);
+        }
+    }
+
+    [Fact]
+    public void Factorize_WhenATriangleIsHiddenByTheOrderOfTheAxes_ReturnsItsDiagonalExactly()
+    {
+        // whichever axis comes first, the values are the entries that a triangular matrix has on its diagonal
+        var random = new Random(7);
+        var axes = Enumerable.Range(0, 12).ToArray();
+        for (var trial = 0; trial < 50; trial++)
+        {
+            random.Shuffle(axes);
+            var a = Matrix<double>.Create(12, 12, (i, j) => axes[i] >= axes[j] ? random.NextDouble() : 0);
+
+            var expected = a.Diagonal().AsSpan().ToArray().OrderDescending().Select(value => (Complex)value).ToArray();
+            AssertClose(expected, Eigen.Factorize(a).Values, 0);
+        }
+    }
+
+    [Theory]
+    [InlineData(3, 1000, 1e-7)]
+    [InlineData(6, 1, 1e-6)]
+    [InlineData(20, 1, 1e-6)]
+    [InlineData(20, 0, 1e-6)]
+    [InlineData(12, 5, 0.5)]
+    [InlineData(12, 5, -0.1)]
+    public void Factorize_WhenEntriesBelowTheDiagonalAreTiny_KeepsTheDigitsOfTheValues(int n, double d, double c)
+    {
+        // with d on the diagonal, 1 above it and c below it, the values are d + 2 * root(c) * cos(k * pi / (n + 1))
+        var a = Matrix<double>.Create(n, n, (i, j) => i == j ? d : j == i + 1 ? 1 : i == j + 1 ? c : 0);
+
+        var eigen = Eigen.Factorize(a);
+
+        var expected = Enumerable.Range(1, n)
+            .Select(k => d + 2 * Complex.Sqrt(c) * double.CosPi(k / (n + 1.0)))
+            .ToArray();
+        AssertContains(expected, eigen.Values, 1e-14 * Math.Max(1, d));
+        AssertDefinitionHolds(a, eigen, 1e-14);
+    }
+
+    [Fact]
+    public void Factorize_WhenATinyEntryStandsBesideALargeOne_KeepsTheDigitsOfSmallValues()
+    {
+        // 2e-14 looks like rounding beside the 1, but times the 3 above it, it is as large as the small values
+        // the expected values were worked out separately with 50 digits, using mpmath
+        var a = Matrix<double>.From([[1, 3, -2], [2e-14, 1e-13, 2], [-1e-14, -3e-14, 1e-13]]);
+
+        AssertClose([1 + 2e-14, 1.6e-13, 2e-14], Eigen.Factorize(a).Values, 1e-15);
+    }
+
+    [Fact]
+    public void Factorize_WhenAllValuesAreTinyBesideOneEntry_KeepsTheirVectors()
+    {
+        // three decays, each into the next, and the last into something stable. For the value -r_k, row i says
+        // r_{i-1} * x_{i-1} = (r_i - r_k) * x_i, so what comes before k is exactly 0
+        double[] rates = [9e-14, 3e-13, 4219, 0];
+        var a = Matrix<double>.Create(4, 4, (i, j) => i == j ? -rates[i] : i == j + 1 ? rates[j] : 0);
+
+        var eigen = Eigen.Factorize(a);
+
+        int[] order = [3, 0, 1, 2];
+        for (var k = 0; k < 4; k++)
+        {
+            var start = order[k];
+            var expected = new Vector<Complex>(4) { [start] = 1 };
+            for (var i = start + 1; i < 4; i++)
+            {
+                expected[i] = rates[i - 1] * expected[i - 1] / (rates[i] - rates[start]);
+            }
+
+            Assert.Equal(-rates[start], eigen.Values[k].Real);
+            var sign = expected.AsSpan().ToArray().MaxBy(entry => entry.Magnitude).Real < 0 ? -1 : 1;
+            AssertClose((expected * sign / expected.Norm).AsSpan(), eigen.Vectors.Column(k), 1e-15);
+        }
+    }
+
+    [Fact]
+    public void Factorize_WhenRoundingReplacesTheZeros_KeepsTheVectors()
+    {
+        // whole numbers on and above the diagonal, often the same twice, and about 1e-17 below it or none
+        var random = new Random(8);
+        for (var trial = 0; trial < 40; trial++)
+        {
+            var n = random.Next(3, 13);
+            var a = Matrix<double>.Create(n, n, (i, j) =>
+                j >= i ? random.Next(1, 4) : random.Next(2) * 1e-17 * random.NextDouble());
+
+            AssertDefinitionHolds(a, Eigen.Factorize(a), 1e-14);
+            AssertDefinitionHolds(a.Transpose(), Eigen.Factorize(a.Transpose()), 1e-14);
+        }
+    }
+
+    [Fact]
+    public void Factorize_WhenAWeakLinkJoinsEqualValues_KeepsTheOthers()
+    {
+        // a cycle of four axes with the values 1, i, -i and -1, and a fifth with 1, joined by 3e-18
+        const double tiny = 3e-18;
+        var a = Matrix<double>.From([
+            [1, 0, 0, 0, tiny],
+            [0, 0, 1, 0, 0],
+            [0, 0, 0, 1, 0],
+            [0, 0, 0, 0, 1],
+            [tiny, 1, 0, 0, 0]
+        ]);
+
+        var eigen = Eigen.Factorize(a);
+
+        AssertClose([1, 1, I, -I, -1], eigen.Values, 1e-15);
+        AssertDefinitionHolds(a, eigen, 1e-14);
     }
 
     [Theory]
@@ -238,16 +468,9 @@ public class EigenTests
         var random = new Random(3);
         for (var trial = 0; trial < 50; trial++)
         {
-            // adding row j to row i, and then taking column i from column j, is E * A * E^-1, which keeps the values
-            // whole numbers have no rounding error, so they are exactly 2 for half of the rows, and -1 for the rest
+            // whole numbers have no rounding error, so the values are exactly 2 for half the rows, and -1 for the rest
             var a = Matrix<double>.Create(12, 12, (i, j) => i != j ? 0 : i < 6 ? 2 : -1);
-            for (var change = 0; change < 36; change++)
-            {
-                var i = random.Next(12);
-                var j = (i + random.Next(1, 12)) % 12;
-                for (var k = 0; k < 12; k++) a[i, k] += a[j, k];
-                for (var k = 0; k < 12; k++) a[k, j] -= a[k, i];
-            }
+            ChangeAxes(a, random, steps: 36);
 
             var eigen = Eigen.Factorize(a);
 
@@ -270,6 +493,85 @@ public class EigenTests
         Assert.False(Eigen.Factorize(Matrix<double>.From([[1, 1], [0, 1.00001]])).IsNearlyDefective);
     }
 
+    [Theory]
+    [InlineData(1.4e-6, true)]
+    [InlineData(1.6e-6, false)]
+    public void IsNearlyDefective_WhenTheVectorsMoveApart_ChangesAtTheLimit(double gap, bool expected)
+    {
+        // the vectors [1, 0] and [1, gap] / length are gap / length apart, and the limit is 1.49e-6
+        Assert.Equal(expected, Eigen.Factorize(Matrix<double>.From([[1, 1], [0, 1 + gap]])).IsNearlyDefective);
+    }
+
+    [Theory]
+    [InlineData(8, false)]
+    [InlineData(10, true)]
+    [InlineData(12, true)]
+    public void IsNearlyDefective_WhenOnlyAllVectorsTogetherAreDependent_IsTrue(int n, bool expected)
+    {
+        // for the companion matrix of (x - 1) * (x - 2) * ... * (x - n), the vector of k is within the product of
+        // |k - j| / (k + j) over the other j of the span of the rest, in any units: at best 2e-5 for 8 rows, 9e-7 for
+        // 10 and 3e-8 for 12. No two of them are that close
+        var c = new double[n + 1];
+        c[0] = 1;
+        for (var root = 1; root <= n; root++)
+        {
+            for (var i = root; i > 0; i--) c[i] -= root * c[i - 1];
+        }
+
+        var a = Matrix<double>.Create(n, n, (i, j) => i == 0 ? -c[j + 1] : i == j + 1 ? 1 : 0);
+
+        Assert.Equal(expected, Eigen.Factorize(a).IsNearlyDefective);
+    }
+
+    [Theory]
+    [InlineData(1e-7, 1e-7)]
+    [InlineData(1, 1e-14)]
+    [InlineData(1e-14, 1)]
+    [InlineData(1e7, 1e-21)]
+    public void IsNearlyDefective_WhenOtherUnitsMakeItSymmetric_IsFalse(double upper, double lower)
+    {
+        // these are all [1, 1e-7; 1e-7, 1] in other units, and a symmetric matrix has orthogonal vectors
+        // a third axis, joined one way, does not change that
+        Assert.False(Eigen.Factorize(Matrix<double>.From([[1, upper], [lower, 1]])).IsNearlyDefective);
+        Assert.False(Eigen.Factorize(Matrix<double>.From([[1, upper, 1], [lower, 1, 1], [0, 0, 2]])).IsNearlyDefective);
+    }
+
+    [Fact]
+    public void Factorize_WhenAxesHaveOtherUnits_ChangesOnlyTheVectors()
+    {
+        var random = new Random(9);
+        for (var trial = 0; trial < 100; trial++)
+        {
+            // B = D^-1 * A * D has the values of A, and D^-1 * v for v. Powers of 2 have no rounding error
+            // every other matrix has the value 2 twice, with one vector
+            var n = random.Next(2, 9);
+            var isDefective = trial % 2 == 0;
+            var a = Matrix<double>.Create(n, n, (i, j) =>
+                i == j ? Math.Max(2, i + 1) : isDefective && j == i + 1 ? 1 : 0);
+            ChangeAxes(a, random, steps: 2 * n);
+            var units = Vector<double>.Create(n, _ => Math.Pow(2, random.Next(-20, 21)));
+            var b = Matrix<double>.Create(n, n, (i, j) => a[i, j] * units[j] / units[i]);
+
+            var eigen = Eigen.Factorize(b);
+
+            var expected = Vector<Complex>.Create(n, k => Math.Max(2, n - k));
+            AssertClose(expected.AsSpan(), eigen.Values, 1e-4);
+            Assert.Equal(isDefective, Eigen.Factorize(a).IsNearlyDefective);
+            Assert.Equal(isDefective, eigen.IsNearlyDefective);
+            AssertDefinitionHolds(b, eigen, 1e-14);
+        }
+    }
+
+    [Fact]
+    public void IsNearlyDefective_WhenRoundingReplacesTheZeros_StaysFalse()
+    {
+        // the values 1 to 6 are well apart, so their vectors are too, with 1e-17 below the diagonal as with 0
+        var a = Matrix<double>.Create(6, 6, (i, j) => i == j ? i + 1 : j > i ? 1 : i == j + 1 ? 1e-17 : 0);
+
+        Assert.False(Eigen.Factorize(a).IsNearlyDefective);
+        Assert.False(Eigen.Factorize(a.Transpose()).IsNearlyDefective);
+    }
+
     [Fact]
     public void Factorize_WhenAZeroValueRepeats_FindsBothOfItsVectors()
     {
@@ -282,6 +584,47 @@ public class EigenTests
         AssertClose([1, 0, 0], eigen.Values, 1e-15);
         Assert.False(eigen.IsNearlyDefective);
         AssertDefinitionHolds(a, eigen, 1e-14);
+    }
+
+    [Fact]
+    public void Factorize_WhenRoundingSeparatesValuesOfZero_FindsAllTheirVectors()
+    {
+        // u * v^T sends every x with v . x = 0 to 0, which leaves n - 1 vectors for the value 0, and u for v . u
+        // rounding makes those zeros about 1e-17, and the distances between them mean nothing
+        var random = new Random(10);
+        for (var trial = 0; trial < 60; trial++)
+        {
+            var n = random.Next(3, 11);
+            var u = Vector<double>.Create(n, _ => 0.5 + random.NextDouble());
+            var v = Vector<double>.Create(n, _ => 0.5 + random.NextDouble());
+            var a = u.OuterProduct(v);
+
+            var eigen = Eigen.Factorize(a);
+
+            Assert.Equal(u.Dot(v), eigen.Values[0].Real, 1e-13);
+            Assert.False(eigen.IsNearlyDefective);
+            AssertDefinitionHolds(a, eigen, 1e-14);
+        }
+    }
+
+    [Fact]
+    public void IsNearlyDefective_WhenSeveralValuesAreZeroApartFromRounding_IsFalse()
+    {
+        // two rows are combined in five ways here, so three independent vectors have the value 0, and the others have
+        // (3 +- i * root(79)) / 6. Dividing by 3 leaves rounding, and zeros that are 1e-17 or less apart
+        var a = Matrix<double>.From([
+            [2, -2, 0, 2, -6],
+            [3, -4, 0, 2, -6],
+            [-2, 2, 0, -2, 6],
+            [7, -12, 0, 2, -6],
+            [-5, 9, 0, -1, 3]
+        ]) / 3;
+
+        var eigen = Eigen.Factorize(a);
+
+        var pair = new Complex(3, Math.Sqrt(79)) / 6;
+        AssertClose([pair, Complex.Conjugate(pair), 0, 0, 0], eigen.Values, 1e-14);
+        Assert.False(eigen.IsNearlyDefective);
     }
 
     [Fact]
@@ -478,8 +821,30 @@ public class EigenTests
         }
     }
 
+    /// <summary>
+    /// Adds row j to row i, and takes column i from column j, for random i and j. That is E * A * E^-1, which keeps the
+    /// values.
+    /// </summary>
+    private static void ChangeAxes(Matrix<double> a, Random random, int steps)
+    {
+        for (var step = 0; step < steps; step++)
+        {
+            var i = random.Next(a.Rows);
+            var j = (i + random.Next(1, a.Rows)) % a.Rows;
+            for (var k = 0; k < a.Rows; k++) a[i, k] += a[j, k];
+            for (var k = 0; k < a.Rows; k++) a[k, j] -= a[k, i];
+        }
+    }
+
     private static Vector<Complex> ToComplex(Vector<double> vector) =>
         Vector<Complex>.Create(vector.Length, i => vector[i]);
+
+    /// <summary>Checks that each expected value is there, in any order.</summary>
+    private static void AssertContains(ReadOnlySpan<Complex> expected, Vector<Complex> actual, double tolerance)
+    {
+        Assert.All(expected.ToArray(), value =>
+            Assert.Equal(0, actual.AsSpan().ToArray().Min(other => (other - value).Magnitude), tolerance));
+    }
 
     private static void AssertClose(ReadOnlySpan<Complex> expected, Vector<Complex> actual, double tolerance)
     {

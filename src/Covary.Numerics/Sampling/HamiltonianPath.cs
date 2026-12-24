@@ -17,8 +17,11 @@ namespace Covary.Numerics.Sampling;
 internal sealed class HamiltonianPath(
     Func<Vector<double>, Evaluation<double>> logDensity, Matrix<double> shape, double stepSize, Random random)
 {
-    // 2^10 - 1 = 1023 steps. A path that needs more is slow, and not wrong
+    // a path that needs more is slow, and not wrong
     private const int MostDoublings = 10;
+
+    /// <summary>1 + 2 + 4 + ... + 512 = 1023, for 10 doublings.</summary>
+    public const int MostSteps = (1 << MostDoublings) - 1;
 
     // good steps change the energy by about 1, so an error of 1000 is a ball that has flown off
     private const double LargestError = 1000;
@@ -38,6 +41,9 @@ internal sealed class HamiltonianPath(
     /// </summary>
     public bool HasDiverged { get; private set; }
 
+    /// <summary>Whether the last path ended at the most steps, before the ball turned back.</summary>
+    public bool WasCutShort { get; private set; }
+
     /// <summary>The next draw and the density there, from the last ones.</summary>
     public (Vector<double> Position, Evaluation<double> Density) Next(
         Vector<double> position, Evaluation<double> density)
@@ -46,7 +52,8 @@ internal sealed class HamiltonianPath(
         // density * e^(-p . p / 2), so if p is forgotten at the end, the position has the right density
         var momentum = Vector<double>.Create(position.Length, _ => Normal.Standard.Sample(random));
         var start = new State(position, momentum, density);
-        (_startEnergy, _acceptances, _steps, HasDiverged) = (start.Energy, 0, 0, false);
+        (_startEnergy, _acceptances, _steps) = (start.Energy, 0, 0);
+        (HasDiverged, WasCutShort) = (false, false);
 
         // each place weighs e^-energy, its density together with p, and is chosen in proportion to that
         // double the path each time, forwards or backwards by a coin, so that it could have begun at any of its places
@@ -63,6 +70,7 @@ internal sealed class HamiltonianPath(
 
             // prefer the new part, which is further away. Its probability is new weight / old weight, at most 1
             path = Join(path, added, chanceOfSecond: Math.Exp(added.LogWeight - path.LogWeight));
+            WasCutShort = doublings == MostDoublings - 1 && !path.HasStopped;
         }
 
         return (path.Chosen.Position, path.Chosen.Density);

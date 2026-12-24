@@ -70,6 +70,34 @@ public class LinearRegressionTests
     }
 
     [Fact]
+    public void Intervals_WhenTheLinePassesThroughEveryPoint_ThrowWherePredictDoesNot()
+    {
+        // y = 2 * x + 0.1
+        var fit = LinearRegression.Fit([1, 2, 3], [2.1, 4.1, 6.1]);
+
+        Assert.Throws<CalculationException>(() => fit.ConfidenceIntervalForSlope(0, 0.95));
+        Assert.Throws<CalculationException>(() => fit.ConfidenceIntervalAt(100, 0.95));
+        Assert.Throws<CalculationException>(() => fit.PredictionIntervalAt(100, 0.95));
+        Assert.Equal(200.1, fit.Predict(100), 1e-12);
+        AssertClose([2], fit.Slopes, 1e-14);
+    }
+
+    [Fact]
+    public void Intervals_WhenTheNoiseIsTiny_HaveItsWidth()
+    {
+        // the worked example with a billionth of its noise, around the line 2 * x + 1000
+        var fit = LinearRegression.Fit([0, 1, 2], [1000 + 1e-9, 1002 + 2e-9, 1004 + 6e-9]);
+
+        var slope = fit.ConfidenceIntervalForSlope(0, 0.5);
+        var line = fit.ConfidenceIntervalAt(1, 0.5);
+        var next = fit.PredictionIntervalAt(1, 0.5);
+
+        Assert.Equal(2e-9 * Math.Sqrt(0.75), slope.Upper - slope.Lower, 1e-12);
+        Assert.Equal(2e-9 * Math.Sqrt(0.5), line.Upper - line.Lower, 1e-12);
+        Assert.Equal(2e-9 * Math.Sqrt(2), next.Upper - next.Lower, 1e-12);
+    }
+
+    [Fact]
     public void Results_WhenSlopesAndResidualsAreChanged_StayThoseOfTheFit()
     {
         var fit = WorkedExample();

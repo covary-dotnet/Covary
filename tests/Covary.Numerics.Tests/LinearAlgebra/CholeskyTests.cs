@@ -1,5 +1,6 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
+using static Covary.Numerics.Tests.LinearAlgebra.HardMatrices;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.LinearAlgebra;
@@ -420,6 +421,89 @@ public class CholeskyTests
         Assert.Throws<ArgumentException>("a", () => Cholesky<double>.TryFactorize(a, out _));
     }
 
+    [Theory]
+    [InlineData(0.999999, 0.999995)] // of [1, 2] the first gives [-166666, 166668], and its lower half [-99999, 100001]
+    [InlineData(0.999995, 0.999999)]
+    public void Factorize_WhenTheIgnoredHalfDecidesTheAnswer_Throws(double above, double below)
+    {
+        var a = Matrix<double>.From([[1, above], [below, 1]]);
+
+        var error = Assert.Throws<CalculationException>(() => Cholesky<double>.Factorize(a));
+
+        Assert.Contains("difference between its two halves", error.Message);
+        Assert.Throws<CalculationException>(() => Cholesky<double>.TryFactorize(a, out _));
+    }
+
+    [Fact]
+    public void Factorize_WhenTheHalvesOfALargeMatrixDifferInOneEntry_Throws()
+    {
+        // the same two values, among 98 that are independent
+        var a = Matrix<double>.Identity(100);
+        (a[98, 99], a[99, 98]) = (0.999999, 0.999995);
+
+        Assert.Throws<CalculationException>(() => Cholesky<double>.Factorize(a));
+    }
+
+    [Theory]
+    [InlineData(-9, true)]
+    [InlineData(9, true)]
+    [InlineData(11, false)]
+    [InlineData(-11, false)]
+    public void Factorize_WhenTheHalvesDiffer_RefusesWhereATenthOfXCanChange(int hundredths, bool expected)
+    {
+        // for [1, r + d; r, 1], (A - U)^-1 * U = d / (1 - r^2) * [0, 1; 0, -r], and that column adds up to d / (1 - r)
+        Assert.Equal(expected, IsAccepted(1 - 1.0 / (1 << 15), 1));
+        Assert.Equal(expected, IsAccepted(1 - 1.0 / (1 << 15), Math.Pow(2, -66))); // units do not count
+        Assert.Equal(expected, IsAccepted(1 - 1f / (1 << 6), 1));
+
+        bool IsAccepted<T>(T r, T unit) where T : System.Numerics.IFloatingPointIeee754<T>
+        {
+            var d = (T.One - r) * T.CreateChecked(hundredths / 100.0);
+            var a = Matrix<T>.From([[T.One, (r + d) * unit], [r * unit, unit * unit]]);
+
+            return Record.Exception(() => Cholesky<T>.Factorize(a)) is null;
+        }
+    }
+
+    [Theory]
+    [InlineData(1e2, 0)]
+    [InlineData(1e6, 0)] // an inverse with 10 digits left is ordinary input
+    [InlineData(1e8, 1)]
+    [InlineData(2e8, 10)]
+    public void Factorize_WhenGivenInverses_OnlyRefusesThoseWithAnUncertainAnswer(double condition, int leastRefused)
+    {
+        var refused = 0;
+        for (var seed = 0; seed < 60; seed++)
+        {
+            var random = new Random(seed);
+            var a = InverseByLu(CovarianceWithCondition(condition, 2 + seed % 9, random));
+            var b = Vector<double>.Create(a.Rows, i => (random.NextDouble() - 0.5) * Math.Sqrt(a[i, i]));
+
+            // the norm in full, and what Lu finds from both halves
+            var lowerHalf = Matrix<double>.CreateSymmetric(a.Rows, (i, j) => a[i, j]);
+            var change = InverseByLu(lowerHalf) * (a - lowerHalf);
+            var norm = Enumerable.Range(0, a.Rows).Max(j => Enumerable.Range(0, a.Rows).Sum(
+                i => Math.Abs(change[i, j]) * Math.Sqrt(a[i, i] / a[j, j])));
+            var error = Record.Exception(() =>
+            {
+                var x = Cholesky<double>.Factorize(a).Solve(b);
+                Assert.InRange(ShareOff(x, Lu<double>.Factorize(a).Solve(b), a), 0, 0.1);
+            });
+
+            if (error is null) continue;
+
+            Assert.Contains("between its two halves", Assert.IsType<CalculationException>(error).Message);
+            Assert.True(norm > 0.099, $"seed {seed} was refused, but its norm is only {norm}");
+            refused++;
+        }
+
+        Assert.True(leastRefused == 0 ? refused == 0 : refused >= leastRefused, $"{refused} were refused");
+
+        static double ShareOff(Vector<double> x, Vector<double> expected, Matrix<double> a) =>
+            Enumerable.Range(0, x.Length).Sum(i => Math.Abs(x[i] - expected[i]) * Math.Sqrt(a[i, i])) /
+            Enumerable.Range(0, x.Length).Sum(i => Math.Abs(expected[i]) * Math.Sqrt(a[i, i]));
+    }
+
     [Fact]
     public void Factorize_WhenAnotherUnitIsFarLarger_StillNoticesThatItIsNotSymmetric()
     {
@@ -434,17 +518,13 @@ public class CholeskyTests
     {
         // the inverse of a covariance is as useful as the covariance. 1 / (i + j + 1) for 7 rows has a condition number
         // of 5e8, so (i, j) and (j, i) of the inverse differ after about 8 digits
-        var a = Matrix<double>.Create(7, 7, (i, j) => 1.0 / (i + j + 1));
-        var lu = Lu<double>.Factorize(a);
-        var axes = Matrix<double>.Identity(7);
-        var columns = Enumerable.Range(0, 7).Select(j => lu.Solve(axes.Column(j))).ToArray();
-        var inverse = Matrix<double>.Create(7, 7, (i, j) => columns[j][i]);
+        var inverse = InverseByLu(Matrix<double>.Create(7, 7, (i, j) => 1.0 / (i + j + 1)));
 
         Assert.NotEqual(inverse[6, 5], inverse[5, 6]);
 
         // the inverse of the inverse starts with the 1 of a again. Two inverses lose 8 digits each, so a few are left
         Assert.Equal(1, Cholesky<double>.Factorize(inverse).Inverse()[0, 0], 0.02);
-        Assert.Equal(7, PivotedCholesky<double>.Factorize(inverse, 1e-3).Rank);
+        Assert.Equal(7, PivotedCholesky<double>.Factorize((inverse + inverse.Transpose()) / 2, 1e-3).Rank);
         Assert.Equal(inverse.Trace(), SymmetricEigen<double>.Factorize(inverse).Values.AsSpan().ToArray().Sum(), 1);
         Assert.Equal(7, new MultivariateNormal(new Vector<double>(7), inverse).Mean.Length);
     }

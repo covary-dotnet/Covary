@@ -163,7 +163,7 @@ public class GaussianProcessTests
     {
         var gp = new GaussianProcess(new Rbf(1, 1), 0.1);
 
-        Assert.Throws<ArgumentException>("x", () => gp.Fit([], []));
+        Assert.Throws<ArgumentException>("x", () => gp.Fit(Array.Empty<double>(), []));
     }
 
     [Theory]
@@ -312,6 +312,40 @@ public class GaussianProcessTests
     }
 
     [Fact]
+    public void Fit_WhenSwappingTwoPointsChangesTheKernel_ThrowsNamingThem()
+    {
+        // exp(-|a - b|) without the Math.Abs. The half with a > b is valid, so no factorisation can see the mistake
+        var gp = new GaussianProcess(new FunctionKernel((a, b) => Math.Exp(-(a - b))), noiseVariance: 0.1);
+
+        var exception = Assert.Throws<CalculationException>(() => gp.Fit([0, 1, 2], [1, 2, 3]));
+        Assert.Throws<CalculationException>(() => gp.Fit([0, 1, 2], [1, 2, 3], [0.1, 0.1, 0.1]));
+
+        Assert.Contains("x[1] and x[0] is 0.36", exception.Message);
+        Assert.Contains("the other way round it is 2.71", exception.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenSwappingTwoPointsGivesNaN_Throws()
+    {
+        // the root of a - b, without the Math.Abs, is NaN if b is larger
+        var gp = new GaussianProcess(new FunctionKernel((a, b) => Math.Exp(-Math.Sqrt(a - b))), noiseVariance: 0.1);
+
+        var exception = Assert.Throws<CalculationException>(() => gp.Fit([0, 1, 2], [1, 2, 3]));
+
+        Assert.Contains("the other way round it is NaN", exception.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenSwappingTwoPointsOnlyChangesTheRounding_Answers()
+    {
+        // (a * 0.1) * b and (b * 0.1) * a differ in the last digit for a fifth of these pairs
+        double[] x = [.. Enumerable.Range(1, 20).Select(i => i / 7.0)];
+        var line = new GaussianProcess(new FunctionKernel((a, b) => a * 0.1 * b), noiseVariance: 0.1);
+
+        Assert.True(line.Fit(x, x).Predict(1).Mean > 0.9);
+    }
+
+    [Fact]
     public void Fit_WhenRoundingIsAsLargeAsTheObservations_SaysHowToFixTheKernel()
     {
         // in the year 2010 this kernel has a prior variance of 2010^4 = 1.6e13, and a double keeps 16 digits
@@ -371,7 +405,7 @@ public class GaussianProcessTests
     {
         var gp = new GaussianProcess(new Rbf(1, 1), 0.1);
 
-        Assert.Throws<ArgumentException>("points", () => gp.Prior([]));
+        Assert.Throws<ArgumentException>("points", () => gp.Prior(Array.Empty<double>()));
     }
 
     [Theory]

@@ -222,9 +222,13 @@ public sealed class LinearRegression
     }
 
     /// <summary>A confidence interval for the true slope of an input. Inputs are counted from 0.</summary>
+    /// <inheritdoc cref="TestSlopes" path="/exception" />
     public ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence)
     {
+        CheckInsideZeroToOne(confidence, nameof(confidence));
+
         var standardError = StandardErrorOfSlope(input);
+        CheckNoise();
 
         return ConfidenceInterval.Around(_slopes[input], standardError, DegreesOfFreedom, confidence);
     }
@@ -257,7 +261,8 @@ public sealed class LinearRegression
     /// or less in 30% of samples. To ask whether a longer model is better, test the inputs that it adds.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The line passes through every point, so there is no noise to compare with.
+    /// The line passes through every point, to within 1e-15 of the terms that it adds up, so there is no noise to
+    /// compare with.
     /// </exception>
     public HypothesisTestResult<FisherF> TestSlopes(Range inputs)
     {
@@ -314,12 +319,20 @@ public sealed class LinearRegression
     /// A confidence interval for the true line at this x alone. New points often fall outside it: for those, use
     /// <see cref="PredictionIntervalAt(double, double)"/>. At 0 this is an interval for the intercept.
     /// </summary>
+    /// <inheritdoc cref="TestSlopes" path="/exception" />
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>
         ConfidenceIntervalAt([x], confidence);
 
     /// <inheritdoc cref="ConfidenceIntervalAt(double, double)" />
-    public ConfidenceInterval ConfidenceIntervalAt(ReadOnlySpan<double> x, double confidence) =>
-        ConfidenceInterval.Around(Predict(x), StandardErrorAt(x), DegreesOfFreedom, confidence);
+    public ConfidenceInterval ConfidenceIntervalAt(ReadOnlySpan<double> x, double confidence)
+    {
+        CheckInsideZeroToOne(confidence, nameof(confidence));
+
+        var standardError = StandardErrorAt(x);
+        CheckNoise();
+
+        return ConfidenceInterval.Around(Predict(x), standardError, DegreesOfFreedom, confidence);
+    }
 
     /// <summary>
     /// The range where one new y at x falls with this probability, such as 0.95. It stays wide however many points
@@ -328,6 +341,7 @@ public sealed class LinearRegression
     /// <exception cref="InvalidOperationException">
     /// The points have different errors, so that of the new one is not known.
     /// </exception>
+    /// <inheritdoc cref="TestSlopes" path="/exception" />
     public PredictionInterval PredictionIntervalAt(double x, double probability) =>
         PredictionIntervalAt([x], probability);
 
@@ -340,6 +354,8 @@ public sealed class LinearRegression
         // its own noise, s^2 * error^2, and the error of the line, s^2 * leverage
         var error = OfNewPoint(_errors);
         var deviation = ResidualStandardDeviation * Math.Sqrt(error * error + LeverageAt(x));
+        CheckNoise();
+
         var interval = ConfidenceInterval.Around(Predict(x), deviation, DegreesOfFreedom, probability);
 
         return new PredictionInterval(interval.Lower, interval.Upper, probability);

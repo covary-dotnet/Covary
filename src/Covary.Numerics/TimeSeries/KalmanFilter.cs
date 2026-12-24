@@ -21,6 +21,10 @@ namespace Covary.Numerics.TimeSeries;
 /// extended Kalman filter, which is only approximate: it takes the tangent of the function at Mean. If Mean is far
 /// off, it can lose the track while Covariance says that it is sure. NormalizedInnovationSquared often shows that.
 /// </para>
+/// <para>
+/// The two halves of a covariance may differ by rounding, up to 6e-6 of the product of the two standard deviations. The
+/// lower half decides whether values can vary like that, and is what Update reads of its noise. The rest uses both.
+/// </para>
 /// </remarks>
 public sealed class KalmanFilter
 {
@@ -63,13 +67,13 @@ public sealed class KalmanFilter
 
     /// <summary>
     /// How far the last reading was from what was expected: the square of its distance in standard deviations, added up
-    /// for its independent values. On average it is the number of values.
+    /// for its independent values. On average it is the number of values. NaN before the first reading.
     /// </summary>
     /// <remarks>
     /// With 2 values, new ChiSquared(2).ProbabilityAbove(it) is the chance of one so high. If that is tiny, the reading
     /// is wild, the matrices are wrong, or the track is lost. But a lost track does not always show.
     /// </remarks>
-    public double NormalizedInnovationSquared { get; private set; }
+    public double NormalizedInnovationSquared { get; private set; } = double.NaN;
 
     /// <summary>Time passes: the state moves to transition * state + noise, and we become less sure of it.</summary>
     /// <param name="transition">
@@ -259,7 +263,7 @@ public sealed class KalmanFilter
         CheckFinite(covariance, name);
         CheckSymmetric(covariance, name);
 
-        // this throws if no values can vary like that
-        _ = new MultivariateNormal(new double[size], covariance);
+        // this throws if no values can vary like that. The halves may differ by rounding, so judge the lower one
+        _ = new MultivariateNormal(new double[size], Matrix<double>.CreateSymmetric(size, (i, j) => covariance[i, j]));
     }
 }

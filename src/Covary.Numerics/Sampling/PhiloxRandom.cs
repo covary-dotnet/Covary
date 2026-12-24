@@ -10,6 +10,10 @@ namespace Covary.Numerics.Sampling;
 /// Not for several threads at once: give each a stream of its own. Not for secrets either: use
 /// <see cref="System.Security.Cryptography.RandomNumberGenerator"/>.
 /// <para>
+/// With .NET's own <see cref="Random"/>, seeds in a row give related numbers: the average of the first numbers of 100
+/// such seeds varies about a third as much as it should. Neither seeds nor streams in a row have this problem here.
+/// </para>
+/// <para>
 /// Methods of Random that are not listed here, such as Shuffle and GetItems, are .NET's own and may change with it.
 /// What a distribution makes of the numbers may change with the version of Covary, and with the computer, nearly always
 /// only in its last digits.

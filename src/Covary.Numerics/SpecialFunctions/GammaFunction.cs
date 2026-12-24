@@ -164,10 +164,7 @@ public static class GammaFunction
     /// </summary>
     /// <param name="shape">Above 0.</param>
     /// <param name="x">At least 0.</param>
-    /// <remarks>
-    /// As accurate as <see cref="RegularizedLower"/>, except that for a shape below 0.1 a small answer is only right to
-    /// about 14 decimal places.
-    /// </remarks>
+    /// <remarks>As accurate as <see cref="RegularizedLower"/>.</remarks>
     public static double RegularizedUpper(double shape, double x)
     {
         CheckPositive(shape, nameof(shape));
@@ -175,7 +172,10 @@ public static class GammaFunction
 
         if (shape >= LargeShape) return AreasNearNormal(shape, x).Above;
 
-        return x < shape + 1 ? 1 - LowerSeries(shape, x) : UpperFraction(shape, x);
+        // for a small shape nearly all of the area is close to 0, and 1 minus the share below x would lose the rest
+        if (x < shape + 1) return shape < 1 ? UpperSeries(shape, x) : 1 - LowerSeries(shape, x);
+
+        return UpperFraction(shape, x);
     }
 
     /// <summary>
@@ -251,6 +251,26 @@ public static class GammaFunction
 
         // rounding can bring a share of nearly 1 just above it
         return Math.Min(Math.Exp(LogDensityTimesX(shape, x)) * sum, 1);
+    }
+
+    /// <summary>The share of the area above x, for a shape below 1 and x below shape + 1.</summary>
+    private static double UpperSeries(double shape, double x)
+    {
+        // with a = shape, integrate t^(a - 1) * exp(-t) = t^(a - 1) * (1 - t + t^2 / 2! - ...) term by term
+        // share below = power * (1 - a * rest), with power = x^a / gamma(1 + a), which is close to 1 for a small a,
+        // and rest = x / (a + 1) - x^2 / (2! * (a + 2)) + x^3 / (3! * (a + 3)) - ...
+        // so the share above is (1 - power) + power * a * rest, and ExpMinusOne keeps the digits of 1 - power
+        var rest = 0.0;
+        var term = x;
+        for (var n = 1; rest + term / (shape + n) != rest; n++)
+        {
+            rest += term / (shape + n);
+            term *= -x / (n + 1);
+        }
+
+        var logPower = shape * Math.Log(x) - LogNearOne(shape);
+
+        return -ExpMinusOne(logPower) + Math.Exp(logPower) * shape * rest;
     }
 
     /// <summary>The share of the area above x, for x of at least shape + 1.</summary>

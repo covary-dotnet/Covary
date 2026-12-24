@@ -18,6 +18,56 @@ public class HypothesisTestCorrelationTests
         // 26 of the 36 pairs rise and 10 fall. SciPy has the other digits of the p-value
         Assert.Equal(16 / 36.0, result.Statistic, precision: 14);
         Assert.Equal(0.11943893298059964, result.PValue, precision: 14);
+        Assert.Equal(PValueMethod.Exact, result.Method);
+
+        // with exact = FALSE that page gives 0.04765 for one side, and z = 16 / root(9 * 8 * 23 / 18)
+        var normal = HypothesisTest.Kendall(lightness, panel, new Random(1), method: PValueMethod.Asymptotic);
+        Assert.Equal(0.0952928380234566, normal.PValue, precision: 12);
+        Assert.Equal(PValueMethod.Asymptotic, normal.Method);
+
+        var shuffled = HypothesisTest.Kendall(lightness, panel, new Random(1), method: PValueMethod.Permutation);
+        Assert.Equal(0.1194, shuffled.PValue, 0.01);
+        Assert.Equal(PValueMethod.Permutation, shuffled.Method);
+    }
+
+    [Fact]
+    public void Kendall_WhenAskedForTheNormalCurveWithTies_AgreesWithSciPy()
+    {
+        // the example in the documentation of scipy.stats.kendalltau
+        double[] x = [12, 2, 1, 12, 2];
+        double[] y = [1, 4, 7, 1, 0];
+
+        var result = HypothesisTest.Kendall(x, y, new Random(1), method: PValueMethod.Asymptotic);
+
+        Assert.Equal(-0.47140452079103173, result.Statistic, precision: 14);
+        Assert.Equal(0.2827454599327748, result.PValue, precision: 12);
+        Assert.Equal(PValueMethod.Permutation, HypothesisTest.Kendall(x, y, new Random(1)).Method);
+    }
+
+    [Fact]
+    public void Kendall_WhenThereAreTriplesInBoth_AgreesWithTheFormula()
+    {
+        // the score is 9, and its variance
+        // (6 * 5 * 17 - 4 * 3 * 2 * 11) / 18 + 12 * 12 / (2 * 6 * 5) + 12 * 12 / (9 * 6 * 5 * 4) = 16.2
+        double[] twoLevels = [0, 0, 0, 1, 1, 1];
+
+        var result = HypothesisTest.Kendall(twoLevels, twoLevels, new Random(1), method: PValueMethod.Asymptotic);
+
+        Assert.Equal(0.025347318677468266, result.PValue, precision: 12);
+    }
+
+    [Fact]
+    public void Kendall_WhenTheExactCountCannotBeDone_Throws()
+    {
+        double[] many = [.. Enumerable.Range(0, 2_001)];
+
+        var ties = Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.Kendall([1, 1, 2], [1, 2, 3], new Random(1), method: PValueMethod.Exact));
+        Assert.Contains("x or y has ties", ties.Message);
+
+        var size = Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.Kendall(many, many, new Random(1), method: PValueMethod.Exact));
+        Assert.Contains("2001 points", size.Message);
     }
 
     [Fact]
@@ -83,7 +133,12 @@ public class HypothesisTestCorrelationTests
         double[] y = [.. x.Select(value => value < 340 ? 339 - value : value)];
 
         // from scipy.stats.kendalltau with method='asymptotic'. The exact one, from whole numbers, is 0.00758
-        Assert.Equal(0.007616857628334625, HypothesisTest.Kendall(x, y, new Random(1)).PValue, precision: 14);
+        var result = HypothesisTest.Kendall(x, y, new Random(1));
+        Assert.Equal(0.007616857628334625, result.PValue, precision: 14);
+        Assert.Equal(PValueMethod.Asymptotic, result.Method);
+
+        var exact = HypothesisTest.Kendall(x, y, new Random(1), method: PValueMethod.Exact);
+        Assert.Equal(0.00758, exact.PValue, 5e-6);
     }
 
     [Fact]

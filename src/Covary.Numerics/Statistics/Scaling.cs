@@ -19,7 +19,7 @@ public sealed class Scaling
 
     /// <summary>
     /// Measures the mean and the spread of the values. Use the same Scaling for new points, so that they line up with
-    /// these.
+    /// these. If the values do not vary, Scale is 1, so they all become 0, and a new value its distance from them.
     /// </summary>
     public static Scaling Fit(ReadOnlySpan<double> values)
     {

@@ -20,6 +20,7 @@ internal sealed class KernelOnInputs : Kernel
     }
 
     public override int? InputCount => null;
+    internal override bool IsKnownSymmetric => _inner.IsKnownSymmetric;
     public override int SettingCount => _inner.SettingCount;
     public override Vector<double> LogSettings => _inner.LogSettings;
 
