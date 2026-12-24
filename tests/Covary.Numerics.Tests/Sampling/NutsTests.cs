@@ -490,6 +490,54 @@ public class NutsTests
         Assert.All([1.03, 0.97, -1, 0], factor => Assert.Throws<CalculationException>(() => Draw(factor)));
     }
 
+    [Fact]
+    public void Sample_ForEveryCentreWidthAndSpread_TakesTheRightGradientAndNoOther()
+    {
+        // the same Student's t. The chains start within a few widths of the centre, or nearly all far out in the tails
+        // doubles near 1.7e12 are 2.4e-4 apart, so hardly any fit into a width of 1e-3
+        var peaks =
+            from centre in new[] { 0, 1.7e9, 1.7e12 }
+            from width in new[] { 1e-3, 1, 1e3 }
+            from spreadInWidths in new[] { 1, 10, 1000 }
+            where centre < 1.7e12 || width > 1e-3
+            select (centre, width, spreadInWidths);
+
+        Assert.All(peaks, peak =>
+        {
+            var (centre, width, spreadInWidths) = peak;
+
+            Assert.True(Takes(1, seed: 1), "The right gradient was refused");
+
+            // where a check takes a wrong one by chance, it is from about one start in ten, so try 20 of them
+            foreach (var factor in new[] { 0.97, 1.03, -1, 0 })
+            {
+                for (var seed = 1; seed <= 20; seed++)
+                {
+                    Assert.False(Takes(factor, seed), $"{factor} times the gradient was taken, with seed {seed}");
+                }
+            }
+
+            bool Takes(double factor, int seed)
+            {
+                try
+                {
+                    Nuts.Sample(
+                        p =>
+                        {
+                            var z = (p[0] - centre) / width;
+                            return new(-2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
+                        },
+                        [centre], [spreadInWidths * width], new Random(seed), 100, warmUpPerChain: 100);
+                    return true;
+                }
+                catch (CalculationException)
+                {
+                    return false;
+                }
+            }
+        });
+    }
+
     [Theory]
     [InlineData(1.7e12, 1, 0)] // a time in milliseconds, with a limit that is as far away as may be
     [InlineData(1.7e9, 1e-3, 0)]
