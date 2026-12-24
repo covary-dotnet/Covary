@@ -34,6 +34,9 @@ public class AccuracyTests
                 56, 56, 56, 56, 56, 56,
             ],
             Checks.Select(check => check.Cases.Count));
+
+        // a mistake in our copy of SciPy's answers would only make SciPy look bad, so nobody would notice it
+        Assert.InRange(Checks.Single(check => check.Other == "SciPy 1.18.1").Worst.Other!.Value, 4, 16);
     }
 
     [Fact]
@@ -182,6 +185,8 @@ public class AccuracyTests
         var page = TestSite.ReadPage(Build(TestSite.Accuracy, Small), AccuracyPage.Address);
         Assert.Contains(AccuracyChecks.Stored, WebUtility.HtmlDecode(page));
         Assert.Contains(AccuracyChecks.Stored, text);
+        Assert.Contains(AccuracyChecks.Rounding, WebUtility.HtmlDecode(page));
+        Assert.Contains(AccuracyChecks.Rounding, text);
         var variance = Checks.Single(check => check.Other == "SciPy 1.18.1");
         Assert.Contains(
             $"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords} {variance.OtherWords}\n",

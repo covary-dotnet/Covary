@@ -24,6 +24,11 @@ public sealed class AccuracyChecks(string folder)
         "answers are stored: Arb (FLINT 3.6.0), mpmath 1.3.0, SciPy 1.18.1 and GPyTorch 1.15.2 ran in December 2026, " +
         "on a Mac with Apple silicon. GPyTorch used double precision, and none of its fast approximations.";
 
+    /// <summary>Why the page has other numbers when another computer makes it.</summary>
+    public const string Rounding =
+        "Processors and systems round some steps differently, so another computer can give other numbers. The worst " +
+        "for a Gaussian process can change by a digit or more.";
+
     private const string GPyTorch = "GPyTorch 1.15.2";
     private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
     private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
@@ -270,8 +275,8 @@ public sealed class AccuracyChecks(string folder)
         yield return CompareWithArb(
             Distributions,
             "Counts: binomial, Poisson and hypergeometric",
-            "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000. Each count is within 6 " +
-            "standard deviations of the mean.",
+            "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000. Each count is within " +
+            "about 6 standard deviations of the mean.",
             [
                 .. Check("Binomial.Probability", a => new Binomial((int)a[0], a[1]).Probability((int)a[2])),
                 .. Check(

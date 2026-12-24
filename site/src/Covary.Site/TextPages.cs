@@ -76,6 +76,7 @@ public static class TextPages
 
             Measured on {accuracy.Date:yyyy-MM-dd} with {accuracy.System}, {accuracy.Runtime} and commit
             {accuracy.Version.Commit}{accuracy.Version.Remark}. {AccuracyChecks.Stored}
+            {AccuracyChecks.Rounding}
 
             | Area | What | Source | Cases | Typical digits | Worst digits | Worst case |
             | --- | --- | --- | ---: | ---: | ---: | --- |
