@@ -1,0 +1,68 @@
+@* An example in a box, with its language above it and a button that copies it. If it has both languages, a reader can
+   switch, and every example of the page follows *@
+<div class="code-block navy overflow-hidden rounded-box border border-line" data-both="@(CSharp is not null && FSharp is not null)">
+    <div class="flex items-stretch justify-between border-b border-line bg-wash pr-2 pl-3 text-small">
+        <div class="flex">
+            @foreach (var (name, title, _) in Languages)
+            {
+                @if (Languages.Count > 1)
+                {
+                    <button type="button" class="@($"noscript:hidden {Tab}")" data-show="@name">@title</button>
+                }
+                else
+                {
+                    <span class="@Tab">@title</span>
+                }
+            }
+        </div>
+        <button type="button" class="@Copy" data-copy-code aria-live="polite">Copy</button>
+    </div>
+    @foreach (var (name, _, lines) in Languages)
+    {
+        <pre data-language="@name" class="@(lines.Count > 1 ? "numbered" : null)"><code>@foreach (var line in lines)
+        {<span class="line"><ColoredCode Parts="line" /></span>}</code></pre>
+    }
+</div>
+@* a module runs once, however many examples a page has *@
+<script type="module" src="/code.js"></script>
+
+@code {
+    public const string Tab = "-mb-px border-b-2 border-transparent px-3 py-2 font-semibold text-quiet";
+    public const string Copy = "noscript:hidden my-1 rounded-box px-3 text-quiet hover:bg-line hover:text-ink";
+
+    [Parameter]
+    public string? CSharp { get; set; }
+
+    [Parameter]
+    public string? FSharp { get; set; }
+
+    private List<(string Name, string Title, List<List<CodePart>> Lines)> Languages
+    {
+        get
+        {
+            var languages = new List<(string, string, List<List<CodePart>>)>();
+            if (CSharp is not null) languages.Add(("csharp", "C#", SplitLines(CSharpColors.Split(CSharp))));
+            if (FSharp is not null) languages.Add(("fsharp", "F#", SplitLines(FSharpColors.Split(FSharp))));
+            return languages;
+        }
+    }
+
+    /// <summary>Each line ends with its line end, so that the text of the box is the code as it was.</summary>
+    private static List<List<CodePart>> SplitLines(IEnumerable<CodePart> parts)
+    {
+        var lines = new List<List<CodePart>> { new() };
+        foreach (var part in parts)
+        {
+            foreach (var (i, text) in part.Text.Split('\n').Index())
+            {
+                if (i > 0)
+                {
+                    lines[^1].Add(new CodePart("\n", ""));
+                    lines.Add([]);
+                }
+                if (text != "") lines[^1].Add(part with { Text = text });
+            }
+        }
+        return lines;
+    }
+}

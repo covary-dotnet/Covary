@@ -59,6 +59,23 @@ public class HypothesisTestVarianceTests
         Assert.Equal(2 * new StudentT(8).ProbabilityAbove(Math.Sqrt(14.4 / 3.5)), result.PValue, precision: 12);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e10)]
+    [InlineData(1.79e15)] // doubles are 0.25 apart there, so a median of 6.125 has to round
+    public void Levene_WhenAConstantIsAdded_GivesTheSameAnswer(double start)
+    {
+        // all are times 1.75, which leaves F as it is
+        // the distances from the medians 3.5 and 6 are 2.5 1.5 0.5 0.5 1.5 2.5 and 6 3 0 3 6, with means 1.5 and 3.6
+        // within: 4 + 25.2 = 29.2, with 9 degrees of freedom. Between: 6 * 5 / (6 + 5) * 2.1^2, with 1
+        double[] first = [1, 2, 3, 4, 5, 6];
+        double[] second = [0, 3, 6, 9, 12];
+        var result = HypothesisTest.Levene(
+            [[.. first.Select(value => start + 1.75 * value)], [.. second.Select(value => start + 1.75 * value)]]);
+
+        Assert.Equal(30 / 11.0 * 2.1 * 2.1 / (29.2 / 9), result.Statistic, precision: 12);
+    }
+
     [Fact]
     public void Levene_WhenGivenSciPysExample_AgreesWithSciPy()
     {

@@ -52,9 +52,9 @@ jobs:
         with:
           dotnet-version: '10.0.x'
       - name: Check that the code is plain ASCII
-        run: "! LC_ALL=C git grep -nP '[^\\x00-\\x7F]' -- '*.cs' '*.razor'"
+        run: "! LC_ALL=C git grep -nP '[^\\x00-\\x7F]' -- '*.cs' '*.fs' '*.razor'"
       - name: Check that no line is over 120 characters
-        run: "! git grep -nE '^.{121}' -- '*.cs'"
+        run: "! git grep -nE '^.{121}' -- '*.cs' '*.fs'"
       - name: Check that no line of a page is over 200 characters, which leaves room for a list of classes
         run: "! git grep -nE '^.{201}' -- '*.razor'"
       - run: dotnet restore Covary.slnx
@@ -119,6 +119,8 @@ jobs:
           ls out/fonts/{inter-regular,inter-semibold,inter-italic,jetbrains-mono,newsreader}.woff2
       - name: Check that a page asks for the newest style sheet, and not for one that a browser kept
         run: grep --quiet '"/site.css?v=' out/index.html
+      - name: Check that the examples of the guide run, and print what they say, in C# and F#
+        run: dotnet run site/tests/RunExamples.cs
       - name: Test the site in Chrome, which this computer has
         run: dotnet run site/tests/TestInBrowser.cs out
       - name: Build and test the site as it is published, without drafts and lessons
@@ -185,6 +187,22 @@ jobs:
             10.0.x
             11.0.x
       - run: dotnet test Covary.slnx --configuration Release -p:TestFramework=net11.0
+
+  # On its own, and no merge needs it, so that nobody who writes C# has to wait for a change in F#
+  fsharp:
+    name: F# can still call Covary (if this fails, leave it to us)
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.library != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release
 
   # Rounding, line endings and cultures differ between systems and processors
   # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
