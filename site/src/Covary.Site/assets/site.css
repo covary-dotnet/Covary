@@ -87,6 +87,7 @@
         --color-quiet: #b7c0d5;
         --color-link: #a9caff;
         --color-line: #3c4a68;
+        --color-wash: #2b3755;
         --color-focus: var(--color-apricot);
         --color-keyword: #a9caff;
         --color-type: #8fdccb;
@@ -220,6 +221,16 @@
 /* a new page fades in over the old one, and the menu and the tree stay where they are */
 @media (prefers-reduced-motion: no-preference) {
     @view-transition { navigation: auto; }
+
+    /* a colour under the mouse changes gently, but a press shows at once */
+    @layer base {
+        a, button, summary, li {
+            transition: 150ms ease;
+            transition-property: color, background-color, border-color, text-decoration-color;
+
+            &:active { transition-duration: 0s; }
+        }
+    }
 }
 
 ::view-transition-group(*),
@@ -233,7 +244,7 @@
 @layer components {
     .button {
         @apply inline-block rounded-box border border-apricot bg-apricot px-6 py-3 text-base font-semibold text-navy
-            no-underline hover:border-ink hover:bg-ink hover:text-ground;
+            no-underline hover:bg-apricot/85;
     }
 }
 
