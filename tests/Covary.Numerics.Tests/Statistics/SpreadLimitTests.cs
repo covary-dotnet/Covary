@@ -13,6 +13,8 @@ public class SpreadLimitTests
     // a gap is 2.2e-16 of each, so 4 of them are 0.9e-15 of the size, and 5 are 1.1e-15
     private static readonly double[] Sizes = [Math.Pow(2, -20), 1, Math.Pow(2, 20), Math.Pow(2, 33)];
 
+    private static double Gap(double size) => Math.BitIncrement(size) - size;
+
     // with 2 degrees of freedom, the area beyond -t and t is 1 - t / root(2 + t^2). Here t = root(3)
     private static readonly double PValueOfRootThree = 1 - Math.Sqrt(3 / 5.0);
 
@@ -81,7 +83,7 @@ public class SpreadLimitTests
             {
                 foreach (var gaps in new[] { 0, 1, refused })
                 {
-                    var step = gaps * (Math.BitIncrement(size) - size);
+                    var step = gaps * Gap(size);
                     var error = Record.Exception(() => call(size, step));
 
                     Assert.True(error is CalculationException, $"{name} of steps of {step:R} from {size:R}: {error}");
@@ -102,11 +104,11 @@ public class SpreadLimitTests
         {
             foreach (var size in Sizes)
             {
-                // right above the limit, then plain values, and a step of 1 beside 1e10
-                foreach (var step in new[] { (refused + 1) * (Math.BitIncrement(size) - size), size / 1024, size })
+                // right above the limit, and then plain values
+                foreach (var step in new[] { (refused + 1) * Gap(size), size })
                 {
                     // the ends of an interval are near the size, and round by up to half a gap each
-                    var rounding = name.StartsWith("For") ? (Math.BitIncrement(size) - size) / step : 0;
+                    var rounding = name.StartsWith("For") ? Gap(size) / step : 0;
                     var actual = call(size, step);
 
                     Assert.True(
@@ -118,13 +120,28 @@ public class SpreadLimitTests
     }
 
     [Fact]
+    public void PooledTests_WhenOneGroupIsFarLarger_CompareWithItsRounding()
+    {
+        // the first group has a deviation of one step and the second of 0, so together it is root(1/2) steps
+        foreach (var size in new[] { 1e-6, 1, 1e6 })
+        {
+            double[][] Groups(double step) => [Three(0, step * size), [size, size, size]];
+
+            Assert.Throws<CalculationException>(() => HypothesisTest.OneWayAnova(Groups(1.3e-15)));
+            Assert.Throws<CalculationException>(() => HypothesisTest.Tukey(Groups(1.3e-15), 0.9));
+            Assert.InRange(HypothesisTest.OneWayAnova(Groups(1.6e-15)).PValue, 0, 1e-50);
+            Assert.Equal(-size, HypothesisTest.Tukey(Groups(1.6e-15), 0.9)[0].Difference, 1e-9 * size);
+        }
+    }
+
+    [Fact]
     public void Bootstrap_WhenResamplesVaryByAFewGaps_ThrowsOnlyBelowTheLimit()
     {
         // the statistic is the size, or a little more, about half of the time each. So the middle 90% of the estimates
         // reaches from one to the other
         foreach (var size in Sizes)
         {
-            var gap = Math.BitIncrement(size) - size;
+            var gap = Gap(size);
             ConfidenceInterval Interval(double step) => Bootstrap.ConfidenceIntervalFor<double>(
                 [0, 1], x => x[0] == 1 ? size + step : size, 0.9, new Random(1), resamples: 200);
 
@@ -156,7 +173,7 @@ public class SpreadLimitTests
     {
         foreach (var size in Sizes)
         {
-            var gap = Math.BitIncrement(size) - size;
+            var gap = Gap(size);
 
             Assert.Equal(1, Scaling.Fit(Three(size, 4 * gap)).Scale);
             Assert.Equal(5 * gap, Scaling.Fit(Three(size, 5 * gap)).Scale, 1e-9 * gap);

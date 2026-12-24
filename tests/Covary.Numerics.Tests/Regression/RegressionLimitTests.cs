@@ -51,6 +51,19 @@ public class RegressionLimitTests
     }
 
     [Fact]
+    public void TestSlopes_WhenTheErrorsHaveAnotherUnit_ThrowsAtTheSameLimit()
+    {
+        foreach (var error in new[] { 1e-6, 1e6 })
+        {
+            LinearRegression Fit(double bend) =>
+                LinearRegression.Fit(Steps, Bent(1, bend), [error, error, error, error]);
+
+            Assert.Throws<CalculationException>(() => Fit(4 * Gap(1)).TestSlope(0));
+            Assert.Equal(-Math.Sqrt(2) / 3, Fit(6 * Gap(1)).TestSlope(0).Statistic, 1e-9);
+        }
+    }
+
+    [Fact]
     public void ConfidenceIntervalForParameter_WhenTheNoiseIsAFewGaps_ThrowsOnlyBelowTheLimit()
     {
         // a curve compares with its value and its terms. Here both are the size, so the limit is 9 gaps, and the noise
@@ -95,6 +108,17 @@ public class RegressionLimitTests
             foreach (var bend in new[] { 15 * Gap(size), size / 1024, size })
                 Assert.Equal(-0.2 * bend, Fit(bend).Slope(0).Mean, 1e-6 * bend);
         }
+    }
+
+    [Fact]
+    public void BayesianFit_WhenThePriorIsFarOff_ComparesWithItsRounding()
+    {
+        // the line of the prior reaches 1.5 * 1e6 from its middle, so noise below 1.5e-9 is lost
+        BayesianLinearRegression Fit(double bend) =>
+            BayesianLinearRegression.Fit(Steps, Bent(0, bend), Normal.FromStandardDeviation(1e6, 1e6));
+
+        Assert.Throws<CalculationException>(() => Fit(1e-9));
+        Assert.Equal(-0.2e-6, Fit(1e-6).Slope(0).Mean, 1e-9);
     }
 
     [Fact]
@@ -144,6 +168,18 @@ public class RegressionLimitTests
                 Assert.Throws<CalculationException>(() => LinearRegression.Fit(x, y).TestSlopes(..));
             }
         }
+    }
+
+    [Fact]
+    public void TestSlopes_WhenLargeTermsCancelOnAPlane_Throws()
+    {
+        // y = 0.7 * first - 0.7 * second is at most 0.7, but has the rounding of terms 1000 times larger
+        var random = new Random(1);
+        double[] first = [.. Enumerable.Range(0, 20).Select(_ => random.Next(10_000) / 10.0)];
+        var x = Matrix<double>.Create(20, 2, (i, j) => first[i] + j * (i % 3 - 1));
+        double[] y = [.. Enumerable.Range(0, 20).Select(i => 0.7 * x[i, 0] - 0.7 * x[i, 1])];
+
+        Assert.Throws<CalculationException>(() => LinearRegression.Fit(x, y).TestSlopes(..));
     }
 
     // ----- inputs that are almost dependent ------
@@ -199,6 +235,24 @@ public class RegressionLimitTests
         }
     }
 
+    [Fact]
+    public void NonlinearFit_WhenAParameterLosesItsEffect_ThrowsOnlyBelowTheLimit()
+    {
+        // y is the same everywhere, so b = 0. The effect of b is a * x, and falls as far as a does from its start
+        foreach (var size in new[] { 1e-6, 1, 1e6 })
+        {
+            NonlinearRegression Fit(double share) => NonlinearRegression.Fit(
+                [-2, -1, 0, 1, 2],
+                [.. Enumerable.Repeat(share * size, 5)],
+                (x, p) => p[0] * (1 + p[1] * x),
+                [size, 0]);
+
+            Assert.Equal(1, Fit(1.1e-14).Parameters[0] / (1.1e-14 * size), 1e-9);
+            var error = Assert.Throws<CalculationException>(() => Fit(0.9e-14));
+            Assert.Contains("Parameter 1", error.Message);
+        }
+    }
+
     // ----- yes or no, and counts ------
 
     [Fact]
@@ -238,7 +292,7 @@ public class RegressionLimitTests
     }
 
     [Fact]
-    public void PoissonFit_ForEverySmallCountInFiveMonths_ThrowsJustWhereZerosStandApart()
+    public void PoissonFit_ForEveryChoiceOfZeroTwoOrFourInFiveMonths_ThrowsJustWhereZerosStandApart()
     {
         // the mean at some zeros can fall for ever only if the line may turn: all counts above 0 are in one place, and
         // the zeros are not on both sides of it
@@ -305,7 +359,7 @@ public class RegressionLimitTests
     }
 
     [Fact]
-    public void Fits_WhenTwoGroupsDifferByAnything_AgreeWithTheFormulas()
+    public void PoissonFit_WhenTwoGroupsDifferByAnything_AgreesWithTheFormulas()
     {
         // for two groups of 2 counts, the slope is the log of the ratio of their means, and the square of its standard
         // error 1 / total + 1 / total (the delta method)
