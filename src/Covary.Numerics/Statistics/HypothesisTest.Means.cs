@@ -49,7 +49,7 @@ public static partial class HypothesisTest
     /// </remarks>
     /// <exception cref="CalculationException">
     /// Every pair has the same difference: the differences have a standard deviation of at most 1e-15 of the largest
-    /// value.
+    /// value, or of the mean difference.
     /// </exception>
     public static HypothesisTestResult<StudentT> PairedT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {

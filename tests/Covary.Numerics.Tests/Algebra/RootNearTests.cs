@@ -1,3 +1,4 @@
+using System.Globalization;
 using Covary.Numerics.Algebra;
 using Covary.Numerics.Calculus;
 using Covary.Numerics.LinearAlgebra;
@@ -198,14 +199,18 @@ public class RootNearTests
     }
 
     [Theory]
-    [InlineData(1e-6, 47)]
-    [InlineData(1, 54)]
-    [InlineData(1e6, 38)]
-    public void Near_ForManySumsThatCancel_FindsEveryRootFromAStartOfTheirSize(double size, int refusedFromZero)
+    [InlineData("0.000001", 47)]
+    [InlineData("1", 54)]
+    [InlineData("1000000", 38)]
+    public void Near_ForManySumsThatCancel_FindsEveryRootFromAStartOfTheirSize(string unit, int refusedFromZero)
     {
+        // as text, because .NET 11 keeps every digit of the double 1e-6 in a decimal, and .NET 10 only 15
+        var exact = decimal.Parse(unit, CultureInfo.InvariantCulture);
+        var size = (double)exact;
+
         // a + b + x - c - d is 0 at x = 0, because d is worked out exactly, as a decimal
         var random = new Random(1);
-        decimal Amount() => random.Next(1, 10_000_000) / 10_000_000m * (decimal)size;
+        decimal Amount() => random.Next(1, 10_000_000) / 10_000_000m * exact;
 
         var refused = 0;
         for (var trial = 0; trial < 100; trial++)

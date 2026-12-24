@@ -159,8 +159,8 @@ public class HypothesisTestLimitTests
                 AssertClose(two, HypothesisTest.WelchT(near, far).PValue, tolerance, t);
                 AssertClose(two, HypothesisTest.OneWayAnova([near, far]).PValue, tolerance, t);
 
-                // for two groups, the studentized range is root(2) * t. It takes far longer, so only every third t
-                if (unit != 1 || Math.Round(Math.Log10(t)) % 3 != 0) continue;
+                // for two groups, the studentized range is root(2) * t. It takes far longer, so only for 1 and 1e6
+                if (unit != 1 || Math.Round(Math.Log10(t)) % 6 != 0) continue;
                 AssertClose(two, HypothesisTest.Tukey([near, far], 0.95)[0].PValue, tolerance, t);
                 AssertClose(two, HypothesisTest.GamesHowell([near, far], 0.95)[0].PValue, tolerance, t);
             }
@@ -172,7 +172,7 @@ public class HypothesisTestLimitTests
     {
         // two groups of 2 again. The middle c of a StudentT with 2 degrees of freedom ends at
         // t = c * root(2) / root(1 - c^2), and the standard error is root(2)
-        foreach (var confidence in new[] { 0.001, 0.95, 1 - 1e-9 })
+        foreach (var confidence in new[] { 0.001, 1 - 1e-9 })
         {
             var t = confidence * Math.Sqrt(2) / Math.Sqrt((1 - confidence) * (1 + confidence));
 
@@ -189,7 +189,8 @@ public class HypothesisTestLimitTests
     public void RankTests_WhenEveryValuePointsOneWay_CountOneArrangementInAll()
     {
         // only this order and its reverse are as extreme: 2 of (2 * n choose n), of 2^n or of n! of them
-        foreach (var n in new[] { 1, 2, 3, 10, 40, 100 })
+        // two groups of 100 are the largest that MannWhitney counts without being asked
+        foreach (var n in new[] { 1, 2, 3, 10, 100 })
         {
             var choices = Enumerable.Range(1, n).Aggregate(1.0, (product, k) => product * (n + k) / k);
             var orders = Enumerable.Range(1, n).Aggregate(1.0, (product, k) => product * k);

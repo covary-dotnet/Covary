@@ -135,8 +135,8 @@ public sealed class LinearRegression
     /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, so many answers are equally close. It throws
-    /// if rounding the inputs can move a slope by about a tenth or more.
+    /// An input does not vary, or is a linear combination of the others, to within about 1e-14 of its size, so many
+    /// answers are equally close.
     /// </exception>
     public static LinearRegression Fit(Matrix<double> x, ReadOnlySpan<double> y) => Fit(x, y, AllOne(y.Length));
 
@@ -277,7 +277,7 @@ public sealed class LinearRegression
         var part = _centeredX * Vector<double>.Create(
             Slopes.Length, j => j >= first && j < first + count ? _slopes[j] : 0);
         var others = WithoutInputs(_centeredX, first, count);
-        var lost = part - others * Qr<double>.Factorize(others).SolveClosest(part);
+        var lost = part - others * Qr<double>.Factorize(others).SolveOnce(part);
 
         // the residuals are orthogonal to every input, and so to what is lost. By Pythagoras, a fit without these
         // inputs has a sum of squared residuals that is larger by the square of its length

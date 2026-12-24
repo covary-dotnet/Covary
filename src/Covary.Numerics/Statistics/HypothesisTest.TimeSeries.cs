@@ -32,7 +32,7 @@ public static partial class HypothesisTest
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// The values do not vary: their population standard deviation is at most 1e-15 of their mean.
     /// </exception>
     public static HypothesisTestResult<ChiSquared> LjungBox(ReadOnlySpan<double> values, int lags)
     {

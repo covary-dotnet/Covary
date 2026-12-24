@@ -51,8 +51,8 @@ public sealed class PrincipalComponents
     /// the column with the largest numbers would decide the first direction.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The rows are all the same, so there is no variance: every standard deviation is at most 1e-15 of the mean of
-    /// its column.
+    /// The rows are all the same, so there is no variance. A column counts as constant if its standard deviation is at
+    /// most $10^{-15}$ of its mean.
     /// </exception>
     public static PrincipalComponents Fit(Matrix<double> x, bool standardize)
     {

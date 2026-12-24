@@ -106,7 +106,8 @@ public sealed class PoissonRegression
     /// <exception cref="CalculationException">
     /// The inputs separate some counts of 0 from the rest, such as a group where nothing happened. A mean closer to 0
     /// is always more likely there, so no curve is the most likely. Or an input does not vary, or is a linear
-    /// combination of the others.
+    /// combination of the others. Or the search does not end, which can happen if two inputs are almost equal, or one
+    /// point is very far from the others.
     /// </exception>
     public static PoissonRegression Fit(Matrix<double> x, ReadOnlySpan<int> y) => Fit(x, y, AllOne(y.Length));
 
@@ -165,7 +166,8 @@ public sealed class PoissonRegression
     /// rarely right, because with few points or small counts it is mostly chance.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The curve passes through every count, so there is nothing to estimate the dispersion from: it is below 1e-10.
+    /// Dispersion is below 1e-10, so the curve passes through every count or very close to it, and there is nothing to
+    /// estimate the dispersion from.
     /// </exception>
     public PoissonRegression AsQuasiPoisson()
     {
