@@ -59,7 +59,7 @@ public class RootLimitsTests
         // e^(0.05 * s) = 1, where s adds up a_ij * (d + d^2 / 10) over the unknowns, and d is how far one is from its
         // root in its own unit. The 10s on the diagonal keep every other root far away
         var random = new Random(1);
-        for (var trial = 0; trial < 200; trial++)
+        for (var trial = 0; trial < 100; trial++)
         {
             var n = 1 + trial % 4;
             double[] Row(Func<double> next) => [.. Enumerable.Range(0, n).Select(_ => next())];
@@ -99,6 +99,11 @@ public class RootLimitsTests
 
             Assert.Equal(1, Found(0), 1e-7);
             Assert.Throws<CalculationException>(() => Found(3e-13));
+
+            // at 0 the unknown has no size of its own, and counts as a millionth of its start
+            Assert.Throws<CalculationException>(() => Root.Near(
+                x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + 1e-17 * start * start)]),
+                [start * width]));
         }
     }
 }

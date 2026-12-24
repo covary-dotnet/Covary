@@ -30,6 +30,21 @@ public class InterpolationLimitsTests
         }
     }
 
+    [Fact]
+    public void PolynomialAt_WhenOnlyOnePointIsOffTheAxis_IsItsWeight()
+    {
+        // 1 at 0, and 0 at 1 to 7 and just beside 3. So the curve is the product of (x - x_j) / (0 - x_j)
+        // the two close points add nothing to it, though their weights are 1e7 and only cancel to within 1e-9
+        for (var i = 1; i <= 20; i++)
+        {
+            double[] x = [0, 1, 2, 3, 3 + i * 1e-7, 4, 5, 6, 7];
+            var curve = PolynomialInterpolation.Through(x, [1, .. new double[8]]);
+
+            var expected = x.Skip(1).Aggregate(1.0, (product, at) => product * (3.5 - at) / -at);
+            Assert.Equal(expected, curve.At(3.5), 1e-14);
+        }
+    }
+
     [Theory]
     [InlineData(1e-2)]
     [InlineData(1e-6)]
