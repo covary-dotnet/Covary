@@ -1,6 +1,6 @@
 # Covary.GaussianProcesses
 
-Gaussian process regression for .NET 10.
+Gaussian process regression for .NET 10 and 11.
 
 ```csharp
 using Covary.GaussianProcesses;
