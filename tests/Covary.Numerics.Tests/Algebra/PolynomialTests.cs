@@ -140,6 +140,25 @@ public class PolynomialTests
         Assert.Equal([1, 2, 3], new Polynomial(-6, 11, -6, 1).Roots());
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Roots_ForEveryPairAndTripleOfPlainRoots_FindsThem(double unit)
+    {
+        // roots that somebody might type in first: 0, negatives, two equal, two 1% apart, and -100 beside 100
+        double[] plain = [-100, -3, -1, -0.5, 0, 0.5, 1, 2, 99, 100, 101];
+        var pairs = from a in plain from b in plain where a <= b select new[] { a, b };
+        var triples = from pair in pairs from c in plain where pair[1] <= c select new[] { pair[0], pair[1], c };
+
+        Assert.All(pairs.Concat(triples), chosen =>
+        {
+            double[] roots = [.. chosen.Select(root => root * unit)];
+
+            AssertRoots([.. roots.Distinct()], WithRoots(roots), 1e-9 * unit);
+        });
+    }
+
     [Fact]
     public void Roots_WhenANumberIsSubtractedFirst_FindsWhereTheCurveReachesIt()
     {

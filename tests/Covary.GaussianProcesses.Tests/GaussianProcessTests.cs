@@ -1,5 +1,6 @@
 using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Optimization;
 using Covary.GaussianProcesses.Kernels;
 using Covary.GaussianProcesses.Tests.Kernels;
 
@@ -495,6 +496,34 @@ public class GaussianProcessTests
         var density = Math.Exp(-3 * 3 / (2 * 1.5)) / Math.Sqrt(2 * Math.PI * 1.5);
 
         Assert.Equal(Math.Log(density), gp.Fit([0], [3]).LogMarginalLikelihood, precision: 12);
+    }
+
+    [Fact]
+    public void Fit_WhenAMatrixCannotHoldTheCovariances_ThrowsArgumentException()
+    {
+        // 46,341^2 is just above 2^31, the most entries that an array can have. A Matern kernel needs no matrix
+        var x = new double[46_341];
+        var model = new GaussianProcess(new Rbf(1, 1), 0.1);
+        var trainer = new GaussianProcessTrainer(new Bfgs<double>(1e-5, 10));
+
+        var exception = Assert.Throws<ArgumentException>("x", () => model.Fit(x, x));
+        Assert.Contains("46341 observations", exception.Message);
+        Assert.Throws<ArgumentException>("x", () => trainer.Train(x, x, model));
+
+        // one fewer fits, but would take 17 GB, so only ask for the check
+        model.CheckObservations(new Matrix<double>(46_340, 1), x.AsSpan(1), standardErrors: null);
+        new GaussianProcess(new Matern52(1, 1), 0.1)
+            .CheckObservations(new Matrix<double>(46_341, 1), x, standardErrors: null);
+    }
+
+    [Fact]
+    public void PriorAndPredictJoint_WhenAMatrixCannotHoldTheCovariances_ThrowArgumentException()
+    {
+        var points = new double[46_341];
+        var model = new GaussianProcess(new Matern52(1, 1), 0.1);
+
+        Assert.Contains("46341 points", Assert.Throws<ArgumentException>("points", () => model.Prior(points)).Message);
+        Assert.Throws<ArgumentException>("points", () => model.Fit([0], [1]).PredictJoint(points));
     }
 
     [Fact]

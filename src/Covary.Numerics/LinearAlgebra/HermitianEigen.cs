@@ -43,7 +43,7 @@ public sealed class HermitianEigen
 
     /// <summary>
     /// Factorises a Hermitian matrix into $VDV^H$, its eigendecomposition. The entries below the diagonal and the real
-    /// parts of the diagonal are used.
+    /// parts of the diagonal are used. The rest may differ by rounding, as in <see cref="SymmetricEigen{T}"/>.
     /// </summary>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static HermitianEigen Factorize(Matrix<Complex> a)
