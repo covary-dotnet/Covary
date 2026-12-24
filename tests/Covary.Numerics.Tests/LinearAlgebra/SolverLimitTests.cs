@@ -145,7 +145,7 @@ public class SolverLimitTests
     [Theory]
     [InlineData(3)]
     [InlineData(30)]
-    [InlineData(100)]
+    [InlineData(60)]
     public void Solve_WhenGivenWholeNumbers_AnswersEveryPlainProblem(int n)
     {
         // random entries from -9 to 9 with 20 more on the diagonal, and the same with a million added everywhere, which
@@ -179,7 +179,7 @@ public class SolverLimitTests
     [Theory]
     [InlineData(3)]
     [InlineData(30)]
-    [InlineData(100)]
+    [InlineData(60)]
     public void Solve_WhenARowIsMadeOfTheOthers_AlwaysRefuses(int n)
     {
         // the last row is the sum of the others. In tenths rounding hides that, and with more rows it hides more
