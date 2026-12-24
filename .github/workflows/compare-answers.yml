@@ -14,7 +14,9 @@ on:
 permissions: {}
 
 env:
-  NOTE: "*Note: this runs the pull request's own code, so still review the changes yourself.*"
+  NOTE: >-
+    **IMPORTANT:** *this runs the pull request's own code, so this check itself could have been modified. You must still
+    review the changes yourself.*
 
 concurrency:
   group: compare-answers-${{ github.event.pull_request.number }}
