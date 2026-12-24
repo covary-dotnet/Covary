@@ -185,7 +185,8 @@ public sealed class NonlinearRegression
 
     /// <summary>A confidence interval for the true value of a parameter. Parameters are counted from 0.</summary>
     /// <exception cref="CalculationException">
-    /// The curve passes through every point, so there is no noise to compare with.
+    /// The curve passes through every point, to within 1e-15 of its value and its terms, so there is no noise to
+    /// compare with.
     /// </exception>
     public ConfidenceInterval ConfidenceIntervalForParameter(int parameter, double confidence)
     {
