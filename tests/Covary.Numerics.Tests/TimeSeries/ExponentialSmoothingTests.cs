@@ -1,3 +1,4 @@
+using System.Numerics.Tensors;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
@@ -41,7 +42,8 @@ public class ExponentialSmoothingTests
         var fit = ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]);
         const double t = 2.776445105; // Student's t with 4 degrees of freedom, 97.5%, from a table
 
-        Assert.Equal(5, fit.Predict(1), 1e-9);
+        // the cost is flat near a level weight of 0, so the search stops at one of 8e-5, which moves the mean by 1e-8
+        Assert.Equal(5, fit.Predict(1), 1e-7);
         Assert.Equal(0, fit.Trend);
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(1, 0.95));
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(9, 0.95));
@@ -163,6 +165,195 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
+    public void Fit_WhenTheLastStepsSayMoreThanTheAverageOne_ContinuesWithTheLastStep()
+    {
+        // with both weights at 1 the level is the last value, -73, and the trend the last step, -12. With a trend
+        // weight of 0 the trend is the average step, -94 / 14, which is 2.4 times less likely
+        double[] values = [21, 16, 9, 3, -1, -6, -14, -22, -32, -40, -44, -49, -52, -61, -73];
+
+        var fit = ExponentialSmoothing.Fit(values);
+
+        Assert.Equal(-12, fit.Trend, 1e-9);
+        Assert.Equal(-73 - 12, fit.Predict(1), 1e-9);
+        Assert.Equal(-73 - 3 * 12, fit.Predict(3), 1e-9);
+    }
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(2, 10)]
+    [InlineData(4, 10)]
+    public void Fit_WhenComparedWithEveryWeightOnAGrid_GivesTheForecastOfTheMostLikely(int period, int series)
+    {
+        var random = new Random(8);
+        for (var trial = 0; trial < series; trial++)
+        {
+            // the level and the trend drift by up to a random size, and each value has an error as well
+            var (height, step, drift, bend) = (0.0, random.Next(-5, 6), random.Next(4), random.Next(3));
+            var values = Enumerable.Range(0, 2 * period + random.Next(8, 16)).Select(i =>
+            {
+                height += step + drift * (random.NextDouble() - 0.5);
+                step += random.Next(-bend, bend + 1);
+                return Math.Round(height + 5 * (i % period) + 4 * random.NextDouble());
+            }).ToArray();
+            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+
+            // whether there is a trend is for another test
+            var shares = Enumerable.Range(0, 21).Select(i => i / 20.0).ToArray();
+            var expected = (
+                from level in shares
+                from trend in fit.Trend == 0 ? [0] : shares
+                from season in period == 1 ? [0] : shares
+                select CostAndForecast(values, period, fit.Trend != 0, [level, trend, season]))
+                .MinBy(found => found.Cost).Forecast;
+
+            // the best weights lie between those of the grid, which moves the forecast a little
+            var interval = fit.PredictionIntervalAt(1, 0.9);
+            Assert.Equal(expected, fit.Predict(1), 0.03 * (interval.Upper - interval.Lower));
+        }
+    }
+
+    [Fact]
+    public void Predict_WhenEachQuarterGoesItsOwnWay_IsTheSameQuarterAYearBefore()
+    {
+        // two quarters go up by as much as the other two go down, so the level stays at 0. The steps get longer, so
+        // only the last year counts: a level weight of 0, and a season weight of 1
+        double[] years = [0, 2, 5, 9, 14, 20, 27, 35];
+        double[] values = [.. years.SelectMany(height => new[] { height, -height, height, -height })];
+
+        var fit = ExponentialSmoothing.Fit(values, period: 4);
+
+        Assert.All([35.0, -35, 35, -35], (expected, i) => Assert.Equal(expected, fit.Predict(i + 1), 1e-6));
+    }
+
+    [Fact]
+    public void Fit_WhenTwoValleysAreAlmostAsLow_GivesTheForecastOfTheLowest()
+    {
+        // the lowest is at a level weight of 0, so the forecast is the mean, 114 / 30. One at 0.156 is 0.2% less likely
+        double[] digits = [4, 4, 4, 1, 1, 1, 7, 3, 1, 6, 5, 4, 7, 4, 4, 9, 7, 4, 3, 3, 2, 3, 6, 5, 1, 2, 0, 5, 3, 5];
+        Assert.Equal(3.8, ExponentialSmoothing.Fit(digits).Predict(1), 1e-6);
+
+        // from a search over every weight: the lowest is at level 0.4411 and season 1. One at 0.7572 and 0 gives -3.96
+        double[] quarters = [1, 5, 7, 8, 4, 6, 4, 9, 1, 3, 2, 5, 1, 0, -3, 1];
+        Assert.Equal(-2.72514, ExponentialSmoothing.Fit(quarters, period: 4).Predict(1), 1e-3);
+    }
+
+    [Fact]
+    public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
+    {
+        // a line with a wave of half the size of the errors. One value says little about so slow a bend, so the best
+        // level weight can be about 1 / n. So the grid also goes up from 0.0002 in steps of 12%
+        var random = new Random(1);
+        var noise = Normal.FromStandardDeviation(0, 1);
+        double[] shares = [.. Enumerable.Range(0, 21).Select(i => i / 20.0)];
+        double[] levels = [.. shares, .. Enumerable.Range(0, 60).Select(i => 0.0002 * Math.Pow(1.12, i))];
+        for (var trial = 0; trial < 8; trial++)
+        {
+            double[] values =
+                [.. noise.Sample(random, 150).Select((error, i) => 0.5 * i + 0.5 * Math.Sin(i * Math.PI / 75) + error)];
+            var fit = ExponentialSmoothing.Fit(values);
+
+            var expected = (
+                from level in levels
+                from trend in shares
+                select CostAndForecast(values, 1, true, [level, trend, 0])).MinBy(found => found.Cost).Forecast;
+
+            var interval = fit.PredictionIntervalAt(1, 0.9);
+            Assert.Equal(expected, fit.Predict(1), 0.03 * (interval.Upper - interval.Lower));
+        }
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void CostAndGradient_WhenTheWeightsVary_AgreesWithDifferences(int period, bool hasTrend)
+    {
+        var random = new Random(2);
+        double[] values =
+            [.. Enumerable.Range(0, 40).Select(i => 0.3 * i + 5 * (i % period) + 4 * random.NextDouble())];
+        double[] ends = [0, 1.0 / 40, 1]; // a level weight of 1 / n is as low as that of a mean of all values
+
+        for (var trial = 0; trial < 30; trial++)
+        {
+            double Weight() => trial < 15 ? ends[random.Next(3)] : random.NextDouble();
+            double[] weights = [Weight(), hasTrend ? Weight() : 0, period > 1 ? Weight() : 0];
+
+            var (cost, gradient) = ExponentialSmoothing.CostAndGradient(
+                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights));
+
+            Assert.Equal(CostAt(0, 0), cost, 1e-10);
+            Assert.All(gradient.ToArray(), (slope, i) =>
+            {
+                // the formulas go on smoothly beyond 0 and 1, so look to both sides
+                const double h = 1e-5;
+                var isUsed = i == 0 || (i == 1 && hasTrend) || (i == 2 && period > 1);
+                var expected = isUsed ? (CostAt(i, h) - CostAt(i, -h)) / (2 * h) : 0;
+                Assert.Equal(expected, slope, 1e-5 * (1 + Math.Abs(slope)));
+            });
+
+            double CostAt(int i, double step)
+            {
+                double[] moved = [.. weights];
+                moved[i] += step;
+                return CostAndForecast(values, period, hasTrend, moved).Cost / values.Length;
+            }
+        }
+    }
+
+    /// <summary>
+    /// -2 * the log likelihood of these weights, apart from a constant, and the forecast of the next value.
+    /// </summary>
+    private static (double Cost, double Forecast) CostAndForecast(
+        double[] values, int period, bool hasTrend, double[] weights)
+    {
+        // the misses are linear in the start. Take each column of U, the misses from a start of 1 in one unknown, out
+        // of the later columns and of the misses (Gram-Schmidt). The squares left multiply to det(U^T * U)
+        // the value to forecast is one more row, as a 0, and is not fitted. Its miss is then minus the forecast
+        var n = values.Length;
+        var unknowns = hasTrend ? period + 1 : period;
+        double[][] columns =
+        [
+            .. Enumerable.Range(0, unknowns).Select(j => Misses(new double[n + 1], j)), Misses([.. values, 0], -1)
+        ];
+        var logDeterminant = 0.0;
+        for (var j = 0; j < unknowns; j++)
+        {
+            var size = Dot(columns[j], columns[j]);
+            logDeterminant += Math.Log(size);
+            for (var k = j + 1; k <= unknowns; k++)
+            {
+                var share = Dot(columns[j], columns[k]) / size;
+                for (var i = 0; i <= n; i++) columns[k][i] -= share * columns[j][i];
+            }
+        }
+
+        return ((n - unknowns) * Math.Log(Dot(columns[^1], columns[^1])) + logDeterminant, -columns[^1][n]);
+
+        double Dot(double[] a, double[] b) => TensorPrimitives.Dot<double>(a.AsSpan(0, n), b.AsSpan(0, n));
+
+        // the weighted averages of a textbook. The unknowns are the level, the later months, and the trend
+        double[] Misses(double[] series, int unknown)
+        {
+            var level = unknown == 0 ? 1.0 : 0;
+            var trend = unknown == period ? 1.0 : 0;
+            var season = Enumerable.Range(0, period).Select(month => month > 0 && month == unknown ? 1.0 : 0).ToArray();
+            var misses = new double[series.Length];
+            for (var i = 0; i < misses.Length; i++)
+            {
+                var month = i % period;
+                misses[i] = series[i] - (level + trend + season[month]);
+                var before = level;
+                level = weights[0] * (series[i] - season[month]) + (1 - weights[0]) * (level + trend);
+                trend = weights[1] * (level - before) + (1 - weights[1]) * trend;
+                season[month] = weights[2] * (series[i] - level) + (1 - weights[2]) * season[month];
+            }
+
+            return misses;
+        }
+    }
+
+    [Fact]
     public void PredictionIntervalAt_WhenThereAreOnlyThreeYears_HoldsAsOftenAsItSays()
     {
         // the usual formula, which takes the start as known, held about 83% for this model
@@ -203,6 +394,7 @@ public class ExponentialSmoothingTests
     [InlineData(1e100, 0)]
     [InlineData(-1, 0)]
     [InlineData(1, 1e6)]
+    [InlineData(1, -1e10)]
     public void Fit_WhenTheUnitsChange_GivesTheSameForecast(double scale, double shift)
     {
         var plain = ExponentialSmoothing.Fit(Visitors, period: 4);
@@ -213,6 +405,89 @@ public class ExponentialSmoothingTests
 
         Assert.Equal(plain.Predict(5), (other.Predict(5) - shift) / scale, 1e-3);
         Assert.Equal(expected.Upper - expected.Lower, (actual.Upper - actual.Lower) / Math.Abs(scale), 1e-3);
+    }
+
+    [Theory]
+    [InlineData(1, 1e10)]
+    [InlineData(1, -1e13)]
+    [InlineData(4, 1e10)]
+    [InlineData(4, -1e13)]
+    public void Fit_WhenALargeConstantIsAdded_AddsItToTheForecastOnly(int period, double constant)
+    {
+        // whole numbers, so that the sums are exact. Half of the series rise, and all have a season of the period
+        var random = new Random(1);
+        for (var trial = 0; trial < 8; trial++)
+        {
+            double[] values =
+                [.. Enumerable.Range(0, 20).Select(i => trial % 2 * 3 * i + 5 * (i % period) + random.Next(12))];
+
+            var plain = Fit(values);
+            var moved = Fit([.. values.Select(value => value + constant)]);
+
+            Assert.Equal(plain.Trend, moved.Trend);
+            Assert.Equal(plain.Residuals.ToArray(), moved.Residuals.ToArray());
+            Assert.All([1, 2, 7], step => Assert.Equal(plain.Predict(step), moved.Predict(step) - constant, 0.01));
+
+            var expected = plain.PredictionIntervalForSum(3, 0.9);
+            var actual = moved.PredictionIntervalForSum(3, 0.9);
+            Assert.Equal(expected.Lower, actual.Lower - 3 * constant, 0.02);
+            Assert.Equal(expected.Upper, actual.Upper - 3 * constant, 0.02);
+        }
+
+        ExponentialSmoothing Fit(double[] values) =>
+            period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+    }
+
+    [Theory]
+    [InlineData(0, 100, 3e-10, 3e-11)] // the sums round, by a share of the range
+    [InlineData(1e10, 0, 3e-5, 3e-6)] // neighbours of 1e10 are 2e-6 apart, so the values are rounded already
+    [InlineData(-1e10, 0, 3e-5, 3e-6)]
+    [InlineData(1e10, 100, 3e-5, 3e-6)]
+    public void Fit_WhenTheScatterIsOnlyRounding_Refuses(double first, double rise, double real, double rounding)
+    {
+        // a line with a scatter to both sides in turn, or a level if there is no rise
+        double[] Values(double scatter) =>
+            [.. Enumerable.Range(0, 11).Select(i => first + rise * i / 10 + (i % 2 == 0 ? scatter : -scatter))];
+
+        var fit = ExponentialSmoothing.Fit(Values(real));
+
+        Assert.Equal(rise / 10, fit.Trend, 1e-4);
+        Assert.Equal(real, Math.Sqrt(fit.Residuals.SquaredNorm / 11), 0.2 * real);
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(Values(rounding)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Fit_WhenALineIsAlmostExact_StillLearnsFromTheMisses(int period)
+    {
+        // the forecast is linear in the values, so a scatter a million times smaller gives misses a million times
+        // smaller. The line rises by 1000, and the scatter is about 0.1 and 1e-7
+        double[] Misses(double scatter)
+        {
+            var random = new Random(3);
+            double[] values =
+                [.. Enumerable.Range(0, 30).Select(i => 34 * i + 40 * (i % period) + scatter * random.Next(9))];
+            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+            return [.. fit.Residuals.ToArray().Select(miss => miss / scatter)];
+        }
+
+        Assert.All(Misses(1e-2).Zip(Misses(1e-8)), pair => Assert.Equal(pair.First, pair.Second, 0.001));
+    }
+
+    [Theory]
+    [InlineData(1e-200)] // the squares of the misses are 0
+    [InlineData(1e-162)] // here they have lost most of their digits
+    [InlineData(1e200)] // and here they are infinite
+    public void Fit_WhenTheSearchCannotConverge_Throws(double scale)
+    {
+        double[] values = [21, 16, 19, 13, 11, 16, 14, 12, 18, 10, 14, 9, 12, 11, 13];
+
+        var error = Assert.Throws<CalculationException>(
+            () => ExponentialSmoothing.Fit([.. values.Select(value => value * scale)]));
+
+        Assert.StartsWith("The search for the weights did not converge", error.Message);
+        Assert.EndsWith("use other units", error.Message);
     }
 
     [Fact]
@@ -239,7 +514,8 @@ public class ExponentialSmoothingTests
         var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, period: 12));
 
         Assert.Contains("no errors to learn from", error.Message);
-        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([5, 5, 5, 5, 5]));
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([0, 0, 0, 0, 0]));
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([1e10, 1e10, 1e10, 1e10, 1e10]));
     }
 
     [Fact]

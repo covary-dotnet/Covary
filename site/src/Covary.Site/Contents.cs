@@ -38,6 +38,9 @@ public sealed class Contents
     /// <summary>The subjects that have a lesson.</summary>
     public IEnumerable<Subject> Subjects => _subjects.Where(subject => subject.Lessons.Count > 0);
 
+    /// <summary>The headings of Index.md with no lesson under them, which the site does not show.</summary>
+    public IEnumerable<Subject> EmptySubjects => _subjects.Where(subject => subject.Lessons.Count == 0);
+
     public IReadOnlyList<Mistake> Mistakes => _mistakes;
 
     private IEnumerable<ContentsEntry> Entries => _subjects.SelectMany(subject => subject.Lessons);

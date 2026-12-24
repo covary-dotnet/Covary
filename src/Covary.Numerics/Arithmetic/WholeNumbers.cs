@@ -3,13 +3,14 @@ using System.Numerics;
 namespace Covary.Numerics.Arithmetic;
 
 /// <summary>
-/// Number theory and counting: common divisors and multiples, prime numbers, factorials, permutations and
-/// combinations.
+/// Number theory and counting: common divisors and multiples, prime numbers, factorials $n!$, permutations, and
+/// combinations $\binom{n}{k}$.
 /// </summary>
 public static class WholeNumbers
 {
     /// <summary>
-    /// The largest whole number that divides both a and b, also called the highest common factor. For 0 and 0 it is 0.
+    /// The largest whole number that divides both $a$ and $b$, also called the highest common factor. For 0 and 0 it is
+    /// 0.
     /// </summary>
     public static BigInteger GreatestCommonDivisor(BigInteger a, BigInteger b)
     {
@@ -24,8 +25,8 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The smallest whole number above 0 that both a and b divide, also called the lowest common multiple.
-    /// If a or b is 0 it is 0.
+    /// The smallest whole number above 0 that both $a$ and $b$ divide, also called the lowest common multiple. If $a$
+    /// or $b$ is 0 it is 0.
     /// </summary>
     public static BigInteger LeastCommonMultiple(BigInteger a, BigInteger b)
     {
@@ -57,7 +58,7 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The primes that multiply to the number, smallest first: 360 = 2^3 * 3^2 * 5 gives 2, 2, 2, 3, 3, 5.
+    /// The primes that multiply to the number, smallest first: $360 = 2^3 \cdot 3^2 \cdot 5$ gives 2, 2, 2, 3, 3, 5.
     /// For 1 there are none, and below 1 it throws. At worst it takes as long as IsPrime.
     /// </summary>
     public static long[] PrimeFactors(long number)
@@ -114,14 +115,15 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The number of orders that all the items can be put in, written 5! = 5 * 4 * 3 * 2 * 1 = 120.
-    /// There is one way to put nothing in order, so 0! is 1.
+    /// The number of orders that all the items can be put in, written $5! = 5 \cdot 4 \cdot 3 \cdot 2 \cdot 1 = 120$.
+    /// There is one way to put nothing in order, so $0!$ is 1.
     /// </summary>
     public static BigInteger Factorial(int items) => Permutations(items, items);
 
     /// <summary>
     /// The number of ways to choose some of the items when order matters, such as first, second and third in a race.
-    /// Written nPr, with n items and r chosen. Choosing more than there are is impossible, so it gives 0.
+    /// For $n$ items and $r$ chosen it is $n! / (n - r)!$, also written nPr. Choosing more than there are is
+    /// impossible, so it gives 0.
     /// </summary>
     public static BigInteger Permutations(int items, int chosen)
     {
@@ -141,9 +143,9 @@ public static class WholeNumbers
     }
 
     /// <summary>
-    /// The number of ways to choose some of the items when order does not matter, such as a hand of cards.
-    /// Written nCr or "n choose r", with n items and r chosen, and also called the binomial coefficient. Choosing more
-    /// than there are gives 0.
+    /// The number of ways to choose some of the items when order does not matter, such as a hand of cards. For $n$
+    /// items and $r$ chosen it is $\binom{n}{r} = n! / (r!(n - r)!)$, also written nCr, "n choose r" or the binomial
+    /// coefficient. Choosing more than there are gives 0.
     /// </summary>
     public static BigInteger Combinations(int items, int chosen)
     {

@@ -4,8 +4,10 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The exponential integrals E1 and Ei, which are areas under exp(-t) / t and exp(t) / t, and the logarithmic integral
-/// li. E1 gives how far the water sinks around a pumped well, and li(x) is close to the number of primes up to x.
+/// The exponential integrals $E_1(x) = \int_x^\infty e^{-t} / t\,dt$ and
+/// $\mathrm{Ei}(x) = \int_{-\infty}^x e^t / t\,dt$, and the logarithmic integral
+/// $\mathrm{li}(x) = \int_0^x dt / \log t$. $E_1$ gives how far the water sinks around a pumped well, and
+/// $\mathrm{li}(x)$ is close to the number of primes up to $x$.
 /// </summary>
 public static class ExponentialIntegral
 {
@@ -18,11 +20,13 @@ public static class ExponentialIntegral
     private const double LargeStart = 40;
 
     /// <summary>
-    /// The exponential integral E1(x): the area under exp(-t) / t for t from x to infinity. E1(1) = 0.2194, and
-    /// E1(x) = -Ei(-x).
+    /// The exponential integral $E_1(x)$: the area under $e^{-t} / t$ for $t$ from $x$ to infinity. $E_1(1) = 0.2194$,
+    /// and $E_1(x) = -\mathrm{Ei}(-x)$.
     /// </summary>
     /// <param name="x">Above 0. It can be infinity, where E1 is 0.</param>
-    /// <remarks>About 15 digits are right, for answers down to 1e-307. From about x = 739 the answer is 0.</remarks>
+    /// <remarks>
+    /// About 15 digits are right, for answers down to $10^{-307}$. From about $x = 739$ the answer is 0.
+    /// </remarks>
     public static double E1(double x)
     {
         if (x is not > 0)
@@ -37,14 +41,14 @@ public static class ExponentialIntegral
     }
 
     /// <summary>
-    /// The exponential integral Ei(x): the area under exp(t) / t for t from minus infinity to x. Ei(1) = 1.8951, and
-    /// Ei(-1) = -E1(1) = -0.2194.
+    /// The exponential integral $\mathrm{Ei}(x)$: the area under $e^t / t$ for $t$ from minus infinity to $x$.
+    /// $\mathrm{Ei}(1) = 1.8951$, and $\mathrm{Ei}(-1) = -E_1(1) = -0.2194$.
     /// </summary>
-    /// <param name="x">Not 0, where Ei is minus infinity. It can be infinite.</param>
+    /// <param name="x">Not 0, where $\mathrm{Ei}$ is minus infinity. It can be infinite.</param>
     /// <remarks>
     /// About 15 digits are right. Close to the zero at 0.3725 that is 15 decimal places and not 15 digits. Above about
-    /// x = 716 the answer is infinity. For x above 0 the area is the Cauchy principal value: leave out t from -h to h,
-    /// where the curve is infinite, and let h go to 0.
+    /// $x = 716$ the answer is infinity. For $x$ above 0 the area is the Cauchy principal value: leave out $t$ from
+    /// $-h$ to $h$, where the curve is infinite, and let $h$ go to 0.
     /// </remarks>
     public static double Ei(double x)
     {
@@ -57,13 +61,14 @@ public static class ExponentialIntegral
     }
 
     /// <summary>
-    /// The logarithmic integral li(x) = Ei(log(x)): the area under 1 / log(t) for t from 0 to x. This is li, with
-    /// li(2) = 1.0452, and not the Li that starts at 2, which is li(x) - li(2).
+    /// The logarithmic integral $\mathrm{li}(x) = \mathrm{Ei}(\log x)$: the area under $1 / \log t$ for $t$ from 0 to
+    /// $x$. This is $\mathrm{li}$, with $\mathrm{li}(2) = 1.0452$, and not the $\mathrm{Li}$ that starts at 2, which is
+    /// $\mathrm{li}(x) - \mathrm{li}(2)$.
     /// </summary>
-    /// <param name="x">At least 0, but not 1, where li is minus infinity. It can be infinity.</param>
+    /// <param name="x">At least 0, but not 1, where $\mathrm{li}$ is minus infinity. It can be infinity.</param>
     /// <remarks>
-    /// About 13 digits are right, or 15 for x from 1e-10 to 1e10. Close to the zero at 1.4513 that is 15 decimal
-    /// places and not 15 digits. For x above 1 the area is a principal value, as in <see cref="Ei"/>.
+    /// About 13 digits are right, or 15 for $x$ from $10^{-10}$ to $10^{10}$. Close to the zero at 1.4513 that is 15
+    /// decimal places and not 15 digits. For $x$ above 1 the area is a principal value, as in <see cref="Ei"/>.
     /// </remarks>
     public static double LogarithmicIntegral(double x)
     {

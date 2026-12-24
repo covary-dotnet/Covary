@@ -7,12 +7,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The time until a part fails, when the rate of failures changes with its age: it falls for a shape below 1, and grows
-/// for a shape above 1. With a shape of 1 it is an <see cref="Exponential"/>, and with 2 a Rayleigh distribution.
+/// The time until a part fails, when the rate of failures changes with its age: $P(X > x) = e^{-(x / \lambda)^k}$, for
+/// a shape $k$ and a scale $\lambda$. The rate falls for $k &lt; 1$, and grows for $k > 1$. With $k = 1$ it is an
+/// <see cref="Exponential"/>, and with $k = 2$ a Rayleigh distribution.
 /// </summary>
 /// <remarks>
-/// Create it with named arguments, as in new Weibull(shape: 2, scale: 10), because the other order compiles too. For
-/// probabilities, about 12 digits are right, and for the variance about 10.
+/// Create it with named arguments, as in <c>new Weibull(shape: 2, scale: 10)</c>, because the other order compiles too.
+/// For probabilities, about 12 digits are right, and for the variance about 10.
 /// </remarks>
 public sealed record Weibull : IContinuousDistribution
 {
@@ -20,7 +21,7 @@ public sealed record Weibull : IContinuousDistribution
     private static readonly Exponential Wait = new(1);
 
     /// <param name="shape">Above 0.</param>
-    /// <param name="scale">The time by which 1 - 1/e = 63% have failed, for any shape. Must be above 0.</param>
+    /// <param name="scale">The time by which $1 - 1 / e$, or 63%, have failed, for any shape. Must be above 0.</param>
     public Weibull(double shape, double scale)
     {
         CheckPositive(shape, nameof(shape));
@@ -76,13 +77,18 @@ public sealed record Weibull : IContinuousDistribution
         return (shape, Math.Log(WeightByPower(logs, shape).MeanPower) / shape);
     }
 
+    /// <summary>The shape $k$. Below 1 the rate of failures falls with age, and above 1 it grows.</summary>
     public double Shape { get; }
+
+    /// <summary>The scale $\lambda$. About 63% of the parts fail before this time.</summary>
     public double Scale { get; }
 
+    /// <summary>The mean, $\lambda \Gamma(1 + 1 / k)$.</summary>
     // x = scale * t^(1 / shape), where t is a wait at a rate of 1. The average of t^p is the area under t^p * exp(-t)
     // which is gamma(1 + p)
     public double Mean => Scale * Math.Exp(GammaFunction.Log(1 + 1 / Shape));
 
+    /// <summary>The variance, $\lambda^2 (\Gamma(1 + 2 / k) - \Gamma(1 + 1 / k)^2)$.</summary>
     // variance = average of the squares - square of the average = mean^2 * (gamma(1 + 2u) / gamma(1 + u)^2 - 1)
     // with u = 1 / shape
     public double Variance => Mean * Mean * ExpMinusOne(GammaFunction.LogRatioOfMoments(1 / Shape) / (Shape * Shape));
@@ -90,7 +96,7 @@ public sealed record Weibull : IContinuousDistribution
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>
-    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite at 0 for a
+    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at 0 for a
     /// shape below 1.
     /// </summary>
     public double Density(double x)
@@ -114,19 +120,19 @@ public sealed record Weibull : IContinuousDistribution
         return Math.Log(Shape / Scale) + (Shape - 1) * logScaled - Math.Pow(scaled, Shape);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         // 1 - exp(-(x / scale)^shape)
         return x <= 0 ? 0 : Wait.CumulativeProbability(Math.Pow(x / Scale, Shape));
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x) => x <= 0 ? 1 : Wait.ProbabilityAbove(Math.Pow(x / Scale, Shape));
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a shape of 2 and
-    /// a scale of 10 years, Quantile(0.1) is 3.2: one part in ten fails within 3.2 years.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a shape of 2
+    /// and a scale of 10 years, <c>Quantile(0.1)</c> is 3.2: one part in ten fails within 3.2 years.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability) => Scale * Math.Pow(Wait.Quantile(probability), 1 / Shape);

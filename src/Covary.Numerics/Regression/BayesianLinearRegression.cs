@@ -9,8 +9,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// A straight line through some points, where you say beforehand what you expect of each slope, its prior: 2 marks for
-/// an hour of study, give or take 1. The points correct it, and every answer is a distribution, the posterior.
+/// A straight line $y = b_0 + b_1 x_1 + b_2 x_2 + \dots$ through some points, where you say beforehand what you expect
+/// of each slope, its prior: $b_1 \sim N(2, 1)$ is 2 marks for an hour of study, give or take 1. The points correct it,
+/// and every answer is a distribution, the posterior. Inputs are counted from 0, so $b_1$ is slope 0.
 /// </summary>
 /// <remarks>
 /// If you expect nothing, use <see cref="LinearRegression"/>: its 95% confidence interval for a slope then holds the
@@ -20,7 +21,7 @@ namespace Covary.Numerics.Regression;
 /// <see cref="NoiseStandardDeviation"/> is far above that of <see cref="LinearRegression"/>, the data deny the prior.
 /// Check its units first.
 /// </para>
-/// <para>Probabilities are right down to about 1e-12. Further out, a LogDensity is too low.</para>
+/// <para>Probabilities are right down to about $10^{-12}$. Further out, a LogDensity is too low.</para>
 /// </remarks>
 public sealed class BayesianLinearRegression
 {
@@ -85,15 +86,15 @@ public sealed class BayesianLinearRegression
         Residuals = rest + _u * Vector<double>.Create(along.Length, k => along[k] * Average(noise => Doubt(k, noise)));
     }
 
-    /// <summary>How far each y is above the mean of the line there, in the order they were given.</summary>
+    /// <summary>How far each $y$ is above the mean of the line there, in the order they were given.</summary>
     public Vector<double> Residuals { get; }
 
-    /// <summary>The mean of what is known about the standard deviation of the noise, in the units of y.</summary>
+    /// <summary>The mean of what is known about the standard deviation of the noise, in the units of $y$.</summary>
     public double NoiseStandardDeviation { get; }
 
     /// <summary>
-    /// The log of the evidence, or marginal likelihood: how well the inputs and their priors predicted y. For two
-    /// choices with the same y, Math.Exp of the difference is the Bayes factor.
+    /// The log of the evidence, or marginal likelihood: how well the inputs and their priors predicted $y$. For two
+    /// choices with the same $y$, <c>Math.Exp</c> of the difference is the Bayes factor.
     /// </summary>
     /// <remarks>
     /// Compare only priors that you mean: one that is ten times as wide can make the evidence ten times smaller, where
@@ -105,10 +106,10 @@ public sealed class BayesianLinearRegression
     // in steps of half of that, the sum of a smooth bell is its integral, to within rounding
     private double StepOfLogNoise => 0.5 / Math.Sqrt(2 * _rest.Length);
 
-    /// <summary>Fits a line to the points (x[i], y[i]). It needs at least four.</summary>
+    /// <summary>Fits a line to the points $(x_i, y_i)$. It needs at least four.</summary>
     /// <param name="x">Where each point was measured.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
-    /// <param name="slope">What you expect of the slope: how much y changes when x goes up by 1.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
+    /// <param name="slope">What you expect of the slope: how much $y$ changes when $x$ goes up by 1.</param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double}, ReadOnlySpan{Normal})" path="/exception" />
     public static BayesianLinearRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, Normal slope)
     {
@@ -118,14 +119,15 @@ public sealed class BayesianLinearRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least three more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least three more points than inputs.
     /// </summary>
     /// <param name="x">An input may be a linear combination of others, because the priors share the slope out.</param>
     /// <param name="y">What was measured at each point.</param>
     /// <param name="slopes">
     /// What you expect of each slope, independently of the others. For a price and the 11 columns of a month, write
-    /// [price, .. Enumerable.Repeat(month, 11)]. The prior of a month is for its difference from the one left out.
+    /// <c>[price, .. Enumerable.Repeat(month, 11)]</c>. The prior of a month is for its difference from the one left
+    /// out.
     /// </param>
     /// <exception cref="CalculationException">
     /// The points lie on a line, to within 1e-15 of its terms, so nothing shows the size of the noise. Or one prior is
@@ -188,8 +190,8 @@ public sealed class BayesianLinearRegression
 
     /// <summary>What is known about the slope of an input. Inputs are counted from 0.</summary>
     /// <remarks>
-    /// Its Quantile(0.025) and Quantile(0.975) are the ends of a 95% credible interval. For a question about two
-    /// slopes, use <see cref="Combination"/>, because they depend on each other.
+    /// Its <c>Quantile(0.025)</c> and <c>Quantile(0.975)</c> are the ends of a 95% credible interval. For a question
+    /// about two slopes, use <see cref="Combination"/>, because they depend on each other.
     /// </remarks>
     public IContinuousDistribution Slope(int input)
     {
@@ -199,7 +201,7 @@ public sealed class BayesianLinearRegression
     }
 
     /// <summary>
-    /// What is known about a sum of slopes, each times its weight. With [1, -1], it is slope 0 minus slope 1.
+    /// What is known about a sum of slopes, each times its weight. With <c>[1, -1]</c>, it is slope 0 minus slope 1.
     /// </summary>
     public IContinuousDistribution Combination(ReadOnlySpan<double> weights)
     {
@@ -211,7 +213,7 @@ public sealed class BayesianLinearRegression
         return Posterior(Vector<double>.From(weights), height: 0, noiseShare: 0);
     }
 
-    /// <summary>What is known about the height of the line at x.</summary>
+    /// <summary>What is known about the height of the line at $x$.</summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows that the line stays straight.</remarks>
     public IContinuousDistribution Predict(double x) => Predict([x]);
 
@@ -223,7 +225,7 @@ public sealed class BayesianLinearRegression
         return Posterior(FromMean(x), _meanY, noiseShare: 1.0 / _rest.Length);
     }
 
-    /// <summary>Where one new y at x may be. It has noise of its own, so this is wider than the line.</summary>
+    /// <summary>Where one new $y$ at $x$ may be. It has noise of its own, so this is wider than the line.</summary>
     public IContinuousDistribution PredictObservation(double x) => PredictObservation([x]);
 
     /// <inheritdoc cref="PredictObservation(double)" />
@@ -231,8 +233,8 @@ public sealed class BayesianLinearRegression
         Posterior(FromMean(x), _meanY, noiseShare: 1 + 1.0 / _rest.Length);
 
     /// <summary>
-    /// How well each y is predicted by all the other points: the log of the density that they give to it. Of two fits
-    /// to the same y, the one with the larger sum is likely to predict new points better.
+    /// How well each $y$ is predicted by all the other points: the log of the density that they give to it. Of two fits
+    /// to the same $y$, the one with the larger sum is likely to predict new points better.
     /// </summary>
     /// <remarks>
     /// A confidence interval for the mean of the differences, point by point, says how sure that is.

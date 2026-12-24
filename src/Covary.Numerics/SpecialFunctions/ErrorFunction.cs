@@ -1,8 +1,9 @@
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The error function is the area under 2 / root(pi) * exp(-t^2) for t from 0 to x. It gives the probabilities of a
-/// normal distribution: erf(k / root(2)) is that of a value within k standard deviations of the mean, 0.683 for k = 1.
+/// The error function, $\mathrm{erf}(x) = \frac{2}{\sqrt{\pi}} \int_0^x e^{-t^2}\,dt$. It gives the probabilities of a
+/// normal distribution: $\mathrm{erf}(k / \sqrt{2})$ is that of a value within $k$ standard deviations of the mean,
+/// 0.683 for $k = 1$.
 /// </summary>
 public static class ErrorFunction
 {
@@ -13,7 +14,7 @@ public static class ErrorFunction
     // from here on, the smallest term of DawsonTail is below 1e-17
     private const double DawsonTailStart = 6.5;
 
-    /// <summary>The error function erf(x), from -1 to 1. About 15 digits are right.</summary>
+    /// <summary>The error function $\mathrm{erf}(x)$, from -1 to 1. About 15 digits are right.</summary>
     public static double Erf(double x)
     {
         if (Math.Abs(x) < TailStart) return AreaFromZero(x);
@@ -23,8 +24,9 @@ public static class ErrorFunction
     }
 
     /// <summary>
-    /// The complementary error function erfc(x) = 1 - erf(x), from 2 down to 0. It keeps the digits of a small answer,
-    /// which 1 - Erf(x) would lose. About 15 digits are right, for answers down to 1e-300.
+    /// The complementary error function $\mathrm{erfc}(x) = 1 - \mathrm{erf}(x)$, from 2 down to 0. It keeps the digits
+    /// of a small answer, which <c>1 - Erf(x)</c> would lose. About 15 digits are right, for answers down to
+    /// $10^{-300}$.
     /// </summary>
     public static double Erfc(double x)
     {
@@ -34,11 +36,12 @@ public static class ErrorFunction
     }
 
     /// <summary>
-    /// Dawson's integral: exp(-x^2) times the area under exp(t^2) for t from 0 to x. It is close to x near 0, highest
-    /// at x = 0.924, where it is 0.541, and close to 1 / (2x) far out. About 15 digits are right.
+    /// Dawson's integral, $D(x) = e^{-x^2} \int_0^xe^{t^2}\,dt$. It is close to $x$ near 0, highest at $x = 0.924$,
+    /// where it is 0.541, and close to $1 / (2x)$ far out. About 15 digits are right.
     /// </summary>
     /// <remarks>
-    /// The error function of an imaginary number is made of it: erf(i * x) = i * 2 / root(pi) * exp(x^2) * Dawson(x).
+    /// The error function of an imaginary number is made of it:
+    /// $\mathrm{erf}(ix) = \frac{2i}{\sqrt{\pi}} e^{x^2} D(x)$.
     /// </remarks>
     public static double Dawson(double x)
     {

@@ -8,12 +8,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// The probability of a yes or no at each x, such as whether a patient recovers after a dose. It is the logistic
-/// function 1 / (1 + exp(-line)), where line = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ..., fitted by maximum
-/// likelihood. This is a generalised linear model with a logit link: the line is the log of the odds.
+/// The probability $p$ of a yes or no at each $x$, such as whether a patient recovers after a dose. It is the logistic
+/// function $p = 1 / (1 + e^{-z})$ of a line $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood. Here
+/// $b_0$ is the intercept, and $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0. This is a generalised
+/// linear model with a logit link: the line is the log of the odds, $z = \log(p / (1 - p))$.
 /// </summary>
 /// <remarks>
-/// When an input goes up by 1, the odds p / (1 - p) are multiplied by Math.Exp(slope). The points must be independent.
+/// When an input goes up by 1, the odds $p / (1 - p)$ are multiplied by $e^b$, where $b$ is its slope. The points must
+/// be independent.
 /// <para>
 /// If the inputs separate true from false, <see cref="Fit(Matrix{double}, ReadOnlySpan{bool})"/> throws. For one
 /// number, such as a dose, compare the doses of the two groups with <see cref="HypothesisTest.MannWhitney"/>. For a
@@ -43,11 +45,11 @@ public sealed class LogisticRegression
     /// <summary>How much the log of the odds changes when one input goes up by 1 and the others stay.</summary>
     public Vector<double> Slopes { get; }
 
-    /// <summary>The log of the probability that the curve gives to all the answers in y together.</summary>
+    /// <summary>The log of the probability that the curve gives to all the answers in $y$ together.</summary>
     /// <remarks>It never falls when an input is added. <see cref="TestSlopes"/> says if it rose by enough.</remarks>
     public double LogLikelihood { get; }
 
-    /// <summary>Fits the curve to one input. It needs at least three points, and x has to vary.</summary>
+    /// <summary>Fits the curve to one input. It needs at least three points, and $x$ has to vary.</summary>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{bool})" path="/exception" />
     public static LogisticRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<bool> y)
     {
@@ -57,8 +59,8 @@ public sealed class LogisticRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The inputs separate true from false, so a steeper curve is always more likely, and none is the most likely. An
@@ -94,7 +96,7 @@ public sealed class LogisticRegression
         return new LogisticRegression(line, x, values, logLikelihood);
     }
 
-    /// <summary>The probability of true at x.</summary>
+    /// <summary>The probability of true at $x$.</summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows how the curve goes on.</remarks>
     public double Predict(double x) => Predict([x]);
 
@@ -106,12 +108,12 @@ public sealed class LogisticRegression
 
     /// <summary>
     /// How far the slope of an input is likely to be from the true one: about the standard deviation it would have if
-    /// we could draw y again many times. Inputs are counted from 0.
+    /// we could draw $y$ again many times. Inputs are counted from 0.
     /// </summary>
     public double StandardErrorOfSlope(int input) => _line.StandardErrorOfSlope(input);
 
     /// <summary>
-    /// A confidence interval for the true slope of an input. Math.Exp of both ends gives one for the number that
+    /// A confidence interval for the true slope of an input. <c>Math.Exp</c> of both ends gives one for the number that
     /// multiplies the odds. Inputs are counted from 0.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence)
@@ -127,7 +129,7 @@ public sealed class LogisticRegression
     /// </summary>
     /// <remarks>
     /// It can miss even the steepest curves, because their standard errors are large too (the Hauck-Donner effect):
-    /// with 20 points it misses half of them. Use <see cref="TestSlopes"/> then, with 2..3 for input 2.
+    /// with 20 points it misses half of them. Use <see cref="TestSlopes"/> then, with <c>2..3</c> for input 2.
     /// </remarks>
     public HypothesisTestResult<Normal> TestSlope(int input)
     {
@@ -160,7 +162,7 @@ public sealed class LogisticRegression
         return HypothesisTest.AboveChiSquared(chiSquared, count);
     }
 
-    /// <summary>A confidence interval for the true probability at x. It stays between 0 and 1.</summary>
+    /// <summary>A confidence interval for the true probability at $x$. It stays between 0 and 1.</summary>
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>
         ConfidenceIntervalAt([x], confidence);
 

@@ -105,11 +105,15 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
     {
         switch (part.Name.LocalName)
         {
+            case "c":
+                part.Name = "code";
+                part.SetAttributeValue("class", "whole");
+                break;
             case "para":
                 part.Name = "p";
                 break;
             case "code":
-                part.ReplaceWith(new XElement("pre", new XElement("code", part.Value.Trim())));
+                part.ReplaceWith(new XElement("pre", new XElement("code", WithoutIndent(part.Value))));
                 break;
             case "see" when part.IsEmpty:
                 part.ReplaceWith(WriteLink(part, type));
@@ -117,6 +121,20 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
             default:
                 throw new InvalidOperationException($"{type}: a page cannot show {part} yet");
         }
+    }
+
+    /// <summary>The compiler indents a comment as far as its member, and the code inside it too.</summary>
+    private static string WithoutIndent(string code)
+    {
+        var lines = code.Trim('\r', '\n', ' ').Split('\n');
+        var indent = lines
+            .Skip(1) // Trim took what was before the first
+            .Where(line => line.Trim() != "")
+            .Select(line => line.Length - line.TrimStart(' ').Length)
+            .DefaultIfEmpty(0)
+            .Min();
+
+        return string.Join('\n', lines.Select((line, i) => i == 0 || line.Trim() == "" ? line.Trim() : line[indent..]));
     }
 
     /// <summary>The name in a cref, as a link if it is in the library.</summary>
@@ -148,5 +166,6 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
             .ReplaceLineEndings("\n"); // on Windows, XML is written with \r\n
 
     /// <summary>The words on one line, without their links.</summary>
-    private static string TextOf(XElement? part) => Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim();
+    private static string TextOf(XElement? part) =>
+        SiteSetup.ToText(Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim());
 }

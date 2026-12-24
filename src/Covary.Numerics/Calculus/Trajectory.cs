@@ -1,7 +1,10 @@
 namespace Covary.Numerics.Calculus;
 
-/// <summary>The solution of a differential equation: Values[i] is y at Times[i], and At gives y in between.</summary>
-/// <typeparam name="T">A double if y is one value, or a Vector of them if it is several.</typeparam>
+/// <summary>
+/// The solution $y(t)$ of a differential equation: <c>Values[i]</c> is $y$ at <c>Times[i]</c>, and At gives $y$ in
+/// between.
+/// </summary>
+/// <typeparam name="T">A double if $y$ is one value, or a Vector of them if it is several.</typeparam>
 public sealed class Trajectory<T>
 {
     private readonly double[] _times;
@@ -17,13 +20,16 @@ public sealed class Trajectory<T>
         _stepFrom = stepFrom;
     }
 
+    /// <summary>The times $t$ of the solution, in the order that the solver reached them.</summary>
     public double[] Times { get; }
 
-    /// <summary>y at each of Times. The highest of them can be too low, because y can be higher in between.</summary>
+    /// <summary>
+    /// $y$ at each of Times. The highest of them can be too low, because $y$ can be higher in between.
+    /// </summary>
     public T[] Values { get; }
 
     /// <summary>
-    /// y at any time from the first to the last. Each call costs about two steps, because it runs slope again.
+    /// $y$ at any time from the first to the last. Each call costs about two steps, because it runs slope again.
     /// </summary>
     /// <remarks>
     /// It takes one step from the last of Times before this one, shorter than the step that was taken there, so it is

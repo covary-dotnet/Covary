@@ -290,6 +290,7 @@ public class StandardErrorTests
 
         foreach (var model in new[] { trained, rebuilt, trainedAgain })
         {
+            Assert.True(model.RequiresStandardErrors);
             Assert.Throws<InvalidOperationException>(() => model.Fit(X, Y));
             Assert.Throws<InvalidOperationException>(() => model.Fit(Matrix<double>.FromColumns(X), Y));
             Assert.Throws<InvalidOperationException>(() => Trainer.Train(X, Y, model));
@@ -305,9 +306,12 @@ public class StandardErrorTests
         var trained = Trainer.Train(X, Y, Errors, start).Model;
 
         // neither training nor Fit changes the model it was given
+        Assert.False(start.RequiresStandardErrors);
         start.Fit(X, Y, Errors);
         start.Fit(X, Y);
-        Trainer.Train(X, Y, start).Model.Fit(X, Y);
+        var without = Trainer.Train(X, Y, start).Model;
+        Assert.False(without.RequiresStandardErrors);
+        without.Fit(X, Y);
 
         // to use the trained kernel without errors, write the noise yourself
         new GaussianProcess(trained.Kernel, noiseVariance: 0.1, trained.Mean).Fit(X, Y);

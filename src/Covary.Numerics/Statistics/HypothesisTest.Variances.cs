@@ -10,7 +10,8 @@ public static partial class HypothesisTest
     /// normal, because it goes badly wrong for other shapes, however many values there are. Needs at least two values.
     /// </summary>
     /// <returns>
-    /// The sum of the squared distances from the mean over this variance, and a two-sided p-value.
+    /// The sum of the squared distances from the mean over this variance, $\sum_i (x_i - \bar{x})^2 / \sigma^2$, and a
+    /// two-sided p-value.
     /// </returns>
     /// <remarks>
     /// For 50 values from an exponential distribution that has this variance, the p-value is 0.05 or less in about 30%
@@ -40,12 +41,12 @@ public static partial class HypothesisTest
     }
 
     /// <summary>
-    /// Levene's test of whether two or more populations have the same variance, with medians (the Brown-Forsythe
-    /// test). It also works if they are not normal, where the F test and Bartlett's test go badly wrong. Each group
-    /// needs at least three values.
+    /// Levene's test of whether two or more populations have the same variance, with medians (the Brown-Forsythe test).
+    /// It also works if they are not normal, where the $F$ test and Bartlett's test go badly wrong. Each group needs at
+    /// least three values.
     /// </summary>
     /// <returns>
-    /// F, the variance between the groups over the variance within them, of the distances from the medians, and its
+    /// $F$, the variance between the groups over the variance within them, of the distances from the medians, and its
     /// p-value.
     /// </returns>
     /// <remarks>

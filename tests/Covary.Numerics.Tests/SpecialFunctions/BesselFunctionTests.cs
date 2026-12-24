@@ -102,6 +102,34 @@ public class BesselFunctionTests
         Assert.Equal(0, BesselFunction.LogI(0, double.Epsilon));
     }
 
+    [Theory]
+    [InlineData(1e-12, 1e-9, -2.08391971026056456e-11)] // 1 + 1e-12 has lost most digits of the order
+    [InlineData(0.001, 0.1, 0.000076606949099027727)]
+    [InlineData(0.0199, 0.4, 0.0179814282748860372)] // the method changes at order 0.02
+    [InlineData(0.0201, 0.4, 0.0177609913371040638)]
+    [InlineData(0.0199, 1e-200, -9.16691829660169156)]
+    public void LogI_WhenTheOrderIsCloseToZero_KeepsItsDigits(double order, double x, double expected)
+    {
+        // from mpmath. At order 0.001 two parts of 0.003 almost cancel, which costs 2 digits
+        Assert.Equal(1, BesselFunction.LogI(order, x) / expected, 1e-13);
+    }
+
+    [Fact]
+    public void LogIAndLogK_WhenTheOrderIsSmall_FollowTheirWronskian()
+    {
+        // I(v) * K(v + 1) + I(v + 1) * K(v) = 1 / x. The method for I changes at order 0.02 and at x = 1
+        var random = new Random(1);
+        for (var i = 0; i < 500; i++)
+        {
+            var v = 0.04 * random.NextDouble();
+            var x = Math.Pow(10, 3 * random.NextDouble() - 2.5);
+
+            var first = Math.Exp(BesselFunction.LogI(v, x) + BesselFunction.LogK(v + 1, x));
+            var second = Math.Exp(BesselFunction.LogI(v + 1, x) + BesselFunction.LogK(v, x));
+            Assert.Equal(1, x * (first + second), 1e-13);
+        }
+    }
+
     [Fact]
     public void JAndI_WhenComparedWithTheirIntegrals_Agree()
     {

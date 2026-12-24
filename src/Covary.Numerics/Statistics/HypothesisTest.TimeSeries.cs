@@ -10,16 +10,16 @@ public static partial class HypothesisTest
     /// The Ljung-Box test for autocorrelation: whether each value in time depends on the ones before it, or all are
     /// only noise. Use it on the residuals of a fit, whose intervals are too narrow if neighbours are alike.
     /// </summary>
-    /// <param name="values">At equal steps in time, such as LinearRegression.Residuals.</param>
+    /// <param name="values">At equal steps in time, such as <c>LinearRegression.Residuals</c>.</param>
     /// <param name="lags">
     /// How many steps back to look. Start with 10, or two periods if there is a season, but at most a fifth of the
     /// values (Hyndman and Athanasopoulos, Forecasting: Principles and Practice).
     /// </param>
-    /// <returns>Q, which grows with the autocorrelation at every lag, and its approximate p-value.</returns>
+    /// <returns>$Q$, which grows with the autocorrelation at every lag, and its approximate p-value.</returns>
     /// <remarks>
     /// To see which lag it is, plot <see cref="CrossCorrelation.Between"/> of the values with themselves. Noise mostly
-    /// stays within 2 / root(n) of 0. A large p-value does not show that the values are independent, because they can
-    /// depend on each other without being correlated. If the residuals of a line are related, the remarks of
+    /// stays within $2 / \sqrt{n}$ of 0. A large p-value does not show that the values are independent, because they
+    /// can depend on each other without being correlated. If the residuals of a line are related, the remarks of
     /// <see cref="Regression.LinearRegression"/> say what to do.
     /// <para>
     /// The p-value is a little too small for few values. It is far too small if the fit is flexible enough to follow
@@ -27,7 +27,7 @@ public static partial class HypothesisTest
     /// </para>
     /// <para>
     /// For the residuals of an ARIMA model the p-value is too large. Use
-    /// new ChiSquared(lags - c).ProbabilityAbove(Statistic) then, for its c autoregressive and moving average
+    /// <c>new ChiSquared(lags - c).ProbabilityAbove(Statistic)</c> then, for its $c$ autoregressive and moving average
     /// coefficients.
     /// </para>
     /// </remarks>
