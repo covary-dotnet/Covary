@@ -1,0 +1,11 @@
+@* The code of a member. The type is on a line of its own, so that every name starts at the left. *@
+@if (Member.NameAt > 0)
+{
+    <p class="text-small text-quiet"><code><ColoredCode Parts="Member.Signature.Take(Member.NameAt)" /></code></p>
+}
+<p class="pl-[2ch] -indent-[2ch] text-lead"><code><Signature Parts="Member.Signature.Skip(Member.NameAt)" /></code></p>
+
+@code {
+    [Parameter, EditorRequired]
+    public required LibraryMember Member { get; set; }
+}

@@ -105,6 +105,10 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
     {
         switch (part.Name.LocalName)
         {
+            case "c":
+                part.Name = "code";
+                part.SetAttributeValue("class", "whole");
+                break;
             case "para":
                 part.Name = "p";
                 break;
@@ -148,5 +152,6 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
             .ReplaceLineEndings("\n"); // on Windows, XML is written with \r\n
 
     /// <summary>The words on one line, without their links.</summary>
-    private static string TextOf(XElement? part) => Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim();
+    private static string TextOf(XElement? part) =>
+        SiteSetup.ToText(Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim());
 }

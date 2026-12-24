@@ -53,24 +53,24 @@ public static class CrossValidation
     /// </summary>
     /// <param name="x">Where each point was measured. In a matrix, a row is a point and a column is an input.</param>
     /// <param name="y">
-    /// What was measured there, in the same order as x. If it is a Vector, or whole numbers in brackets such as [1, 2]
-    /// for a model that takes doubles, write Predict&lt;double&gt;.
+    /// What was measured there, in the same order as $x$. If it is a Vector, or whole numbers in brackets such as
+    /// <c>[1, 2]</c> for a model that takes doubles, write <c>Predict&lt;double&gt;</c>.
     /// </param>
     /// <param name="folds">Often 5 or 10. With as many as there are points, each is left out alone.</param>
     /// <param name="random">
-    /// The same seed gives the same folds. To compare models on equal terms, pass a new Random(1) for each.
+    /// The same seed gives the same folds. To compare models on equal terms, pass a <c>new Random(1)</c> for each.
     /// </param>
     /// <param name="fit">
     /// Fits the model to the points it is given, and returns the function that predicts a new one, such as
-    /// (x, y) => LinearRegression.Fit(x, y).Predict.
+    /// <c>(x, y) => LinearRegression.Fit(x, y).Predict</c>.
     /// </param>
-    /// <returns>A prediction for each y, in the same order.</returns>
+    /// <returns>A prediction for each $y$, in the same order.</returns>
     /// <remarks>
     /// Whatever learns from the points belongs inside fit, such as <see cref="Statistics.Scaling"/> or a choice of
     /// inputs. Done before, it has seen the points that are left out, and the errors look too small.
     /// <para>
-    /// A forecast must not be fitted to the future. To test one, predict values[i] for each i in a loop, with
-    /// ExponentialSmoothing.Fit(values[..i]).Predict(1).
+    /// A forecast must not be fitted to the future. To test one, predict <c>values[i]</c> for each $i$ in a loop,
+    /// with <c>ExponentialSmoothing.Fit(values[..i]).Predict(1)</c>.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
@@ -98,8 +98,8 @@ public static class CrossValidation
     /// </summary>
     /// <param name="x">Where each point was measured. In a matrix, a row is a point and a column is an input.</param>
     /// <param name="y">
-    /// What was measured there, in the same order as x. If it is a Vector, or whole numbers in brackets such as [1, 2]
-    /// for a model that takes doubles, write Predict&lt;double&gt;.
+    /// What was measured there, in the same order as $x$. If it is a Vector, or whole numbers in brackets such as
+    /// <c>[1, 2]</c> for a model that takes doubles, write <c>Predict&lt;double&gt;</c>.
     /// </param>
     /// <param name="groups">The name of the group of each point.</param>
     /// <param name="folds">Often 5 or 10. With as many as there are groups, each is left out alone.</param>
@@ -108,7 +108,7 @@ public static class CrossValidation
     /// every seed gives the same folds.
     /// </param>
     /// <param name="fit">Fits the model to the points it is given, and returns the function that predicts one.</param>
-    /// <returns>A prediction for each y, in the same order.</returns>
+    /// <returns>A prediction for each $y$, in the same order.</returns>
     /// <remarks>
     /// The groups are shuffled, and then go into the folds from the largest to the smallest, each to the fold with the
     /// fewest points so far.
