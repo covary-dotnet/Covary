@@ -1,5 +1,5 @@
 # Checks each rule on new random problems, for 20 seconds or a few times that. The rules are in the test classes whose
-# names end in Rules
+# names end in Rules. Then it counts the known faults, in the classes whose names end in KnownFaults
 name: Nightly
 
 on:
@@ -31,3 +31,12 @@ jobs:
         run: >
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*Rules'
           --ignore-exit-code 8 --minimum-expected-tests 6 --output Detailed --show-stdout All
+      # tee shows it all here, and sed puts one line for each fault in the summary of the run
+      - name: Count the problems that Covary is known to get wrong, which never makes the run fail
+        if: '!cancelled()'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: >
+          dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*KnownFaults'
+          --ignore-exit-code 8 --output Detailed | tee /dev/stderr
+          | sed -n 's/^ *Known fault:/-/p' >> "$GITHUB_STEP_SUMMARY"
