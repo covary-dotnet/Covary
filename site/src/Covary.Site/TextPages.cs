@@ -83,21 +83,24 @@ public static class TextPages
             """);
         foreach (var check in accuracy.Checks)
         {
-            var name = check.Worst.Answer is null ? check.Worst.Name : $"`{check.Worst.Name}`";
             text.Append($"| {check.Area} | {check.What} | {check.From} | {check.Cases.Count} ");
             text.Append($"| {AccuracyCheck.Format(check.Typical)} ");
-            text.Append($"| {AccuracyCheck.Format(check.Worst.Digits)} | {name} |\n");
+            text.Append($"| {AccuracyCheck.Format(check.Worst.Digits)} | {WorstOf(check)} |\n");
         }
 
         text.Append("\n## What the cases are, and what limits the worst\n\n");
         foreach (var check in accuracy.Checks)
         {
-            string?[] parts = [check.Note, check.LimitWords, check.OtherWords];
+            string?[] parts =
+                [check.Note, $"The lowest is for {WorstOf(check)}.", check.LimitWords, check.OtherWords];
             var words = string.Join(" ", parts.Where(part => part is not null));
-            if (words != "") text.Append($"- {check.What}, against {check.From}: {words}\n");
+            text.Append($"- {check.What}, against {check.From}: {words}\n");
         }
 
         return text.ToString();
+
+        static string WorstOf(AccuracyCheck check) =>
+            check.Worst.Answer is null ? check.Worst.Name : $"`{check.Worst.Name}`";
     }
 
     private static string WritePackage(LibraryPackage package) =>

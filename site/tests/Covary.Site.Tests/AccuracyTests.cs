@@ -183,7 +183,9 @@ public class AccuracyTests
         Assert.Contains(AccuracyChecks.Stored, WebUtility.HtmlDecode(page));
         Assert.Contains(AccuracyChecks.Stored, text);
         var variance = Checks.Single(check => check.Other == "SciPy 1.18.1");
-        Assert.Contains($"{variance.Note} {variance.LimitWords} {variance.OtherWords}\n", text);
+        Assert.Contains(
+            $"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords} {variance.OtherWords}\n",
+            text);
     }
 
     [Fact]
