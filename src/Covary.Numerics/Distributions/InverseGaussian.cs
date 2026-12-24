@@ -15,7 +15,7 @@ namespace Covary.Numerics.Distributions;
 /// $\lambda = d^2 / s^2$. SciPy's invgauss takes $\mu / \lambda$, with $\lambda$ as its scale.
 /// <para>
 /// For probabilities, about 12 digits are right. A shape far below the mean gives a heavy tail, which loses some of
-/// them: for $\lambda = \mu / 10{,}000$, 9 are left at its far end.
+/// them: for $\lambda = \mu / 10{,}000$, 9 are left at its far end, and for $\lambda = \mu / 10^8$ only 5.
 /// </para>
 /// </remarks>
 public sealed record InverseGaussian : IContinuousDistribution
@@ -39,7 +39,9 @@ public sealed record InverseGaussian : IContinuousDistribution
     /// <remarks>
     /// Few values give a shape that is too large: typically twice the true one for 3 values, and 1.2 times for 10.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static InverseGaussian Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));

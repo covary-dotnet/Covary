@@ -24,6 +24,14 @@ git push origin --delete time/Matrix+Fourier
 
 Trust a difference if all 8 rounds agree and it is more than a few percent. With 12 benchmarks, chance alone makes all rounds of one agree in 1 run of 11.
 
+## Compare the answers of a branch with those of main
+
+```sh
+dotnet run benchmarks/CompareAnswers.cs
+```
+
+This asks both the same questions, plain and hard, and lists the answers that changed, with input that you can paste into a test. Most of the right answers are known beforehand, so it also says which side is right. Commit first. On GitHub it runs for each pull request that changes `src/Covary.Numerics`. The questions are in `Covary.Answers/Areas`, and a new class there is all that another part of Covary needs.
+
 ## Time one part of Covary
 
 This says how long a Cholesky factorisation takes, and how that grows with the size:

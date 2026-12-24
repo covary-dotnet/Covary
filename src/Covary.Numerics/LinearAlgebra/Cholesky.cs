@@ -51,9 +51,9 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     /// <summary>Factorises $A$ into $LL^T$, from the entries on and below its diagonal.</summary>
     /// <remarks>
     /// The limit is a condition number of $4.5 \times 10^{14}$ for a double, $8 \times 10^5$ for a float and 100 for a
-    /// Half. It is that of the correlations, so units do not count, but the size does: among 1000 values that are
-    /// almost the same, each needs a variance of its own, such as noise, of about $10^{-11}$ of the total for a double,
-    /// and 0.4% for a float.
+    /// Half. It is that of the correlations in the 1-norm, so units do not count, but the size does: among 1000 values
+    /// that are almost the same, each needs a variance of its own, such as noise, of about $10^{-11}$ of the total for
+    /// a double, and 0.4% for a float.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// $A$ is not positive definite, or so close to singular that rounding, or what its halves differ by, can change an
@@ -308,6 +308,10 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
+    /// <remarks>
+    /// Factorize judges the error in units of the standard deviations. If those are far apart, an unknown that belongs
+    /// to a small one can be off by more than a tenth of the largest, and this does not say so. Lu does.
+    /// </remarks>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
         // A = L * L^T, so solve Lz = b, then L^T x = z

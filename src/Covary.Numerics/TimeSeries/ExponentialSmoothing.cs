@@ -8,14 +8,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.TimeSeries;
 
 /// <summary>
-/// Exponential smoothing, or the Holt-Winters method: forecasts a series such as monthly sales, with its season and a
-/// prediction interval. Recent values count for more than old ones. If the season grows with the level, pass
-/// logarithms.
+/// Exponential smoothing, or the Holt-Winters method: forecasts a series such as monthly sales, with a prediction
+/// interval, and with a season and a trend if you ask for them. Recent values count for more than old ones. If the
+/// season grows with the level, pass logarithms.
 /// </summary>
 /// <remarks>
-/// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Far ahead it
-/// is too narrow if the series grows and its level drifts: two years ahead, with three years of months, 95% held about
-/// 80% of the time.
+/// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Two years
+/// ahead, with three years of months, 95% held 83% to 99% of the time with a trend, and least often if the trend
+/// itself drifts. Without one it can miss nearly every time, if the series grows steadily.
 /// <para>
 /// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
 /// ends is the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
@@ -39,9 +39,7 @@ public sealed class ExponentialSmoothing
     private readonly Smoothed _smoothed;
     private readonly double _deviation;
     private readonly int _degreesOfFreedom;
-
-    // Akaike's information criterion for small samples (AICc): lower is better
-    private readonly double _criterion;
+    private readonly double _aicc;
 
     private ExponentialSmoothing(
         double first, State<double> line, Smoothed smoothed, Weights<double> weights, int weightsFitted)
@@ -57,61 +55,99 @@ public sealed class ExponentialSmoothing
         double n = Residuals.Length;
         double k = smoothed.UnitEnds.Length + weightsFitted + 1;
         var sum = Residuals.SquaredNorm;
-        _criterion = n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
+        _aicc = n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
 
         _degreesOfFreedom = Residuals.Length - smoothed.UnitEnds.Length - weightsFitted;
         _deviation = Math.Sqrt(sum / _degreesOfFreedom);
     }
 
-    /// <summary>How much the forecast rises with each step, or 0 if the values do not show a trend.</summary>
-    /// <remarks>
-    /// With fewer than $m + 7$ values, for a period $m$, it is always 0, and with few more only a steep trend shows.
-    /// Without a season, the period is 1.
-    /// </remarks>
+    /// <summary>How much the forecast rises with each step. It is 0 if no trend was asked for.</summary>
     public double Trend => _line.Trend + _smoothed.End.Trend;
+
+    /// <summary>
+    /// Akaike's information criterion, corrected for short series (AICc). Of two fits to the same values, the lower one
+    /// is better: it rewards small misses, and has a price for each number that was fitted.
+    /// </summary>
+    /// <remarks>
+    /// To see whether a series has a trend, fit it with one and without, and compare. A difference below 2 says little.
+    /// With fewer than four years of quarters, three years of months, or 10 values without a season, it nearly always
+    /// prefers no trend, even if the values plainly rise. Decide from a chart then. The logarithms of a series are not
+    /// the same values.
+    /// </remarks>
+    /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
+    public double Aicc
+    {
+        get
+        {
+            // n - k - 1 is 2 less than the degrees of freedom, and AICc divides by it
+            var fewest = Residuals.Length - _degreesOfFreedom + 3;
+            if (Residuals.Length < fewest)
+                throw new InvalidOperationException(
+                    $"Aicc needs at least {fewest} values for this fit, but there are {Residuals.Length}");
+
+            return _aicc;
+        }
+    }
 
     /// <summary>Each value minus its forecast from the ones before it.</summary>
     /// <remarks><see cref="HypothesisTest.LjungBox"/> of them shows whether something is left to forecast.</remarks>
     public Vector<double> Residuals { get; }
 
     /// <summary>
-    /// Fits a series without a season, such as one value for each year. It needs at least 5, and 8 to have a trend.
+    /// Fits a series without a season, such as one value for each year. The forecast is flat unless you ask for a
+    /// trend.
     /// </summary>
-    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, int)" path="/exception" />
-    public static ExponentialSmoothing Fit(ReadOnlySpan<double> values) => FitChecked(values, period: 1);
+    /// <param name="values">
+    /// The oldest first, at equal steps and without gaps. It needs at least 5, with a trend or without.
+    /// </param>
+    /// <param name="trend">True if the forecast should go on rising or falling as the values do.</param>
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, int, bool)" path="/exception" />
+    public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, bool trend = false) =>
+        FitChecked(values, period: 1, trend);
 
     /// <summary>
-    /// Fits a series with a season. It finds the weights by itself, and has a trend only if the values show one.
+    /// Fits a series with a season. The forecast repeats the last season, and does not grow with the values, unless you
+    /// ask for a trend.
     /// </summary>
     /// <remarks>
-    /// With fewer than $m + 7$ values, for a period $m$, there is no <see cref="Trend"/>, so the forecast is too low if
-    /// the series grows. One more value can change the choice, and the forecast then jumps, often by a good part of the
-    /// interval. The search for the weights has several starting points, and the most likely result is kept.
+    /// With the fewest values for a trend, the interval is very wide, because hardly any are left to judge the
+    /// errors by.
+    /// The search for the weights has several starting points, and the most likely result is kept.
     /// </remarks>
     /// <param name="values">
-    /// The oldest first, at equal steps and without gaps. It needs two periods, and at least 5 values.
+    /// The oldest first, at equal steps and without gaps. It needs two periods, and at least 5 values, or period + 5
+    /// with a trend.
     /// </param>
     /// <param name="period">
     /// The number of values in a season, from 2 to 60: 12 for months, 4 for quarters, and 7 for days with a week.
     /// </param>
+    /// <param name="trend">
+    /// True if the forecast should go on rising or falling as the values do. <see cref="Aicc"/> compares a fit with a
+    /// trend and one without, if there are at least three or four seasons.
+    /// </param>
     /// <exception cref="CalculationException">
-    /// The values follow a line and a season exactly, or the search for the weights did not converge.
+    /// The values follow a season exactly, or a line and a season if a trend was asked for: they miss it by at most
+    /// 1e-12 of their range, or 1e-15 of their size. Or the search for the weights did not converge, which can happen
+    /// for values above 1e150 or below 1e-150.
     /// </exception>
-    public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, int period)
+    public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, int period, bool trend = false)
     {
         if (period is < 2 or > LongestPeriod)
             throw new ArgumentOutOfRangeException(
                 nameof(period), period, $"period must be from 2 to {LongestPeriod}. For days, use 7 for the week");
 
-        return FitChecked(values, period);
+        return FitChecked(values, period, trend);
     }
 
-    private static ExponentialSmoothing FitChecked(ReadOnlySpan<double> values, int period)
+    private static ExponentialSmoothing FitChecked(ReadOnlySpan<double> values, int period, bool trend)
     {
-        var fewest = Math.Max(2 * period, 5);
+        // a season and a trend have period + 1 unknowns in the start and 3 weights, so with period + 4 values nothing
+        // would be left to judge the errors by. A trend alone has 2 and 2
+        var fewest = Math.Max(2 * period, trend && period > 1 ? period + 5 : 5);
         if (values.Length < fewest)
             throw new ArgumentException(
-                $"At least {fewest} values are required, but there are {values.Length}", nameof(values));
+                $"At least {fewest} values are required{(trend ? " with a trend" : "")}, but there are {values.Length}",
+                nameof(values));
         CheckNoGaps(values, period);
 
         // a constant added to every value only moves the level, so measure from the first value. Otherwise the misses
@@ -119,14 +155,7 @@ public sealed class ExponentialSmoothing
         var first = values[0];
         var series = Vector<double>.From(values) - first;
 
-        // a trend is two more unknowns: how fast the series rises at first, and a weight. Forecasts of a series that
-        // has none are worse with it, so it has to earn its place
-        var level = FitWeights(series, first, period, hasTrend: false);
-        if (values.Length < period + 7) return level; // too few to judge a trend by: AICc would divide by 0
-
-        var trend = FitWeights(series, first, period, hasTrend: true);
-
-        return trend._criterion < level._criterion ? trend : level;
+        return FitWeights(series, first, period, trend);
     }
 
     private static void CheckNoGaps(ReadOnlySpan<double> values, int period)

@@ -43,7 +43,9 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
     /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
-    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close.
+    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close. Or
+    /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
+    /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
     public static Qr<T> Factorize(Matrix<T> a)
     {
@@ -141,6 +143,10 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
     /// </summary>
+    /// <remarks>
+    /// An unknown whose part of $Ax$ is small beside the others can be all rounding error, and this does not say so.
+    /// The intercept of a line through points far from 0 is one. Measure the points from their mean then.
+    /// </remarks>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
     {
         if (b.Length != _directions.Columns)
