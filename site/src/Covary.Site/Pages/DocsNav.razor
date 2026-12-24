@@ -45,14 +45,16 @@
         </nav>
     </details>
 </div>
-@* not deferred: the tree is as the reader left it before the page is first drawn *@
-<script src="/tree.js"></script>
+@* in the page itself, as a browser can draw the closed tree while it waits for a file, and then the tree jumps *@
+@((MarkupString)$"<script>{SiteAssets.TreeScript}</script>")
 
 @code {
+    // the scrollbar shows only under the mouse, or it would flash on each page, where the script scrolls the tree
     private const string Tree =
         "text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 " +
         "md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[scrollbar-width:thin] " +
-        "md:[scrollbar-color:var(--color-line)_transparent] md:details-content:[content-visibility:visible]";
+        "md:[scrollbar-color:transparent_transparent] md:hover:[scrollbar-color:var(--color-line)_transparent] " +
+        "md:details-content:[content-visibility:visible]";
 
     // the one that is current keeps its weight, so no word changes width
     private const string Link =

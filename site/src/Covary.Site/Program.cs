@@ -82,6 +82,11 @@ foreach (var (address, html) in site.Pages)
     File.WriteAllText(file, SiteAssets.AddVersions(html, output));
 }
 
+foreach (var (address, text) in TextPages.Write(library))
+{
+    File.WriteAllText(Path.Combine(output, address[1..]), text);
+}
+
 // for search engines, which read a list with one address on each line
 var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != SearchPage.Address);
 File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(address => SiteSetup.Home + address));

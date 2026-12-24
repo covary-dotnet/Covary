@@ -282,7 +282,7 @@ public class PageTests
         const string summary = """Of a<a href="/library/shapes/shape/"><code>Shape</code></a>.""";
         Assert.Contains($"<p>{summary}</p>", page);
         Assert.Contains($"<dd>{summary}</dd>", TestSite.ReadPage(site, "/library/shapes/"));
-        Assert.Contains("content=\"Of a Shape.\"", page);
+        Assert.Contains("content=\"Of a Shape. For C# and .NET.\"", page);
     }
 
     [Fact]
@@ -315,6 +315,7 @@ public class PageTests
             .SelectMany(page => Regex.Matches(page.Value, " id=\"([^\"]+)\"")
                 .Select(id => $"{page.Key}#{id.Groups[1].Value}"))
             .Concat(pages.Keys)
+            .Concat(TextPages.Write(library).Keys)
             .ToHashSet();
         var links = pages
             .SelectMany(page => Regex.Matches(page.Value, "(?:href|src)=\"([^\"]*)\"")
