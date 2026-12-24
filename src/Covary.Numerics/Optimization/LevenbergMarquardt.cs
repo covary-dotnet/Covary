@@ -9,7 +9,7 @@ namespace Covary.Numerics.Optimization;
 /// </summary>
 internal static class LevenbergMarquardt
 {
-    // the hardest of NIST's test problems takes about 800
+    // MGH17, the longest that it solves of NIST's test problems, takes about 900
     private const int MaximumSteps = 2000;
 
     /// <summary>
@@ -155,7 +155,12 @@ internal static class LevenbergMarquardt
                 if (ChangesByHalf(j, jacobian, last)) throw NotConverged(parameters);
             }
 
-            return (answer, answerResiduals, qr);
+            CheckFiniteDerivatives(last, answer);
+
+            // the standard errors need the derivatives at the answer, and not those of one step before it
+            var atAnswer = Qr<double>.TryFactorize(last, out dependent) ?? throw NotDistinct(dependent, answer);
+
+            return (answer, answerResiduals, atAnswer);
         }
 
         // the step leaves out the second derivatives of the curve. They matter where the points are far from it, and
