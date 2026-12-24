@@ -145,8 +145,7 @@ public sealed class GaussianProcessTrainer(
                 "The log marginal likelihood or its gradient was not finite. Start with a larger noise variance, or " +
                 "use a smaller learning rate if the optimiser has one");
 
-        var trainedModel = start.WithLogSettings(result.Position);
-        trainedModel.NeedsStandardErrors = standardErrors is not null;
+        var trainedModel = start.WithLogSettings(result.Position, requiresStandardErrors: standardErrors is not null);
 
         // this throws too, such as after a run that stopped early, with almost no noise for noisy observations
         var posterior = trainedModel.Condition(x, y, standardErrors);

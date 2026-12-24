@@ -36,8 +36,11 @@ public sealed class GaussianProcess(
         : throw new ArgumentOutOfRangeException(
             nameof(noiseVariance), noiseVariance, "noiseVariance must be finite and at least 0");
 
-    /// <summary>True after training with standard errors, as NoiseVariance is then only what is on top.</summary>
-    internal bool NeedsStandardErrors { get; set; }
+    /// <summary>
+    /// True after training with standard errors. NoiseVariance is then only what comes on top of them, so Fit and Train
+    /// throw if the observations have none.
+    /// </summary>
+    public bool RequiresStandardErrors { get; private init; }
 
     /// <summary>The prior mean stays fixed while training the kernel and noise variance.</summary>
     public IMeanFunction Mean { get; } = mean ?? new ZeroMean();
@@ -187,7 +190,11 @@ public sealed class GaussianProcess(
     }
 
     /// <summary>Makes the same model with different settings, in the order of LogSettings.</summary>
-    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings)
+    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings) =>
+        WithLogSettings(logSettings, RequiresStandardErrors);
+
+    /// <summary>The same, for a model that was trained with standard errors or without.</summary>
+    internal GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings, bool requiresStandardErrors)
     {
         if (logSettings.Length != Kernel.SettingCount + 1)
             throw new ArgumentException(
@@ -203,14 +210,14 @@ public sealed class GaussianProcess(
 
         return new GaussianProcess(Kernel.WithLogSettings(kernelSettings), noise, Mean)
         {
-            NeedsStandardErrors = NeedsStandardErrors
+            RequiresStandardErrors = requiresStandardErrors
         };
     }
 
     /// <summary>Checks the observations first, as one NaN in y makes every predicted mean NaN.</summary>
     internal void CheckObservations(Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
-        if (NeedsStandardErrors && standardErrors is null)
+        if (RequiresStandardErrors && standardErrors is null)
             throw new InvalidOperationException(
                 "This model was trained with standard errors. Pass those of these observations too, as in " +
                 "Fit(x, y, standardErrors), or make a new GaussianProcess with the noise variance that you expect");
