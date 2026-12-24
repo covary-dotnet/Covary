@@ -41,11 +41,11 @@ let OptimizersWithAGradient_ThroughTheirInterface_FindTheBottom () =
 [<Fact>]
 let Bfgs_WithAGradientFromCovary_FindsTheBottom () =
     // the same bowl, written once with Dual
-    let two = Dual.op_Implicit 2.0
+    let one, two = Dual.op_Implicit 1.0, Dual.op_Implicit 2.0
     let search = Bfgs<float>(1e-6, 100)
 
     isTheBottom (
-        search.Minimize((fun p -> Gradient.At((fun q -> (q[0] - two / two) ** two + (q[1] - two) ** two), p)), start))
+        search.Minimize((fun p -> Gradient.At((fun q -> (q[0] - one) ** two + (q[1] - two) ** two), p)), start))
 
 [<Fact>]
 let LimitedMemoryBfgs_WithAndWithoutAGradient_KeepsToTheLimits () =

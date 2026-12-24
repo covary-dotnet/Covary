@@ -149,7 +149,7 @@ let Train_FromEveryInput_KeepsTheBestStart () =
         Assert.Equal(0.9, result.Posterior.Predict(2.0).Mean, 0.1)
         Assert.True(Object.ReferenceEquals(result.Optimization, result.Starts[result.BestStart].Optimization))
         Assert.True result.FollowsReadings
-        Assert.True(result.Model.NoiseVariance >= 0.0)
+        Assert.IsType<Rbf>(result.Model.Kernel) |> ignore
 
 [<Fact>]
 let Results_MadeByHand_KeepTheirParts () =

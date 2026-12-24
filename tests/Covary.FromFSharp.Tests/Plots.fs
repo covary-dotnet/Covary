@@ -59,29 +59,43 @@ let Groups_WithNames_AreWrittenBelow () =
         Assert.Contains($">{name}<", bars.ToSvg())
         Assert.Contains($">{name}<", boxes.ToSvg())
 
+/// How many lines and areas a picture has in its paths. Each begins with an M.
+let lines (plot: Plot) = plot.ToSvg() |> Seq.filter (fun letter -> letter = 'M') |> Seq.length
+
 [<Fact>]
 let FunctionsOfTwoVariables_WithPlainTuples_AreDrawn () =
     // a tuple written out here becomes a struct tuple, as these methods have no overloads
-    let plot = Plot(EqualScales = true)
-    plot.HeatMap((fun x y -> x * y), (-2.0, 2.0), (-2.0, 2.0))
-    plot.Contours((fun x y -> x * y), (-2.0, 2.0), (-2.0, 2.0))
-    plot.VectorField((fun x y -> (y, x)), (-2.0, 2.0), (-2.0, 2.0), color = PlotColor.White)
-    plot.SlopeField((fun x _ -> x), x = (-2.0, 2.0), y = (-2.0, 2.0))
+    let square () = Plot(XLimits = struct (-2.0, 2.0), YLimits = struct (-2.0, 2.0))
+    let heights, contours, vectors, slopes = square (), square (), square (), square ()
+    heights.HeatMap((fun x y -> x * y), (-2.0, 2.0), (-2.0, 2.0))
+    contours.Contours((fun x y -> x * y), (-2.0, 2.0), (-2.0, 2.0))
+    vectors.VectorField((fun x y -> (y, x)), (-2.0, 2.0), (-2.0, 2.0), color = PlotColor.Rust)
+    slopes.SlopeField((fun x _ -> x), x = (-2.0, 2.0), y = (-2.0, 2.0))
 
-    Assert.StartsWith("<svg", plot.ToSvg())
+    // an empty plot has only the lines of its grid
+    for plot in [ heights; contours; vectors; slopes ] do
+        Assert.InRange(lines plot, lines (square ()) + 5, 100_000)
 
 [<Fact>]
 let Shapes_WithPlainTuples_AreDrawn () =
     let plot = Plot(EqualScales = true, Axes = false)
     let corners = [| struct (0.0, 0.0); struct (1.0, 0.0); struct (0.0, 1.0) |]
-    plot.Segment((0.0, 0.0), (1.0, 1.0), width = 3.0)
-    plot.Arrow((0.0, 0.0), ``to`` = (1.0, 1.0))
+    plot.Segment((0.0, 0.0), (1.0, 1.0), color = PlotColor.Rust, width = 3.0)
+    plot.Arrow((0.0, 0.0), ``to`` = (1.0, 1.0), color = PlotColor.Green)
     plot.Circle((0.5, 0.5), radius = 0.2, outline = PlotColor.Ink)
     plot.Rectangle((0.0, 0.0), 1.0, 0.5, fill = PlotColor.Apricot)
     plot.Polygon(corners, fill = PlotColor.Blue)
     plot.Text((0.5, 0.5), "middle", size = 12.0)
 
-    Assert.Contains("middle", plot.ToSvg())
+    // each has a colour of its own, and an arrow is a line with a triangle
+    let svg = plot.ToSvg()
+    Assert.Matches($"<path [^>]*{PlotColor.Rust}", svg)
+    Assert.Matches($"<path [^>]*{PlotColor.Green}", svg)
+    Assert.Matches($"<polygon [^>]*{PlotColor.Green}", svg)
+    Assert.Matches($"<ellipse [^>]*{PlotColor.Ink}", svg)
+    Assert.Matches($"<polygon [^>]*{PlotColor.Apricot}", svg)
+    Assert.Matches($"<polygon [^>]*{PlotColor.Blue}", svg)
+    Assert.Contains(">middle<", svg)
 
 [<Fact>]
 let Dates_OnTheAxis_BecomeNumbers () =
@@ -91,7 +105,7 @@ let Dates_OnTheAxis_BecomeNumbers () =
 
     Assert.True plot.DateX
     Assert.Equal(Plot.ToX day, Plot.ToX(DateTime(2024, 3, 1)))
-    Assert.StartsWith("<svg", plot.ToSvg())
+    Assert.Contains("Mar", plot.ToSvg())
 
 [<Fact>]
 let PlotColor_FromItsParts_IsTheSame () =

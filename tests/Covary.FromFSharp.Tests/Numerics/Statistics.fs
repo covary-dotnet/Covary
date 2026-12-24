@@ -210,8 +210,9 @@ let Inputs_FromRecordsOfFSharp_MakeATable () =
 
 [<Fact>]
 let SkipMissing_WithAnOptionOfFSharp_SkipsNone () =
-    // None is null once it is an object. The last argument is params in C#, and F# needs it, also when it is empty
-    let price: Func<House, obj> = Func<_, _>(fun house -> box house.Price)
+    // SkipMissing does not look inside an option, so make it a Nullable. The last argument is params in C#, and F#
+    // needs it, also when it is empty
+    let price: Func<House, obj> = Func<_, _>(fun house -> box (Option.toNullable house.Price))
     let area: Func<House, obj> = Func<_, _>(fun house -> box house.Area)
     let struct (kept, skipped) = houses.SkipMissing(price, ReadOnlySpan [| area |])
 

@@ -169,7 +169,9 @@ let Plots_FunctionOfTwoVariables () =
     map.Contours(f, (-2.0, 2.0), (-2.0, 2.0))
     map.VectorField((fun x y -> (-2.0 * x * f x y, -4.0 * y * f x y)), (-2.0, 2.0), (-2.0, 2.0), PlotColor.White)
 
-    Assert.StartsWith("<svg", saved (fun path -> map.Save(path, width = 640, height = 560)))
+    // the arrows are the only white lines
+    let svg = saved (fun path -> map.Save(path, width = 640, height = 560))
+    Assert.Contains($"stroke=\"{PlotColor.White}\"", svg)
 
 [<Fact>]
 let Data_Csv () =

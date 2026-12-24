@@ -41,7 +41,8 @@ let ContinuousDistributions_ThroughTheirInterface_AgreeWithThemselves () =
         Assert.Equal(10, distribution.Sample(Random 1, count = 10).Length)
         Assert.True(Double.IsFinite(distribution.Sample(Random 1)))
 
-/// Checks a distribution of whole numbers, whose methods have to have these names and types.
+/// Checks a distribution of whole numbers. They share no interface, so this lists the methods that 'D has to have, and
+/// inline copies the calls for each distribution.
 let inline checkCounts<'D
     when 'D: (member Probability: int -> float)
     and 'D: (member LogProbability: int -> float)
@@ -58,7 +59,7 @@ let inline checkCounts<'D
     Assert.InRange(distribution.CumulativeProbability value, 0.4, 1.0)
     Assert.Equal(10, distribution.Sample(Random 1, 10).Length)
 
-/// One draw apart, as F# takes a method only once in a list like the one above.
+/// The other Sample, for one draw. It is on its own because F# allows no two methods with one name in such a list.
 let inline drawOne<'D when 'D: (member Sample: Random -> int)> (distribution: 'D) = distribution.Sample(Random 1)
 
 [<Fact>]
@@ -123,22 +124,14 @@ let LogDensities_WithDual_GiveTheirDerivative () =
     check (Uniform(0.0, 1.0).LogDensity)
 
 [<Fact>]
-let Fit_ToPositiveValues_GivesADistributionOfThatKind () =
-    // the mean of these is the mean of the values
+let Fit_ToPositiveValues_KeepsTheirMean () =
+    // the mean of each fit is the mean of the values
     let mean = Array.average values
     Assert.Equal(mean, Exponential.Fit(values).Mean, 1e-9)
     Assert.Equal(mean, Gamma.Fit(values).Mean, 1e-6)
     Assert.Equal(mean, InverseGaussian.Fit(values).Mean, 1e-9)
     Assert.Equal(mean, Normal.Fit(values).Mean, 1e-9)
     Assert.Equal(values |> Array.averageBy log, LogNormal.Fit(values).Log.Mean, 1e-9)
-
-    // for these the settings only have to make sense
-    let shares = values |> Array.map (fun x -> x / 4.0)
-    Assert.True(Beta.Fit(shares).A > 0.0)
-    Assert.True(GeneralizedExtremeValue.FitGumbel(values).Scale > 0.0)
-    Assert.True(Laplace.Fit(values).Scale > 0.0)
-    Assert.True(Pareto.Fit(values, min = 0.5).Shape > 0.0)
-    Assert.True(Weibull.Fit(values).Shape > 0.0)
 
 [<Fact>]
 let Fit_ToCounts_TakesWholeNumbers () =
@@ -148,11 +141,16 @@ let Fit_ToCounts_TakesWholeNumbers () =
     Assert.Equal(0.5, Geometric.Fit(counts).SuccessProbability, 1e-12)
 
 [<Fact>]
-let Fit_ToExtremes_ComesNearTheirDistribution () =
+let Fit_ToValuesOfADistribution_ComesNearIt () =
     // 200 values that are spread evenly over the distribution, so the fit has to find it again
     let evenly (distribution: IContinuousDistribution) =
         Array.init 200 (fun i -> distribution.Quantile((float i + 0.5) / 200.0))
 
+    Assert.Equal(2.0, Beta.Fit(evenly (Beta(2.0, 3.0))).A, 0.1)
+    Assert.Equal(2.0, Laplace.Fit(evenly (Laplace(0.0, 2.0))).Scale, 0.1)
+    Assert.Equal(3.0, Pareto.Fit(evenly (Pareto(3.0, 1.0)), min = 1.0).Shape, 0.1)
+    Assert.Equal(2.0, Weibull.Fit(evenly (Weibull(2.0, 1.0))).Shape, 0.1)
+    Assert.Equal(2.0, GeneralizedExtremeValue.FitGumbel(evenly (GeneralizedExtremeValue(0.0, 2.0, 0.0))).Scale, 0.1)
     Assert.Equal(1.0, GeneralizedExtremeValue.Fit(evenly (GeneralizedExtremeValue(0.0, 1.0, 0.1))).Scale, 0.1)
     Assert.Equal(1.0, GeneralizedPareto.Fit(evenly (GeneralizedPareto(0.0, 1.0, 0.1)), threshold = 0.0).Scale, 0.1)
 
