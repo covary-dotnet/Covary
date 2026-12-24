@@ -82,7 +82,7 @@ public static class NonNegativeLeastSquares
     {
         var fit = free.Count == 0 ? null : Factorize(a, free);
         var columns = ColumnsOf(a, free);
-        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveClosest(v);
+        Vector<T> Unexplained(Vector<T> v) => fit is null ? v : v - columns * fit.SolveOnce(v);
 
         // the residual is what the free columns cannot explain of b, and part is what they cannot explain of a held one
         // only that part is new. The more it points the way of the residual, the closer the fit gets
@@ -114,7 +114,7 @@ public static class NonNegativeLeastSquares
     {
         while (free.Count > 0)
         {
-            var fit = Factorize(a, free).SolveClosest(b);
+            var fit = Factorize(a, free).SolveOnce(b);
 
             // from x towards the fit, x[j] reaches 0 after the share x[j] / (x[j] - fit[k]) of the way
             var (share, first) = (T.One, -1);

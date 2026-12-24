@@ -175,7 +175,7 @@ public sealed class LinearRegression
         // for (0, 1), (1, 2), (2, 6) the means are 1 and 3, so x becomes -1, 0, 1 and y becomes -2, -1, 3
         // the slope is (2 + 0 + 3) / (1 + 0 + 1) = 2.5, and the residuals are 0.5, -1, 0.5
         var qr = Qr<double>.TryFactorize(centeredX, out var dependent) ?? throw NotIndependent(dependent);
-        var slopes = qr.SolveClosest(centeredY);
+        var slopes = qr.SolveOnce(centeredY);
         var scaledResiduals = centeredY - centeredX * slopes;
 
         // the mean of a timestamp is rounded, which moves the whole line a little. The residuals then have a mean that
@@ -276,7 +276,7 @@ public sealed class LinearRegression
         var part = _centeredX * Vector<double>.Create(
             Slopes.Length, j => j >= first && j < first + count ? _slopes[j] : 0);
         var others = WithoutInputs(_centeredX, first, count);
-        var lost = part - others * Qr<double>.Factorize(others).SolveClosest(part);
+        var lost = part - others * Qr<double>.Factorize(others).SolveOnce(part);
 
         // the residuals are orthogonal to every input, and so to what is lost. By Pythagoras, a fit without these
         // inputs has a sum of squared residuals that is larger by the square of its length
