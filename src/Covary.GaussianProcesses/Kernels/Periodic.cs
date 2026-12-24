@@ -2,16 +2,22 @@ using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.GaussianProcesses.Kernels;
 
-/// <summary>Also called the exp-sine-squared kernel. Its curves repeat exactly after every period.</summary>
+/// <summary>
+/// The periodic kernel, also called exp-sine-squared: $k = \sigma^2 \exp(-2 \sin^2(\pi (x - x') / p) / \ell^2)$, for a
+/// period $p$, a length scale $\ell$ and a variance $\sigma^2$. Its curves repeat exactly after every period.
+/// </summary>
+/// <param name="lengthScale">The length scale $\ell$. A smaller one allows more variation within each period.</param>
+/// <param name="period">The period $p$, in the units of $x$.</param>
+/// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>
 public sealed class Periodic(double lengthScale, double period, double variance) : Kernel
 {
     /// <summary>Has no units, as it divides a sine. A smaller one allows more variation within each period.</summary>
     public double LengthScale { get; } = CheckSetting(lengthScale, nameof(lengthScale));
 
-    /// <summary>In the units of x. The curves repeat after this distance.</summary>
+    /// <summary>In the units of $x$. The curves repeat after this distance.</summary>
     public double Period { get; } = CheckSetting(period, nameof(period));
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     internal override bool IsKnownSymmetric => true;

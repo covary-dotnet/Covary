@@ -7,8 +7,8 @@ using Covary.Numerics.Statistics;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// The posterior distribution of a Gaussian process, given some observations: it predicts the curve, and how uncertain
-/// it is.
+/// The posterior distribution of a Gaussian process, $p(f \mid X, y)$ for observations $y$ at the points $X$: it
+/// predicts the curve, and how uncertain it is.
 /// </summary>
 public abstract class Posterior
 {
@@ -45,12 +45,12 @@ public abstract class Posterior
 
     /// <summary>
     /// The log of the density that the prior, noise included, gives to these observations. Higher is better when
-    /// comparing settings, or standard errors, for the same x and y.
+    /// comparing settings, or standard errors, for the same $x$ and $y$.
     /// </summary>
     public double LogMarginalLikelihood { get; }
 
     /// <summary>
-    /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
+    /// The noise that Fit used for each observation, in the units of $y$ squared: NoiseVariance of the model plus the
     /// square of the standard error, or what rounding makes if that is more.
     /// </summary>
     public Vector<double> NoiseVariances => Vector<double>.Create(X.Rows, Noise.At);
@@ -173,7 +173,7 @@ public abstract class Posterior
 
     /// <summary>The same for a point with several inputs.</summary>
     /// <param name="x">The point, with a value for each input.</param>
-    /// <param name="standardError">In the units of y and above 0. It is not a probability, such as 0.95.</param>
+    /// <param name="standardError">In the units of $y$ and above 0. It is not a probability, such as 0.95.</param>
     /// <exception cref="CalculationException">
     /// The prediction is not finite, or the noise variance is too small for the observations.
     /// </exception>
@@ -240,8 +240,8 @@ public abstract class Posterior
     }
 
     /// <summary>
-    /// Predicts each observation from all the others, in their order and with the noise included. This is
-    /// leave-one-out cross-validation: compare it with y to see how good the model is at values it has not seen.
+    /// Predicts each observation from all the others, in their order and with the noise included. This is leave-one-out
+    /// cross-validation: compare it with $y$ to see how good the model is at values it has not seen.
     /// </summary>
     /// <remarks>
     /// Training has used every observation, so a trained model looks better here than it is: with 15 observations, 96%

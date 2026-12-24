@@ -25,7 +25,7 @@ public sealed partial class Plot
         Add(new Arrow(from, to, color ?? PlotColor.Ink));
 
     /// <summary>
-    /// Draws a circle, which is round when Axes is false or EqualScales is true. Otherwise x and y have their own
+    /// Draws a circle, which is round when Axes is false or EqualScales is true. Otherwise $x$ and $y$ have their own
     /// scales, and it is stretched to match them.
     /// </summary>
     /// <remarks>With no fill and no outline, it is outlined in ink.</remarks>

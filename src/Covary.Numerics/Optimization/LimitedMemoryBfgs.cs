@@ -5,14 +5,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Optimization;
 
 /// <summary>
-/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For n unknowns Bfgs keeps an n by n
-/// matrix, and this keeps the last 10 steps. It can also keep each input within limits.
+/// The L-BFGS method: BFGS with a limited memory, for thousands of unknowns. For $n$ unknowns Bfgs keeps an
+/// $n \times n$ matrix, and this keeps the last 10 steps. It can also keep each input within limits.
 /// </summary>
 /// <remarks>
-/// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
-/// It stops in the nearest valley. If there are many, <see cref="DifferentialEvolution"/> searches a whole box.
-/// If the objective throws a CalculationException at every length of a step, the search ends with NoFurtherProgress,
-/// and the message is lost.
+/// Converged means that the norm of the gradient, $\lVert \nabla f \rVert$, is at most the tolerance, so scale the
+/// tolerance with the objective. It stops in the nearest valley. If there are many, <see cref="DifferentialEvolution"/>
+/// searches a whole box. If the objective throws a CalculationException at every length of a step, the search ends with
+/// NoFurtherProgress, and the message is lost.
 /// </remarks>
 public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>
@@ -37,17 +37,18 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
         Minimize(objective, initial, Limits<T>.None(initial.Length));
 
     /// <summary>
-    /// Searches for a minimum with every input from lower[i] to upper[i], and never asks for a value outside. Leave one
-    /// of them out, or [], if there is no limit on that side, and name the other, as in upper: highest. Or use an
-    /// infinity for an input without a limit. Two equal limits hold an input where it is.
+    /// Searches for a minimum with every input from <c>lower[i]</c> to <c>upper[i]</c>, and never asks for a value
+    /// outside. Leave one of them out, or <c>[]</c>, if there is no limit on that side, and name the other, as in
+    /// <c>upper: highest</c>. Or use an infinity for an input without a limit. Two equal limits hold an input where it
+    /// is.
     /// </summary>
     /// <remarks>
     /// Converged then means that the gradient is within the tolerance once the inputs that a limit holds are left out:
     /// those that are on it, and where the objective only gets lower beyond it. Such an input is exactly equal to its
     /// limit in the result, and its gradient there is not 0.
     /// <para>
-    /// For x^2 with x at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but x may not
-    /// go there. Moving the limit by a small d would change the lowest value by about 6 * d.
+    /// For $x^2$ with $x$ at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but $x$ may
+    /// not go there. Moving the limit by a small $d$ would change the lowest value by about $6 d$.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -63,12 +64,13 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     /// <summary>
     /// The same for a function that gives only its value, such as a cost worked out with Math. The gradient is
     /// estimated from values close by, within the limits or on them. So start further inside if the objective has no
-    /// value on a limit, as log(x) has none at 0.
+    /// value on a limit, as $\log(x)$ has none at 0.
     /// </summary>
     /// <remarks>
-    /// Each step asks for at least 2 * n + 1 values for n inputs, so write a gradient if there are many. Scale the
-    /// inputs to a size near 1, as the estimate looks 6e-6 to each side (in double), and divide the objective by its
-    /// usual size. An input held by two equal limits has a gradient of 0, as there is no value beside it to compare.
+    /// Each step asks for at least $2 n + 1$ values for $n$ inputs, so write a gradient if there are many. Scale the
+    /// inputs to a size near 1, as the estimate looks $6 \times 10^{-6}$ to each side (in double), and divide the
+    /// objective by its usual size. An input held by two equal limits has a gradient of 0, as there is no value beside
+    /// it to compare.
     /// <para>
     /// Converged then also means that the objective is higher 0.0025 to each side of each input, unless a limit is
     /// closer. If not, the Reason is NoFurtherProgress, as for a cost in whole cents, a flat floor, an input that

@@ -3,9 +3,13 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The rational quadratic kernel, a mixture of Rbf kernels with different length scales, for a curve with both slow and
-/// quick changes.
+/// The rational quadratic kernel, a mixture of Rbf kernels with different length scales:
+/// $k = \sigma^2 (1 + r^2 / 2\alpha)^{-\alpha}$, where $\sigma^2$ is the variance and $r$ the distance between two
+/// points in length scales. It suits a curve with both slow and quick changes.
 /// </summary>
+/// <param name="lengthScales">One length scale for each input, in its units.</param>
+/// <param name="alpha">The $\alpha$ of the formula. A small one mixes many length scales.</param>
+/// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>
 public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double alpha, double variance) : Kernel
 {
     private readonly Distance _distance = new(lengthScales);
@@ -18,14 +22,14 @@ public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double 
 
     /// <summary>
     /// One for each input, in its units. Two points this far apart in one input, and equal in the others, have a
-    /// covariance of 61% of the variance when alpha is large, and more when it is small.
+    /// covariance of 61% of the variance when $\alpha$ is large, and more when it is small.
     /// </summary>
     public double[] LengthScales => _distance.LengthScales;
 
     /// <summary>Has no units. A small one mixes many length scales, and a very large one gives almost an Rbf.</summary>
     public double Alpha { get; } = CheckSetting(alpha, nameof(alpha));
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;
