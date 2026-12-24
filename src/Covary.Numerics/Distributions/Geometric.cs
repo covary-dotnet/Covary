@@ -117,7 +117,7 @@ public sealed record Geometric
     {
         CheckFromZeroToBelowOne(probability, nameof(probability));
 
-        return Quantiles.FindWhole(probability, smallest: 1, CumulativeProbability);
+        return Quantiles.FindWhole(probability, smallest: 1, CumulativeProbability, ProbabilityAbove, Probability);
     }
 
     /// <summary>Draws one value.</summary>

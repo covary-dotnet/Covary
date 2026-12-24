@@ -43,11 +43,13 @@ internal static class Tails
 
         // then come back from the last value, as UpperTail does, while the value before it still has enough
         value += rest.Count - 1;
-        var above = rest.Pop();
-        while (rest.Count > 0 && Quantiles.Reaches(1 - above, probability))
+        var last = rest.Pop();
+        var above = last;
+        while (rest.Count > 0 && Quantiles.ReachesFromAbove(above, last, probability))
         {
             value--;
-            above += rest.Pop();
+            last = rest.Pop();
+            above += last;
         }
 
         return value;

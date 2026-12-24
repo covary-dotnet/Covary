@@ -123,7 +123,9 @@ public static class SampleStatistics
         /// the pairs $(x_i, y_i)$ are to a straight line, from -1 (falling) to 1 (rising). A curve can give 0, even
         /// when $x$ decides $y$ exactly.
         /// </summary>
-        /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
+        /// <exception cref="CalculationException">
+        /// $x$ or $y$ does not vary: its standard deviation is at most 1e-15 of its mean.
+        /// </exception>
         public double Correlation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
             var covariance = x.Covariance(y);

@@ -220,7 +220,7 @@ internal sealed class GroupLines
         var y = rows.Column(rows.Columns - 1);
         if (Qr<double>.TryFactorize(x, out _) is not { } qr) return null;
 
-        var coefficients = qr.SolveClosest(y);
+        var coefficients = qr.SolveOnce(y);
         var squaredMisses = (y - x * coefficients).SquaredNorm;
         var degreesOfFreedom = _readings - x.Columns;
 

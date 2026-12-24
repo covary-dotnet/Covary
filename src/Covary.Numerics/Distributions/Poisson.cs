@@ -105,7 +105,7 @@ public sealed record Poisson
     {
         CheckFromZeroToBelowOne(probability, nameof(probability));
 
-        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
+        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability, ProbabilityAbove, Probability);
     }
 
     /// <summary>Draws one value.</summary>
