@@ -517,6 +517,16 @@ public class GaussianProcessTests
     }
 
     [Fact]
+    public void PriorAndPredictJoint_WhenAMatrixCannotHoldTheCovariances_ThrowArgumentException()
+    {
+        var points = new double[46_341];
+        var model = new GaussianProcess(new Matern52(1, 1), 0.1);
+
+        Assert.Contains("46341 points", Assert.Throws<ArgumentException>("points", () => model.Prior(points)).Message);
+        Assert.Throws<ArgumentException>("points", () => model.Fit([0], [1]).PredictJoint(points));
+    }
+
+    [Fact]
     public void LogMarginalLikelihood_WhenLengthScaleIsSensible_ReturnsHigherScore()
     {
         var x = Enumerable.Range(0, 20).Select(i => i * 0.5).ToArray();

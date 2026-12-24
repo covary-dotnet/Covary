@@ -96,7 +96,7 @@ internal sealed class StateSpacePosterior : Posterior
                 Condition(covariance, PrecisionOf(noise[i])));
 
             // log p(a, b) = log p(a) + log p(b given a)
-            score -= (error * (error / variance) + Math.Log(2 * Math.PI * variance)) / 2;
+            score -= (error * (error / variance) + Math.Log(2 * Math.PI) + Math.Log(variance)) / 2;
         }
 
         return score;
@@ -243,7 +243,8 @@ internal sealed class StateSpacePosterior : Posterior
     /// <summary>What later observations say about the state one step before.</summary>
     private static Evidence MoveBack(Evidence later, (StateMatrix F, StateMatrix Q) step)
     {
-        // they know F * s + noise with the covariance J^-1, where s is the state before, and so F * s with J^-1 + Q
+        // let s be the state before the step. They know the state after it, F * s + noise, with the covariance J^-1,
+        // and so F * s with J^-1 + Q
         var (f, q) = step;
         var back = f.Transpose();
 

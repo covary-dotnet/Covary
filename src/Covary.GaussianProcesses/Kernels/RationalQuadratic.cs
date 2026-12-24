@@ -8,7 +8,7 @@ namespace Covary.GaussianProcesses.Kernels;
 /// </summary>
 /// <remarks>
 /// The time of a fit grows with the cube of the number of observations. With one input and more than about 1,000 of
-/// them, <see cref="Matern52"/> is far faster.
+/// them, <see cref="Matern52"/> is far faster, but it is another model, with one length scale.
 /// </remarks>
 public sealed class RationalQuadratic(ReadOnlySpan<double> lengthScales, double alpha, double variance) : Kernel
 {

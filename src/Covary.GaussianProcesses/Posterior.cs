@@ -241,14 +241,15 @@ public abstract class Posterior
             throw new ArgumentException(
                 $"The number of inputs is {X.Columns} in the observations, but {points.Columns} here", nameof(points));
         Model.CheckPoints(points, nameof(points));
+        GaussianProcess.CheckRoomForPairs(points, nameof(points));
 
         var priorMean = Model.MeanAt(points);
         var (shift, covariance) = CurveAt(points);
         var mean = Vector<double>.Create(points.Rows, i => CheckPredictionIsFinite(priorMean[i] + shift[i], i));
 
-        // the covariance came from a subtraction, so its rounding errors are about 1e-16 of the prior variances
-        // near an observation the answer can be a million times smaller than those, and judging the errors against that
-        // small answer would reject good models
+        // with the Cholesky, the covariance came from a subtraction, so its rounding errors are about 1e-16 of the
+        // prior variances. Near an observation the answer can be a million times smaller than those, and judging the
+        // errors against that small answer would reject good models
         var priorVariances = Vector<double>.Create(
             points.Rows, i => Model.Kernel.Covariance(points.Row(i), points.Row(i)));
 

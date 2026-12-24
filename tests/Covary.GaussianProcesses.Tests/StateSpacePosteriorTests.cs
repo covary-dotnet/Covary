@@ -211,6 +211,23 @@ public class StateSpacePosteriorTests
         var exception = Assert.Throws<CalculationException>(() => model.Fit([0, 1, 2], [1, 2, 3], [0.1, 1e200, 0.1]));
 
         Assert.Contains("x[1] and x[1]", exception.Message);
+
+        // the square of this one is 1e308, which a double can hold
+        var last = model.Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
+        var expected = new GaussianProcess(new Matern52(1, 1).On(0), 0.1).Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
+        Assert.Equal(expected.LogMarginalLikelihood, last.LogMarginalLikelihood, precision: 9);
+        Assert.Equal(expected.Predict(1).Mean, last.Predict(1).Mean, precision: 12);
+    }
+
+    [Fact]
+    public void Fit_WhenTheUnitsAreTooSmallForTheNoise_Throws()
+    {
+        // rounding makes noise of about 1e-314 here, and 1 / 1e-314 is infinite
+        Assert.Throws<CalculationException>(
+            () => new GaussianProcess(new Matern52(1, 1e-300), 0).Fit([0, 1, 2], [1e-150, 2e-150, 1e-150]));
+
+        var small = new GaussianProcess(new Matern52(1, 1e-200), 0).Fit([0, 1, 2], [1e-100, 2e-100, 1e-100]);
+        Assert.Equal(2, small.Predict(1).Mean / 1e-100, precision: 9);
     }
 
     [Theory]
@@ -245,6 +262,9 @@ public class StateSpacePosteriorTests
             var next = f * curve.Prior * f.Transpose() + q;
             for (var i = 0; i < curve.Size; i++) Assert.Equal(curve.Prior[i, i], next[i, i], precision: 14);
         }
+
+        // so far away nothing changes with the length scale, and it is not infinity * 0
+        Assert.Equal(0, curve.LengthScaleDerivative(1e200).F[0, 0], tolerance: 1e-290);
     }
 
     private static bool IsRefused(GaussianProcess model, double[] x, double[] y)

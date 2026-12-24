@@ -66,6 +66,7 @@ public sealed class GaussianProcess(
     public MultivariateNormal Prior(Matrix<double> points)
     {
         CheckPoints(points, nameof(points));
+        CheckRoomForPairs(points, nameof(points));
 
         // K_{i,j} is the covariance of the function values at points i and j
         // it is large for close points, so a sample gives them similar values. Drawn one at a time, from their
@@ -92,9 +93,9 @@ public sealed class GaussianProcess(
     /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
     /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
     /// <para>
-    /// The time grows with the cube of the number of observations, and more than 46,340 are an error. With one input,
-    /// Matern12, Matern32 and Matern52 are worked out another way, by a Kalman filter: the answer is the same, but the
-    /// time grows only with the number, and there is no limit.
+    /// The time grows with the cube of the number of observations, and more than 46,340 are an error. A Matern12,
+    /// Matern32 or Matern52 of one input, not combined with another kernel, is worked out another way, by a Kalman
+    /// filter: the answer is the same, but the time grows only with the number, and no matrix is needed.
     /// </para>
     /// <para>
     /// If some observations are surer than others, pass the standard error of each as a third argument.
@@ -165,7 +166,9 @@ public sealed class GaussianProcess(
         throw new CalculationException(Posterior.TooLittleNoise);
     }
 
-    /// <summary>Fits the model, or returns false if the covariance matrix is not positive definite.</summary>
+    /// <summary>
+    /// Fits the model, or returns false if a covariance is not finite or the noise is too small for the observations.
+    /// </summary>
     internal bool TryFit(
         Matrix<double> x, ReadOnlySpan<double> y, Vector<double> residuals, double[]? standardErrors,
         [NotNullWhen(true)] out Posterior? posterior)
@@ -175,8 +178,9 @@ public sealed class GaussianProcess(
             // a Matern curve of one input can be followed from left to right, with no covariance for every pair
             posterior = new StateSpacePosterior(this, curve, x, y, standardErrors, residuals);
 
-            // a standard error of 1e200 is finite, but its square is not
-            return posterior.NoiseVariances.ToArray().All(double.IsFinite);
+            // a standard error of 1e200 is finite, but its square is not. Noise of 1e-310 is above 0, but 1 / noise is
+            // infinite
+            return double.IsFinite(posterior.LogMarginalLikelihood);
         }
 
         posterior = null;
@@ -312,6 +316,15 @@ public sealed class GaussianProcess(
             if (!TensorPrimitives.IsFiniteAll(points.Row(i)))
                 throw new ArgumentException($"{name}[{i}] is {Describe(points.Row(i))}, but must be finite", name);
         }
+    }
+
+    /// <summary>Checks that a matrix can hold the covariance of every pair of points.</summary>
+    internal static void CheckRoomForPairs(Matrix<double> points, string name)
+    {
+        if (points.Rows > MostRows)
+            throw new ArgumentException(
+                $"{points.Rows} points need a covariance for every pair, and a matrix has room for {MostRows} points " +
+                "at most. Use fewer points", name);
     }
 
     /// <summary>The prior mean at each point.</summary>

@@ -47,7 +47,8 @@ internal sealed class MaternStateSpace
         for (var j = 1; j < size; j++) _powers[j] = 1.0 / j * (n * _powers[j - 1]);
 
         // noise enters the last number of the state, and at a distance u it has become g(u) = exp(A * u) * (0, 0, 1),
-        // which is exp(-u) * sum_j(u^j * c_j). So a step of z collects Q = q * integral_0^z(g(u) * g(u)^T du)
+        // which is exp(-u) * sum_j(u^j * c_j), where c_j is the last column of N^j / j!. So a step of z collects
+        // Q = q * integral_0^z(g(u) * g(u)^T du)
         // start with a step without end, where the integral of u^k * exp(-2u) is k! / 2^(k + 1)
         _noises = new StateMatrix[2 * size - 1];
         Array.Fill(_noises, new StateMatrix(size, size));

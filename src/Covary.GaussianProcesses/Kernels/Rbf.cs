@@ -10,7 +10,7 @@ namespace Covary.GaussianProcesses.Kernels;
 /// Two points one length scale apart in one input, and equal in the others, have a covariance of 61% of the variance.
 /// <para>
 /// The time of a fit grows with the cube of the number of observations. With one input and more than about 1,000 of
-/// them, <see cref="Matern52"/> is far faster, and its curves are only a little rougher.
+/// them, <see cref="Matern52"/> is far faster. It is another model: its curves can be differentiated only twice.
 /// </para>
 /// </remarks>
 public sealed class Rbf(ReadOnlySpan<double> lengthScales, double variance)
