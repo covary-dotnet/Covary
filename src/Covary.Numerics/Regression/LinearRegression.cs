@@ -135,7 +135,8 @@ public sealed class LinearRegression
     /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, so many answers are equally close.
+    /// An input does not vary, or is a linear combination of the others, to within about 1e-14 of its size, so many
+    /// answers are equally close.
     /// </exception>
     public static LinearRegression Fit(Matrix<double> x, ReadOnlySpan<double> y) => Fit(x, y, AllOne(y.Length));
 
