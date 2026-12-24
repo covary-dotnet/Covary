@@ -444,19 +444,19 @@ public class HypothesisTestMeanTests
                 AssertMean(share, result.PValue, share * (1 - share), Shuffles);
             }
         }
+    }
 
-        // every split, in whole numbers: the difference of the means times both counts is n * sum1 - n1 * total
-        static double ShareOfSplitsAsFarApart(double[] steps, int split)
-        {
-            var distances = Enumerable.Range(0, 1 << steps.Length)
-                .Where(chosen => BitOperations.PopCount((uint)chosen) == split)
-                .Select(chosen => steps.Where((_, i) => (chosen >> i & 1) == 1).Sum())
-                .Select(sum => Math.Abs(steps.Length * sum - split * steps.Sum()))
-                .ToArray();
+    // every split, in whole numbers: the difference of the means times both counts is n * sum1 - n1 * total
+    private static double ShareOfSplitsAsFarApart(double[] steps, int split)
+    {
+        var distances = Enumerable.Range(0, 1 << steps.Length)
+            .Where(chosen => BitOperations.PopCount((uint)chosen) == split)
+            .Select(chosen => steps.Where((_, i) => (chosen >> i & 1) == 1).Sum())
+            .Select(sum => Math.Abs(steps.Length * sum - split * steps.Sum()))
+            .ToArray();
 
-            // the first split has the lowest bits, and so the first values
-            return distances.Count(distance => distance >= distances[0]) / (double)distances.Length;
-        }
+        // the first split has the lowest bits, and so the first values
+        return distances.Count(distance => distance >= distances[0]) / (double)distances.Length;
     }
 
     [Fact]
@@ -504,6 +504,73 @@ public class HypothesisTestMeanTests
             [62.4 - 60, 63.8 - 61.5, 65.3 - 63], [66.5 - 64.4, 69.1 - 66.9, 71.2 - 68.9], new Random(1), 4_999);
 
         AssertMean(6 / 20.0, result.PValue, 6 / 20.0 * 14 / 20.0, 4_999);
+    }
+
+    [Fact]
+    public void Permutation_WhenChangesAreSmallBesideTheReadings_CountsTheTiesOfTheirDecimals()
+    {
+        // 0 0.2 0.1 against 0.2 0.2 0.4 0.2. The first group has the lowest sum that 3 of the 7 can have, 0.3. The 0,
+        // the 0.1 and any of the four 0.2s give it, so 4 of the 35 splits are as far apart
+        double[] first = [77.7 - 77.7, 75.1 - 74.9, 68.7 - 68.6];
+        double[] second = [74.9 - 74.7, 60.5 - 60.3, 65.9 - 65.5, 72.8 - 72.6];
+        Assert.NotEqual(first[1], second[0]);
+
+        const int Shuffles = 9_999;
+        var result = HypothesisTest.Permutation(first, second, new Random(1), Shuffles);
+
+        AssertMean(4 / 35.0, result.PValue, 4 / 35.0 * 31 / 35.0, Shuffles);
+    }
+
+    [Theory]
+    [InlineData(37, 10, 1)]
+    [InlineData(75, 10, 1)]
+    [InlineData(75, 10, 1000)] // kg to g, which makes the rounding 1000 times as large too
+    [InlineData(75, 10, 1e-6)]
+    [InlineData(300, 100, 1)]
+    [InlineData(1900, 10, 1)] // the largest change is about 1/4000 of the readings
+    public void Permutation_WhenValuesAreChanges_GivesTheShareOfAllSplits(int reading, int stepsPerUnit, double unit)
+    {
+        // each step is a change in the last decimal place of a reading, and is counted here as a whole number
+        double[][] samples = [[0, 2, 1, 2, 2, 4, 2, 5], [-3, 5, 0, 1, -1, 2, 6, -3], [7, 7, 7, 7, 7, 7, 7, 7]];
+        const int Shuffles = 1_999;
+
+        foreach (var steps in samples)
+        {
+            double[] values =
+            [
+                .. steps.Select((step, i) => (double)(reading * stepsPerUnit + 13 * i))
+                    .Zip(steps, (before, step) => (before + step) / stepsPerUnit - before / stepsPerUnit)
+                    .Select(change => change * unit)
+            ];
+            for (var split = 2; split <= 4; split++)
+            {
+                var share = ShareOfSplitsAsFarApart(steps, split);
+                var result = HypothesisTest.Permutation(values[..split], values[split..], new Random(1), Shuffles);
+
+                AssertMean(share, result.PValue, share * (1 - share), Shuffles);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-6)]
+    [InlineData(1e6)]
+    public void Permutation_WhenNoTwoSplitsAreAsFarApart_CountsOnlyThoseFurther(double unit)
+    {
+        // roots of primes have no ties, and neither does 1e-10 beside 1
+        double[] roots = [.. new[] { 2, 11, 3, 17, 5, 7, 13 }.Select(prime => Math.Sqrt(prime))];
+        double[][] samples = [roots, [1, 3e-10, 1e-10, 7e-10, 0]];
+        const int Shuffles = 4_999;
+
+        foreach (var sample in samples)
+        {
+            var share = ShareOfSplitsAsFarApart(sample, split: 2);
+            double[] values = [.. sample.Select(value => value * unit)];
+            var result = HypothesisTest.Permutation(values[..2], values[2..], new Random(1), Shuffles);
+
+            AssertMean(share, result.PValue, share * (1 - share), Shuffles);
+        }
     }
 
     [Fact]
