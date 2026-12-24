@@ -33,8 +33,9 @@ public static partial class DifferentialEquation
     /// </param>
     /// <remarks>
     /// Where slope jumps as y passes a value, end there with until and start again, because no tolerance notices that
-    /// jump. A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve
-    /// again with a tolerance 100 times smaller to see how many digits are right.
+    /// jump. If it jumps at 0 and y dies away, end once y is small, such as y &lt; 1e-12, because after that rounding
+    /// decides the sign of y. A change of slope shorter than 1/100 of the range can be missed. The errors of the steps
+    /// add up, so solve again with a tolerance 100 times smaller to see how many digits are right.
     /// <para>
     /// Each step solves simultaneous equations, one for each value of y, so its time grows with the cube of their
     /// number. A few hundred is about the most that is practical. slope has to give a number a little beside y too, not
@@ -144,9 +145,8 @@ public static partial class DifferentialEquation
         //
         // where y dies away to 1e-317, a move of 1e-8 * |y| is 0. One of 1e-8 would pass the bend of
         // log(Math.Max(1e-300, y)) and give a derivative of 7e10, not 0. Solving with that rounds y to 1e-24, and then
-        // the log jumps from -691 to -55. A shorter move rounds y by less: 1e-296 leaves far less than 1e-300, and it
-        // is long enough for a slope that jumps by 1e12 at 0
-        var jacobian = JacobianAt(slope, y, t, tolerance, size: 1e-288);
+        // the log jumps from -691 to -55. So move by at least 1e-308, because doubles below that begin to lose digits
+        var jacobian = JacobianAt(slope, y, t, tolerance, size: 1e-300);
         var (yNext, lessExact) = Extrapolate(parts => ImplicitEuler(slope, jacobian, y, t, next, parts));
 
         // the check below fails at every length for a very fast part, such as a sensor that follows a switch, because
@@ -267,11 +267,20 @@ public static partial class DifferentialEquation
 
         Vector<double> Slope(Vector<double> value) => SlopeAt(slope, t, value);
         var columns = DerivativesAt(Slope, y, atStart, size);
+
+        // if slope jumps at 0, as when a tank begins to drain, the jump divided by so tiny a move is infinite. Then
+        // move by 1e-8 * |y| after all, or by 1e-8 where that is 0
+        for (var j = 0; j < y.Length; j++)
+        {
+            if (!TensorPrimitives.IsFiniteAll(columns[j].AsSpan()))
+                columns[j] = DerivativeAt(Slope, y, atStart, j, size: 0);
+        }
+
         var failed = Array.FindIndex(columns, column => !TensorPrimitives.IsFiniteAll(column.AsSpan()));
         if (failed >= 0)
             throw new CalculationException(
                 $"slope has no value, or changes without limit, at t = {t} if y[{failed}] changes a little, to " +
-                $"{MovedALittle(y, failed, size)[failed]}. Keep the inside of a root or a log above 0, as with " +
+                $"{MovedALittle(y, failed)[failed]}. Keep the inside of a root or a log above 0, as with " +
                 "Math.Max(1e-300, y)");
 
         // near 0 a move of 1e-8 * |y| can round away: for (1 + y)^2 - 1 at y = 1e-9 it is 1e-17, and 1 + y stays the

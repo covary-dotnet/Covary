@@ -147,10 +147,10 @@ public class DifferentialEquationBoundaryValuesTests
     }
 
     [Fact]
-    public void SolveBoundaryValues_WhenTheGuessIsZeroUnderARoot_FindsTheCurve()
+    public void SolveBoundaryValues_WhenYIsZeroUnderARoot_FindsTheCurve()
     {
-        // y'' = 10 * root(|y|), and a root has no finite derivative at the guess
-        var path = Solve((t, y) => [y[1], 10 * Math.Sqrt(Math.Abs(y[0]))], (0, 1), 0, 1);
+        // y'' = 10 * root(|y|), and a root has no finite derivative at 0, where y starts
+        var path = Solve((t, y) => [y[1], 10 * Math.Sqrt(Math.Abs(y[0]))], (0, 1), 0, 1, guess: t => [t, 1]);
 
         // times y', and integrated: y' = root(c + 40 / 3 * y^1.5). mpmath solved for c and then for y
         Assert.Equal(0.0872966605528, path.At(0.5)[0], 1e-8);

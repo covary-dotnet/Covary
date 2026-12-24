@@ -498,12 +498,52 @@ public class DifferentialEquationStiffTests
     }
 
     [Fact]
+    public void SolveStiff_WhenTheLimitInALogIsTooSmall_SaysWhichToUse()
+    {
+        // y rounds to 0 long before double.Epsilon, 5e-324, so its log could be off by several percent
+        var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveStiff(
+            (_, y) => [-y[0], Math.Log(Math.Max(double.Epsilon, y[0]))], [1, 0], range: (0, 3000), 1e-8));
+
+        Assert.Contains("Math.Max(1e-300, y)", error.Message);
+    }
+
+    [Theory]
+    [InlineData(1e-306)]
+    [InlineData(1e-312)]
+    public void SolveStiff_WhenSlopeJumpsAtZeroJustBelowADyingValue_FollowsTheSideOfY(double left)
+    {
+        // y = exp(-1000 * t) stays above 0, so z' = 50 - 9 - z, and z = 41 * (1 - exp(-t))
+        var end = -Math.Log(left) / 1000;
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => [-1000 * y[0], 50 - 9 * Math.Sign(y[0]) - y[1]], [1, 0], range: (0, end), 1e-8);
+
+        Assert.Equal(41 * (1 - Math.Exp(-end)), path.Values[^1][1], 1e-6);
+    }
+
+    [Fact]
+    public void SolveStiff_WhenSlopeJumpsAtZeroAndYDiesAway_NeedsUntil()
+    {
+        // the same for longer. Once y is small, go on from z alone, on the side where y stays
+        var first = DifferentialEquation.SolveStiff(
+            (_, y) => [-1000 * y[0], 50 - 9 * Math.Sign(y[0]) - y[1]],
+            [1, 0],
+            range: (0, 100),
+            1e-8,
+            until: (_, y) => y[0] < 1e-12);
+        var second = DifferentialEquation.SolveStiff(
+            (_, z) => 41 - z, first.Values[^1][1], range: (first.Times[^1], 100), 1e-8);
+
+        Assert.Equal(41, second.Values[^1], 1e-6);
+    }
+
+    [Fact]
     public void SolveStiff_WhenSlopeIsNotSmoothAtTheStart_StillLeavesZero()
     {
-        // jumps from 0 up to 1e9, where y then grows on a straight line, and roots, where it settles
+        // jumps from 0 up to 4e19, where y then grows on a straight line, and roots, where it settles
         AssertEnds(100, y => y > 0 ? 10 : 1);
         AssertEnds(30, y => 5 - 2 * Math.Sign(y));
         AssertEnds(1e10, y => 2e9 - 1e9 * Math.Sign(y));
+        AssertEnds(6e20, y => y > 0 ? 6e19 : 1e20);
         AssertEnds(4, y => 1e6 * (2 - Math.Sqrt(y)));
         AssertEnds(8, y => 1e4 * (2 - Math.Cbrt(y)));
         AssertEnds(1e-3, y => 1 - 2 * y / (1e-3 + y));
