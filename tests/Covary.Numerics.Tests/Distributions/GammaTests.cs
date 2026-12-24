@@ -144,6 +144,19 @@ public class GammaTests
         Assert.Equal(0, gamma.Quantile(0));
     }
 
+    [Fact]
+    public void ProbabilityAboveAndQuantile_WhenShapeIsTiny_KeepTheirDigits()
+    {
+        // from mpmath. Nearly every value is close to 0, and shape * E1(x) is what is left above x
+        const double Above = 2.19383934417967786e-11;
+        Assert.Equal(Above, new Gamma(1e-10, rate: 2).ProbabilityAbove(0.5), 1e-14 * Above);
+        Assert.Equal(Above, new ChiSquared(2e-10).ProbabilityAbove(2), 1e-14 * Above);
+
+        // E1(0.923...) = 1/4, and 1 - 2^-42 is exact
+        var shape = Math.Pow(2, -40);
+        Assert.Equal(0.923095170412886697, new Gamma(shape, rate: 1).Quantile(1 - shape / 4), 1e-11);
+    }
+
     [Theory]
     [InlineData(1e12, 0.975, 1_000_001_959_964.9317)]
     [InlineData(1e18, 0.3, 999_999_999_475_599_487)]

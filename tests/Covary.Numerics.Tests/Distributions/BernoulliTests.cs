@@ -77,6 +77,17 @@ public class BernoulliTests
     }
 
     [Fact]
+    public void Quantile_WhenSuccessIsAlmostImpossible_IsOneForAProbabilityOfOne()
+    {
+        // 1 - 1e-20 rounds to 1, so 0 seems to be enough
+        var trial = new Bernoulli(1e-20);
+
+        Assert.Equal(1, trial.CumulativeProbability(0));
+        Assert.Equal(1, trial.Quantile(1));
+        Assert.Equal(0, trial.Quantile(Math.BitDecrement(1)));
+    }
+
+    [Fact]
     public void Sample_WhenDrawnManyTimes_MatchesTheProbability()
     {
         const int Count = 100_000;

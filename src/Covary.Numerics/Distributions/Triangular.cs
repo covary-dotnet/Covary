@@ -111,13 +111,20 @@ public sealed record Triangular : IContinuousDistribution
         CheckFromZeroToOne(probability, nameof(probability));
 
         // the left side has a share (mode - min) / width of the area. Below that, solve CornerArea = probability for
-        // the distance from min, and otherwise CornerArea = 1 - probability for the distance from max
+        // the distance from min. In the half of the right side next to max, solve CornerArea = 1 - probability for the
+        // distance from max
         var left = (Mode - Min) / _width;
         var right = (Max - Mode) / _width;
+        var pastMode = probability - left;
+        if (pastMode < 0) return Min + _width * Math.Sqrt(probability * left);
+        if (1 - probability <= right / 2) return Max - _width * Math.Sqrt((1 - probability) * right);
 
-        return probability < left
-            ? Min + _width * Math.Sqrt(probability * left)
-            : Max - _width * Math.Sqrt((1 - probability) * right);
+        // just past the mode, max minus a distance would lose the digits of a small answer, so measure from the mode
+        // a share u of the way to max covers a share s = 2u - u^2 of this side, so u = 1 - root(1 - s), and that is
+        // s / (1 + root(1 - s)), where nothing cancels
+        var s = pastMode / right;
+
+        return Mode + (Max - Mode) * s / (1 + Math.Sqrt(1 - s));
     }
 
     /// <summary>Inverse transform sampling: the quantile of a uniform draw.</summary>

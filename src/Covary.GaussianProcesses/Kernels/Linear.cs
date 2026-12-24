@@ -41,6 +41,7 @@ public sealed class Linear(double slopeVariance, double interceptVariance, doubl
         ? center
         : throw new ArgumentOutOfRangeException(nameof(center), center, "center must be finite");
 
+    internal override bool IsKnownSymmetric => true;
     public override int SettingCount => 2;
     public override Vector<double> LogSettings => [Math.Log(SlopeVariance), Math.Log(InterceptVariance)];
 

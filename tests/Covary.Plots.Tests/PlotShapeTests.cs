@@ -154,6 +154,120 @@ public class PlotShapeTests
         Assert.Equal([4, 4, 104, 4], Assert.Single(figure.Lines));
     }
 
+    [Theory]
+    [InlineData(1e17, 1)]
+    [InlineData(-1e17, 1)]
+    [InlineData(1, 1e17)]
+    [InlineData(1e300, 1e300)]
+    public void Scatter_WhenOneValueIsVeryLargeAndWithoutLimits_DrawsItInTheMiddle(double x, double y)
+    {
+        var plot = new Plot { Axes = false };
+        plot.Scatter([x], [y]);
+
+        var figure = Draw(plot);
+
+        var dot = Assert.Single(figure.Shapes("circle"));
+        Assert.Equal((0, 0, 100, 100), figure.Frame);
+        Assert.Equal((50, 50), ((double)dot.Attribute("cx")!, (double)dot.Attribute("cy")!));
+    }
+
+    [Theory]
+    [InlineData(1e6)]
+    [InlineData(-1e9)]
+    public void Segment_WhenMovedAndWithoutLimits_LooksTheSame(double distance)
+    {
+        var (here, there) = (new Plot { Axes = false }, new Plot { Axes = false });
+        here.Segment((0, 0), (100, 50));
+        there.Segment((distance, distance), (distance + 100, distance + 50));
+
+        Assert.Equal(Draw(here).Lines, Draw(there).Lines);
+        Assert.Equal(Draw(here).Frame, Draw(there).Frame);
+    }
+
+    [Theory]
+    [InlineData(1e3)]
+    [InlineData(1e12)]
+    public void Marks_WhenTheyReachFarOutside_KeepTheirDirection(double far)
+    {
+        // y = x / 2 through the figure, as a line, a segment, an arrow and the lower edge of two areas
+        var plot = SquarePlot();
+        plot.Line([0, far], [0, far / 2]);
+        plot.Segment((far, far / 2), (0, 0));
+        plot.Arrow((-2 * far, -far), (4, 2));
+        plot.FillBetween([0, far], [0, far / 2], [far, far]);
+        plot.Polygon([(0, 0), (far, far / 2), (0, far)], PlotColor.Apricot);
+
+        var figure = Draw(plot);
+
+        // each unit is 10 pixels and y = 0 is at 100, so x + 2y = 200 all along it, and less above it
+        // both numbers are rounded to 0.01
+        Assert.Equal(3, figure.Lines.Length);
+        Assert.All(figure.Lines.SelectMany(line => line.Chunk(2)), point => Assert.Equal(200, Sum(point), 0.016));
+
+        double[][] band = [.. Assert.Single(figure.Bands).Chunk(2)];
+        var corners = Corners(figure.Shapes("polygon").Last());
+        double[][] polygon = [.. corners.Select(corner => new[] { corner.X, corner.Y })];
+        Assert.All([band, polygon], area =>
+        {
+            Assert.Equal(2, area.Count(point => Math.Abs(Sum(point) - 200) < 0.016));
+            Assert.All(area, point => Assert.True(Sum(point) < 200.016));
+        });
+
+        static double Sum(double[] point) => point[0] + 2 * point[1];
+    }
+
+    [Fact]
+    public void Arrow_WhenItsTipIsFarAboveALowPlot_HasNoHeadInIt()
+    {
+        // 100 across and 1 up share a scale, so the figure is 800 by 8 pixels, lower than the head of an arrow
+        var plot = new Plot { Axes = false, XLimits = (0, 100), YLimits = (0, 1) };
+        plot.Arrow((50, 0.5), (50, 1000));
+
+        var figure = new SvgFigure(plot.ToSvg(width: 800, height: 450));
+
+        Assert.Equal(8, figure.Height);
+        Assert.All(Corners(Assert.Single(figure.Shapes("polygon"))), corner => Assert.True(corner.Y < 0));
+    }
+
+    [Fact]
+    public void Marks_WhenTheyAreFarOutside_AreLeftOut()
+    {
+        var plot = SquarePlot();
+        plot.Line([1e3, 1e4], [1e3, 1e4]);
+        plot.Segment((1e3, 0), (1e3, 10));
+        plot.Arrow((1e3, 0), (1e3, 10));
+        plot.FillBetween([1e3, 1e4], [0, 0], [1, 1]);
+        plot.Polygon([(1e3, 0), (1e4, 0), (1e4, 1)]);
+
+        Assert.Empty(Assert.Single(Draw(plot).Shapes("svg")).Elements());
+    }
+
+    [Fact]
+    public void Scatter_WhenOnlyOneAxisHasLimits_LeavesThemAsTheyAre()
+    {
+        var plot = new Plot { Axes = false, XLimits = (0, 4e17) };
+        plot.Scatter([1e17], [1]);
+
+        // a quarter of the way across. The margin is 4% of 4e17 each way, so the figure is 100 by 8
+        var figure = Draw(plot);
+        var dot = Assert.Single(figure.Shapes("circle"));
+        Assert.Equal((25, 4), ((double)dot.Attribute("cx")!, (double)dot.Attribute("cy")!));
+    }
+
+    [Theory]
+    [InlineData(1e17, 1)]
+    [InlineData(1e12, 0.001)]
+    public void Segment_WhenShortAndFarFromZero_IsUprightInsideTheFigure(double x, double length)
+    {
+        var plot = new Plot { Axes = false };
+        plot.Segment((x, 0), (x, length));
+
+        // doubles near x are too far apart to show a margin of 4% of the length, so it has a wider one
+        var line = Assert.Single(Draw(plot).Lines);
+        Assert.Equal(line[0], line[2]);
+        Assert.All(line, position => Assert.InRange(position, 1, 99));
+    }
+
     [Fact]
     public void Arrow_WhenUprightAndWithoutLimits_KeepsItsWholeHeadInTheFigure()
     {

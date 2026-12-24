@@ -77,12 +77,15 @@ public sealed class Categorical
     /// <see cref="CumulativeProbability"/> is at least this probability. For weights of 0.2, 0.5 and 0.3,
     /// <c>Quantile(0.6)</c> is 1.
     /// </summary>
-    /// <param name="probability">From 0 to 1.</param>
+    /// <param name="probability">From 0 to 1. 1 gives the last option that can happen.</param>
     public int Quantile(double probability)
     {
         CheckFromZeroToOne(probability, nameof(probability));
 
-        return Tails.Quantile(_probabilities, Mean, probability);
+        // the cumulative probability can round to 1 before the last value
+        return probability == 1
+            ? Array.FindLastIndex(_probabilities, share => share > 0)
+            : Tails.Quantile(_probabilities, Mean, probability);
     }
 
     /// <summary>Draws one value.</summary>

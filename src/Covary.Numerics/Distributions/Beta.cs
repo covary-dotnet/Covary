@@ -16,8 +16,9 @@ namespace Covary.Numerics.Distributions;
 /// </summary>
 /// <remarks>
 /// For an $x$ between two other ends, $l$ and $u$, use it for $(x - l) / (u - l)$, and divide its density by $u - l$.
-/// For probabilities, about 12 digits are right, 11 for parameters of a million and 7 for $10^{16}$. If both are above
-/// a million, neither can be above $10^{20}$.
+/// For probabilities, about 12 digits are right, 11 for parameters of a million and 7 for $10^{16}$. For a parameter
+/// below 0.1, a small probability is only right to about 13 decimal places. If both are above a million, neither can be
+/// above $10^{20}$.
 /// </remarks>
 public sealed record Beta : IContinuousDistribution
 {

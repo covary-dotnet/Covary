@@ -46,7 +46,12 @@ if (args is not [var output, ..])
     }
 }
 
-var site = SiteBuilder.Build(ContentFolder.Read("content"), Content.Create, library, withDrafts: args.Length > 1, withLessons);
+var site = SiteBuilder.Build(
+    ContentFolder.Read("content"),
+    Content.Create,
+    library,
+    withDrafts: args.Length > 1,
+    withLessons);
 
 foreach (var mistake in site.Mistakes)
 {

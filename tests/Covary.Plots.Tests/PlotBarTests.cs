@@ -156,6 +156,78 @@ public class PlotBarTests
     }
 
     [Fact]
+    public void Histogram_WhenRoundingErrorsAddUp_StillFindsTheRightEdge()
+    {
+        // this comes to 99.9999999999986
+        var hundred = 0.0;
+        for (var i = 0; i < 1000; i++) hundred += 0.1;
+
+        var plot = new Plot();
+        plot.Histogram([0, hundred, 200], bins: 2);
+
+        Assert.Equal([1, 2], plot.Series[0].Upper);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(1000)]
+    public void Histogram_WhenValuesAreFractions_AgreesWithCountingInWholeNumbers(int stepsPerUnit)
+    {
+        // from about 1 to 1,000,000,000, on both sides of zero
+        var random = new Random(1);
+        for (var i = 0; i < 300; i++)
+        {
+            var start = (long)(stepsPerUnit * Math.Pow(10, 9 * random.NextDouble())) * (i % 2 == 0 ? 1 : -1);
+            AssertCountsLikeWholeNumbers(new Plot(), random, step => (start + step) / (double)stepsPerUnit);
+        }
+    }
+
+    [Theory]
+    [InlineData(100)]
+    [InlineData(1000)]
+    [InlineData(60_000)]
+    [InlineData(86_400_000)]
+    public void Histogram_WhenValuesAreDates_AgreesWithCountingInWholeNumbers(int milliseconds)
+    {
+        var random = new Random(2);
+        for (var i = 0; i < 300; i++)
+        {
+            var start = new DateTime(random.Next(1, 9900), 3, 1).AddMilliseconds(random.Next(86_400_000));
+            AssertCountsLikeWholeNumbers(
+                new Plot { DateX = true },
+                random,
+                step => Plot.ToX(start.AddMilliseconds((double)step * milliseconds)));
+        }
+    }
+
+    [Fact]
+    public void Histogram_WhenBinsAreATenthOfAMillisecond_KeepsDatesBetweenTheirEdges()
+    {
+        // one value in the middle of each bin, and one at each end
+        var start = new DateTime(2026, 3, 1, 9, 0, 0);
+        var middles = Enumerable.Range(0, 100).Select(i => start.AddMicroseconds(100 * i + 50));
+
+        var plot = new Plot { DateX = true };
+        plot.Histogram([.. middles.Prepend(start).Append(start.AddMilliseconds(10)).Select(Plot.ToX)], bins: 100);
+
+        Assert.Equal([2, .. Enumerable.Repeat(1.0, 98), 2], plot.Series[0].Upper);
+    }
+
+    [Theory]
+    [InlineData(1 - 1e-10, 2, 1)] // within a billionth of the edge, so it is on it
+    [InlineData(1 - 1e-8, 2, 2)]
+    [InlineData(1 - 1e-8, 1000, 2)]
+    public void Histogram_WhenAValueIsCloseToAnEdge_AllowsABillionthOfABin(double value, int bins, double expected)
+    {
+        // each bin is 1 wide
+        var plot = new Plot();
+        plot.Histogram([0, value, bins], bins);
+
+        Assert.Equal(expected, plot.Series[0].Upper[0]);
+    }
+
+    [Fact]
     public void Histogram_WhenAValueIsJustBeforeAnEdge_CountsItInTheBinOnTheLeft()
     {
         var plot = new Plot();
@@ -194,13 +266,25 @@ public class PlotBarTests
     public void Histogram_WhenValuesAreEqual_DrawsOneBarAroundThem(double[] values)
     {
         var plot = new Plot();
-        plot.Histogram(values, bins: 5);
+        plot.Histogram(values);
 
         // 10% of 7 on each side
         var series = Assert.Single(plot.Series);
         Assert.Equal(7, Assert.Single(series.X), precision: 12);
         Assert.Equal(1.4, series.BarWidth, precision: 12);
         Assert.Equal(values.Length, Assert.Single(series.Upper));
+    }
+
+    [Fact]
+    public void Histogram_WhenValuesAreEqualAndBinsAreGiven_KeepsThatManyBins()
+    {
+        var plot = new Plot();
+        plot.Histogram([10, 10, 10, 10], bins: 5, density: true);
+
+        // 10% of 10 on each side is 9 to 11, so each bin is 0.4 wide, and the middle one has a height of 1 / 0.4
+        var series = Assert.Single(plot.Series);
+        Assert.Equal([9.2, 9.6, 10, 10.4, 10.8], series.X.Select(x => Math.Round(x, 12)));
+        Assert.Equal([0, 0, 2.5, 0, 0], series.Upper.Select(height => Math.Round(height, 12)));
     }
 
     [Theory]
@@ -237,5 +321,19 @@ public class PlotBarTests
     {
         Assert.Throws<ArgumentException>("values", () => new Plot().Histogram([]));
         Assert.Throws<ArgumentOutOfRangeException>("bins", () => new Plot().Histogram([1, 2], bins: 0));
+    }
+
+    /// <summary>Draws values that are whole steps apart, and checks the bins by counting those steps.</summary>
+    private static void AssertCountsLikeWholeNumbers(Plot plot, Random random, Func<long, double> valueAt)
+    {
+        var (bins, stepsPerBin) = (random.Next(1, 40), random.Next(1, 5));
+        var last = bins * stepsPerBin;
+        int[] steps = [0, last, .. Enumerable.Range(0, 30).Select(_ => random.Next(last + 1))];
+
+        var expected = new double[bins];
+        foreach (var step in steps) expected[Math.Min(step / stepsPerBin, bins - 1)]++;
+
+        plot.Histogram([.. steps.Select(step => valueAt(step))], bins);
+        Assert.Equal(expected, plot.Series[0].Upper);
     }
 }

@@ -3,6 +3,9 @@ using Covary.Numerics.Distributions;
 
 namespace Covary.Benchmarks.Numerics.Distributions;
 
+/// <summary>
+/// Probabilities and a quantile for 10 to a million trials, which must not take a step for each trial.
+/// </summary>
 public class BinomialBenchmarks
 {
     private Binomial _binomial = null!;

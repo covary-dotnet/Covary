@@ -56,6 +56,44 @@ public class FisherFTests
     }
 
     [Theory]
+    [InlineData(1e-307, 0.0284629031366054564, 698.036152498712009)]
+    [InlineData(3, 0.980917528412099707, -6.43110724949118191)]
+    public void Members_WhenThereIsLittleOfADegreeOnTop_KeepTheirDigitsNearZeroToo(
+        double x, double cumulative, double logDensity)
+    {
+        // from mpmath. By hand, the first is close to s^0.005 = 0.0283, for a share s = 1e-307 * 0.01 / 5
+        var f = new FisherF(0.01, 5);
+
+        Assert.Equal(cumulative, f.CumulativeProbability(x), 1e-12 * cumulative);
+        Assert.Equal(1 - cumulative, f.ProbabilityAbove(x), 1e-13);
+        Assert.Equal(logDensity, f.LogDensity(x), 1e-12 * Math.Abs(logDensity));
+    }
+
+    [Theory]
+    [InlineData(0.01)]
+    [InlineData(0.5)]
+    [InlineData(3)]
+    [InlineData(40)]
+    public void Members_WhenTwoDegreesBelow_ArePowersOfTheShare(double degrees)
+    {
+        // the density of a Beta(a, 1) is a * s^(a - 1), so s^a of it lies below a share s, here with a = degrees / 2
+        // turned upside down, the ratio has the degrees swapped
+        var (f, inverse) = (new FisherF(degrees, 2), new FisherF(2, degrees));
+        var a = degrees / 2;
+
+        foreach (var x in new[] { 1e-307, 1e-300, 1e-9, 0.3, 2 / degrees, 7, 1e9 })
+        {
+            var logShare = Math.Log(x) + Math.Log(a) - Math.Log(1 + x * a);
+            var below = Math.Exp(a * logShare);
+            var logDensity = Math.Log(a) + a * logShare - Math.Log(1 + x * a) - Math.Log(x);
+
+            Assert.Equal(below, f.CumulativeProbability(x), 1e-12 * below);
+            Assert.Equal(below, inverse.ProbabilityAbove(1 / x), 1e-12 * below);
+            Assert.Equal(logDensity, f.LogDensity(x), 1e-12 * Math.Max(1, Math.Abs(logDensity)));
+        }
+    }
+
+    [Theory]
     [InlineData(3, 16, 0.95, 3.23887151745358566)]
     [InlineData(1, 10, 0.95, 4.96460274373071437)]
     [InlineData(5, 2, 0.99, 99.2992964778641243)]

@@ -106,12 +106,13 @@ public sealed record Hypergeometric
     /// <see cref="CumulativeProbability"/> is at least this probability. For the aces among 5 cards,
     /// <c>Quantile(0.95)</c> is 1.
     /// </summary>
-    /// <param name="probability">From 0 to 1. For 1 it can be below the largest value, because of rounding.</param>
+    /// <param name="probability">From 0 to 1. 1 gives the largest value that can happen.</param>
     public int Quantile(double probability)
     {
         CheckFromZeroToOne(probability, nameof(probability));
 
-        return Tails.Quantile(Probabilities(), Mean, probability);
+        // the cumulative probability can round to 1 before the last value
+        return probability == 1 ? Max : Tails.Quantile(Probabilities(), Mean, probability);
     }
 
     /// <summary>Draws the items one by one, so the time it takes grows with the size of the sample.</summary>

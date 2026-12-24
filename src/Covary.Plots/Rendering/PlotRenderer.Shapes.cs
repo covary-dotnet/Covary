@@ -18,13 +18,18 @@ internal sealed partial class PlotRenderer
         }
     }
 
-    private void DrawSegment(Segment segment) =>
-        DrawStroke($"M{Point(segment.From)}L{Point(segment.To)}", segment.Color, segment.Width);
+    private void DrawSegment(Segment segment)
+    {
+        if (_area.MapLine([segment.From, segment.To]) is [var from, var to])
+            DrawStroke($"M{Pixel(from)}L{Pixel(to)}", segment.Color, segment.Width);
+    }
 
     private void DrawArrow(Arrow arrow)
     {
-        var start = ToPixels(arrow.From);
-        var tip = ToPixels(arrow.To);
+        if (_area.MapLine([arrow.From, arrow.To]) is not [var from, var to]) return;
+
+        var start = new Vector2((float)from.X, (float)from.Y);
+        var tip = new Vector2((float)to.X, (float)to.Y);
         var length = Vector2.Distance(start, tip);
         if (length == 0) return;
 
@@ -39,9 +44,15 @@ internal sealed partial class PlotRenderer
             ("fill", arrow.Color.ToString()));
     }
 
-    private void DrawPolygon(Polygon polygon) => _svg.WriteElement(
-        "polygon",
-        [("points", string.Join(" ", polygon.Points.Select(Point))), .. FillAndOutline(polygon)]);
+    private void DrawPolygon(Polygon polygon)
+    {
+        var corners = _area.MapLine(polygon.Points, closed: true);
+        if (corners.Count == 0) return;
+
+        _svg.WriteElement(
+            "polygon",
+            [("points", string.Join(" ", corners.Select(Pixel))), .. FillAndOutline(polygon)]);
+    }
 
     private void DrawCircle(Circle circle)
     {
@@ -74,6 +85,4 @@ internal sealed partial class PlotRenderer
         ("stroke-width", "2"),
         ("stroke-linejoin", "round"),
     ];
-
-    private string Point((double X, double Y) point) => Point(point.X, point.Y);
 }

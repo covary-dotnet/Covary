@@ -106,10 +106,13 @@ public sealed record Binomial
     /// <see cref="CumulativeProbability"/> is at least this probability. For 100 flips of a coin,
     /// <c>Quantile(0.975)</c> is 60.
     /// </summary>
-    /// <param name="probability">From 0 to 1. For 1 it can be below Trials, because of rounding.</param>
+    /// <param name="probability">From 0 to 1. 1 gives the largest value that can happen.</param>
     public int Quantile(double probability)
     {
         CheckFromZeroToOne(probability, nameof(probability));
+
+        // the cumulative probability can round to 1 before the last value
+        if (probability == 1) return SuccessProbability == 0 ? 0 : Trials;
 
         return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
     }

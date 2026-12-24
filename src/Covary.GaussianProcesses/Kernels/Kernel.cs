@@ -5,7 +5,7 @@ namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
 /// A covariance function $k(x, x')$, which says how strongly the function values at two points vary together. A kernel
-/// of your own must be symmetric, $k(x, x') = k(x', x)$, which is not checked.
+/// of your own must be symmetric, $k(x, x') = k(x', x)$, or Fit and Train throw.
 /// </summary>
 /// <remarks>
 /// A point is a list with one value for each input, such as an hour and a height. A kernel of your own reads
@@ -86,6 +86,9 @@ public abstract class Kernel
     /// calls.
     /// </summary>
     public abstract void WriteGradient(ReadOnlySpan<double> x1, ReadOnlySpan<double> x2, Span<double> destination);
+
+    /// <summary>True for the kernels of the library. Fit checks any other by swapping the points.</summary>
+    internal virtual bool IsKnownSymmetric => false;
 
     /// <summary>Checks that the kernel reads points with this many inputs. A composed one asks its parts.</summary>
     internal virtual void CheckInputCount(int count)

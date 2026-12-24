@@ -170,12 +170,7 @@ public sealed record Normal : IContinuousDistribution
 
     public double Sample(Random random)
     {
-        // Box-Muller: pick a random point (z1, z2) in the plane, where z1 and z2 are independent standard normals
-        // its squared radius is above s with probability exp(-s / 2), and every angle is equally likely
-        // setting that probability to u, uniform between 0 and 1, gives radius = root(-2 * log(u))
-        // NextDouble can return 0 but never 1, so u = 1 - NextDouble() keeps log(0) out
-        var radius = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble()));
-        var angle = 2 * Math.PI * random.NextDouble();
+        var (radius, angle) = RandomPoint(random);
 
         // this is z1. z2 = radius * sin(angle) is not used
         var z = radius * Math.Cos(angle);
@@ -183,7 +178,39 @@ public sealed record Normal : IContinuousDistribution
         return Mean + StandardDeviation * z;
     }
 
-    public double[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
+    /// <summary>
+    /// Draws many values, two from each random point, so a seed gives other values than repeated calls of
+    /// Sample(random).
+    /// </summary>
+    public double[] Sample(Random random, int count)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(count);
+
+        var draws = new double[count];
+        for (var i = 0; i < count; i += 2)
+        {
+            var (radius, angle) = RandomPoint(random);
+            var (sin, cos) = Math.SinCos(angle);
+
+            draws[i] = Mean + StandardDeviation * (radius * cos);
+            if (i + 1 < count) draws[i + 1] = Mean + StandardDeviation * (radius * sin);
+        }
+
+        return draws;
+    }
+
+    /// <summary>A random point in the plane, whose two coordinates are independent standard normals.</summary>
+    private static (double Radius, double Angle) RandomPoint(Random random)
+    {
+        // Box-Muller: pick a random point (z1, z2) in the plane, where z1 and z2 are independent standard normals
+        // its squared radius is above s with probability exp(-s / 2), and every angle is equally likely
+        // setting that probability to u, uniform between 0 and 1, gives radius = root(-2 * log(u))
+        // NextDouble can return 0 but never 1, so u = 1 - NextDouble() keeps log(0) out
+        var radius = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble()));
+        var angle = 2 * Math.PI * random.NextDouble();
+
+        return (radius, angle);
+    }
 
     /// <summary>The area under the standard normal curve to the left of z.</summary>
     private static double AreaBelow(double z)

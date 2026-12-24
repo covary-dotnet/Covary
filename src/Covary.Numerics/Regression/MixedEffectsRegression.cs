@@ -3,7 +3,6 @@ using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.Regression.RegressionChecks;
-using static Covary.Numerics.Statistics.CategoryNames;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Regression;
@@ -142,12 +141,8 @@ public sealed class MixedEffectsRegression
         CheckSameCount(x, y);
         CheckFinite(x, nameof(x));
         CheckFinite(y, nameof(y));
-        CheckGroups(groups, y);
 
-        var rows = groups.ToArray().Index()
-            .GroupBy(reading => reading.Item, reading => reading.Index)
-            .ToDictionary(group => group.Key, group => group.ToArray());
-        CheckNoneAlike(rows.Keys, nameof(groups), nameof(groups));
+        var rows = RowsOfGroups(groups, y);
 
         var fixedInputs = Enumerable.Range(0, x.Columns).Where(j => NeverChangesInside(rows.Values, x, j)).ToArray();
         CheckVaryingSlopes(varyingSlopes, x.Columns, fixedInputs);
@@ -433,19 +428,6 @@ public sealed class MixedEffectsRegression
     }
 
     // ----- checks ------
-
-    private static void CheckGroups(ReadOnlySpan<string> groups, ReadOnlySpan<double> y)
-    {
-        if (groups.Length != y.Length)
-            throw new ArgumentException(
-                $"y has {y.Length} values, but groups has {groups.Length}. Give one for each reading", nameof(groups));
-
-        for (var i = 0; i < groups.Length; i++)
-        {
-            if (string.IsNullOrWhiteSpace(groups[i]))
-                throw new ArgumentException($"groups[{i}] is missing", nameof(groups));
-        }
-    }
 
     private static void CheckVaryingSlopes(ReadOnlySpan<int> varyingSlopes, int inputs, int[] fixedInputs)
     {

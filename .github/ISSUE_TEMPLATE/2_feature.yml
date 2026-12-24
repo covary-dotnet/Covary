@@ -1,0 +1,51 @@
+name: Something is missing
+description: A method, a distribution, an option or anything else that you would like Covary to have
+type: Feature
+labels: [needs triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to work out?
+      description: The problem itself, before any solution. Real numbers or a small example help.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Covary?
+      options:
+        - Not sure
+        - Linear algebra
+        - Calculus
+        - Optimisation
+        - Interpolation
+        - Distributions
+        - Statistics
+        - Regression
+        - Time series
+        - Signals
+        - Special functions
+        - Numbers and algebra
+        - Gaussian processes
+        - Bayesian optimisation
+        - Plots
+        - Data
+        - Website
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you do it today?
+      description: In Covary, in another library or language, or by hand.
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to write?
+      description: A few lines of C# as you imagine them, if you have an idea.
+      render: csharp
+  - type: input
+    id: source
+    attributes:
+      label: A book, a paper or a page that describes the method

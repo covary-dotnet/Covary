@@ -29,6 +29,7 @@ public sealed class Matern12(ReadOnlySpan<double> lengthScales, double variance)
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;
+    internal override bool IsKnownSymmetric => true;
     public override int SettingCount => _distance.InputCount + 1;
     public override Vector<double> LogSettings => [.. _distance.Logs, Math.Log(Variance)];
     private protected override string WhatToDo => Distance.WhatToDo;

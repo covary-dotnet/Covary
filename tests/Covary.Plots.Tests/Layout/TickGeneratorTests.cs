@@ -42,6 +42,30 @@ public class TickGeneratorTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(1000)]
+    public void Between_WhenTheRangeMoves_MarksTheSameStepsInsideIt(int stepsPerUnit)
+    {
+        var random = new Random(4);
+        for (var i = 0; i < 1000; i++)
+        {
+            // hundredths of a step, so that an end can lie on a mark or a little to either side of it
+            var start = 100 * (long)(stepsPerUnit * Math.Pow(10, 8 * random.NextDouble())) * (i % 2 == 0 ? 1 : -1);
+            var min = start + random.Next(-1, 2);
+            var max = start + 600 + random.Next(-1, 2);
+
+            var perUnit = 100.0 * stepsPerUnit;
+            var ticks = TickGenerator.Between(new AxisRange(min / perUnit, max / perUnit));
+
+            var steps = Enumerable.Range(0, 7).Select(step => start + 100 * step);
+            Assert.Equal(
+                steps.Where(step => step >= min && step <= max),
+                ticks.Select(tick => (long)Math.Round(tick.Value * perUnit)));
+        }
+    }
+
+    [Theory]
     [InlineData(1.7e9, 1.7e9 + 3600)] // an hour of Unix seconds
     [InlineData(1, 1 + 2e-13)] // the narrowest range that is not treated as constant
     [InlineData(1e15, 1e15 + 200)]

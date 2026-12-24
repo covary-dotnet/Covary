@@ -85,7 +85,9 @@ public static class Metropolis
         for (var c = 0; c < chains.Length; c++)
         {
             // a generator for each chain, so that the draws would be the same if the chains ran side by side
-            chains[c] = RunChain(logDensity, start, new Random(random.Next()), drawsPerChain);
+            // not new Random(seed), where each number is the one 55 before minus the one 34 before. With 7 unknowns,
+            // the length of a step would then depend on what was accepted before, and the draws would be biased
+            chains[c] = RunChain(logDensity, start, new PhiloxRandom(random.NextInt64()), drawsPerChain);
         }
 
         return new Draws(chains);

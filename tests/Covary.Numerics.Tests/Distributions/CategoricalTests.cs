@@ -50,6 +50,14 @@ public class CategoricalTests
     }
 
     [Fact]
+    public void Quantile_WhenProbabilityIsOne_IsTheLastOptionThatCanHappen()
+    {
+        Assert.Equal(2, new Categorical([1, 1, 1e-20]).Quantile(1));
+        Assert.Equal(1, new Categorical([1, 1, 1e-20]).Quantile(Math.BitDecrement(1)));
+        Assert.Equal(1, new Categorical([1, 1, 0]).Quantile(1));
+    }
+
+    [Fact]
     public void Sample_WhenDrawnManyTimes_MatchesTheWeights()
     {
         const int Count = 100_000;

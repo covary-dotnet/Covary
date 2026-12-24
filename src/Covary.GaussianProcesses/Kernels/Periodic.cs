@@ -20,6 +20,7 @@ public sealed class Periodic(double lengthScale, double period, double variance)
     /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
+    internal override bool IsKnownSymmetric => true;
     public override int SettingCount => 3;
     public override Vector<double> LogSettings => [Math.Log(LengthScale), Math.Log(Period), Math.Log(Variance)];
 

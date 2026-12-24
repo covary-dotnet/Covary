@@ -47,6 +47,20 @@ public sealed class Posterior
     /// </summary>
     public double LogMarginalLikelihood { get; }
 
+    /// <summary>
+    /// The noise that Fit used for each observation, in the units of y squared: NoiseVariance of the model plus the
+    /// square of the standard error, or what rounding makes if that is more.
+    /// </summary>
+    public Vector<double> NoiseVariances
+    {
+        get
+        {
+            var noise = new ObservationNoise(_model, _x, _standardErrors);
+
+            return Vector<double>.Create(_x.Rows, noise.At);
+        }
+    }
+
     /// <summary>Predicts the function value at a point, not including observation noise.</summary>
     public Prediction Predict(double x) => Predict([x]);
 

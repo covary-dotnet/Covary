@@ -130,6 +130,17 @@ public class BinomialTests
     }
 
     [Fact]
+    public void Quantile_WhenProbabilityIsOne_IsTheLargestValueThatCanHappen()
+    {
+        // 100 heads have a probability of 2^-100. It is not 0, but the total rounds to 1 long before
+        var binomial = new Binomial(100, 0.5);
+
+        Assert.Equal(100, binomial.Quantile(1));
+        Assert.InRange(binomial.Quantile(Math.BitDecrement(1)), 80, 95);
+        Assert.Equal(100, new Binomial(100, 1e-20).Quantile(1));
+    }
+
+    [Fact]
     public void Probability_WhenProbabilityIsZeroOrOne_IsExact()
     {
         var neverSucceeds = new Binomial(5000, 0);

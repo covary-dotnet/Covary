@@ -21,8 +21,10 @@ internal static class TickGenerator
         var (multiple, exponent) = ChooseStep(range.Width / MostSteps);
         var step = multiple * Math.Pow(10, exponent);
 
-        var first = Math.Ceiling(range.Min / step - Rounding);
-        var last = Math.Floor(range.Max / step + Rounding);
+        // a tick on the very end of the range counts, even if rounding puts it just outside
+        var tolerance = range.Tolerance(step);
+        var first = Math.Ceiling((range.Min - tolerance) / step);
+        var last = Math.Floor((range.Max + tolerance) / step);
 
         // multiply for each tick. Adding the step again and again would build up its rounding error
         var ticks = new Tick[(int)(last - first) + 1];

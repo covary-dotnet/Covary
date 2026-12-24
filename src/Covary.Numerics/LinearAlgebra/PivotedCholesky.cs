@@ -25,11 +25,12 @@ public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
     public int Rank => _root.Columns;
 
     /// <summary>
-    /// Finds $R$ where $RR^T = A$, with every entry within 10 times the tolerance, apart from rounding. A matrix that
-    /// close to a covariance may be accepted too.
+    /// Finds $R$ where $RR^T = A$, with every entry on and below the diagonal within 10 times the tolerance, apart from
+    /// rounding. A matrix that close to a covariance may be accepted too.
     /// </summary>
     /// <param name="a">
-    /// A square, finite matrix that is symmetric, apart from rounding. The entries on and below the diagonal are used.
+    /// A square, finite and symmetric matrix. The entries on and below the diagonal are used, and those above may
+    /// differ from them by the tolerance. The halves of an inverse can differ by more, so pass their mean.
     /// </param>
     /// <param name="tolerance">
     /// The variance that is small enough to ignore. If it is below the rounding error, a valid covariance can be
@@ -49,10 +50,10 @@ public sealed class PivotedCholesky<T> where T : IFloatingPointIeee754<T>
         CheckSquare(a, name);
         CheckFinite(a, name);
         CheckNotNegative(tolerance, nameof(tolerance));
-        CheckSymmetric(a, name, (_, _) => tolerance);
+        CheckSymmetricWithin(a, tolerance, name);
 
         // leftover = a - R * R^T, the conditional covariance: what is left once the values already picked are known
-        // the two halves of a may differ by rounding, so use the lower one for both
+        // the two halves of a may differ by the tolerance, so use the lower one for both
         var n = a.Rows;
         var leftover = Matrix<T>.CreateSymmetric(n, (i, j) => a[i, j]);
         var columns = new List<Vector<T>>();

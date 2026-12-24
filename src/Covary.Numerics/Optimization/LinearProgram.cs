@@ -26,8 +26,9 @@ public sealed class LinearProgram
 
     /// <summary>The inputs that give the lowest or highest value.</summary>
     /// <remarks>
-    /// Each input is within its limits exactly. A constraint holds to within rounding, so compare with a little room,
-    /// as in <c>sum &lt;= 18 + 1e-9</c>.
+    /// Each input is within its limits exactly. A constraint may miss its limit by up to $10^{-9}$ of its terms, so
+    /// compare with a little room, as in <c>sum &lt;= 18 + 1e-7</c>. If several positions are equally good, this is one
+    /// of them.
     /// </remarks>
     public Vector<double> Position { get; }
 

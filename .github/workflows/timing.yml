@@ -14,14 +14,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - shell: bash # which fails if any part of a pipe does
         run: |
-          names=${GITHUB_REF_NAME#time/}
-          dotnet run benchmarks/Compare.cs -- ${names//+/ } | tee -a "$GITHUB_STEP_SUMMARY"
+          IFS=+ read -ra names <<< "${GITHUB_REF_NAME#time/}"
+          dotnet run benchmarks/CompareWithMain.cs -- "${names[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -59,6 +59,61 @@ public class PlotBoxPlotTests
         }
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    [InlineData(1000)]
+    public void BoxPlot_WhenValuesAreFractions_HasTheSameOutliersAsInWholeNumbers(int stepsPerUnit)
+    {
+        var random = new Random(3);
+        for (var i = 0; i < 1000; i++)
+        {
+            // four values and one more for each quarter put the quartiles on values of their own
+            var quarter = random.Next(1, 6);
+            var start = (long)(stepsPerUnit * Math.Pow(10, 9 * random.NextDouble())) * (i % 2 == 0 ? 1 : -1);
+            var steps = Enumerable.Range(0, 4 * quarter + 1).Select(_ => (long)random.Next(16)).Order().ToArray();
+
+            // twice the furthest that a whisker can reach is 5 * upper - 3 * lower, a whole number
+            var (lower, upper) = (steps[quarter], steps[3 * quarter]);
+            var expected = steps.Where(step => 2 * step < 5 * lower - 3 * upper || 2 * step > 5 * upper - 3 * lower);
+
+            Assert.Equal(expected.Select(ValueAt), BoxSummary.Of([.. steps.Select(ValueAt)]).Outliers);
+
+            double ValueAt(long step) => (start + step) / (double)stepsPerUnit;
+        }
+    }
+
+    [Theory]
+    [InlineData(6, 0)] // the box is from 1 to 3, so a whisker can reach 1.5 * 2 = 3 further
+    [InlineData(6.00000001, 1)]
+    [InlineData(-2, 0)]
+    [InlineData(-2.00000001, 1)]
+    public void BoxPlot_WhenAValueIsAboutAsFarAsAWhiskerReaches_IsAnOutlierOnlyBeyondThat(double value, int expected)
+    {
+        double[] values = value > 0 ? [0, 0, 1, 1, 2, 3, 3, value, 1e10] : [-1e10, value, 1, 1, 2, 3, 3, 4, 4];
+
+        // the value of 1e10 is always one, and it must not make the rule any looser for the others
+        Assert.Equal(1 + expected, BoxSummary.Of(values).Outliers.Length);
+        Assert.Equal(1 + expected, BoxSummary.Of([.. values.Select(v => 1000 + v)]).Outliers.Length);
+    }
+
+    [Fact]
+    public void BoxPlot_WhenTheRoundingOfBothQuartilesAddsUp_StillReachesTheFurthestValue()
+    {
+        // the box is from 0.40 to 0.52 after the point, so a whisker can reach 0.40 - 1.5 * 0.12 = 0.22
+        double[] values = [34699490.22, 34699490.38, 34699490.42, 34699490.46, 34699490.5, 34699490.54, 34699490.58];
+
+        Assert.Empty(BoxSummary.Of(values).Outliers);
+    }
+
+    [Fact]
+    public void BoxPlot_WhenValuesDifferOnlyByRounding_HasNoOutliers()
+    {
+        // 0.1 + 0.2 is 0.30000000000000004, and the box has no height
+        Assert.Empty(BoxSummary.Of([0.3, 0.3, 0.3, 0.3, 0.1 + 0.2]).Outliers);
+        Assert.Single(BoxSummary.Of([0.3, 0.3, 0.3, 0.3, 0.3001]).Outliers);
+    }
+
     [Fact]
     public void BoxPlot_WhenTheAxesFitTheData_HaveRoomForEveryValueAndName()
     {

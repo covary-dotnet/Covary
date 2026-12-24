@@ -63,6 +63,56 @@ public class TriangularTests
         Assert.Equal(d * d / 2, new Triangular(-2, -1, 0).ProbabilityAbove(-d));
     }
 
+    [Theory]
+    [InlineData(1e-10, 5.000000000125e-11)]
+    [InlineData(1e-14, 5.0000000000000125e-15)]
+    [InlineData(1e-17, 5e-18)]
+    [InlineData(1e-300, 5e-301)]
+    public void Quantile_WhenItIsCloseToAModeAtMin_KeepsItsDigits(double probability, double expected)
+    {
+        // 2x - x^2 = p gives x = 1 - root(1 - p) = p / 2 + p^2 / 8 + ...
+        Assert.Equal(expected, new Triangular(0, 0, 1).Quantile(probability), 1e-15 * expected);
+        Assert.Equal(1000 * expected, new Triangular(0, 0, 1000).Quantile(probability), 1e-12 * expected);
+    }
+
+    [Fact]
+    public void Quantile_WhenItIsJustBelowMax_KeepsItsDigits()
+    {
+        // d below max is a triangle with an area of d^2 / (width * right side) = d^2 / 2
+        var d = Math.Pow(2, -24);
+
+        Assert.Equal(-d, new Triangular(-2, -1, 0).Quantile(1 - d * d / 2));
+
+        // the right side is so narrow that the share on the left of the mode rounds to 1
+        Assert.Equal(1e-17, new Triangular(-1, 0, 1e-17).Quantile(1));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e-9)]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Quantile_WhereverTheModeIs_UndoesTheAreaOfTheTriangles(double mode)
+    {
+        // the left triangle has the area mode / 4 up to the mode, and x^2 / (4 * mode) up to an x before it
+        // the right one has (4 - x)^2 / (4 * (4 - mode)) from x on
+        var triangular = new Triangular(0, mode, 4);
+        var left = mode / 4;
+
+        Assert.Equal(mode, triangular.Quantile(left));
+        foreach (var share in new[] { 0.001, 0.2, 0.499, 0.5, 0.501, 0.8, 0.999 })
+        {
+            var before = triangular.Quantile(share * left);
+            var after = triangular.Quantile(left + share * (1 - left));
+
+            Assert.InRange(before, 0, mode);
+            Assert.InRange(after, mode, 4);
+            Assert.Equal(share * left * 4 * mode, before * before, 1e-14 * mode);
+            Assert.Equal((1 - share) * (4 - mode) * (4 - mode), (4 - after) * (4 - after), 1e-14 * (4 - mode));
+        }
+    }
+
     [Fact]
     public void DensityAndProbabilities_WhenOutsideTheRangeOrNaN_ReturnTheLimitOrNaN()
     {

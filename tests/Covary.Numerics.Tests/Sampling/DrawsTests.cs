@@ -9,7 +9,7 @@ public class DrawsTests
     [Fact]
     public void Quantile_WhenDrawsAreEnoughForTheMean_StillNeeds50BeyondIt()
     {
-        // 4,000 draws of one unknown are worth about 900 independent ones, and only 22 of those lie below 2.5%
+        // 4,000 draws of one unknown are worth about 830 independent ones, and only 21 of those lie below 2.5%
         var draws = StandardNormal(seed: 1, drawsPerChain: 1_000);
 
         Assert.Equal(0, draws.Mean(First), 0.2);

@@ -123,6 +123,8 @@ public sealed record GeneralizedPareto : IContinuousDistribution
     /// </summary>
     public double LogDensity(double x)
     {
+        if (double.IsNaN(x)) return double.NaN;
+
         var z = (x - Threshold) / Scale;
         if (z < 0 || Shape * z < -1) return double.NegativeInfinity;
 

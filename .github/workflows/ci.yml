@@ -11,11 +11,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - name: Check that the code is plain ASCII
@@ -28,14 +29,14 @@ jobs:
       - run: dotnet format whitespace Covary.slnx --no-restore --verify-no-changes
       - run: dotnet build Covary.slnx --configuration Release --no-restore
       - run: dotnet test Covary.slnx --configuration Release --no-build
-      - name: Check that the front page matches the example, its output and its picture
+      - name: Check that Covary, Math.NET and Tuna give the same answers
+        run: dotnet run --configuration Release --no-build --project benchmarks/Covary.Comparison -- check quick
+      - name: Check that the tide example still prints its answer and draws its picture
         working-directory: examples/Tide
         run: |
-          awk '/^```csharp/ {inside = 1; next} /^```/ {if (inside) exit} inside' ../../README.md | diff - Program.cs
           rm tide.svg
-          dotnet run --configuration Release --no-build > output.txt
-          grep --fixed-strings --file output.txt ../../README.md
-          git diff --exit-code tide.svg
+          dotnet run --configuration Release --no-build > tide.txt
+          git diff --exit-code tide.txt tide.svg
       - name: Check that the carbon dioxide example still draws its picture
         working-directory: examples/Co2
         run: |
@@ -63,10 +64,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - run: dotnet run --project site/src/Covary.Site --configuration Release -- out --drafts --lessons
@@ -80,17 +81,19 @@ jobs:
         run: dotnet run site/tests/TestInBrowser.cs out
 
   # Rounding, line endings and cultures differ between systems and processors
+  # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
   other-systems:
     strategy:
       fail-fast: false
       matrix:
-        system: [windows-latest, macos-latest]
+        system: [windows-latest]
     runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
       - run: dotnet test Covary.slnx --configuration Release

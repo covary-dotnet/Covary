@@ -29,6 +29,18 @@ public class PlotFunctionTests
     }
 
     [Fact]
+    public void FillUnder_WhenGivenMoreSamples_FindsANarrowPeak()
+    {
+        // a triangle 0.002 wide and 1000 high, between two of the 257 samples, which are 1 / 128 apart
+        var plot = new Plot();
+        plot.FillUnder(x => Math.Max(0, 1000 - 1e6 * Math.Abs(x - 0.004)), -1, 1, samples: 2001);
+
+        // they are now 0.001 apart, so one is at the top
+        var corners = Assert.IsType<Polygon>(Assert.Single(plot.Marks)).Points;
+        Assert.Equal(1000, corners.Max(corner => corner.Y), tolerance: 1e-6);
+    }
+
+    [Fact]
     public void FillUnder_WhenAddedBeforeItsCurve_LeavesTheFirstColorForTheCurve()
     {
         var plot = new Plot();

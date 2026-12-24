@@ -49,7 +49,7 @@ public sealed class SiteBuilder
     /// <param name="createLesson">Gives the compiled code of a file, by the name of the file.</param>
     /// <param name="library">The packages, whose types get a page each.</param>
     /// <param name="withDrafts">Also builds lessons that Index.md does not list, and accepts PLACEHOLDER text.</param>
-    /// <param name="withLessons">Writes the pages of the lessons. Without them, the home page is about the library.</param>
+    /// <param name="withLessons">Writes the lessons too. Without them, the home page is about the library.</param>
     public static SiteResult Build(
         ContentFolder content,
         Func<string, Lesson> createLesson,

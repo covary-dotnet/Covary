@@ -1,0 +1,62 @@
+name: Something is wrong
+description: A wrong answer, an error that should not happen, or a mistake in the documentation
+type: Bug
+labels: [needs triage]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happened?
+      options:
+        - Wrong answer
+        - Unexpected error
+        - Too slow
+        - Mistake in the documentation
+        - Something else
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of Covary?
+      options:
+        - Not sure
+        - Linear algebra
+        - Calculus
+        - Optimisation
+        - Interpolation
+        - Distributions
+        - Statistics
+        - Regression
+        - Time series
+        - Signals
+        - Special functions
+        - Numbers and algebra
+        - Gaussian processes
+        - Bayesian optimisation
+        - Plots
+        - Data
+        - Website
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code that shows it
+      description: The shortest program that you can make, with its numbers in it.
+      render: csharp
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you get, and what did you expect?
+      description: >-
+        For a wrong answer, say where the right one comes from, such as SciPy, R, a book or a calculation by hand. For an
+        error, paste all of it.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versions
+      description: Covary (a version or a commit), .NET, and the computer.
+      placeholder: Covary 0.1.0, .NET 10.0.1, Windows on x64

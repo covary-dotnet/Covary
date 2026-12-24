@@ -1,4 +1,6 @@
+using System.ComponentModel;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace Covary.Numerics.LinearAlgebra;
 
@@ -9,6 +11,14 @@ namespace Covary.Numerics.LinearAlgebra;
 /// </typeparam>
 /// <param name="rows">The number of rows.</param>
 /// <param name="columns">The number of columns. Every entry starts at 0.</param>
+/// <remarks>
+/// foreach gives a copy of each row, so changing the copy does not change the matrix.
+/// <para>
+/// As with arrays, <c>a == b</c> is false for two matrices with the same numbers. To compare them, see whether their
+/// distance, <c>(a - b).FrobeniusNorm</c>, is small enough.
+/// </para>
+/// </remarks>
+[CollectionBuilder(typeof(MatrixOperations), nameof(MatrixOperations.CreateMatrix))]
 public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
 {
     private readonly T[] _values = new T[EntryCount(rows, columns)];
@@ -34,6 +44,16 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         if ((uint)row >= (uint)rows) throw new ArgumentOutOfRangeException(nameof(row), OutsideRows(row));
 
         return _values.AsSpan(row * columns, columns);
+    }
+
+    /// <summary>What foreach calls. It gives a copy of each row, from top to bottom.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public IEnumerator<T[]> GetEnumerator()
+    {
+        for (var i = 0; i < Rows; i++)
+        {
+            yield return Row(i).ToArray();
+        }
     }
 
     /// <summary>Builds a matrix by working out each entry from its row and column.</summary>
@@ -71,7 +91,10 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>Builds a matrix from its rows. <c>From([[2, 1], [1, 3]])</c> has 2 and 1 in its top row.</summary>
+    /// <summary>
+    /// Builds a matrix from its rows. <c>From([[2, 1], [1, 3]])</c> has 2 and 1 in its top row, and so has
+    /// <c>Matrix&lt;double&gt; a = [[2, 1], [1, 3]]</c>.
+    /// </summary>
     public static Matrix<T> From(ReadOnlySpan<T[]> rows)
     {
         var result = new Matrix<T>(rows.Length, rows.IsEmpty ? 0 : rows[0].Length);

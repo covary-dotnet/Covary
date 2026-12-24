@@ -5,6 +5,7 @@ using Complex = System.Numerics.Complex;
 
 namespace Covary.Benchmarks.Numerics.Signals;
 
+/// <summary>Lengths with small prime factors beside a prime, and one signal beside many of the same length.</summary>
 [MemoryDiagnoser]
 public class FourierTransformBenchmarks
 {

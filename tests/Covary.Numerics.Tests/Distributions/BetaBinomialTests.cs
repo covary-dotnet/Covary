@@ -29,6 +29,16 @@ public class BetaBinomialTests
     }
 
     [Fact]
+    public void Quantile_WhenProbabilityIsOne_IsTheNumberOfTrials()
+    {
+        // so many successes are rare for a share near 1 in 100, and the total rounds to 1 before them
+        var counts = new BetaBinomial(100, new Beta(10, 1000));
+
+        Assert.Equal(100, counts.Quantile(1));
+        Assert.True(counts.Quantile(Math.BitDecrement(1)) < 100);
+    }
+
+    [Fact]
     public void Probability_WhenTheNextTrialsArePredicted_IsLaplacesRuleOfSuccession()
     {
         // after 7 of 10 and a uniform prior, the next trial succeeds with probability (7 + 1) / (10 + 2)

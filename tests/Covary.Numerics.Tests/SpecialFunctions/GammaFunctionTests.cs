@@ -160,7 +160,14 @@ public class GammaFunctionTests
     }
 
     [Theory]
+    [InlineData(1e-300, 0.5, 5.59773594776160826e-301)]
+    [InlineData(1e-14, 1, 2.19383934395522518e-15)]
+    [InlineData(1e-10, 1e-300, 6.90198288414709482e-8)]
+    [InlineData(1e-6, 1, 2.19384158870509232e-7)]
     [InlineData(0.001, 0.5, 5.60066656470749889e-4)]
+    [InlineData(0.05, 1.04, 0.0107964158066060182)]
+    [InlineData(0.3, 1e-5, 0.964764639384437423)]
+    [InlineData(0.99, 1.98, 0.135833832408986557)]
     [InlineData(2.5, 60, 3.13857977275529602e-24)]
     [InlineData(100, 110, 0.158278670060087094)]
     [InlineData(1000, 1200, 1.2881606086281433e-9)]
@@ -168,8 +175,39 @@ public class GammaFunctionTests
     public void RegularizedUpper_WhenComparedWithHighPrecisionValues_KeepsItsDigits(
         double shape, double x, double expected)
     {
-        // from mpmath, as above. For a shape of 0.001 the answer is 1 minus nearly 1, which leaves 14 decimal places
-        Assert.Equal(expected, GammaFunction.RegularizedUpper(shape, x), 2e-13 * expected + 1e-14);
+        // from mpmath, as above. Between 0.02 and 0.1 the rounding in the log of gamma costs the most
+        Assert.Equal(expected, GammaFunction.RegularizedUpper(shape, x), 5e-13 * expected);
+    }
+
+    [Fact]
+    public void RegularizedUpper_WhenShapeIsNearZeroOrAHalf_MatchesTheFormulas()
+    {
+        for (var x = 1e-3; x < 100; x *= 1.3)
+        {
+            // t^(shape - 1) is nearly 1 / t for a tiny shape, and gamma(shape) nearly 1 / shape
+            var tiny = 1e-17 * ExponentialIntegral.E1(x);
+            Assert.Equal(tiny, GammaFunction.RegularizedUpper(1e-17, x), 1e-13 * tiny);
+
+            // t = u^2 turns the area for a shape of 1/2 into that under exp(-u^2)
+            var half = ErrorFunction.Erfc(Math.Sqrt(x));
+            Assert.Equal(half, GammaFunction.RegularizedUpper(0.5, x), 1e-13 * half);
+        }
+    }
+
+    [Fact]
+    public void RegularizedUpper_WhenTheMethodChangesWithTheShapeOrX_DoesNotJump()
+    {
+        // up to a shape of 1 a series takes the 1 away on paper, and from x = shape + 1 on there is a fraction
+        for (var shape = 1e-15; shape < 1; shape *= 3)
+        {
+            var above = GammaFunction.RegularizedUpper(shape, shape + 1);
+            Assert.Equal(above, GammaFunction.RegularizedUpper(shape, Math.BitDecrement(shape + 1)), 1e-12 * above);
+        }
+
+        foreach (var x in new[] { 1e-300, 1e-9, 0.4, 1.9 })
+        {
+            Assert.Equal(Math.Exp(-x), GammaFunction.RegularizedUpper(Math.BitDecrement(1.0), x), 1e-14);
+        }
     }
 
     [Theory]
@@ -238,11 +276,16 @@ public class GammaFunctionTests
     }
 
     [Fact]
-    public void RegularizedLower_WhenNearlyAllOfTheAreaIsBelow_IsNeverAboveOne()
+    public void RegularizedLowerAndUpper_WhenNearlyAllOfTheAreaIsOnOneSide_AreNeverAboveOne()
     {
         for (var shape = 1e-20; shape < 1e-3; shape *= 1.5)
         {
             Assert.InRange(GammaFunction.RegularizedLower(shape, 0.9), 0.99, 1);
+        }
+
+        for (var x = 1e-300; x < 1e-20; x *= 7)
+        {
+            Assert.InRange(GammaFunction.RegularizedUpper(0.9, x), 0.99, 1);
         }
     }
 
@@ -272,8 +315,8 @@ public class GammaFunctionTests
         Assert.Equal(0, GammaFunction.RegularizedLower(double.Epsilon, 0));
         Assert.Equal(1, GammaFunction.RegularizedUpper(double.Epsilon, 0));
 
-        // all of the area is so close to 0 that it lies below every other double
+        // all of the area but about 690 * shape is so close to 0 that it lies below every other double
         Assert.Equal(1, GammaFunction.RegularizedLower(double.Epsilon, 1e-300));
-        Assert.Equal(0, GammaFunction.RegularizedUpper(double.Epsilon, 1e-300));
+        Assert.Equal(0, GammaFunction.RegularizedUpper(double.Epsilon, 1e-300), 1e-300);
     }
 }

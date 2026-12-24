@@ -1,6 +1,7 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
+using static Covary.Numerics.Tests.LinearAlgebra.HardMatrices;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.Distributions;
@@ -165,6 +166,38 @@ public class WishartTests
         var singular = Matrix<double>.From([[1, 1], [1, 1]]);
         Assert.Throws<CalculationException>(() => new Wishart(3, singular));
         Assert.Throws<CalculationException>(() => new InverseWishart(3, singular));
+    }
+
+    [Fact]
+    public void ConstructorAndLogDensity_WhenRoundingMakesTheHalvesDiffer_TakeTheirMean()
+    {
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var random = new Random(seed);
+            var size = 2 + seed % 5;
+            var a = InverseByLu(CovarianceWithCondition(1e6, size, random));
+            var other = CovarianceWithCondition(10, size, random);
+            var mean = (a + a.Transpose()) / 2;
+
+            Assert.Equal(new Wishart(9, mean).LogDensity(other), new Wishart(9, a).LogDensity(other));
+            Assert.Equal(new Wishart(9, other).LogDensity(mean), new Wishart(9, other).LogDensity(a));
+            Assert.Equal(new InverseWishart(9, mean).LogDensity(other), new InverseWishart(9, a).LogDensity(other));
+            Assert.Equal(new InverseWishart(9, other).LogDensity(mean), new InverseWishart(9, other).LogDensity(a));
+            AssertClose(9 * mean, new Wishart(9, a).Mean, 0);
+            AssertClose(mean / (9 - size - 1), new InverseWishart(9, a).Mean, 0);
+        }
+    }
+
+    [Fact]
+    public void ConstructorAndLogDensity_WhenTheHalvesDifferByMoreThanRounding_Throw()
+    {
+        var a = Matrix<double>.From([[1, 0.5 + 1e-7], [0.5, 1]]);
+        var identity = Matrix<double>.Identity(2);
+
+        Assert.Throws<ArgumentException>("scale", () => new Wishart(3, a));
+        Assert.Throws<ArgumentException>("scale", () => new InverseWishart(3, a));
+        Assert.Throws<ArgumentException>("x", () => new Wishart(3, identity).LogDensity(a));
+        Assert.Throws<ArgumentException>("x", () => new InverseWishart(3, identity).LogDensity(a));
     }
 
     [Fact]

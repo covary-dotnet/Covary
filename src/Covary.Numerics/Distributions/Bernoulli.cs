@@ -70,6 +70,9 @@ public sealed record Bernoulli
     {
         CheckFromZeroToOne(probability, nameof(probability));
 
+        // with a success probability of 1e-20 the cumulative probability of 0 rounds to 1
+        if (probability == 1) return SuccessProbability == 0 ? 0 : 1;
+
         return Quantiles.Reaches(CumulativeProbability(0), probability) ? 0 : 1;
     }
 

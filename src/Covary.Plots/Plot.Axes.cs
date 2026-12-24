@@ -42,7 +42,8 @@ public sealed partial class Plot
     public bool DateX { get; init { field = value; CheckLimits(XLimits, XScale, nameof(XLimits)); } }
 
     /// <summary>
-    /// Fixes the ends of the $x$ axis, and hides whatever is outside. Null fits the axis to the data.
+    /// Fixes the ends of the $x$ axis, and hides whatever is outside. Null fits the axis to the data. Unless YLimits is
+    /// set, the $y$ axis still fits all the data, hidden or not.
     /// </summary>
     public (double Min, double Max)? XLimits { get; set => field = CheckLimits(value, XScale); }
 

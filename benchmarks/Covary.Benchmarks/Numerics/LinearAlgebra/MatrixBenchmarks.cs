@@ -3,6 +3,7 @@ using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Benchmarks.Numerics.LinearAlgebra;
 
+/// <summary>A product, LU and QR of the same matrix.</summary>
 [MemoryDiagnoser]
 public class MatrixBenchmarks
 {
@@ -14,15 +15,12 @@ public class MatrixBenchmarks
     [GlobalSetup]
     public void Setup()
     {
-        // symmetric, with a diagonal larger than the rest of its row, so all three factorisations accept it
+        // the diagonal is larger than the rest of its row, so the matrix is far from singular
         _a = Matrix<double>.Create(Size, Size, (i, j) => i == j ? Size : Math.Cos(i + j));
     }
 
     [Benchmark]
     public Matrix<double> Multiply() => _a * _a;
-
-    [Benchmark]
-    public Cholesky<double> Cholesky() => Cholesky<double>.Factorize(_a);
 
     [Benchmark]
     public Lu<double> Lu() => Lu<double>.Factorize(_a);

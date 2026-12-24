@@ -1,0 +1,12 @@
+# The workflows name each action by its commit, so somebody has to say when there is a newer one
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14 # most hijacked releases are found within days
+    groups:
+      actions:
+        patterns: ['*']

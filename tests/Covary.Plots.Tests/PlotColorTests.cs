@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Xml.Linq;
 
 namespace Covary.Plots.Tests;
 
@@ -15,6 +16,79 @@ public class PlotColorTests
         Assert.Equal(
             [PlotColor.Rust, PlotColor.Blue, PlotColor.Green, PlotColor.Ink, PlotColor.Blue],
             plot.Series.Select(s => s.Color));
+    }
+
+    [Fact]
+    public void Line_WhenItHasToRepeatAColor_IsDashedInThePlotAndTheLegend()
+    {
+        var plot = new Plot();
+        for (var i = 0; i < 5; i++) plot.Line([0, 1], [i, i], label: $"{i}");
+
+        // the lines in the plot come first, and then those in the legend
+        var dashed = new SvgFigure(plot.ToSvg()).Shapes("path")
+            .Where(p => p.Attribute("stroke-width") is not null)
+            .Select(p => p.Attribute("stroke-dasharray") is not null);
+
+        Assert.Equal([false, false, false, false, true, false, false, false, false, true], dashed);
+    }
+
+    [Fact]
+    public void Line_WhenItHasToRepeatAColor_DrawsAPointBetweenGapsAsARing()
+    {
+        var plot = new Plot();
+        for (var i = 0; i < 5; i++) plot.Line([0, 1, 2], [double.NaN, i, double.NaN]);
+
+        var ring = Assert.Single(new SvgFigure(plot.ToSvg()).Shapes("circle"));
+
+        Assert.Equal("none", (string?)ring.Attribute("fill"));
+        Assert.Equal("#2f45b8", (string?)ring.Attribute("stroke"));
+    }
+
+    [Fact]
+    public void Line_WhenItsColorIsGivenOrOnlyOnPoints_IsNotDashed()
+    {
+        var plot = new Plot();
+        for (var i = 0; i < 4; i++) plot.Scatter([0, 1], [i, i]);
+        for (var i = 0; i < 4; i++) plot.Line([0, 1], [i, i]);
+        plot.Line([0, 1], [5, 5], color: PlotColor.Blue);
+
+        Assert.DoesNotContain("stroke-dasharray", plot.ToSvg());
+    }
+
+    [Fact]
+    public void Series_WhenTheyHaveToRepeatAColor_LookDifferentFromTheFirst()
+    {
+        double[] x = [0, 1];
+        Action<Plot>[] kinds =
+        [
+            plot => plot.Scatter(x, x, label: "a"),
+            plot => plot.ErrorBars(x, x, x, label: "a"),
+            plot => plot.FillBetween(x, x, x, label: "a"),
+            plot => plot.Bars(x, x, label: "a"),
+            plot => plot.BoxPlot(["a", "b"], [x, x], label: "a"),
+        ];
+
+        Assert.All(kinds, add =>
+        {
+            var plot = new Plot();
+            for (var i = 0; i < 4; i++) add(plot);
+            Assert.DoesNotContain(Marks(plot), IsDashedOrRing);
+
+            // one or more in the plot, and one in the legend
+            add(plot);
+            Assert.True(Marks(plot).Count(IsDashedOrRing) >= 2);
+        });
+
+        static IEnumerable<XElement> Marks(Plot plot)
+        {
+            var figure = new SvgFigure(plot.ToSvg());
+
+            return figure.Shapes("path").Concat(figure.Shapes("circle"));
+        }
+
+        static bool IsDashedOrRing(XElement shape) =>
+            shape.Attribute("stroke-dasharray") is not null
+            || (shape.Name.LocalName == "circle" && (string?)shape.Attribute("fill") == "none");
     }
 
     [Fact]
@@ -77,7 +151,7 @@ public class PlotColorTests
         plot.Text((0, 0), "a", new PlotColor(250, 250, 3));
         plot.Circle((0, 0), 1, fill: new PlotColor(250, 250, 4), outline: new PlotColor(250, 250, 5));
         plot.SlopeField((x, y) => 1, (0, 1), (0, 1), new PlotColor(250, 250, 6));
-        plot.FillUnder(x => 1, 0, 1, new PlotColor(250, 250, 7));
+        plot.FillUnder(x => 1, 0, 1, fill: new PlotColor(250, 250, 7));
         plot.VectorField((x, y) => (1, 1), (0, 1), (0, 1), new PlotColor(250, 250, 8));
         plot.Scatter([0], [0], color: new PlotColor(250, 250, 9));
         plot.Bars([0], [1], color: new PlotColor(250, 250, 10));

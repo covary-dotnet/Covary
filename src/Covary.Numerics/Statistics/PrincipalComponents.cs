@@ -41,7 +41,8 @@ public sealed class PrincipalComponents
 
     /// <summary>
     /// Finds the components of a table with a row for each observation and a column for each measurement. It finds as
-    /// many components as there are rows or columns, whichever is fewer.
+    /// many components as there are rows or columns, whichever is fewer. A column that never changes counts for nothing
+    /// in the components that have variance, also for new rows.
     /// </summary>
     /// <param name="x">The table.</param>
     /// <param name="standardize">

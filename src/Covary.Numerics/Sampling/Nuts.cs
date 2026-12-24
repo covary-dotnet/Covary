@@ -97,7 +97,8 @@ public static class Nuts
 
         for (var c = 0; c < chains.Length; c++)
         {
-            var chainRandom = new Random(random.Next());
+            // not new Random(seed), whose numbers depend on each other, as Metropolis explains
+            var chainRandom = new PhiloxRandom(random.NextInt64());
             var (y, density, path) = WarmedUp(logDensity, start, chainRandom, drawsPerChain, acceptanceGoal);
 
             chains[c] = new Matrix<double>(drawsPerChain, y.Length);
@@ -170,25 +171,46 @@ public static class Nuts
         var y = start.DrawPosition(p => logDensity(p).Value, random);
         limits.EvaluateAt(logDensity, y); // throws if the gradient is not finite, or has the wrong length
 
-        var (value, gradient) = logDensity(limits.FromFree(y));
+        // read both at once, as the function may use the vector of its gradient again
+        (double Value, double Derivative) At(Vector<double> x, int i)
+        {
+            var density = logDensity(x);
+            return (density.Value, density.Gradient[i]);
+        }
+
         var firstSteps = start.FirstSteps(y);
         for (var i = 0; i < y.Length; i++)
         {
-            // move y and not x, which could pass a limit
-            var distance = Math.Max(1e-5 * firstSteps[i], 1e-7 * Math.Abs(y[i]));
-            var (above, below) = (y[..], y[..]);
-            above[i] += distance;
-            below[i] -= distance;
-            var (xAbove, xBelow) = (limits.FromFree(above), limits.FromFree(below));
-            var change = xAbove[i] - xBelow[i];
-            var estimate = (logDensity(xAbove).Value - logDensity(xBelow).Value) / change;
+            // a very short distance can drown in rounding, so try a longer one too. An even longer one could step over
+            // the whole peak, where a wrong gradient can fit by chance
+            if (Fits(1e-5, out _, out _) || Fits(1e-3, out var derivative, out var estimate)) continue;
 
-            // 1% is far more than such an estimate is off, unless rounding hides the change of the value
-            var allowed = 0.01 * Math.Max(Math.Abs(estimate), Math.Abs(gradient[i])) + 1e-13 * Math.Abs(value / change);
-            if (Math.Abs(estimate - gradient[i]) > allowed)
-                throw new CalculationException(
-                    $"The gradient by p[{i}] is {gradient[i]:G4} at p = {limits.FromFree(y)}, but the values nearby " +
-                    $"say {estimate:G4}. Check the gradient, or let Gradient.ByReverseMode work it out");
+            throw new CalculationException(
+                $"The gradient by p[{i}] is {derivative:G4} at p = {limits.FromFree(y)}, but the values nearby " +
+                $"say {estimate:G4}. Check the gradient, or let Gradient.ByReverseMode work it out");
+
+            bool Fits(double shareOfFirstStep, out double derivative, out double estimate)
+            {
+                // move y and not x, which could pass a limit. Doubles near y are up to 2e-16 * |y| apart, so move by
+                // a few of them at least
+                var distance = Math.Max(shareOfFirstStep * firstSteps[i], 1e-15 * Math.Abs(y[i]));
+                var (above, below) = (y[..], y[..]);
+                above[i] += distance;
+                below[i] -= distance;
+                var (xAbove, xBelow) = (limits.FromFree(above), limits.FromFree(below));
+                var change = xAbove[i] - xBelow[i];
+                var (valueAbove, derivativeAbove) = At(xAbove, i);
+                var (valueBelow, derivativeBelow) = At(xBelow, i);
+                estimate = (valueAbove - valueBelow) / change;
+
+                // not the derivative at y, because after rounding y is not quite in the middle
+                derivative = (derivativeAbove + derivativeBelow) / 2;
+
+                // 1% is far more than such an estimate is off, unless rounding hides the change of the value
+                var allowed = 0.01 * Math.Max(Math.Abs(estimate), Math.Abs(derivative))
+                    + 1e-13 * Math.Abs(valueAbove / change);
+                return Math.Abs(estimate - derivative) <= allowed;
+            }
         }
     }
 }

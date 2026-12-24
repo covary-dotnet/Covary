@@ -169,7 +169,8 @@ public class NonlinearRegressionTests
             fit,
             [1288.1396800, 1491.0792535, 583.23836877, 75.416644291, 0.96629502864, 0.39797285797, 0.049727297349],
             [4.6647963344, 39.571156086, 28.698696102, 5.5675370270, 0.031333340687, 0.014984928198, 0.0065842344623],
-            13.714600784));
+            13.714600784,
+            tolerance: 1e-6)); // a start that differs by 1e-9 moves the last step by up to 4e-7
     }
 
     // ----- what must not matter ------
@@ -234,6 +235,42 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
+    public void Intervals_WhenTheCurvePassesThroughEveryPoint_ThrowWherePredictDoesNot()
+    {
+        var fit = Decay(Hours, [.. Hours.Select(x => 3 * Math.Exp(-0.7 * x) + 1)], [1, 1, 0]);
+
+        Assert.Throws<CalculationException>(() => fit.ConfidenceIntervalForParameter(1, 0.95));
+        Assert.Throws<CalculationException>(() => fit.ConfidenceIntervalAt(0, 0.95));
+        Assert.Throws<CalculationException>(() => fit.PredictionIntervalAt(0, 0.95));
+        Assert.Equal(4, fit.Predict(0), 1e-13);
+    }
+
+    [Fact]
+    public void Intervals_WhenLargeTermsCancelOnAnExactCurve_StillThrow()
+    {
+        // y = 300.1 - 0.3 * x. The residuals are the rounding of the terms, and so are larger than the rounding of y
+        var fit = NonlinearRegression.Fit(
+            [997, 998, 999, 1001, 1002, 1003], [1, 0.7, 0.4, -0.2, -0.5, -0.8], (x, p) => p[0] + p[1] * x, [1, 1]);
+
+        Assert.Throws<CalculationException>(() => fit.PredictionIntervalAt(1000, 0.95));
+    }
+
+    [Fact]
+    public void Intervals_WhenTheNoiseIsTiny_HaveItsWidth()
+    {
+        // the worked example with a billionth of its noise, around the same curve
+        var fit = NonlinearRegression.Fit([1, 2, 3], [4 - 1e-9, 8 + 2e-9, 12 - 1e-9], (x, p) => p[0] * p[0] * x, [1]);
+
+        var parameter = fit.ConfidenceIntervalForParameter(0, 0.5);
+        var curve = fit.ConfidenceIntervalAt(2, 0.5);
+        var next = fit.PredictionIntervalAt(2, 0.5);
+
+        Assert.Equal(2e-9 * Math.Sqrt(1.0 / 7) / 4, parameter.Upper - parameter.Lower, 1e-13);
+        Assert.Equal(2e-9 * Math.Sqrt(4.0 / 7), curve.Upper - curve.Lower, 1e-13);
+        Assert.Equal(2e-9 * Math.Sqrt(2 + 4.0 / 7), next.Upper - next.Lower, 1e-13);
+    }
+
+    [Fact]
     public void Fit_WhenTheCurveChangesItsParameters_GivesTheSameAnswer()
     {
         var expected = Decay(Hours, Readings, [1, 1, 0]);
@@ -292,6 +329,147 @@ public class NonlinearRegressionTests
         AssertShare(0.9, parameterHits, Samples);
         AssertShare(0.9, curveHits, Samples);
         AssertShare(0.9, newPointHits, Samples);
+    }
+
+    // ----- when every y is 0, as for a curve written as "something = 0" ------
+
+    [Fact]
+    public void Fit_WhenEveryYIsZero_FindsTheCurve()
+    {
+        // a * (x - b) + x^2 is closest to 0 where the line a * x - a * b is closest to -x^2. For x = 0 to 5 that is
+        // the line 10/3 - 5 * x, so a = -5 and b = 2/3
+        var fit = NonlinearRegression.Fit(
+            [0, 1, 2, 3, 4, 5], new double[6], (x, p) => p[0] * (x - p[1]) + x * x, [1, 1]);
+
+        AssertClose([-5, 2.0 / 3], fit.Parameters, 1e-12);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e-9)]
+    [InlineData(0.1)]
+    public void Fit_WhenPointsAreNearACircle_AgreesWithLinearRegression(double noise)
+    {
+        // (x - a)^2 + (y - b)^2 = r^2 is also x^2 + y^2 = 2a * x + 2b * y + (r^2 - a^2 - b^2), which is linear in 2a,
+        // 2b and the bracket. Both make the same sum of squares small
+        var random = new Random(1);
+        for (var circle = 0; circle < 50; circle++)
+        {
+            var (a, b, r) = (10 * random.NextDouble() - 5, 10 * random.NextDouble() - 5, 1 + 4 * random.NextDouble());
+            double Near(double value) => value + noise * (random.NextDouble() - 0.5);
+            var x = Vector<double>.Create(12, i => Near(a + r * Math.Cos(i)));
+            var y = Vector<double>.Create(12, i => Near(b + r * Math.Sin(i)));
+            var line = LinearRegression.Fit(
+                Matrix<double>.Create(12, 2, (i, j) => j == 0 ? x[i] : y[i]),
+                Vector<double>.Create(12, i => x[i] * x[i] + y[i] * y[i]));
+            var (centreX, centreY) = (line.Slopes[0] / 2, line.Slopes[1] / 2);
+            var radius = Math.Sqrt(line.Intercept + centreX * centreX + centreY * centreY);
+
+            var fit = NonlinearRegression.Fit(
+                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
+                new double[12],
+                (i, p) => Square(x[(int)i] - p[0]) + Square(y[(int)i] - p[1]) - Square(p[2]),
+                [0, 0, 3]);
+
+            // -r is the same circle
+            var (p, q, s) = (fit.Parameters[0], fit.Parameters[1], Math.Abs(fit.Parameters[2]));
+            AssertClose([centreX, centreY, radius], [p, q, s], 1e-9);
+        }
+
+        static Dual Square(Dual value) => value * value;
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e-6)]
+    [InlineData(0.05)]
+    [InlineData(0.5)]
+    public void Fit_WhenBothSidesMoveByTheSame_GivesTheSameAnswer(double noise)
+    {
+        // curve = y is the same problem as curve - y = 0, and as curve + 1e6 = y + 1e6
+        var random = new Random(2);
+        for (var sample = 0; sample < 50; sample++)
+        {
+            var (a, b, c) = (1 + 4 * random.NextDouble(), 0.4 + random.NextDouble(), 4 * random.NextDouble() - 2);
+            double[] y = [.. Hours.Select(x => a * Math.Exp(-b * x) + c + noise * (random.NextDouble() - 0.5))];
+            var expected = Decay(Hours, y, [a, b, c]);
+
+            var toZero = NonlinearRegression.Fit(
+                [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+                new double[10],
+                (i, p) => Curve(Hours[(int)i], p) - y[(int)i],
+                [a, b, c]);
+            var higher = NonlinearRegression.Fit(
+                Hours, [.. y.Select(y => y + 1e6)], (x, p) => Curve(x, p) + 1e6, [a, b, c]);
+
+            // y + 1e6 is rounded to about 1e-10, so fewer digits are left there
+            foreach (var (fit, tolerance) in new[] { (toZero, 1e-9), (higher, 1e-6) })
+            {
+                AssertClose(expected.Parameters, fit.Parameters, tolerance);
+                Assert.Equal(expected.StandardErrorOfParameter(1), fit.StandardErrorOfParameter(1), tolerance);
+            }
+        }
+
+        static Dual Curve(double x, Vector<Dual> p) => p[0] * Dual.Exp(-p[1] * x) + p[2];
+    }
+
+    [Fact]
+    public void Fit_WhenEveryTermIsZeroAtTheAnswer_FindsIt()
+    {
+        // 0.1 + 0.2 - 0.3 = 0, so no slope brings p * x + 1 closer to 0. In doubles that sum is 5.6e-17, and p = 0
+        // leaves only the residuals to show how large the curve is
+        var fit = NonlinearRegression.Fit([0.1, 0.2, -0.3], [0, 0, 0], (x, p) => p[0] * x + 1, [0]);
+
+        Assert.Equal(0, fit.Parameters[0], 1e-15);
+        Assert.Equal(Math.Sqrt(3.0 / 2), fit.ResidualStandardDeviation, 1e-15);
+    }
+
+    // ----- when the points are far from the curve ------
+
+    [Fact]
+    public void Fit_WhenThePointsAreFarFromTheCurve_FindsTheMinimumFromEveryStart()
+    {
+        // the closest wave, from mpmath with 30 digits. The second derivatives of the curve matter as much as the
+        // first ones here, so a whole Gauss-Newton step from beside the answer goes about 35 times too far
+        double[] x = [1.0, 6.0, 4.4, 6.2, 0.1, 5.2];
+        double[] y = [-2.8, 3.8, -0.5, 0.8, 8.5, 1.8];
+        double[] errors = [9.4, 1, 0.1, 0.4, 1, 1];
+        double[] expected = [2.210766639, 1.066417942, 1.373581052];
+
+        var random = new Random(1);
+        for (var start = 0; start < 50; start++)
+        {
+            double[] near = [.. expected.Select(p => p * (0.95 + 0.1 * random.NextDouble()))];
+
+            var fit = NonlinearRegression.Fit(x, y, errors, (x, p) => p[0] * Dual.Sin(p[1] * x + p[2]), near);
+
+            AssertClose(expected, fit.Parameters, 1e-5);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-5, 0.01, true)]
+    [InlineData(1e-5, 0.02, false)] // |r| rises by 2e-4 of itself, where 1e-4 is allowed
+    [InlineData(1e-4, 0.004, true)]
+    [InlineData(1e-4, 0.006, false)] // the curve moves by 6e-7, where root(1000 * 2.2e-16) = 4.7e-7 is allowed
+    public void Fit_WhenTheLastStepIsTooLong_KeepsTheAnswerIfThatIsLittle(double slope, double step, bool isLittle)
+    {
+        // the curve gives slope * p and p^2 / 2 for the y 0 and -1, so p = 0 is closest. Next to that, the Gauss-Newton
+        // step is -p / slope^2, which is -step. It moves the curve by slope * step, and |r| from 1 to 1 + step^2 / 2
+        NonlinearRegression Fit() => NonlinearRegression.Fit(
+            [0, 1], [0, -1], (x, p) => x == 0 ? slope * p[0] : p[0] * p[0] / 2, [step * slope * slope]);
+
+        if (!isLittle)
+        {
+            Assert.Contains("did not converge", Assert.Throws<CalculationException>(Fit).Message);
+            return;
+        }
+
+        // at p = 0 the residuals are 0 and -1, and only the first point moves with p
+        var fit = Fit();
+        Assert.Equal(0, fit.Parameters[0], 1e-10);
+        AssertClose([0, -1], fit.Residuals, 1e-10);
+        Assert.Equal(1, slope * fit.StandardErrorOfParameter(0), 1e-10);
     }
 
     // ----- points with errors of their own ------
@@ -463,12 +641,50 @@ public class NonlinearRegressionTests
         Assert.Contains("did not converge", error.Message);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Fit_WhenThePointsDoNotSettleTheCurve_Throws(bool yIsInTheCurve)
+    {
+        // curve - y = 0 has to be refused where curve = y is
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        Refuses(x => 4 * x, (x, p) => p[0] * p[1] * x, [1, 1]);
+        Refuses(x => 4 * x, (x, p) => p[0] * x + 0 * p[1], [1, 1]);
+        Refuses(_ => 4, (x, p) => p[0] * Dual.Exp(-p[1] * x) + p[2], [1, 1, 0]);
+        Refuses( // one rate would do
+            x => 4 * Math.Exp(-x / 2),
+            (x, p) => p[0] * Dual.Exp(-p[1] * x) + p[2] * Dual.Exp(-p[3] * x),
+            [1, 1, 1, 0.2]);
+        Refuses(x => 4 * Math.Exp(-2 * (x - 3) * (x - 3)), Peak, [1, 24, 2, 0]); // a start far from the peak
+        Refuses(x => 4 * Math.Exp(-25 * (x - 2.4) * (x - 2.4)), Peak, [4, 2.5, 0.3, 0]); // one point on the peak
+        Refuses( // closer and closer for p[1] up to 2, where the curve has no value
+            x => x == 2 ? 4 : 0.1 * Math.Sin(x), (x, p) => p[0] / (x - p[1]), [1, 1.9]);
+
+        static Dual Peak(double x, Vector<Dual> p) =>
+            p[0] * Dual.Exp(-(x - p[1]) * (x - p[1]) / (p[2] * p[2])) + p[3];
+
+        void Refuses(Func<double, double> y, Func<double, Vector<Dual>, Dual> curve, double[] initial) =>
+            Assert.Throws<CalculationException>(() => yIsInTheCurve
+                ? NonlinearRegression.Fit(x, new double[9], (x, p) => curve(x, p) - y(x), initial)
+                : NonlinearRegression.Fit(x, [.. x.Select(y)], curve, initial));
+    }
+
     [Fact]
     public void Fit_WhenTheClosestCurveHasNoValue_Throws()
     {
         // the points lie on 2 * x, but the curve only has a value for p below 1, so the search is stuck there
         var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
             [1, 2, 3], [2, 4, 6], (x, p) => p[0] < 1 ? p[0] * x : double.NaN, [0.5]));
+
+        Assert.Contains("did not converge", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenTheCurveHasNoValueAfterTheLastStep_Throws()
+    {
+        // as in Fit_WhenTheLastStepIsTooLong, but the step from 1e-12 to -0.01 ends where the curve has no value
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [0, 1], [0, -1], (x, p) => x == 0 ? p[0] / 1e5 : p[0] < 0 ? double.NaN : p[0] * p[0] / 2, [1e-12]));
 
         Assert.Contains("did not converge", error.Message);
     }
@@ -536,12 +752,16 @@ public class NonlinearRegressionTests
 
     /// <summary>Checks 6 digits or more of every parameter, its standard error and the noise.</summary>
     private static void AssertCertified(
-        NonlinearRegression fit, double[] parameters, double[] standardErrors, double residualStandardDeviation)
+        NonlinearRegression fit,
+        double[] parameters,
+        double[] standardErrors,
+        double residualStandardDeviation,
+        double tolerance = 2e-7)
     {
         for (var j = 0; j < parameters.Length; j++)
         {
-            Assert.Equal(1, fit.Parameters[j] / parameters[j], 2e-7);
-            Assert.Equal(1, fit.StandardErrorOfParameter(j) / standardErrors[j], 2e-7);
+            Assert.Equal(1, fit.Parameters[j] / parameters[j], tolerance);
+            Assert.Equal(1, fit.StandardErrorOfParameter(j) / standardErrors[j], tolerance);
         }
 
         Assert.Equal(1, fit.ResidualStandardDeviation / residualStandardDeviation, 1e-9);

@@ -5,7 +5,11 @@ namespace Covary.Plots;
 /// colour takes Blue, Rust, Green or Ink. Each of those is easy to read on white or cream, and any two of them look
 /// different to a colour-blind reader.
 /// </summary>
-/// <remarks>Any colour is allowed anywhere, so check that a pale one can be seen against what is behind it.</remarks>
+/// <remarks>
+/// When a second line, set of points or area has to take the same one, it is drawn with dashes, rings or a dashed
+/// outline. A third looks like the second, so with more than eight, give them colours of your own. Any colour is
+/// allowed anywhere, so check that a pale one can be seen against what is behind it.
+/// </remarks>
 /// <param name="R">The amount of red, from 0 to 255.</param>
 /// <param name="G">The amount of green, from 0 to 255.</param>
 /// <param name="B">The amount of blue, from 0 to 255.</param>

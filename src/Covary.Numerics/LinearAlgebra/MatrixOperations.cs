@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Numerics;
 using System.Numerics.Tensors;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
@@ -153,6 +154,10 @@ public static class MatrixOperations
             }
         }
     }
+
+    /// <summary>What Matrix&lt;double&gt; a = [[1, 2], [3, 4]] calls. It does the same as Matrix.From.</summary>
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static Matrix<T> CreateMatrix<T>(ReadOnlySpan<T[]> rows) where T : INumberBase<T> => Matrix<T>.From(rows);
 
     /// <summary>Takes the average of (i, j) and (j, i).</summary>
     internal static Matrix<double> Symmetric(Matrix<double> matrix) => (matrix + matrix.Transpose()) / 2;

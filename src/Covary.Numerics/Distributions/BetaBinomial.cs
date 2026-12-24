@@ -106,12 +106,13 @@ public sealed record BetaBinomial
     /// <see cref="CumulativeProbability"/> is at least this probability. For 100 flips of a coin with a
     /// <c>Beta(8, 4)</c>, <c>Quantile(0.975)</c> is 90, and with a probability of exactly 2/3 it is 76.
     /// </summary>
-    /// <param name="probability">From 0 to 1. For 1 it can be below Trials, because of rounding.</param>
+    /// <param name="probability">From 0 to 1. 1 gives Trials.</param>
     public int Quantile(double probability)
     {
         CheckFromZeroToOne(probability, nameof(probability));
 
-        return Tails.Quantile(Probabilities(), Mean, probability);
+        // the cumulative probability can round to 1 before the last value
+        return probability == 1 ? Trials : Tails.Quantile(Probabilities(), Mean, probability);
     }
 
     /// <summary>Runs every trial, so the time it takes grows with the number of trials.</summary>

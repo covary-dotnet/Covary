@@ -50,6 +50,23 @@ internal sealed class Limits
         return new Limits(lowest, highest);
     }
 
+    /// <summary>Refuses limits so far from the guess that rounding would leave only a few different draws.</summary>
+    public void CheckDistance(ReadOnlySpan<double> initial, ReadOnlySpan<double> initialSpread)
+    {
+        for (var i = 0; i < initial.Length; i++)
+        {
+            // for x = lower + e^y at 1e16 above the limit, y is 37. Doubles there are 7e-15 apart, and so x moves in
+            // steps of 7e-15 * 1e16 = 70. Ask for about 70 such steps in one spread, as Nuts needs some to compare a
+            // gradient with the values
+            var distance = Math.Min(initial[i] - _lower[i], _upper[i] - initial[i]);
+            if (double.IsFinite(distance) && initialSpread[i] < 5e-13 * distance)
+                throw new ArgumentException(
+                    $"initialSpread[{i}] is {initialSpread[i]}, but the nearest limit is {distance:G3} away from " +
+                    $"initial[{i}], where rounding hides such small steps. Give closer limits, or infinity for none",
+                    nameof(initialSpread));
+        }
+    }
+
     /// <summary>Whether every value is finite, and inside its limits but not on one.</summary>
     public bool Contain(Vector<double> x)
     {
@@ -75,8 +92,19 @@ internal sealed class Limits
         Kind.None => y[i],
         Kind.Lower => _lower[i] + Math.Exp(y[i]),
         Kind.Upper => _upper[i] - Math.Exp(y[i]),
-        _ => _lower[i] + (_upper[i] - _lower[i]) / (1 + Math.Exp(-y[i]))
+        _ => BetweenLimits(y[i], i)
     });
+
+    private double BetweenLimits(double y, int unknown)
+    {
+        // x = lower + width / (1 + e^-y), which is also upper - width / (1 + e^y)
+        // count from the nearer limit, or rounding would lose a small distance to it. Written with e^-|y|, which cannot
+        // overflow, that distance is width * e^-|y| / (1 + e^-|y|)
+        var small = Math.Exp(-Math.Abs(y));
+        var distance = (_upper[unknown] - _lower[unknown]) * (small / (1 + small));
+
+        return y < 0 ? _lower[unknown] + distance : _upper[unknown] - distance;
+    }
 
     /// <summary>
     /// The log density of y, from the caller's function of x. It is minus infinity where x is outside the limits.

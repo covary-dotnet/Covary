@@ -42,6 +42,9 @@ internal sealed record FittedAxes(AxisRange X, AxisRange Y, Tick[] XTicks, Tick[
         // the margin is the same all round. A horizontal line has no height, so 4% of that would leave it none
         var longest = Math.Max(x.Width, y.Width);
         var margin = x.IsConstant && y.IsConstant ? 1 : 0.04 * longest;
+
+        // doubles near 1e17 are 16 apart, so 1e17 + 1 is still 1e17, and a margin of 1 would be lost
+        margin = Math.Max(margin, Math.Max(x.SmallestWidth, y.SmallestWidth));
         if (plot.XLimits is null) x = x.Widen(margin);
         if (plot.YLimits is null) y = y.Widen(margin);
 
