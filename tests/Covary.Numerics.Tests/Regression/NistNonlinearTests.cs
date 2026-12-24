@@ -16,62 +16,61 @@ public class NistNonlinearTests
     // another computer rounds differently, and the search then stops elsewhere. So each number is at least half a digit
     // below the worst of 2,100 trials, with the points in other orders, the last bit of the curve and its derivatives
     // changed, or both
-    // the standard errors come from the derivatives one step before the answer, so most have a digit or two less
     public static TheoryData<string, Func<double, Vector<Dual>, Dual>, int, int> Curves => new()
     {
         // a gas that settles on a surface, by pressure: the same points with four curves
-        { "Misra1a", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 9, 7 },
-        { "Misra1b", (x, p) => p[0] * (1 - Dual.Pow(1 + p[1] * x / 2, -2)), 9, 7 },
-        { "Misra1c", (x, p) => p[0] * (1 - Dual.Pow(1 + 2 * p[1] * x, -0.5)), 9, 7 },
-        { "Misra1d", (x, p) => p[0] * p[1] * x / (1 + p[1] * x), 9, 8 },
+        { "Misra1a", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 9, 9 },
+        { "Misra1b", (x, p) => p[0] * (1 - Dual.Pow(1 + p[1] * x / 2, -2)), 9, 9 },
+        { "Misra1c", (x, p) => p[0] * (1 - Dual.Pow(1 + 2 * p[1] * x, -0.5)), 9, 9 },
+        { "Misra1d", (x, p) => p[0] * p[1] * x / (1 + p[1] * x), 9, 9 },
 
         // ultrasound through metal, by distance
-        { "Chwirut1", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 7 },
-        { "Chwirut2", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 7 },
+        { "Chwirut1", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 8 },
+        { "Chwirut2", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 8 },
 
         // three exponentials without noise, where y has 6 digits and then 5. Lanczos1 has a test of its own
-        { "Lanczos2", ThreeExponentials, 9, 6 },
-        { "Lanczos3", ThreeExponentials, 7, 5 },
+        { "Lanczos2", ThreeExponentials, 9, 9 },
+        { "Lanczos3", ThreeExponentials, 7, 7 },
 
         // two peaks on a decaying exponential: apart, touching, and one half over the other
-        { "Gauss1", TwoPeaks, 9, 8 },
-        { "Gauss2", TwoPeaks, 9, 7 },
-        { "Gauss3", TwoPeaks, 9, 7 },
+        { "Gauss1", TwoPeaks, 9, 9 },
+        { "Gauss2", TwoPeaks, 9, 9 },
+        { "Gauss3", TwoPeaks, 9, 9 },
 
         // the energy from the filament of a lamp, by temperature
-        { "DanWood", (x, p) => p[0] * Dual.Pow(x, p[1]), 9, 8 },
+        { "DanWood", (x, p) => p[0] * Dual.Pow(x, p[1]), 9, 9 },
 
         // four parameters that nearly do the same
         { "MGH09", (x, p) => p[0] * (x * x + x * p[1]) / (x * x + x * p[2] + p[3]), 6, 6 },
 
         // two exponentials that decay almost equally fast
-        { "MGH17", (x, p) => p[0] + p[1] * Dual.Exp(-x * p[3]) + p[2] * Dual.Exp(-x * p[4]), 7, 5 },
+        { "MGH17", (x, p) => p[0] + p[1] * Dual.Exp(-x * p[3]) + p[2] * Dual.Exp(-x * p[4]), 7, 7 },
 
         // how much copper expands, by temperature, and how fast electrons move in a semiconductor, by density
-        { "Hahn1", RatioOfCubics, 7, 6 },
+        { "Hahn1", RatioOfCubics, 7, 8 },
         { "Thurber", RatioOfCubics, 6, 5 },
 
         // the width of a line under an electron microscope
-        { "Kirby2", (x, p) => (p[0] + p[1] * x + p[2] * x * x) / (1 + p[3] * x + p[4] * x * x), 7, 7 },
+        { "Kirby2", (x, p) => (p[0] + p[1] * x + p[2] * x * x) / (1 + p[3] * x + p[4] * x * x), 7, 8 },
 
         // how a pasture and onions grow: slowly, then fast, then slowly again
-        { "Rat42", (x, p) => p[0] / (1 + Dual.Exp(p[1] - p[2] * x)), 9, 7 },
-        { "Rat43", (x, p) => p[0] / Dual.Pow(1 + Dual.Exp(p[1] - p[2] * x), 1 / p[3]), 7, 6 },
+        { "Rat42", (x, p) => p[0] / (1 + Dual.Exp(p[1] - p[2] * x)), 9, 8 },
+        { "Rat43", (x, p) => p[0] / Dual.Pow(1 + Dual.Exp(p[1] - p[2] * x), 1 / p[3]), 7, 7 },
 
         // the air pressure at Easter Island less that at Darwin, each month: a year, and two cycles of unknown length
         { "ENSO", ThreeCycles, 5, 6 },
 
         // how much light a filter lets through, by wavelength
-        { "Eckerle4", (x, p) => p[0] / p[1] * Dual.Exp(-0.5 * Square((x - p[2]) / p[1])), 9, 8 },
+        { "Eckerle4", (x, p) => p[0] / p[1] * Dual.Exp(-0.5 * Square((x - p[2]) / p[1])), 9, 9 },
 
         // the oxygen that bacteria use up in polluted water, after some days
-        { "BoxBOD", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 8, 7 },
+        { "BoxBOD", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 8, 8 },
 
         // how the magnetism of a superconductor fades, by the logarithm of time
-        { "Bennett5", (x, p) => p[0] * Dual.Pow(p[1] + x, -1 / p[2]), 9, 6 },
+        { "Bennett5", (x, p) => p[0] * Dual.Pow(p[1] + x, -1 / p[2]), 9, 9 },
 
         // quantum defects of an atom, by energy
-        { "Roszman1", (x, p) => p[0] - p[1] * x - Arctangent(p[2] / (x - p[3])) / Math.PI, 7, 6 }
+        { "Roszman1", (x, p) => p[0] - p[1] * x - Arctangent(p[2] / (x - p[3])) / Math.PI, 7, 8 }
     };
 
     // MGH17 takes 900 steps from its first start, and Bennett5 400 from its second, for 154 points. Both can pass 0.3
@@ -127,7 +126,7 @@ public class NistNonlinearTests
                 (i, p) => p[0] - p[1] * weeks[(int)i] * Dual.Exp(-p[2] * temperature[(int)i]),
                 start);
 
-            nist.AssertCertified(fit, digits: 7, digitsOfErrors: 6, digitsOfResiduals: 9);
+            nist.AssertCertified(fit, digits: 7, digitsOfErrors: 7, digitsOfResiduals: 9);
         }
     }
 
@@ -139,7 +138,7 @@ public class NistNonlinearTests
 
         var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[1]);
 
-        nist.AssertCertified(fit, digits: 9, digitsOfErrors: 6, digitsOfResiduals: 9);
+        nist.AssertCertified(fit, digits: 9, digitsOfErrors: 9, digitsOfResiduals: 9);
     }
 
     [Fact]
