@@ -35,7 +35,7 @@ jobs:
       - name: Count the problems that Covary is known to get wrong, which never makes the run fail
         if: '!cancelled()'
         continue-on-error: true
-        timeout-minutes: 3
+        timeout-minutes: 5
         run: >
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*KnownFaults'
           --ignore-exit-code 8 --output Detailed | tee /dev/stderr

@@ -28,7 +28,9 @@ internal sealed record HardCurve(
 
         // at a rate that is 20% off, the last point is less than half a wave off, so it is the same wave
         new("wave", Tenths((3, 5), (1, 30)), [0, -1, 0], (x, p) => Dual.Sin(p[0] * x + p[1])),
-        new("bell", Tenths((20, 70), (8, 30)), [0, 1, 1], (x, p) => Dual.Exp(-Square((x - p[0]) / p[1]))),
+
+        // the peak is at most 1 from its guess, which is less than its width
+        new("bell", Tenths((20, 50), (1, 7)), [0, 1, -2], (x, p) => Dual.Exp(-p[1] * (x - p[0]) * (x - p[0]))),
         new("S", Tenths((5, 30), (20, 70)), [0, -1, 1], (x, p) => 1 / (1 + Dual.Exp(-p[0] * (x - p[1])))),
 
         // these have their corner exactly on a point
@@ -94,6 +96,4 @@ internal sealed record HardCurve(
     private static Generator<double[]> Tenths(params (int, int)[] ranges) =>
         Generate.Sequence(ranges.Select(range => Generate.Between(range.Item1, range.Item2)))
             .Select(tenths => tenths.Select(value => value / 10.0).ToArray());
-
-    private static Dual Square(Dual x) => x * x;
 }

@@ -23,9 +23,14 @@ public class BayesianLinearRegressionRules
             var slope = Normal.FromStandardDeviation(prior.Mean * unitOfSlope, prior.Deviation * unitOfSlope);
             var expected = new Posterior(x, y, slope);
 
-            // y and slope * x are rounded, and that passes for noise. If it is not far below the noise, the points are
-            // on a line, which does not show the size of the noise
-            double Rounding(Posterior of) => 1e-15 * (y.Max(Math.Abs) + of.Steepness * x.Max(Math.Abs)) / of.Rest;
+            // y and slope * x are rounded, for the closest slope and for that of the prior, and this passes for noise.
+            // If it is not far below the noise, the points are on a line, which does not show the size of the noise
+            double Rounding(Posterior of)
+            {
+                var terms = y.Max(Math.Abs) + (of.Steepness + Math.Abs(slope.Mean)) * x.Max(Math.Abs);
+                return 1e-15 * terms / of.Rest;
+            }
+
             var room = 1e-5 + 10 * Rounding(expected);
             Property.Assume(room < 1e-3);
 
@@ -96,12 +101,13 @@ public class BayesianLinearRegressionRules
                 prior.LogDensity(b) - k / 2.0 * Math.Log(Math.PI * (squares + spread * (b - closest) * (b - closest)));
 
             // slopes that are close together near the closest line and near the mean of the prior, and further apart
-            // away from both, as either can be a million times as narrow as the other
+            // away from both, as either can be a million times as narrow as the other. Nothing counts that is further
+            // from the prior than 40 deviations, unless the closest line is
             var width = Rest / Math.Sqrt(spread * n);
             var (centre, deviation) = (prior.Mean, prior.StandardDeviation);
-            double[] slopes = [.. Enumerable.Range(-400, 801).Select(i => Math.Sinh(i / 10.0))
+            double[] slopes = [.. Enumerable.Range(-800, 1601).Select(i => Math.Sinh(i / 20.0))
                 .SelectMany(t => new[] { closest + width * t, centre + deviation * t })
-                .Where(b => Math.Abs(b - centre) <= 40 * deviation).Distinct().Order()];
+                .Where(b => Math.Abs(b - centre) <= 40 * deviation + Math.Abs(closest - centre)).Distinct().Order()];
 
             // Simpson's rule between each two of them: a sixth of the distance for both ends, and four for the middle
             (double Slope, double Share)[] parts = [.. slopes.Zip(slopes[1..]).SelectMany(pair =>

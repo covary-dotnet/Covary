@@ -17,6 +17,7 @@ public class NonlinearRegressionKnownFaults
                 : curve with { Constant = 0, IsConstantKnown = false }))
             .CountAtNight();
 
+    // the height is 0, so any rate will do. It gets through most often from a start that is far away
     [Fact]
     public void Fit_WhenPointsAreFlatAndTheStartIsFar_Refuses() =>
         Property.ForAll(LargeConstant.Where(curve => curve.Shape == "decay"), curve =>
