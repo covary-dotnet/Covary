@@ -98,7 +98,7 @@ internal static class LevenbergMarquardt
             (i, j) => i < points ? jacobian[i, j] : i - points == j ? Damping(j) : 0);
         var target = Vector<double>.Concat(residuals, new Vector<double>(parameters));
 
-        return Qr<double>.FactorizeWithoutCopy(rows).SolveOnce(target);
+        return Qr<double>.Factorize(rows).SolveOnce(target);
     }
 
     /// <summary>

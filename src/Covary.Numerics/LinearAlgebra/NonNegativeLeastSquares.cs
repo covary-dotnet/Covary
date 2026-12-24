@@ -35,10 +35,8 @@ public static class NonNegativeLeastSquares
         var columns = a.Transpose();
         Qr<T>.DivideByLargest(columns);
         var scaled = columns.Transpose();
-        var largest = T.Abs(TensorPrimitives.MaxMagnitude(b));
-        if (largest == T.Zero) largest = T.One;
-        var power = T.ScaleB(T.One, T.ILogB(largest));
-        var target = Vector<T>.From(b) / power;
+        var exponent = NumberSize.Exponent(T.Abs(TensorPrimitives.MaxMagnitude(b)));
+        var target = Vector<T>.From([.. b.ToArray().Select(value => T.ScaleB(value, -exponent))]);
 
         // the method of Lawson and Hanson: each x is held at 0, or free. Begin with all of them held
         // 1. let go of the held one that brings A * x closest to b
@@ -65,7 +63,7 @@ public static class NonNegativeLeastSquares
                         string.Join(", ", tied));
                 }
 
-                return x * power;
+                return Vector<T>.Create(a.Columns, j => T.ScaleB(x[j], exponent));
             }
 
             free.Add(next.Value);
@@ -117,7 +115,7 @@ public static class NonNegativeLeastSquares
     {
         while (free.Count > 0)
         {
-            var fit = Factorize(a, free).WithCopy(ColumnsOf(a, free)).SolveClosest(b);
+            var fit = Factorize(a, free).SolveClosest(b);
 
             // from x towards the fit, x[j] reaches 0 after the share x[j] / (x[j] - fit[k]) of the way
             var (share, first) = (T.One, -1);

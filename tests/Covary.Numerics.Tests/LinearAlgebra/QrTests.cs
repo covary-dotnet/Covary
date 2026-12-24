@@ -228,6 +228,40 @@ public class QrTests
         AssertClose([0.5, 2.5], qr.SolveClosest([1, 2, 6]), 1e-14);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-5)]
+    [InlineData(2e-7)]
+    public void SolveClosest_InHalf_AllowsAColumnInAnyUnit(double unit)
+    {
+        // y = 3 * x. The smallest normal Half is 6.1e-5, and below it a Half keeps fewer digits, but 1, 2 and 4 units
+        // are still in the ratio 1 : 2 : 4
+        var a = Matrix<Half>.Create(3, 1, (i, _) => (Half)unit * (Half)(1 << i));
+
+        var x = Qr<Half>.Factorize(a).SolveClosest([a[0, 0] * (Half)3, a[1, 0] * (Half)3, a[2, 0] * (Half)3]);
+
+        Assert.Equal(3, (double)x[0], 0.01);
+    }
+
+    [Theory]
+    [InlineData(1e-200, 1e200)] // x would be 1e400
+    [InlineData(1e-310, 1)]
+    public void SolveClosest_WhenOnlyTheAnswerIsTooLarge_Throws(double a, double b)
+    {
+        var qr = Qr<double>.Factorize(Matrix<double>.From([[a], [a]]));
+
+        Assert.Throws<CalculationException>(() => qr.SolveClosest([b, b]));
+    }
+
+    [Fact]
+    public void SolveClosest_WhenNothingOfBCanBeReached_GivesZero()
+    {
+        // b is the cross product of the two columns, so it is orthogonal to both
+        var a = Matrix<double>.From([[41, -81], [40, -67], [90, -23]]);
+
+        AssertClose([0, 0], Qr<double>.Factorize(a).SolveClosest([5110, -6347, 493]), 1e-12);
+    }
+
     [Fact]
     public void SolveClosest_WhenTheAnswerIsTooLargeToStore_Throws()
     {

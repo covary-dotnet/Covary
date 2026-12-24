@@ -35,12 +35,14 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     private readonly Vector<T> _scales;
 
     // each row is a column of A divided by a power of 2, which rounds nothing, so that SolveClosest can put its answer
-    // back into the exact equations. SolveOnce does without them
-    private Matrix<T> _columns = null!;
-    private Vector<T> _powers = null!;
+    // back into the exact equations. The power of column j is 2^exponents[j]
+    private readonly Matrix<T> _columns;
+    private readonly int[] _exponents;
 
-    private Qr(Matrix<T> directions, Matrix<T> r, List<int> order, Vector<T> scales)
+    private Qr(Matrix<T> a, Matrix<T> directions, Matrix<T> r, List<int> order, Vector<T> scales)
     {
+        _exponents = [.. scales.ToArray().Select(Exponent)];
+        _columns = Matrix<T>.Create(a.Columns, a.Rows, (j, i) => T.ScaleB(a[i, j], -_exponents[j]));
         _directions = directions;
         _r = r;
         _order = order;
@@ -53,10 +55,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
     /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
-    public static Qr<T> Factorize(Matrix<T> a) => FactorizeWithoutCopy(a).WithCopy(a);
-
-    /// <summary>Factorize, without the copy of A that SolveClosest needs. Use SolveOnce on it.</summary>
-    internal static Qr<T> FactorizeWithoutCopy(Matrix<T> a)
+    public static Qr<T> Factorize(Matrix<T> a)
     {
         if (a.Rows < a.Columns)
             throw new ArgumentException(
@@ -72,7 +71,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// <summary>
     /// Gives null if a column is a linear combination of the others, and says which one, so a caller can explain it in
     /// its own terms. If there are several, it names the one with the least left. It does not check the size or the
-    /// entries. Use SolveOnce on the result, or WithCopy first.
+    /// entries.
     /// </summary>
     internal static Qr<T>? TryFactorize(Matrix<T> a, out int dependent)
     {
@@ -136,7 +135,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         }
 
         // rounding A moves each entry by about epsilon of its size, and x by up to the condition number times as much
-        var qr = new Qr<T>(columns, r, order, scales);
+        var qr = new Qr<T>(a, columns, r, order, scales);
         if (Conditioning.IsTooUncertain(qr.ConditionNumber() * Rounding.MachineEpsilon<T>(), T.One))
         {
             // the last column to be picked had the least left
@@ -148,15 +147,6 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         return qr;
     }
 
-    /// <summary>Keeps the matrix that was factorised, which SolveClosest needs, and returns this.</summary>
-    internal Qr<T> WithCopy(Matrix<T> a)
-    {
-        _powers = Vector<T>.Create(a.Columns, j => T.ScaleB(T.One, T.ILogB(_scales[j])));
-        _columns = Matrix<T>.Create(a.Columns, a.Rows, (j, i) => a[i, j] / _powers[j]);
-
-        return this;
-    }
-
     /// <summary>
     /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
@@ -166,7 +156,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// $Ax$ is small can depend on that: for $5 + t/3$ at 10 seconds near $t = 1.7 \times 10^9$, the stored values give
     /// an intercept of 7.5. Measure $t$ from its mean then.
     /// </remarks>
-    /// <exception cref="CalculationException">A number on the way to $x$ is too large to store.</exception>
+    /// <exception cref="CalculationException">$x$ is too large to store.</exception>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
     {
         CheckRightSide(b);
@@ -178,7 +168,9 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         //   r + A * x = b
         //   A^T * r   = 0
         // f and g are what is missing on the right. It starts as b and 0, because x and r start at 0
-        var target = Vector<T>.From(b);
+        // b is divided by a power of 2 too, so that nothing on the way is too large or too small to store
+        var exponent = Exponent(T.Abs(TensorPrimitives.MaxMagnitude(b)));
+        var target = Vector<T>.From([.. b.ToArray().Select(value => T.ScaleB(value, -exponent))]);
         var (x, r) = (new Vector<T>(_order.Count), new Vector<T>(b.Length));
         var (f, g) = (target, new Vector<T>(_order.Count));
 
@@ -193,12 +185,16 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
             var size = Math.Max(LargestMagnitude(x), LargestMagnitude(target));
             if (step > 0 && LargestMagnitude(moveX) <= rounding * size)
-                return Vector<T>.Create(x.Length, j => x[j] / _powers[j]);
+            {
+                var answer = Vector<T>.Create(x.Length, j => T.ScaleB(x[j], exponent - _exponents[j]));
+                if (double.IsFinite(LargestMagnitude(answer))) return answer;
+                throw new CalculationException("The closest x is too large to store");
+            }
 
             (f, g) = Missing(target, x, r);
         }
 
-        throw new CalculationException("No answer was found, because a number on the way became too large to store");
+        throw new CalculationException("No answer was found, because rounding became too large");
     }
 
     /// <summary>
@@ -244,7 +240,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         // put in A = Q * R, and let w = Q^T * r. The second equation is R^T * w = g, which gives w
         // Q^T times the first is w + R * x = Q^T * f, which gives R * x. Then r = f - Q * (R * x)
         // Q and R belong to columns that were divided by their scales and not by powers of 2, so x and g change units
-        var units = Vector<T>.Create(_order.Count, j => _powers[j] / _scales[j]);
+        var units = Vector<T>.Create(_order.Count, j => T.One / T.ScaleB(_scales[j], -_exponents[j]));
         var along = _directions * f - SolveRTransposed(g.PointwiseMultiply(units));
 
         var r = f[..];
