@@ -34,7 +34,9 @@ public sealed record NegativeBinomial
     /// Creates it from the successes $r$ to wait for and the probability $p$ of each. It counts the failures, and not
     /// all the trials.
     /// </summary>
-    /// <param name="successes">The number of successes to wait for. Must be above 0, and need not be whole.</param>
+    /// <param name="successes">
+    /// The number of successes to wait for. Must be above 0, and need not be whole. The mean can be at most a million.
+    /// </param>
     /// <param name="successProbability">The probability of success in each trial, from $2 \times 10^{-8}$ to 1.</param>
     public static NegativeBinomial CountingFailures(double successes, double successProbability) =>
         new(successes, successProbability);
@@ -108,7 +110,7 @@ public sealed record NegativeBinomial
     {
         CheckFromZeroToBelowOne(probability, nameof(probability));
 
-        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
+        return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability, ProbabilityAbove, Probability);
     }
 
     /// <summary>The time it takes grows with the mean.</summary>

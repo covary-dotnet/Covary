@@ -145,7 +145,8 @@ public abstract class Posterior
 
     /// <summary>Predicts the function value at one point, which has a value for each input.</summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     public Prediction Predict(ReadOnlySpan<double> x)
     {
@@ -172,7 +173,8 @@ public abstract class Posterior
 
     /// <summary>Predicts a new observation at one point, which has a value for each input.</summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The observations have standard errors, so this one needs its own.
@@ -199,7 +201,8 @@ public abstract class Posterior
     /// <param name="x">The point, with a value for each input.</param>
     /// <param name="standardError">In the units of $y$ and above 0. It is not a probability, such as 0.95.</param>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or its variance is below 0 by over 0.1% of the prior variance, which happens if
+    /// the kernel is not valid.
     /// </exception>
     public Prediction PredictObservation(ReadOnlySpan<double> x, double standardError)
     {
@@ -224,7 +227,8 @@ public abstract class Posterior
     /// that fits the observations, which must have one input.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or the curve would have a variance below 0 somewhere, by over $10^{-11}$ of the
+    /// prior variance, which happens if the kernel is not valid.
     /// </exception>
     public MultivariateNormal PredictJoint(ReadOnlySpan<double> points) =>
         PredictJoint(Matrix<double>.FromColumns(points.ToArray()));
@@ -233,7 +237,8 @@ public abstract class Posterior
     /// The same for points with several inputs. Each row is one point, so a sample has a value for each row.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The prediction is not finite, or the noise variance is too small for the observations.
+    /// The prediction is not finite. Or the curve would have a variance below 0 somewhere, by over $10^{-11}$ of the
+    /// prior variance, which happens if the kernel is not valid.
     /// </exception>
     public MultivariateNormal PredictJoint(Matrix<double> points)
     {

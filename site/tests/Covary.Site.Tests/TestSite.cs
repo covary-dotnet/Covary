@@ -23,6 +23,11 @@ internal static class TestSite
     /// <summary>The real packages. Reading them takes a second or two, so the tests share them.</summary>
     public static IReadOnlyList<LibraryPackage> Library => AllPackages.Value;
 
+    private static readonly Lazy<AccuracyReport> MeasuredAccuracy = new(AccuracyReport.Measure);
+
+    /// <summary>What Covary reaches on this computer. The tests share it, as it takes a second or two.</summary>
+    public static AccuracyReport Accuracy => MeasuredAccuracy.Value;
+
     public static SiteResult Build(params (string Name, string Text)[] files) => Build(files, withDrafts: false);
 
     public static SiteResult Build(
@@ -36,6 +41,7 @@ internal static class TestSite
             content,
             Compile(files),
             [Package with { Types = library ?? [] }],
+            Accuracy,
             withDrafts);
     }
 
@@ -44,6 +50,7 @@ internal static class TestSite
             new ContentFolder(files.Select(file => new MarkdownFile(file.Name, file.Text))),
             Compile(files),
             packages,
+            Accuracy,
             withDrafts: false);
 
     /// <summary>The method that gives the compiled code of a file, by the name of the file.</summary>

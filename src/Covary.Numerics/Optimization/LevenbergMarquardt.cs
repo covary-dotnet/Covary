@@ -98,7 +98,7 @@ internal static class LevenbergMarquardt
             (i, j) => i < points ? jacobian[i, j] : i - points == j ? Damping(j) : 0);
         var target = Vector<double>.Concat(residuals, new Vector<double>(parameters));
 
-        return Qr<double>.Factorize(rows).SolveClosest(target);
+        return Qr<double>.Factorize(rows).SolveOnce(target);
     }
 
     /// <summary>
@@ -135,7 +135,7 @@ internal static class LevenbergMarquardt
 
         // the Gauss-Newton step d would still lower |r| by about |J * d|^2 / (2 * |r|). At a minimum that is lost in
         // the rounding. Allow 1000 times that of the values, as a curve can round many times, and 10 times the other
-        var step = qr.SolveClosest(residuals);
+        var step = qr.SolveOnce(residuals);
         var rounding = 1000 * ofValues + 10 * ofParameters;
         if ((jacobian * step).SquaredNorm > rounding * residuals.Norm) throw NotConverged(parameters);
 
