@@ -200,7 +200,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// <summary>
     /// SolveClosest without the refinement, which takes about a tenth of the time. An unknown whose part of A * x is
     /// small can then be all rounding error. That does no harm where only A * x is used, where a next step corrects x,
-    /// or where making A has rounded it as much.
+    /// or where making A has rounded it as much. The derivatives of SavitzkyGolay are none of these: far from 0 they
+    /// lose digits.
     /// </summary>
     internal Vector<T> SolveOnce(ReadOnlySpan<T> b)
     {
