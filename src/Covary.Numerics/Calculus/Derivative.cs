@@ -32,9 +32,9 @@ public static class Derivative
     /// </param>
     /// <remarks>
     /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $f(x)$ keeps fewer
-    /// digits: 5 at $10^{-8} |f(x)| / h$, where $h$ is largestStep, and 4 at $2 \times 10^{-9}$ of $|f(x)| / h$. From
-    /// $10^{-9}$ down a curve can throw, and below $2 \times 10^{-10}$ a line does too. It is given as 0 if $f$ moves by
-    /// at most two gaps between doubles, or if rounding hides it and slopes further out are $10^7$ times larger.
+    /// digits: 5 at $10^{-8} |f(x)| / h$, where $h$ is largestStep, and 4 at $3 \times 10^{-9}$ of $|f(x)| / h$. Below
+    /// that a curve can throw, and below $1.8 \times 10^{-10}$ a line does too. It is given as 0 if $f$ moves by at
+    /// most two gaps between doubles, or if rounding hides it and slopes further out are $10^7$ times larger.
     /// <para>
     /// Calculate $f$ in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
     /// <c>1e9 + Math.Sin(x) - 1e9</c>. This usually throws, but the estimates can agree by accident, and then the slope

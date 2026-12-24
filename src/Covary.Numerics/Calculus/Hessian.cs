@@ -21,8 +21,8 @@ public static class Hessian
     /// </param>
     /// <remarks>
     /// Runs $f$ about 15 times for each entry on or below the diagonal. Off the diagonal, an error of
-    /// $10^{-10} \sqrt{H_{ii} H_{jj}}$ is accepted, so a far smaller entry keeps fewer digits. Curvature that is lost in
-    /// the rounding of the derivative throws, or is given as 0 if the derivative moves by at most two gaps between
+    /// $10^{-10} \sqrt{H_{ii} H_{jj}}$ is accepted, so a far smaller entry keeps fewer digits. Curvature that is lost
+    /// in the rounding of the derivative throws, or is given as 0 if the derivative moves by at most two gaps between
     /// doubles, as in <c>Derivative.At</c>. If you can write the gradient of $f$ with Dual, then <c>Jacobian.At</c> of
     /// that is the exact Hessian.
     /// </remarks>

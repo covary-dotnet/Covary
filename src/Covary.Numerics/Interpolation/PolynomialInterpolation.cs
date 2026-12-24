@@ -35,8 +35,8 @@ public sealed class PolynomialInterpolation
     /// <summary>The height of the curve at $x$.</summary>
     /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     /// <exception cref="CalculationException">
-    /// The curve swings so far near $x$ that rounding could reach $10^{-8}$ of the largest height. Or there are hundreds
-    /// of points, and a weight gets too small or too large for a double.
+    /// The weights of the points are so large near $x$ that their rounding could reach $10^{-8}$ of the largest height.
+    /// Or there are hundreds of points, and a weight gets too small or too large for a double.
     /// </exception>
     public double At(double x)
     {
