@@ -171,6 +171,77 @@ public class MatrixOperationsTests
         AssertClose(Matrix<double>.From([[1, 2, 2], [0, 1, 2], [0, 0, 1]]), (rates * 2).Exponential(), 1e-15);
     }
 
+    [Theory]
+    [InlineData(10)]
+    [InlineData(10_000)] // from about here on, a matrix whose powers do not end is refused
+    [InlineData(1e9f)]
+    public void Exponential_WhenAPowerIsZero_HasNoLimitOnTheTime(float t)
+    {
+        // position, speed, acceleration and how fast that changes. The order of the rows does not matter
+        var inOrder = Matrix<float>.From([[0, t, 0, 0], [0, 0, t, 0], [0, 0, 0, t], [0, 0, 0, 0]]);
+        var shuffled = Matrix<float>.From([[0, 0, 0, t], [t, 0, 0, 0], [0, 0, 0, 0], [0, 0, t, 0]]);
+
+        var x = inOrder.Exponential();
+        var y = shuffled.Exponential();
+
+        double[] expected = [1, t, (double)t * t / 2, (double)t * t * t / 6];
+        int[] places = [1, 0, 3, 2]; // where each row of the first is in the second
+        for (var i = 0; i < 4; i++)
+        {
+            for (var j = 0; j < 4; j++)
+            {
+                var value = j < i ? 0 : expected[j - i];
+                Assert.Equal(value, x[i, j], 1e-6 * value);
+                Assert.Equal(value, y[places[i], places[j]], 1e-6 * value);
+            }
+        }
+    }
+
+    [Fact]
+    public void Exponential_WhenThe16thPowerIsZero_HasNoLimitButThe17thMayHave()
+    {
+        // each row changes at the rate of the next, so A^n = 0 for n rows, and the first row is t^k / k!
+        static Matrix<double> Chain(int rows) => Matrix<double>.Create(rows, rows, (i, j) => j == i + 1 ? 1e13 : 0);
+
+        var x = Chain(16).Exponential();
+
+        var expected = 1.0;
+        for (var k = 0; k < 16; k++)
+        {
+            Assert.Equal(1, x[0, k] / expected, 1e-13);
+            expected *= 1e13 / (k + 1);
+        }
+
+        Assert.Throws<CalculationException>(() => Chain(17).Exponential());
+    }
+
+    [Fact]
+    public void Exponential_WhenRoundingAloneMakesAPowerZero_Throws()
+    {
+        // [x, y; -x^2 / y, -x] has the square 0, but -x^2 / y is rounded, so the square is -0.52 * I. In a float it
+        // still comes out as 0. The series up to A^2 then gives 4.85e11 in (1, 0), and mpmath 4.64e11
+        const float X = 4400;
+        const float Y = 9700;
+        var a = new Matrix<float>(9, 9);
+        (a[1, 1], a[1, 8], a[8, 0], a[8, 1], a[8, 8]) = (X, Y, 1e8f, -X * X / Y, -X);
+
+        Assert.Throws<CalculationException>(() => a.Exponential());
+    }
+
+    [Fact]
+    public void Exponential_WhenOnlyTheUnitsMakeItLarge_ThrowsAboveItsLimit()
+    {
+        // A^2 = I, so e^A = cosh(1) * I + sinh(1) * A. The size is the cube root of 1e36 or 1e40, and the limit is
+        // 4.5e12. So close below it only 3 digits are promised
+        static Matrix<double> InUnits(double unit) => Matrix<double>.From([[0, unit], [1 / unit, 0]]);
+
+        var x = InUnits(1e36).Exponential();
+
+        Assert.Equal(1, x[0, 0] / Math.Cosh(1), 1e-3);
+        Assert.Equal(1, x[0, 1] / (Math.Sinh(1) * 1e36), 1e-3);
+        Assert.Throws<CalculationException>(() => InUnits(1e40).Exponential());
+    }
+
     [Fact]
     public void Exponential_OfACarWithDrag_IsTheTransitionOfItsPositionAndSpeed()
     {

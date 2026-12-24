@@ -39,7 +39,9 @@ public sealed record Weibull : IContinuousDistribution
     /// <remarks>
     /// Few values give a shape that is too large: typically 1.5 times the true one for 3 values, and 1.1 times for 10.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The logs of the values do not vary by more than rounding, which is about $10^{-15}$ for values near 1.
+    /// </exception>
     public static Weibull Fit(ReadOnlySpan<double> values)
     {
         CheckValues(values, nameof(values));
