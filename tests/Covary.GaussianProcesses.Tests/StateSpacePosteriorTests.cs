@@ -45,9 +45,9 @@ public class StateSpacePosteriorTests
     [MemberData(nameof(Materns))]
     public void Fit_ForEachMatern_AgreesWithTheCholesky(Kernel kernel)
     {
-        // On hides the kernel, so Fit factorises the matrix
         var actual = new GaussianProcess(kernel, 0.01, new ConstantMean(3)).Fit(X, Y, StandardErrors);
-        var expected = new GaussianProcess(kernel.On(0), 0.01, new ConstantMean(3)).Fit(X, Y, StandardErrors);
+        var expected = new GaussianProcess(new WithoutState(kernel), 0.01, new ConstantMean(3))
+            .Fit(X, Y, StandardErrors);
 
         Assert.IsType<StateSpacePosterior>(actual);
         Assert.IsType<CholeskyPosterior>(expected);
@@ -192,7 +192,7 @@ public class StateSpacePosteriorTests
             var kernel = new Matern52(lengthScale: Math.Exp(4 * random.NextDouble()), variance: 1);
 
             var isRefused = IsRefused(new GaussianProcess(kernel, noise), x, y);
-            var isRefusedByTheCholesky = IsRefused(new GaussianProcess(kernel.On(0), noise), x, y);
+            var isRefusedByTheCholesky = IsRefused(new GaussianProcess(new WithoutState(kernel), noise), x, y);
             if (isRefused) refused++;
             if (isRefusedByTheCholesky) refusedByTheCholesky++;
             if (isRefused != isRefusedByTheCholesky) different++;
@@ -214,7 +214,8 @@ public class StateSpacePosteriorTests
 
         // the square of this one is 1e308, which a double can hold
         var last = model.Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
-        var expected = new GaussianProcess(new Matern52(1, 1).On(0), 0.1).Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
+        var expected = new GaussianProcess(new WithoutState(new Matern52(1, 1)), 0.1)
+            .Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
         Assert.Equal(expected.LogMarginalLikelihood, last.LogMarginalLikelihood, precision: 9);
         Assert.Equal(expected.Predict(1).Mean, last.Predict(1).Mean, precision: 12);
     }
@@ -239,7 +240,7 @@ public class StateSpacePosteriorTests
         var trainer = new GaussianProcessTrainer(new Bfgs<double>(1e-6, 100));
 
         var actual = trainer.Train(x, y, new GaussianProcess(kernel, 0.1));
-        var expected = trainer.Train(x, y, new GaussianProcess(kernel.On(0), 0.1));
+        var expected = trainer.Train(x, y, new GaussianProcess(new WithoutState(kernel), 0.1));
 
         Assert.True(actual.Converged);
         Assert.Equal(expected.Posterior.LogMarginalLikelihood, actual.Posterior.LogMarginalLikelihood, precision: 9);
