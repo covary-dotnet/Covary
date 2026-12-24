@@ -53,12 +53,13 @@ internal sealed class BranchAndBound(Matrix<double> rows, bool[] isWhole, double
 
             // split the input that is furthest from whole. For 2.6 vans, either there are at most 2, or at least 3
             var x = branch.Position;
-            var split = Enumerable.Range(0, x.Length)
-                .Where(j => isWhole[j])
-                .MaxBy(j => Math.Abs(x[j] - Math.Round(x[j])));
+            var split = Splittable(branch.Low, branch.High).MaxBy(j => Math.Abs(x[j] - Math.Round(x[j])));
 
-            Add(branch.Low, With(branch.High, split, Math.Floor(x[split])));
-            Add(With(branch.Low, split, Math.Ceiling(x[split])), branch.High);
+            // 3 vans can still break a limit by a little, and then there are at most 3, or at least 4. If 3 is the most
+            // that there can be, there are at most 2, or 3
+            var most = Math.Min(Math.Floor(x[split]), branch.High[split] - 1);
+            Add(branch.Low, With(branch.High, split, most));
+            Add(With(branch.Low, split, most + 1), branch.High);
         }
 
         return true;
@@ -78,20 +79,53 @@ internal sealed class BranchAndBound(Matrix<double> rows, bool[] isWhole, double
         if (branch.Bound >= _lowestCost) return;
 
         double[] nearest = [.. x.AsSpan().ToArray().Select((value, j) => isWhole[j] ? Math.Round(value) : value)];
-        if (x.AsSpan().SequenceEqual(nearest))
+        if (x.AsSpan().SequenceEqual(nearest) && Keeps(x, low, high, withFractions: true))
         {
             KeepIfBest(x);
             return;
         }
 
-        _open.Enqueue(branch, (branch.Bound, -_branches)); // if two promise the same, the newest first
+        if (Splittable(low, high).Any())
+            _open.Enqueue(branch, (branch.Bound, -_branches)); // if two promise the same, the newest first
 
         // hold the whole inputs at the nearest whole numbers, and see whether the limits allow that. It finds answers
         // early, so there is one to show if the search has to stop. It also takes 3 where rounding left 2.9999999999
         double[] Held(double[] limits) =>
             [.. limits.Select((limit, i) => i < x.Length && isWhole[i] ? nearest[i] : limit)];
         var rounded = new Simplex(rows, Held(low), Held(high));
-        if (rounded.Solve() == SimplexOutcome.Optimal) KeepIfBest(rounded.Position);
+        if (rounded.Solve() == SimplexOutcome.Optimal && Keeps(rounded.Position, low, high, withFractions: false))
+            KeepIfBest(rounded.Position);
+    }
+
+    /// <summary>The whole inputs that still have more than one number to choose from.</summary>
+    private IEnumerable<int> Splittable(double[] low, double[] high) =>
+        Enumerable.Range(0, isWhole.Length).Where(j => isWhole[j] && low[j] < high[j]);
+
+    /// <summary>
+    /// Whether the constraints hold at a position, with those on fractions or without. The simplex method lets a sum
+    /// miss its limit by 1e-9 of its terms, because a fraction can move a little to make up for it. A whole number
+    /// cannot.
+    /// </summary>
+    private bool Keeps(Vector<double> x, double[] low, double[] high, bool withFractions)
+    {
+        for (var i = 0; i < rows.Rows - 1; i++)
+        {
+            if (!withFractions && Enumerable.Range(0, x.Length).Any(j => !isWhole[j] && rows[i, j] != 0)) continue;
+
+            double[] terms = [.. Enumerable.Range(0, x.Length).Select(j => rows[i, j] * x[j])];
+            var (sum, size) = (terms.Sum(), terms.Sum(Math.Abs));
+
+            // 0.1 * 3 is a little more than 0.3. But whole numbers add up exactly below 2^53, so there only the limit
+            // can be rounded, in its last digits
+            var isExact = size < 1L << 53 && terms.All(double.IsInteger);
+            double Rounding(double limit) => isExact
+                ? Math.Min(SimplexTable.RoundedLimit * size, Math.Clamp(3e-16 * Math.Abs(limit), 1e-6, 0.1))
+                : SimplexTable.RoundedLimit * size;
+            var (least, most) = (low[x.Length + i], high[x.Length + i]);
+            if (sum < least - Rounding(least) || sum > most + Rounding(most)) return false;
+        }
+
+        return true;
     }
 
     private void KeepIfBest(Vector<double> x)

@@ -1,0 +1,57 @@
+name: Issues
+
+# The forms ask which part of Covary an issue is about, and this turns the answer into a label. It also takes off
+# "needs info" once the person who opened the issue has replied.
+
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  area:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Label the area, and a wrong answer
+        run: |
+          # anybody can write this, so it is only ever read as text. Not in env, which is printed in the public log
+          body=$(gh api "repos/$GH_REPO/issues/$NUMBER" --jq '.body // ""')
+          answer() { printf '%s\n' "$body" | tr -d '\r' | grep -A 2 -Fx -m 1 "### $1" | tail -n 1; }
+
+          labels=$(gh label list --limit 200 --json name --jq '.[].name')
+          add() { if grep -qFx -- "$1" <<< "$labels"; then gh issue edit "$NUMBER" --add-label "$1"; fi; }
+
+          add "area: $(answer 'Which part of Covary?' | tr '[:upper:]' '[:lower:]')"
+          case "$(answer 'What happened?')" in
+            'Wrong answer') add 'wrong answer' ;;
+            'Too slow') add 'performance' ;;
+            'Mistake in the documentation') add 'documentation' ;;
+          esac
+
+  replied:
+    if: >-
+      github.event_name == 'issue_comment' && !github.event.issue.pull_request
+      && github.event.comment.user.id == github.event.issue.user.id
+      && contains(github.event.issue.labels.*.name, 'needs info')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ github.event.issue.number }}
+    steps:
+      - name: Back to triage
+        run: gh issue edit "$NUMBER" --remove-label 'needs info' --add-label 'needs triage'

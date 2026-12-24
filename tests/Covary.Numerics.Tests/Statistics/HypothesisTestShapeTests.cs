@@ -50,10 +50,49 @@ public class HypothesisTestShapeTests
         double power, double statistic, double pValue)
     {
         // from scipy.stats.kstest
-        var result = HypothesisTest.KolmogorovSmirnov(PowersOfEvenlySpaced(5_000, power), Uniform);
+        var values = PowersOfEvenlySpaced(5_000, power);
+        var result = HypothesisTest.KolmogorovSmirnov(values, Uniform);
 
         Assert.Equal(statistic, result.Statistic, precision: 12);
         Assert.Equal(pValue, result.PValue, 5e-4);
+        Assert.Equal(PValueMethod.Asymptotic, result.Method);
+    }
+
+    [Fact]
+    public void KolmogorovSmirnov_WhenAskedForAMethod_UsesIt()
+    {
+        // 1.358 is the 5% point in the tables of Stephens (1970), for (root(n) + 0.12 + 0.11 / root(n)) * D
+        // 100 values at (i + 0.5) / 100 + 0.12904 are off by D = 0.12904 + 0.005 = 1.358 / 10.131
+        double[] shifted = [.. Enumerable.Range(0, 100).Select(i => (i + 0.5) / 100 + 0.12904)];
+        var result = HypothesisTest.KolmogorovSmirnov(shifted, Clamp, PValueMethod.Asymptotic);
+        Assert.Equal(0.13404, result.Statistic, precision: 12);
+        Assert.Equal(0.05, result.PValue, 1e-4);
+        Assert.Equal(PValueMethod.Asymptotic, result.Method);
+        Assert.Equal(PValueMethod.Exact, HypothesisTest.KolmogorovSmirnov(shifted, Clamp).Method);
+
+        var many = PowersOfEvenlySpaced(1_500, 1);
+        Assert.Equal(PValueMethod.Asymptotic, HypothesisTest.KolmogorovSmirnov(many, Uniform).Method);
+        Assert.Equal(
+            PValueMethod.Exact, HypothesisTest.KolmogorovSmirnov(many, Uniform, PValueMethod.Exact).Method);
+
+        static double Clamp(double x) => Math.Min(x, 1);
+    }
+
+    [Fact]
+    public void KolmogorovSmirnov_WhenTheMethodCannotBeDone_Throws()
+    {
+        double[] values = PowersOfEvenlySpaced(5_001, 1);
+        double[] large = new double[40_000];
+
+        var error = Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.KolmogorovSmirnov(values, Uniform, PValueMethod.Exact));
+        Assert.Contains("5001 values would take too long", error.Message);
+        Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.KolmogorovSmirnov(large, large, PValueMethod.Exact));
+        Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.KolmogorovSmirnov([0.5], Uniform, PValueMethod.Permutation));
+        Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.KolmogorovSmirnov([1], [2], PValueMethod.Permutation));
     }
 
     [Fact]
@@ -104,12 +143,16 @@ public class HypothesisTestShapeTests
         Assert.Equal(0.5, result.PValue, precision: 12);
     }
 
-    [Fact]
-    public void KolmogorovSmirnov_WhenLargeGroupsAreEqual_ReturnsOne()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5_000)]
+    public void KolmogorovSmirnov_WhenGroupsAreEqual_ReturnsOne(int count)
     {
-        var values = PowersOfEvenlySpaced(5_000, 1);
+        var values = PowersOfEvenlySpaced(count, 1);
 
-        Assert.Equal(new HypothesisTestResult(0, 1), HypothesisTest.KolmogorovSmirnov(values, values));
+        Assert.Equal(
+            new NonparametricTestResult(0, 1, PValueMethod.Asymptotic),
+            HypothesisTest.KolmogorovSmirnov(values, values, PValueMethod.Asymptotic));
     }
 
     [Fact]
@@ -133,14 +176,33 @@ public class HypothesisTestShapeTests
     }
 
     [Fact]
-    public void KolmogorovSmirnov_WhenTheGroupsAreTooLargeToCount_IsCloseToSciPy()
+    public void KolmogorovSmirnov_WhenTheGroupsAreLarge_CountsUnlessAskedNotTo()
     {
-        // from scipy.stats.ks_2samp
-        var result = HypothesisTest.KolmogorovSmirnov(
-            PowersOfEvenlySpaced(5_000, 1), PowersOfEvenlySpaced(5_000, 1.05));
+        var first = PowersOfEvenlySpaced(5_000, 1);
+        var second = PowersOfEvenlySpaced(5_000, 1.05);
 
-        Assert.Equal(0.018, result.Statistic, precision: 14);
-        Assert.Equal(0.38816687384835835, result.PValue, 0.01 * 0.388);
+        // by reflecting the paths that stray 90 or more: 2 * sum_k((-1)^(k - 1) * (10000 choose 5000 - 90 * k))
+        // / (10000 choose 5000), from whole numbers in Python
+        var exact = HypothesisTest.KolmogorovSmirnov(first, second);
+        Assert.Equal(0.018, exact.Statistic, precision: 14);
+        Assert.Equal(0.39276250632940524, exact.PValue, precision: 12);
+        Assert.Equal(PValueMethod.Exact, exact.Method);
+
+        // from scipy.stats.ks_2samp with method="asymp"
+        var asymptotic = HypothesisTest.KolmogorovSmirnov(first, second, PValueMethod.Asymptotic);
+        Assert.Equal(0.38816687384835835, asymptotic.PValue, 0.01 * 0.388);
+        Assert.Equal(PValueMethod.Asymptotic, asymptotic.Method);
+    }
+
+    [Fact]
+    public void KolmogorovSmirnov_WhenLargeGroupsHaveOnlyTwoValues_AgreesWithTheHypergeometric()
+    {
+        // 2,000 of 4,000 ones against 2,120, so D = 120 / 4,000. If the 4,120 ones fall at random, the first group has
+        // as far from half of them as here in a share that Python added up from whole numbers. The asymptotic is 0.054
+        double[] first = [.. Enumerable.Range(0, 4_000).Select(i => i < 2_000 ? 1.0 : 0)];
+        double[] second = [.. Enumerable.Range(0, 4_000).Select(i => i < 2_120 ? 1.0 : 0)];
+
+        Assert.Equal(0.0077611315509163925, HypothesisTest.KolmogorovSmirnov(first, second).PValue, precision: 12);
     }
 
     [Fact]
@@ -148,8 +210,8 @@ public class HypothesisTestShapeTests
     {
         double[] few = [0.1, 0.13, 0.15, 0.17, 0.2, 0.3, 0.35, 0.4, 0.6, 0.7];
 
-        // with a million and one values, counting would take more than 10 million steps
-        var result = HypothesisTest.KolmogorovSmirnov(few, PowersOfEvenlySpaced(1_000_001, 1));
+        var result = HypothesisTest.KolmogorovSmirnov(
+            few, PowersOfEvenlySpaced(1_000_001, 1), PValueMethod.Asymptotic);
 
         Assert.Equal(HypothesisTest.KolmogorovSmirnov(few, Uniform).PValue, result.PValue, precision: 5);
     }
@@ -190,7 +252,8 @@ public class HypothesisTestShapeTests
 
         Assert.Equal(
             HypothesisTest.KolmogorovSmirnov(first, second), HypothesisTest.KolmogorovSmirnov(second, first));
-        Assert.Equal(new HypothesisTestResult(0, 1), HypothesisTest.KolmogorovSmirnov(first, first));
+        Assert.Equal(
+            new NonparametricTestResult(0, 1, PValueMethod.Exact), HypothesisTest.KolmogorovSmirnov(first, first));
     }
 
     [Fact]

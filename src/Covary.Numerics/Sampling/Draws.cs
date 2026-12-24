@@ -6,12 +6,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Sampling;
 
 /// <summary>
-/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or
-/// <see cref="Metropolis"/>. Ask about them with a function of one draw, such as p => p[0] - p[1].
+/// Draws from a distribution of several unknowns, made by a sampler: <see cref="Nuts"/> or <see cref="Metropolis"/>.
+/// Ask about them with a function of one draw, such as <c>p => p[0] - p[1]</c>.
 /// </summary>
 /// <remarks>
-/// An answer that the draws are too few for is an error. An answer that is given can still be wrong: nothing here can
-/// show a peak of the density that no chain has found, or that a prior leaves no posterior at all.
+/// An answer that the draws are too few for is an error, except for a Probability near 0 or 1. An answer that is given
+/// can still be wrong: nothing here can show a peak of the density that no chain has found, or that a prior leaves no
+/// posterior at all.
 /// <para>
 /// If more draws do not help, look at the slow unknowns. Where two of them move together, or a standard deviation comes
 /// close to 0, write the model in another way.
@@ -34,20 +35,28 @@ public sealed class Draws
 
     /// <param name="chains">A row for each draw, and a column for each unknown.</param>
     /// <param name="diverged">Whether the path to each draw left the density, for a sampler that follows one.</param>
-    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null)
+    /// <param name="pathsCutShort">How many of these paths ended before they turned back.</param>
+    internal Draws(Matrix<double>[] chains, bool[][]? diverged = null, int pathsCutShort = 0)
     {
         _chains = chains;
+        PathsCutShort = pathsCutShort;
         _diverged = [.. diverged?.SelectMany(chain => chain) ?? []];
         _unknowns = new Lazy<Convergence[]>(
             () => [.. Enumerable.Range(0, chains[0].Columns).Select(i => Convergence.Of(InChains(p => p[i])))]);
     }
 
+    /// <summary>
+    /// How many paths of Nuts were cut short after 1,023 steps. The draws are still right, but resemble each other
+    /// more, so more of them are needed. It is 0 for Metropolis, which follows no path.
+    /// </summary>
+    public int PathsCutShort { get; }
+
     private int Count => _chains.Length * _chains[0].Rows;
 
-    /// <summary>The mean of a value, such as draws.Mean(p => p[0]).</summary>
+    /// <summary>The mean of a value, such as <c>draws.Mean(p => p[0])</c>.</summary>
     /// <remarks>
     /// Some distributions have no mean, and this may still give a number. The usual case is a standard deviation with a
-    /// flat prior and only a few readings. The median, Quantile(value, 0.5), always exists.
+    /// flat prior and only a few readings. The median, <c>Quantile(value, 0.5)</c>, always exists.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
@@ -78,7 +87,12 @@ public sealed class Draws
         return quantile;
     }
 
-    /// <summary>How likely a condition is, such as draws.Probability(p => p[0] > p[1]).</summary>
+    /// <summary>
+    /// How likely a condition is: the share of the draws that meet it, such as
+    /// <c>draws.Probability(p => p[0] > p[1])</c>. So 0 means that no draw did, and not that it is impossible, and 1
+    /// means that every draw did.
+    /// </summary>
+    /// <remarks>If none of $n$ independent draws met it, it is probably rarer than 3 in $n$.</remarks>
     /// <inheritdoc cref="Mean" path="/exception" />
     public double Probability(Func<Vector<double>, bool> condition)
     {
@@ -127,7 +141,11 @@ public sealed class Draws
             : "";
 
         var divergences = _diverged.Contains(true) ? $"\n{Divergences()}" : "";
-        return string.Join("\n", lines) + note + divergences;
+        var cutShort = PathsCutShort > 0
+            ? $"\n{PathsCutShort} of {Count} paths were cut short after {HamiltonianPath.MostSteps} steps, which is " +
+                "slow, but not wrong"
+            : "";
+        return string.Join("\n", lines) + note + divergences + cutShort;
     }
 
     private string[] RowOf(int unknown, Convergence convergence)
@@ -204,9 +222,9 @@ public sealed class Draws
     {
         if (_diverged.Contains(true))
             throw new CalculationException(
-                $"{Divergences()}. If a standard deviation is close to 0 there, write each value as mean + deviation " +
-                "* z, with z as the unknown. If a value is far out, narrow the priors. If a value cannot go past a " +
-                "point, give it a lower or an upper limit");
+                $"{Divergences()}. Try a higher targetAcceptance, such as 0.99. If a value cannot go past a point, " +
+                "give it a lower or an upper limit. If a standard deviation is close to 0, write each value as " +
+                "mean + deviation * z, with z as the unknown");
 
         var worst = Enumerable.Range(0, _unknowns.Value.Length).MinBy(i => _unknowns.Value[i].EffectiveDraws);
         Check($"No answer can be trusted yet, because p[{worst}]", _unknowns.Value[worst].EffectiveDraws, DrawsForMean);
@@ -219,8 +237,7 @@ public sealed class Draws
         var times = effective < RoughCount ? 5 : Math.Ceiling(1.5 * needed / effective);
         throw new CalculationException(
             $"{name} has not settled: {Count} draws are worth only {effective:F0} independent ones, and {needed:F0} " +
-            $"are needed. Try drawsPerChain: {times * _chains[0].Rows}. If that does not help, print the draws to " +
-            "see which unknowns are slow");
+            $"are needed. Try drawsPerChain: {times * _chains[0].Rows}, and then a longer warmUpPerChain");
     }
 
     // each call gets a copy of the draw, so it can change it

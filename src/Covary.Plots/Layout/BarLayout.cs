@@ -26,15 +26,16 @@ internal static class BarLayout
         return (int)Math.Round(2 * Math.Cbrt(n));
     }
 
-    public static double[] CountInBins(ReadOnlySpan<double> values, double start, double width, int bins)
+    public static double[] CountInBins(ReadOnlySpan<double> values, AxisRange range, int bins)
     {
+        var width = range.Width / bins;
+        var tolerance = range.Tolerance(width);
+
         var counts = new double[bins];
         foreach (var value in values)
         {
             // the number of whole widths between the start and the value is the number of bins to its left
-            // rounding error can leave a value on an edge just below it: (0.3 - 0.1) / 0.1 gives 1.9999999999999998
-            // so count anything within a billionth of a bin as on the edge
-            var bin = (int)((value - start) / width + 1e-9);
+            var bin = (int)((value - range.Min + tolerance) / width);
 
             // every bin is to the left of the largest value, so bring it back into the last one
             counts[Math.Min(bin, bins - 1)]++;

@@ -1,15 +1,18 @@
 @* The types of an area, with the summary of each. *@
-<dl class="border-b border-line text-base">
+<dl class="divide-y divide-line text-base">
     @foreach (var type in Area.Types)
     {
-        <div class="grid grid-cols-1 gap-x-gutter border-t border-line py-2.5 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <div class="grid grid-cols-1 gap-x-gutter gap-y-1 px-6 py-4 md:grid-cols-[15rem_minmax(0,1fr)]">
             <dt><PlainLink Address="@type.Address"><TypeName Name="@type.Name" /></PlainLink></dt>
-            <dd class="max-w-reading">@((MarkupString)type.Comment.Summary)</dd>
+            <dd class="max-w-reading">@((MarkupString)Setup.WriteMaths(type.Comment.Summary))</dd>
         </div>
     }
 </dl>
 
 @code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
     [Parameter, EditorRequired]
     public required LibraryArea Area { get; set; }
 }

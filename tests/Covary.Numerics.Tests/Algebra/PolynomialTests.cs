@@ -247,10 +247,12 @@ public class PolynomialTests
     [InlineData(new double[] { 0, 0, 0, 1 }, "0")]
     [InlineData(new double[] { 0, -3, 2, 1 }, "-3, 0, 1")]
     [InlineData(new double[] { 0, -4, -8, 5 }, "-0.4, 0, 2")]
+    [InlineData(new double[] { 0, -1, 0, 16 }, "-0.25, 0, 0.25")] // x * (4x - 1) * (4x + 1)
+    [InlineData(new double[] { 0, 0, -1, 0, 16 }, "-0.25, 0, 0.25")] // the same with x^2 in front
     [InlineData(new double[] { -1e-310, 1 }, "1E-310")] // close to 0, but not 0
     public void Roots_WhenARootIsZero_IsExactlyZero(double[] coefficients, string expected)
     {
-        // 0 / -1 is -0 as a double, which equals 0 but prints differently. For the last one, bisection ends at -5e-324
+        // -0 as a double equals 0, but prints differently. And bisection towards 0 can stop a little beside it
         Assert.Equal(expected, string.Join(", ", new Polynomial(coefficients).Roots()));
     }
 
@@ -265,6 +267,61 @@ public class PolynomialTests
 
         // three roots need larger gaps. Here both turning points between them count as 0, but that is still one root
         AssertRoots([1.00001, 2], WithRoots(1, 1.00001, 1.00002, 2), 1e-5);
+    }
+
+    [Theory]
+    [InlineData(new double[] { 99, 100 })]
+    [InlineData(new double[] { -101, -100 })]
+    [InlineData(new double[] { 1, 99, 100 })]
+    [InlineData(new double[] { 198, 199, 200 })] // 0.5% and 1% below 200
+    [InlineData(new double[] { 100, 100, 100, 101 })]
+    public void Roots_WhenOneIsOnePercentFromAnother_FindsEach(double[] factors)
+    {
+        AssertRoots([.. factors.Distinct()], WithRoots(factors), 1e-6);
+    }
+
+    [Fact]
+    public void Roots_WhenOneIsZero_FindsTheOthersToo()
+    {
+        // 0 once and twice, with two others from -1 to 1. Sixteenths are exact as a double, and so are the coefficients
+        for (var i = -16; i <= 16; i++)
+        {
+            for (var j = i + 1; j <= 16; j++)
+            {
+                var (a, b) = (i / 16.0, j / 16.0);
+                double[] expected = [.. new[] { a, 0, b }.Distinct().Order()];
+
+                AssertRoots(expected, WithRoots(0, a, b), 1e-14);
+                AssertRoots(expected, WithRoots(0, 0, a, b), 1e-14);
+            }
+        }
+    }
+
+    [Fact]
+    public void Roots_WhenTwoAreCloseToOnePercentApart_FindsBoth()
+    {
+        // the gap goes from 0.3% to 3%, on both sides of 0
+        for (var first = 100; first <= 300; first++)
+        {
+            for (var gap = 1; gap <= 3; gap++)
+            {
+                AssertRoots([first, first + gap], WithRoots(first, first + gap), 1e-9);
+                AssertRoots([-first - gap, -first, 1], WithRoots(1, -first, -first - gap), 1e-9);
+            }
+        }
+    }
+
+    [Fact]
+    public void Roots_WhenRoundingJoinsSomeOfThem_ListsOneWithinOnePercentOfEach()
+    {
+        // four roots within 0.5%, and a fifth that comes closer from either side
+        for (var fifth = 590; fifth <= 625; fifth++)
+        {
+            double[] factors = [606, 607, 608, 609, fifth];
+            var roots = WithRoots(factors).Roots();
+
+            Assert.All(factors, factor => Assert.Contains(roots, root => Math.Abs(root - factor) < 0.01 * factor));
+        }
     }
 
     [Fact]
@@ -321,6 +378,9 @@ public class PolynomialTests
 
         // 1.025 would be missing. 1% below 1 the curve is clear, and only 1% above is it hidden
         Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.025, 1.075).Roots());
+
+        // 1.0125 would be missing. The curve is clear at 1.005 and hidden again at 1.01
+        Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.0125).Roots());
     }
 
     [Fact]

@@ -28,6 +28,21 @@ internal static class HardMatrices
     public static IEnumerable<HardMatrix<T>> Singular<T>() where T : IFloatingPointIeee754<T>, IMinMaxValue<T> =>
         AtEveryScale<T>(Singular<T>);
 
+    /// <summary>Q * D * Q^T, with eigenvalues from 1 down to 1 / condition, evenly spread by their logs.</summary>
+    public static Matrix<double> CovarianceWithCondition(double condition, int size, Random random)
+    {
+        var q = SymmetricEigen<double>.Factorize(
+            Matrix<double>.CreateSymmetric(size, (_, _) => random.NextDouble() - 0.5)).Vectors;
+        double Value(int k) => Math.Pow(condition, -k / (size - 1.0));
+
+        return Matrix<double>.CreateSymmetric(
+            size, (i, j) => Enumerable.Range(0, size).Sum(k => q[i, k] * Value(k) * q[j, k]));
+    }
+
+    /// <summary>The inverse, one column at a time, so rounding makes its two halves differ.</summary>
+    public static Matrix<double> InverseByLu(Matrix<double> a) =>
+        Lu<double>.Factorize(a).Solve(Matrix<double>.Identity(a.Rows));
+
     private static IEnumerable<HardMatrix<double>> General<T>(int n) where T : IFloatingPointIeee754<T>
     {
         var a = RandomEntries(n);

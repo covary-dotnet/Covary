@@ -4,12 +4,12 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// A covariance function, which says how strongly the function values at two points vary together. A kernel of your own
-/// must give the same covariance when the points are swapped, which is not checked.
+/// A covariance function $k(x, x')$, which says how strongly the function values at two points vary together. A kernel
+/// of your own must be symmetric, $k(x, x') = k(x', x)$, or Fit and Train throw.
 /// </summary>
 /// <remarks>
-/// A point is a list with one value for each input, such as an hour and a height. A kernel of your own reads x1[0] and
-/// x2[0]. If it reads more than one input, it must also override InputCount.
+/// A point is a list with one value for each input, such as an hour and a height. A kernel of your own reads
+/// <c>x1[0]</c> and <c>x2[0]</c>. If it reads more than one input, it must also override InputCount.
 /// </remarks>
 public abstract class Kernel
 {
@@ -24,7 +24,7 @@ public abstract class Kernel
 
     /// <summary>
     /// Applies this kernel to one of several inputs, counted from 0, and ignores the others. If input 0 is the hour and
-    /// input 1 the height, new Periodic(1, 24, 1).On(0) is a daily cycle that is the same at every height.
+    /// input 1 the height, <c>new Periodic(1, 24, 1).On(0)</c> is a daily cycle that is the same at every height.
     /// </summary>
     public Kernel On(int input)
     {
@@ -34,7 +34,7 @@ public abstract class Kernel
     }
 
     /// <summary>
-    /// Applies this kernel to some of the inputs: 1..3 is inputs 1 and 2, and 1.. is all but the first.
+    /// Applies this kernel to some of the inputs: <c>1..3</c> is inputs 1 and 2, and <c>1..</c> is all but the first.
     /// </summary>
     public Kernel On(Range inputs) => new KernelOnInputs(this, inputs);
 
@@ -86,6 +86,9 @@ public abstract class Kernel
     /// calls.
     /// </summary>
     public abstract void WriteGradient(ReadOnlySpan<double> x1, ReadOnlySpan<double> x2, Span<double> destination);
+
+    /// <summary>True for the kernels of the library. Fit checks any other by swapping the points.</summary>
+    internal virtual bool IsKnownSymmetric => false;
 
     /// <summary>Checks that the kernel reads points with this many inputs. A composed one asks its parts.</summary>
     internal virtual void CheckInputCount(int count)

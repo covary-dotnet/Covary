@@ -23,6 +23,9 @@ public class MarkdownRulesTests
         "<details>\n<summary>Why $x$</summary>\n\nprose\n\n</details>",
         "an equation does not work in a summary, so put it below")]
     [InlineData("[](CoinFlips.md)", "this link has no words")]
+    [InlineData(
+        "## Coins at <https://example.com>",
+        "a heading or a search would leave out https://example.com. Write [words](https://example.com)")]
     public void Build_WhenMarkdownWouldGiveAWrongPage_NamesTheLine(string markdown, string message)
     {
         var mistakes = TestSite.FindMistakes($"# Coin flips\n\n{markdown}");

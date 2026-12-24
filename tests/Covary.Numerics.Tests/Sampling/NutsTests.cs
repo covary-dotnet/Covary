@@ -3,6 +3,7 @@ using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
 using Covary.Numerics.Sampling;
+using Covary.Numerics.Statistics;
 
 namespace Covary.Numerics.Tests.Sampling;
 
@@ -62,8 +63,51 @@ public class NutsTests
         var draws = Nuts.Sample(WithGradient(p => p[0]), [-1], [1], new Random(1), upper: [0]);
 
         Assert.All(draws.Values(p => p[0]), x => Assert.True(x < 0));
+        Assert.Equal(0, draws.PathsCutShort);
         Assert.Equal(-1, draws.Mean(p => p[0]), 0.1);
         Assert.Equal(1, draws.StandardDeviation(p => p[0]), 0.1);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    [InlineData(8)]
+    public void Sample_WhenEachUnknownStepsOnFromTheLast_MatchesTheMomentsOfTheWalk(int unknowns)
+    {
+        // each is 1 above the one before, give or take 1. So p[i] has a mean and a variance of i + 1
+        var logDensity = WithGradient(p =>
+        {
+            var value = -Variable.Pow(p[0] - 1, 2) / 2;
+            for (var i = 1; i < unknowns; i++) value -= Variable.Pow(p[i] - p[i - 1] - 1, 2) / 2;
+            return value;
+        });
+
+        var draws = Nuts.Sample(
+            logDensity, new double[unknowns], [.. Enumerable.Repeat(1.0, unknowns)], new Random(1), 1_000);
+
+        // over 30 seeds the means were at most 0.08 deviations off, and the deviations 5%
+        for (var i = 0; i < unknowns; i++)
+        {
+            var (values, deviation) = (draws.Values(p => p[i]), Math.Sqrt(i + 1));
+            Assert.Equal(i + 1, values.Average(), 0.1 * deviation);
+            Assert.Equal(deviation, values.SampleStandardDeviation(), 0.07 * deviation);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, double.PositiveInfinity, 0.798, 0.603)] // root(2 / pi) and root(1 - 2 / pi)
+    [InlineData(-0.5, 2, 0.446, 0.614)]
+    [InlineData(-1.9e12, 1.9e12, 0, 1)]
+    [InlineData(-1.9e12, double.PositiveInfinity, 0, 1)]
+    public void Sample_WhenLimitsCutANormal_MatchesTheMomentsOfWhatIsLeft(
+        double lower, double upper, double mean, double deviation)
+    {
+        // from the formulas of a truncated normal: the mean is (f(lower) - f(upper)) / (F(upper) - F(lower))
+        var draws = Nuts.Sample(
+            WithGradient(p => -p[0] * p[0] / 2), [0.5], [1], new Random(1), 2_000, lower: [lower], upper: [upper]);
+
+        Assert.Equal(mean, draws.Mean(p => p[0]), 0.07);
+        Assert.Equal(deviation, draws.StandardDeviation(p => p[0]), 0.05);
     }
 
     [Fact]
@@ -100,6 +144,10 @@ public class NutsTests
 
         // over 40 seeds this has a deviation of 0.7. Allow 2
         Assert.Equal(new StudentT(1).Quantile(0.95), draws.Quantile(p => p[0], 0.95), 1.4);
+
+        // from 1,000 away the density hardly pulls back, so a path is still on its way after 1,023 steps
+        Assert.InRange(draws.PathsCutShort, 1, 100);
+        Assert.Contains($"{draws.PathsCutShort} of 16000 paths were cut short after 1023 steps", draws.ToString());
     }
 
     [Fact]
@@ -113,9 +161,10 @@ public class NutsTests
                 var errors = (readings - p[0]) / p[1];
                 return -errors.Dot(errors) / 2 - 3 * Variable.Log(p[1]);
             }),
-            [20, 1], [1, 0.5], new Random(1), 2_000, lower: [None, 0]);
+            [20, 1], [1, 0.5], new Random(1), 2_000, lower: [None, 0], targetAcceptance: 0.99);
 
-        Assert.Throws<CalculationException>(() => draws.Quantile(p => p[0], 0.975));
+        var error = Assert.Throws<CalculationException>(() => draws.Quantile(p => p[0], 0.975));
+        Assert.Contains("has not settled", error.Message);
     }
 
     [Fact]
@@ -134,7 +183,8 @@ public class NutsTests
             [10, 5, 1, 1, 1, 1, 1, 1, 1, 1],
             new Random(1),
             2_000,
-            lower: SpreadAboveZero);
+            lower: SpreadAboveZero,
+            targetAcceptance: 0.99);
 
         // from SciPy: all but the spread can be integrated by hand. The deviation of the first effect is 8.4
         double Effect(Vector<double> p, int school) => p[0] + p[1] * p[school + 2];
@@ -164,14 +214,63 @@ public class NutsTests
 
                 return new Evaluation<double>(value, gradient);
             },
-            [8, 10, .. Effects], [10, 5, .. Errors], new Random(1), 2_000, lower: SpreadAboveZero);
+            [8, 10, .. Effects],
+            [10, 5, .. Errors],
+            new Random(1),
+            lower: SpreadAboveZero);
 
         var error = Assert.Throws<CalculationException>(() => draws.Mean(p => p[0]));
         Assert.Contains("diverged. Among them p[1] is most unusual: near", error.Message);
         Assert.Throws<CalculationException>(() => draws.Quantile(p => p[0], 0.5));
         Assert.Throws<CalculationException>(() => draws.Probability(p => p[0] > 0));
         Assert.Contains("diverged. Among them p[1] is most unusual: near", draws.ToString());
-        Assert.Equal(8_000, draws.Values(p => p[0]).Length);
+        Assert.Equal(16_000, draws.Values(p => p[0]).Length);
+    }
+
+    [Fact]
+    public void Sample_WhenAStepDiverges_RefusesUntilTheCallerAsksForShorterSteps()
+    {
+        // a normal cut off at 0. The log of x is what moves, and its density falls very sharply above a deviation
+        Draws HalfNormal(double targetAcceptance) => Nuts.Sample(
+            WithGradient(p => -p[0] * p[0] / 2),
+            [1], [1], new Random(1), lower: [0], targetAcceptance: targetAcceptance);
+
+        var error = Assert.Throws<CalculationException>(() => HalfNormal(0.8).Mean(p => p[0]));
+        Assert.Contains("Try a higher targetAcceptance, such as 0.99", error.Message);
+        Assert.Contains("give it a lower or an upper limit", error.Message);
+
+        // the mean is root(2 / pi)
+        Assert.Equal(0.798, HalfNormal(0.99).Mean(p => p[0]), 0.05);
+    }
+
+    [Fact]
+    public void Sample_WhenTheTargetAcceptanceIsCloserToOne_TakesShorterSteps()
+    {
+        int CallsWith(double targetAcceptance)
+        {
+            var calls = 0;
+            Nuts.Sample(
+                p =>
+                {
+                    calls++;
+                    return new Evaluation<double>(-p[0] * p[0] / 2, -p);
+                },
+                [1], [1], new Random(1), lower: [0], targetAcceptance: targetAcceptance);
+            return calls;
+        }
+
+        // over 40 seeds 0.999 took 1.46 times as many calls. If the warm-up did not reach so high, it would be 1.1
+        Assert.True(CallsWith(0.999) > 1.25 * CallsWith(0.99));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    [InlineData(double.NaN)]
+    public void Sample_WhenTheTargetAcceptanceIsNotInsideZeroToOne_Throws(double targetAcceptance)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>("targetAcceptance", () => Nuts.Sample(
+            Normal2, [0, 0], [1, 1], new Random(1), targetAcceptance: targetAcceptance));
     }
 
     [Fact]
@@ -181,11 +280,11 @@ public class NutsTests
         // values themselves
         var x = Nuts.Sample(
             WithGradient(p => -p[0] * p[0] / 2 - Variable.Pow(p[1] * Variable.Exp(-p[0]), 2) / 2 - p[0]),
-            [0, 0], [1, 1], new Random(1)).Values(p => p[0]);
+            [0, 0], [1, 1], new Random(1), targetAcceptance: 0.8).Values(p => p[0]);
 
-        // the normal has 0.159 below -1. For 20 seeds this was 0.146 to 0.190, and 0.057 to 0.085 for a chain that goes
-        // on changing its step after the warm-up
-        Assert.InRange(x.Count(value => value < -1) / (double)x.Length, 0.13, 0.20);
+        // the normal has 0.159 below -1. For 20 seeds this was 0.103 to 0.226, and 0.052 to 0.094 for a chain whose
+        // step goes on changing by as much after the warm-up. Shorter steps would hide the difference
+        Assert.InRange(x.Count(value => value < -1) / (double)x.Length, 0.1, 0.24);
 
         // where a chain stays, the same draw counts again. Leaving it out would favour the places that are easy to
         // leave
@@ -218,6 +317,38 @@ public class NutsTests
     }
 
     [Fact]
+    public void Sample_WhenTheWarmUpIsLonger_CallsTheFunctionMore()
+    {
+        int CallsWith(int warmUpPerChain)
+        {
+            var calls = 0;
+            Nuts.Sample(
+                p =>
+                {
+                    calls++;
+                    return Normal2(p);
+                },
+                [0, 0], [1, 1], new Random(1), 100, warmUpPerChain: warmUpPerChain);
+            return calls;
+        }
+
+        // each draw takes a few calls, and there are 200 draws in a chain or 1,100
+        Assert.InRange(CallsWith(1_000) / (double)CallsWith(100), 3, 8);
+    }
+
+    [Fact]
+    public void Sample_WhenThereAreFourChains_NoneFollowsAnother()
+    {
+        var draws = Nuts.Sample(Normal2, [0, 0], [1, 1], new Random(1), 1_000);
+
+        // a chain is worth some 400 independent draws or more, so chance gives a correlation of about 0.05
+        var chains = draws.Values(p => p[0]).Chunk(1_000).ToArray();
+        for (var c = 1; c < chains.Length; c++)
+            for (var other = 0; other < c; other++)
+                Assert.InRange(chains[c].Correlation(chains[other]), -0.25, 0.25);
+    }
+
+    [Fact]
     public void Sample_WhenTheFunctionReusesItsVectors_GivesTheSameDraws()
     {
         var gradient = new Vector<double>(2);
@@ -233,6 +364,46 @@ public class NutsTests
             Nuts.Sample(f, [0, 0], [1, 1], new Random(1), 100).Values(p => p[1]);
 
         Assert.Equal(Draw(Normal2), Draw(Reuses));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1.7e9)] // a time in seconds
+    public void Sample_WhenTheCentreIsFarFromZero_AcceptsTheSameGradient(double centre)
+    {
+        // a Student's t with 3 degrees of freedom. A normal would not do, as its gradient is a straight line, and an
+        // estimate from two points is exact however far apart they are
+        var draws = Nuts.Sample(
+            WithGradient(p => -2 * Variable.Log(1 + (p[0] - centre) * (p[0] - centre) / 3)),
+            [centre], [1], new Random(1), 1_000);
+
+        Assert.Equal(centre, draws.Quantile(p => p[0], 0.5), 0.2);
+    }
+
+    [Fact]
+    public void Sample_WhenAPeriodIsAddedToATimeInSeconds_AcceptsItsGradient()
+    {
+        // something that comes back every day, 1 second early or late. Next to 1.7e9 a tiny change of the period is
+        // rounded away
+        static Evaluation<double> LogDensity(Vector<double> p)
+        {
+            double value = 0, byTime = 0, byPeriod = 0;
+            for (var day = -10; day <= 10; day++)
+            {
+                var error = 1.7e9 + 86400.0 * day + Math.Sin(day) - (p[0] + day * p[1]);
+                value -= error * error / 2;
+                byTime += error;
+                byPeriod += day * error;
+            }
+
+            return new(value, [byTime, byPeriod]);
+        }
+
+        for (var seed = 1; seed <= 5; seed++)
+        {
+            var draws = Nuts.Sample(LogDensity, [1.7e9, 86400], [1, 0.01], new Random(seed), 100);
+            Assert.Equal(400, draws.Values(p => p[1]).Length);
+        }
     }
 
     // ----- errors ------
@@ -297,6 +468,62 @@ public class NutsTests
         Assert.Contains("but the values nearby say", error.Message);
     }
 
+    [Theory]
+    [InlineData(0, 1)]
+    [InlineData(1000, 1e-3)]
+    [InlineData(1.7e9, 1)]
+    [InlineData(1.7e9, 1e-3)] // only 4,000 doubles in one width
+    [InlineData(1.7e12, 1)]
+    public void Sample_WhenAGradientIsOffByAFactor_RefusesItFromAbout1Percent(double centre, double width)
+    {
+        // a Student's t again, whose log density has the derivative -4z / (3 + z^2) / width
+        Draws Draw(double factor) => Nuts.Sample(
+            p =>
+            {
+                var z = (p[0] - centre) / width;
+                return new(-2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
+            },
+            [centre], [width], new Random(1), 100);
+
+        Assert.Equal(400, Draw(1).Values(p => p[0]).Length);
+        Assert.Equal(400, Draw(1.005).Values(p => p[0]).Length);
+        Assert.All([1.03, 0.97, -1, 0], factor => Assert.Throws<CalculationException>(() => Draw(factor)));
+    }
+
+    [Theory]
+    [InlineData(1.7e12, 1, 0)] // a time in milliseconds, with a limit that is as far away as may be
+    [InlineData(1.7e9, 1e-3, 0)]
+    [InlineData(0, 1, -1e5)] // a log density of many readings
+    public void Sample_WhenRoundingIsLarge_StillTellsARightGradientFromAWrongOne(
+        double centre, double width, double constant)
+    {
+        Draws Draw(double factor) => Nuts.Sample(
+            p =>
+            {
+                var z = (p[0] - centre) / width;
+                return new(constant - 2 * Math.Log(1 + z * z / 3), [factor * -4 * z / (3 + z * z) / width]);
+            },
+            [centre], [width], new Random(1), 100, lower: [centre == 0 ? double.NegativeInfinity : 0]);
+
+        Assert.Equal(400, Draw(1).Values(p => p[0]).Length);
+        Assert.Throws<CalculationException>(() => Draw(-1));
+    }
+
+    [Theory]
+    [InlineData(0.97)]
+    [InlineData(1.03)]
+    [InlineData(-1)]
+    public void Sample_WhenTheSpreadIsFarWiderThanThePeak_StillRefusesAWrongGradient(double factor)
+    {
+        // a Student's t of width 1. Two points on the two sides of its peak can fit a wrong gradient by chance
+        for (var seed = 1; seed <= 200; seed++)
+        {
+            Assert.Throws<CalculationException>(() => Nuts.Sample(
+                p => new(-2 * Math.Log(1 + p[0] * p[0] / 3), [factor * -4 * p[0] / (3 + p[0] * p[0])]),
+                [0], [seed % 2 == 0 ? 10 : 1000], new Random(seed), 100));
+        }
+    }
+
     [Fact]
     public void Sample_WhenAnArgumentIsNotValid_Throws()
     {
@@ -306,6 +533,8 @@ public class NutsTests
         Assert.Throws<ArgumentException>(() => Nuts.Sample(Normal2, [0, 0], [1], random));
         Assert.Throws<ArgumentException>(() => Nuts.Sample(Normal2, [0, 0], [1, 1], random, lower: [1, 1]));
         Assert.Throws<ArgumentOutOfRangeException>(() => Nuts.Sample(Normal2, [0, 0], [1, 1], random, 99));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            "warmUpPerChain", () => Nuts.Sample(Normal2, [0, 0], [1, 1], random, warmUpPerChain: 99));
         Assert.Throws<ArgumentException>(
             "logDensity", () => Nuts.Sample(p => new Evaluation<double>(0, [0]), [0, 0], [1, 1], random));
     }

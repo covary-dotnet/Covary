@@ -24,4 +24,4 @@ jobs:
       - shell: bash # which fails if any part of a pipe does
         run: |
           IFS=+ read -ra names <<< "${GITHUB_REF_NAME#time/}"
-          dotnet run benchmarks/Compare.cs -- "${names[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
+          dotnet run benchmarks/CompareWithMain.cs -- "${names[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

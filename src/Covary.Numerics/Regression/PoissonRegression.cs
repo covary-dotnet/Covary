@@ -9,17 +9,19 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Regression;
 
 /// <summary>
-/// The mean count at each x, such as the accidents in a month. It is exp(line), where
-/// line = Intercept + Slopes[0] * x0 + Slopes[1] * x1 + ..., fitted by maximum likelihood as if each count were a
-/// <see cref="Poisson"/>. This is a generalised linear model with a log link: the line is the log of the mean.
+/// The mean count $\mu$ at each $x$, such as the accidents in a month. It is $\mu = e^z$ for a line
+/// $z = b_0 + b_1 x_1 + b_2 x_2 + \dots$, fitted by maximum likelihood as if each count were a <see cref="Poisson"/>.
+/// Here $b_0$ is the intercept, and $b_1$ is <c>Slopes[0]</c>, because inputs are counted from 0. This is a
+/// generalised linear model with a log link: the line is the log of the mean, $z = \log \mu$.
 /// </summary>
 /// <remarks>
-/// When an input goes up by 1, the mean is multiplied by Math.Exp(slope). The points must be independent. If the counts
-/// come from different times, distances or numbers of people, pass those as exposures, and the curve is a rate.
+/// When an input goes up by 1, the mean is multiplied by $e^b$, where $b$ is its slope. The points must be independent.
+/// If the counts come from different times, distances or numbers of people, pass those as exposures, and the curve is a
+/// rate.
 /// <para>
-/// Most real counts vary more than a Poisson, and <see cref="Dispersion"/> says how much more. The standard errors
-/// already allow for it, if the variance grows in proportion to the mean. They are as those of quasipoisson in R, but
-/// never smaller than those of a Poisson.
+/// The standard errors, intervals and tests assume that the counts vary as a Poisson does. Most real counts vary more,
+/// and then the errors are too small. Look at <see cref="Dispersion"/>, and if it is clearly above 1, use
+/// <see cref="AsQuasiPoisson"/>.
 /// </para>
 /// </remarks>
 public sealed class PoissonRegression
@@ -34,7 +36,8 @@ public sealed class PoissonRegression
         Matrix<double> x,
         (int Count, double Exposure)[] y,
         double dispersion,
-        int degreesOfFreedom)
+        int degreesOfFreedom,
+        bool isQuasiPoisson)
     {
         _line = line;
         _x = x.Copy();
@@ -42,6 +45,7 @@ public sealed class PoissonRegression
         _degreesOfFreedom = degreesOfFreedom;
         Slopes = line.Slopes[..]; // a copy, because the caller may change it
         Dispersion = dispersion;
+        IsQuasiPoisson = isQuasiPoisson;
     }
 
     /// <summary>The log of the mean where every input is 0, which may be far from the points.</summary>
@@ -51,15 +55,23 @@ public sealed class PoissonRegression
     public Vector<double> Slopes { get; }
 
     /// <summary>
-    /// The variance of the counts around the curve, divided by their mean. It is about 1 for a Poisson, and 4 for
-    /// counts that vary four times as much.
+    /// The variance of the counts around the curve, divided by their mean. It is about 1 for a Poisson. If it is
+    /// clearly above 1, use <see cref="AsQuasiPoisson"/> for the standard errors, intervals and tests.
     /// </summary>
     /// <remarks>
-    /// Below 1 is mostly chance, so the standard errors take it as 1.
+    /// For counts that vary four times as much as a Poisson it is about 4, and a 95% interval that takes them for a
+    /// Poisson contains the true slope in only two of three samples. A little above 1 is chance: for a Poisson and 50
+    /// points, it is above 1.4 in only a few percent of samples.
     /// </remarks>
     public double Dispersion { get; }
 
-    /// <summary>Fits the curve to one input. It needs at least three points, and x has to vary.</summary>
+    /// <summary>
+    /// Whether the standard errors, intervals and tests allow for <see cref="Dispersion"/>. It is false after Fit, and
+    /// true after <see cref="AsQuasiPoisson"/>.
+    /// </summary>
+    public bool IsQuasiPoisson { get; }
+
+    /// <summary>Fits the curve to one input. It needs at least three points, and $x$ has to vary.</summary>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
     public static PoissonRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<int> y)
     {
@@ -73,7 +85,7 @@ public sealed class PoissonRegression
     /// of drivers who drove 500 and 4,000 km. The mean count is then the exposure times the curve.
     /// </summary>
     /// <param name="x">Where each count was made.</param>
-    /// <param name="y">The counts themselves, and not rates, in the same order as x.</param>
+    /// <param name="y">The counts themselves, and not rates, in the same order as $x$.</param>
     /// <param name="exposures">
     /// The time, the distance or the number of people behind each count, above 0. The curve is the mean for an exposure
     /// of 1, so with 0.5 and 4 for 500 and 4,000 km, it is the accidents in 1,000 km.
@@ -88,8 +100,8 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The inputs separate some counts of 0 from the rest, such as a group where nothing happened. A mean closer to 0
@@ -100,7 +112,7 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// Fits several inputs at once to counts that come from different times, distances or numbers of people, with one
-    /// row in x for each point and one column for each input.
+    /// row in $x$ for each point and one column for each input.
     /// </summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
@@ -139,11 +151,36 @@ public sealed class PoissonRegression
             .Zip(means, (count, mean) => (count - mean) * (count - mean) / Math.Max(mean, 1e-300))
             .Sum();
 
-        return new PoissonRegression(line, x, values, sum / degreesOfFreedom, degreesOfFreedom);
+        return new PoissonRegression(line, x, values, sum / degreesOfFreedom, degreesOfFreedom, isQuasiPoisson: false);
     }
 
     /// <summary>
-    /// The mean count at x. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
+    /// The same curve, with standard errors, intervals and tests for counts whose variance is
+    /// <see cref="Dispersion"/> times their mean, as quasipoisson gives in R. This fit stays as it is.
+    /// </summary>
+    /// <remarks>
+    /// The standard errors are multiplied by the root of Dispersion. That is only an estimate, so
+    /// <see cref="StudentT"/> takes the place of <see cref="Normal"/>, and <see cref="FisherF"/> that of
+    /// <see cref="ChiSquared"/>. If Dispersion is below 1, the errors are smaller than those of a Poisson. That is
+    /// rarely right, because with few points or small counts it is mostly chance.
+    /// </remarks>
+    /// <exception cref="CalculationException">
+    /// The curve passes through every count, so there is nothing to estimate the dispersion from.
+    /// </exception>
+    public PoissonRegression AsQuasiPoisson()
+    {
+        // the last step of the fit leaves the means about 1e-10 of their size off, and a mean of 1e9 then adds
+        // (1e9 * 1e-10)^2 / 1e9 = 1e-11 to the dispersion
+        if (Dispersion < 1e-10)
+            throw new CalculationException(
+                "The curve passes through every count, to within rounding, so there is nothing to estimate the " +
+                "dispersion from");
+
+        return new PoissonRegression(_line, _x, _y, Dispersion, _degreesOfFreedom, isQuasiPoisson: true);
+    }
+
+    /// <summary>
+    /// The mean count at $x$. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
     /// </summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows how the curve goes on.</remarks>
     public double Predict(double x) => Predict([x]);
@@ -158,63 +195,78 @@ public sealed class PoissonRegression
     // ----- how sure we are of the curve ------
 
     /// <summary>
-    /// How far the slope of an input is likely to be from the true one: about the standard deviation it would have if
-    /// we could draw y again many times. Inputs are counted from 0.
+    /// How far the slope of an input is likely to be from the true one, if the counts vary as a Poisson does: about the
+    /// standard deviation it would have if we could draw $y$ again many times. After <see cref="AsQuasiPoisson"/> it
+    /// allows for <see cref="Dispersion"/>. Inputs are counted from 0.
     /// </summary>
-    public double StandardErrorOfSlope(int input) => RootOfDispersion() * _line.StandardErrorOfSlope(input);
+    public double StandardErrorOfSlope(int input) => ErrorScale * _line.StandardErrorOfSlope(input);
 
     /// <summary>
-    /// A confidence interval for the true slope of an input. Math.Exp of both ends gives one for the number that
+    /// A confidence interval for the true slope of an input. <c>Math.Exp</c> of both ends gives one for the number that
     /// multiplies the mean. Inputs are counted from 0.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence)
     {
         var standardError = StandardErrorOfSlope(input);
 
-        return ConfidenceInterval.Around(_line.Slopes[input], standardError, _degreesOfFreedom, confidence);
+        return IntervalAround(_line.Slopes[input], standardError, confidence);
     }
 
     /// <summary>
     /// Tests whether an input matters while the others stay in: the null hypothesis is that its slope is 0. Inputs are
     /// counted from 0. For an input with several columns, use <see cref="TestSlopes"/>.
     /// </summary>
-    public HypothesisTestResult<StudentT> TestSlope(int input)
+    /// <returns>
+    /// The slope in standard errors, and its p-value from a <see cref="Normal"/>, or from a <see cref="StudentT"/>
+    /// after <see cref="AsQuasiPoisson"/>.
+    /// </returns>
+    public HypothesisTestResult<IContinuousDistribution> TestSlope(int input)
     {
         var standardError = StandardErrorOfSlope(input);
+        var statistic = _line.Slopes[input] / standardError;
+        var distribution = ErrorDistribution();
 
-        return HypothesisTest.TwoSidedT(_line.Slopes[input] / standardError, _degreesOfFreedom);
+        return new(statistic, 2 * distribution.ProbabilityAbove(Math.Abs(statistic)), distribution);
     }
 
     /// <summary>
-    /// Tests whether several inputs matter, while the others stay in: the null hypothesis is that all their slopes are
-    /// 0. It is a likelihood ratio test that allows for <see cref="Dispersion"/>, which makes it an F test. Inputs are
-    /// counted from 0.
+    /// The likelihood ratio test of whether several inputs matter, while the others stay in: the null hypothesis is
+    /// that all their slopes are 0. Inputs are counted from 0.
     /// </summary>
     /// <inheritdoc cref="LinearRegression.TestSlopes" path="/param" />
-    /// <inheritdoc cref="LinearRegression.TestSlopes" path="/returns" />
+    /// <returns>
+    /// Twice what the log likelihood loses without the inputs, and its p-value from a <see cref="ChiSquared"/>. After
+    /// <see cref="AsQuasiPoisson"/> it is that for each input, divided by <see cref="Dispersion"/>, and the p-value is
+    /// from a <see cref="FisherF"/>.
+    /// </returns>
     /// <remarks>
     /// Use it for a category, such as a month with 11 columns. The 11 p-values of <see cref="TestSlope"/> do not answer
-    /// that. With small counts that vary much more than a Poisson, the p-value is a little too small.
+    /// that. For small counts that vary much more than a Poisson, the p-value is a little too small even after
+    /// AsQuasiPoisson.
     /// </remarks>
-    public HypothesisTestResult<FisherF> TestSlopes(Range inputs)
+    public HypothesisTestResult<IContinuousDistribution> TestSlopes(Range inputs)
     {
         var (first, count) = CheckInputs(inputs, Slopes.Length);
 
-        // for a Poisson, twice what the log likelihood loses is about a chi-squared, with a mean of count
-        // counts that vary 4 times as much make it 4 times as large, so divide by the dispersion. That is an estimate,
-        // as the variance of the noise is for a line, and so this is an F too. Rounding could take it below 0
         // take the difference at each point, because the sums of large counts are large, and lose its digits
         var others = WithoutInputs(_x, first, count);
         var without = Fit(others, [.. _y.Select(y => y.Count)], [.. _y.Select(y => y.Exposure)]);
         var lost = 2 * _y.Select((value, i) =>
             LogLikelihood(_line.At(_x.Row(i)), value) - LogLikelihood(without._line.At(others.Row(i)), value)).Sum();
-        var f = Math.Max(lost, 0) / count / Math.Max(Dispersion, 1);
+        lost = Math.Max(lost, 0); // rounding could take it below 0
 
-        return HypothesisTest.AboveF(f, new FisherF(count, _degreesOfFreedom));
+        // for a Poisson, lost is about a chi-squared, with a mean of count (Wilks, 1938)
+        // counts that vary 4 times as much make it 4 times as large, so divide by the dispersion. That is an estimate,
+        // as the variance of the noise is for a line, and so this is an F too
+        var statistic = IsQuasiPoisson ? lost / count / Dispersion : lost;
+        IContinuousDistribution distribution =
+            IsQuasiPoisson ? new FisherF(count, _degreesOfFreedom) : new ChiSquared(count);
+
+        return new(statistic, distribution.ProbabilityAbove(statistic), distribution);
     }
 
     /// <summary>
-    /// A confidence interval for the true mean at x, for an exposure of 1 if you passed exposures. It stays above 0.
+    /// A confidence interval for the true mean at $x$, for an exposure of 1 if you passed exposures. It stays above 0.
     /// New counts often fall outside it, because they vary around the mean.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>
@@ -225,17 +277,28 @@ public sealed class PoissonRegression
     {
         // the errors of the line are about normal, and exp only rises, so it turns the ends for the line into the ends
         // for the mean
-        var standardError = RootOfDispersion() * _line.StandardErrorAt(x);
-        var line = ConfidenceInterval.Around(_line.At(x), standardError, _degreesOfFreedom, confidence);
+        var line = IntervalAround(_line.At(x), ErrorScale * _line.StandardErrorAt(x), confidence);
 
         return new ConfidenceInterval(Math.Exp(line.Lower), Math.Exp(line.Upper), confidence);
     }
 
-    private double RootOfDispersion()
+    /// <summary>How many times larger the standard errors are than those of a Poisson.</summary>
+    private double ErrorScale => IsQuasiPoisson ? Math.Sqrt(Dispersion) : 1;
+
+    /// <summary>The distribution of (estimate - true value) / standard error.</summary>
+    private IContinuousDistribution ErrorDistribution()
     {
-        // counts rarely vary less than a Poisson. If these do, that is mostly chance, and with few events it would make
-        // the intervals too narrow. Four counts of 3 have a dispersion of 0, and do not settle the mean
-        return Math.Sqrt(Math.Max(Dispersion, 1));
+        // the mean of a Poisson is its variance too, so the size of the noise is known. The dispersion is an estimate
+        return IsQuasiPoisson ? new StudentT(_degreesOfFreedom) : Normal.Standard;
+    }
+
+    private ConfidenceInterval IntervalAround(double estimate, double standardError, double confidence)
+    {
+        CheckInsideZeroToOne(confidence, nameof(confidence));
+
+        var margin = ErrorDistribution().Quantile((1 + confidence) / 2) * standardError;
+
+        return new ConfidenceInterval(estimate - margin, estimate + margin, confidence);
     }
 
     // ----- how likely a count is ------

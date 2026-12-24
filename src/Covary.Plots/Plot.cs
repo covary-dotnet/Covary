@@ -20,13 +20,19 @@ public sealed partial class Plot
     /// <summary>The names of the places 0, 1, 2 and so on along the x axis, if its bars or boxes have them.</summary>
     internal string[]? PlaceNames { get; private set; }
 
+    /// <summary>
+    /// The title above the plot, or null for none. It is written smaller if it is long. One that is still too long is
+    /// cut off, and so is a long label.
+    /// </summary>
     public string? Title { get; set; }
 
+    /// <summary>What the $x$ axis shows, such as "Time (s)", or null for no label.</summary>
     public string? XLabel { get; set; }
 
+    /// <summary>What the $y$ axis shows, such as "Height (m)", or null for no label.</summary>
     public string? YLabel { get; set; }
 
-    /// <summary>Joins the points in the order given. NaN in y leaves a gap.</summary>
+    /// <summary>Joins the points in the order given. NaN in $y$ leaves a gap.</summary>
     public void Line(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -53,7 +59,7 @@ public sealed partial class Plot
         Add(SeriesKind.Line, [double.NegativeInfinity, double.PositiveInfinity], [y, y], [y, y], label, color);
     }
 
-    /// <summary>Draws a dot at each point. A point with NaN in y is skipped.</summary>
+    /// <summary>Draws a dot at each point. A point with NaN in $y$ is skipped.</summary>
     public void Scatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -63,8 +69,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Shades between two curves. Needs increasing x. NaN in either curve leaves a gap.
-    /// Later series are drawn on top, so add a band before the line it surrounds.
+    /// Shades between two curves. Needs increasing $x$. NaN in either curve leaves a gap. Later series are drawn on
+    /// top, so add a band before the line it surrounds.
     /// </summary>
     public void FillBetween(
         ReadOnlySpan<double> x,
@@ -89,8 +95,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die.
-    /// Needs increasing x. A bar with NaN for its height is skipped.
+    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die. Needs increasing
+    /// $x$. A bar with NaN for its height is skipped.
     /// </summary>
     public void Bars(
         ReadOnlySpan<double> x,
@@ -108,8 +114,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at x = 0, 1, 2 and
-    /// so on. Names that do not fit are left out.
+    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at $x = 0, 1, 2$ and
+    /// so on. Names that do not fit are left out. A second set stands in the same places, and is drawn over the first.
     /// </summary>
     public void Bars(
         ReadOnlySpan<string> names,
@@ -129,6 +135,7 @@ public sealed partial class Plot
     /// <summary>
     /// Divides the range of the values into equal bins, and draws a bar for how many values fall in each.
     /// With density, the areas of the bars add up to 1, like the area under a probability density, so the two compare.
+    /// Without a number of bins, $n$ values get $2 n^{1/3}$ by the Rice rule, or a single one if they are all equal.
     /// </summary>
     /// <remarks>
     /// A value on the edge between two bins goes in the one on its right, and the largest value in the last bin. With
@@ -144,23 +151,20 @@ public sealed partial class Plot
     {
         RejectLog(LogX || LogY, "A histogram");
         CheckX(values, XScale, nameof(values));
-        var binCount = bins ?? BarLayout.DefaultBinCount(values.Length);
-        ArgumentOutOfRangeException.ThrowIfLessThan(binCount, 1, nameof(bins));
 
         var all = values.ToArray();
         var range = new AxisRange(all.Min(), all.Max());
-        if (range.IsConstant)
-        {
-            // equal values leave no width to divide, so they share one bin with some room around them
-            range = XScale.Covering(all);
-            binCount = 1;
-        }
+        var binCount = bins ?? (range.IsConstant ? 1 : BarLayout.DefaultBinCount(values.Length));
+        ArgumentOutOfRangeException.ThrowIfLessThan(binCount, 1, nameof(bins));
+
+        // equal values leave no width to divide, so the bins share some room around them
+        if (range.IsConstant) range = XScale.Covering(all);
 
         var width = range.Width / binCount;
         var middles = new double[binCount];
         for (var i = 0; i < binCount; i++) middles[i] = range.Min + (i + 0.5) * width;
 
-        var heights = BarLayout.CountInBins(values, range.Min, width, binCount);
+        var heights = BarLayout.CountInBins(values, range, binCount);
         if (density)
         {
             // a bar should have the area count / n, its share of the n values, because all the shares add up to 1
@@ -190,27 +194,36 @@ public sealed partial class Plot
 
     /// <summary>
     /// Fills the area between a function and 0, in apricot unless it has a fill. Under a probability density, that is
-    /// the probability of a value between from and to. NaN is not allowed. Add it before the curve, so the curve is
-    /// drawn on top.
+    /// the probability of a value between from and to. A change between two samples is missed, so raise samples for a
+    /// curve that moves fast. NaN is not allowed. Add it before the curve, so the curve is drawn on top.
     /// </summary>
     public void FillUnder(
         Func<double, double> f,
         double from,
         double to,
+        int samples = 257,
         PlotColor? fill = null)
     {
         RejectLog(LogY, "The area down to 0");
-        var (x, y) = Sample(f, from, to, samples: 257);
+        var (x, y) = Sample(f, from, to, samples);
 
         // up the left side, along the curve and down the right side. Closing the outline then runs back along 0
         Polygon([(from, 0), .. x.Zip(y), (to, 0)], fill ?? PlotColor.Apricot);
     }
 
     /// <summary>
-    /// Draws the figure as an SVG document, with its size in pixels. The plot is not changed.
-    /// To save it, call File.WriteAllText("plot.svg", plot.ToSvg()).
+    /// Draws the figure as an SVG document, with its size in pixels. The plot is not changed. With EqualScales, or
+    /// without Axes, the figure is cut to fit, so it can be narrower or lower than this.
     /// </summary>
     public string ToSvg(int width = 800, int height = 450) => PlotRenderer.Render(this, width, height);
+
+    /// <summary>
+    /// Saves the figure of <see cref="ToSvg"/> to a file, such as plot.svg, which a browser can open. A file that is
+    /// already there is replaced.
+    /// </summary>
+    /// <exception cref="ArgumentException">The path does not end in .svg, which is the only format.</exception>
+    public void Save(string path, int width = 800, int height = 450) =>
+        SvgFile.Write(path, () => ToSvg(width, height));
 
     private void CheckNames(ReadOnlySpan<string> names)
     {
@@ -219,7 +232,7 @@ public sealed partial class Plot
             throw new ArgumentException("The plot already has other names along x", nameof(names));
     }
 
-    private void Add(
+    private Series Add(
         SeriesKind kind,
         ReadOnlySpan<double> x,
         ReadOnlySpan<double> lower,
@@ -229,10 +242,23 @@ public sealed partial class Plot
         double barWidth = 0)
     {
         var seriesColor = color ?? LeastUsedColor();
-        var series = new Series(kind, x.ToArray(), lower.ToArray(), upper.ToArray(), label, seriesColor, barWidth);
+
+        // a colour that the caller chose is left as it is, because a match may be meant
+        var dashed = color is null && Series.Any(s => s.Kind == kind && s.Color == seriesColor);
+        var series = new Series(
+            kind,
+            x.ToArray(),
+            lower.ToArray(),
+            upper.ToArray(),
+            label,
+            seriesColor,
+            barWidth,
+            dashed);
         if (series.Runs().Count == 0) throw new ArgumentException("Every point has a NaN, so there is nothing to draw");
 
         _marks.Add(series);
+
+        return series;
     }
 
     /// <summary>Picks the colour that the fewest series have. Ties go to the first in the palette.</summary>

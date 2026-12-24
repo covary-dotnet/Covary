@@ -122,6 +122,21 @@ public class HessianTests
     }
 
     [Fact]
+    public void At_WhenRoundingHidesTheCurvature_ThrowsCalculationException()
+    {
+        // the derivative is 1e9 + 2e-7 * x, and doubles near 1e9 are 1.2e-7 apart
+        var error = Assert.Throws<CalculationException>(
+            () => Hessian.At(p => 1e9 * p[0] + 1e-7 * p[0] * p[0], Vector<double>.From([0]), largestStep: 2));
+
+        Assert.Contains("Entry (0, 0)", error.Message);
+        Assert.Contains("could hide a slope as large as", error.Message);
+
+        // for a plane it does not move at all, and 1 + 2e-7 * x is far enough from rounding
+        Assert.Equal(0, Hessian.At(p => 1e9 * p[0], Vector<double>.From([0]), largestStep: 2)[0, 0]);
+        Assert.Equal(2e-7, Hessian.At(p => p[0] + 1e-7 * p[0] * p[0], Vector<double>.From([0]), 2)[0, 0], 1e-14);
+    }
+
+    [Fact]
     public void At_WhenAnArgumentIsWrong_ThrowsArgumentException()
     {
         var point = Vector<double>.From([1]);

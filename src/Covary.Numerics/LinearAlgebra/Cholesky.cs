@@ -7,14 +7,16 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// The Cholesky factorisation: finds the lower triangular L where L * L^T = A, for a symmetric, positive definite
-/// matrix A.
+/// The Cholesky factorisation: finds the lower triangular $L$ where $L L^T = A$, for a symmetric, positive definite
+/// matrix $A$.
 /// </summary>
 /// <remarks>
-/// Positive definite means that x^T * A * x is above 0 for every x except 0. A covariance is not if one of its values
-/// is determined by the others, such as a temperature in Celsius and in Fahrenheit. It is refused, even if rounding
-/// hides that, and <see cref="PivotedCholesky{T}"/> accepts it.
-/// The entries above the diagonal only have to equal those below it, apart from rounding.
+/// Positive definite means that $x^T A x > 0$ for every $x$ except 0. A covariance is not if one of its values is
+/// determined by the others, such as a temperature in Celsius and in Fahrenheit. It is refused, even if rounding hides
+/// that, and <see cref="PivotedCholesky{T}"/> accepts it. Only the entries on and below the diagonal are used. Those
+/// above may differ from them by rounding: up to $6 \times 10^{-6}$ of the product of the two standard deviations for a
+/// double, and $5 \times 10^{-3}$ for a float. If an estimate says that this can change an answer by a tenth, it
+/// throws.
 /// </remarks>
 public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
 {
@@ -33,7 +35,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
 
     private int Size => _lower.Rows;
 
-    /// <summary>L, with 0s above the diagonal.</summary>
+    /// <summary>$L$, with zeros above the diagonal.</summary>
     /// <remarks>
     /// Every read gives the same copy, made by the first one. If you change it, the solutions stay right, but the next
     /// read gives the changed matrix.
@@ -41,19 +43,21 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     public Matrix<T> Lower => _lowerCopy ??= _lower.Copy();
 
     /// <summary>
-    /// log(det(A)). The determinant itself can be too small or too large to store: for 400 rows of 0.1 * I it is
-    /// 1e-400, which a double rounds to 0.
+    /// $\log \det A$. The determinant itself can be too small or too large to store: for 400 rows of $0.1 I$ it is
+    /// $10^{-400}$, which a double rounds to 0.
     /// </summary>
     public T LogDeterminant { get; }
 
-    /// <summary>Factorises a into L * L^T.</summary>
+    /// <summary>Factorises $A$ into $LL^T$, from the entries on and below its diagonal.</summary>
     /// <remarks>
-    /// The limit is a condition number of 4.5e14 for a double, 8e5 for a float and 100 for a Half. It is that of the
-    /// correlations, so units do not count, but the size does: among 1000 values that are almost the same, each needs a
-    /// variance of its own, such as noise, of about 1e-11 of the total for a double, and 0.4% for a float.
+    /// The limit is a condition number of $4.5 \times 10^{14}$ for a double, $8 \times 10^5$ for a float and 100 for a
+    /// Half. It is that of the correlations, so units do not count, but the size does: among 1000 values that are
+    /// almost the same, each needs a variance of its own, such as noise, of about $10^{-11}$ of the total for a double,
+    /// and 0.4% for a float.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// a is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
+    /// $A$ is not positive definite, or so close to singular that rounding, or what its halves differ by, can change an
+    /// answer by a tenth or more.
     /// </exception>
     public static Cholesky<T> Factorize(Matrix<T> a) => Factorize(a, nameof(a));
 
@@ -64,18 +68,25 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         CheckFinite(a, name);
         CheckSymmetric(a, name);
 
-        return FactorizeInBlocks(a, out var failedRow)
+        var cholesky = FactorizeInBlocks(a, out var failedRow)
             ?? throw new CalculationException(
                 $"Matrix is not positive definite (row {failedRow}), to within rounding. In a covariance, look for a " +
                 "value that the others determine, such as a total or a second unit, or for a wrong entry");
+
+        cholesky.CheckUpperHalf(a);
+
+        return cholesky;
     }
 
     /// <summary>
-    /// Factorises a, or returns false where <see cref="Factorize(Matrix{T})"/> would say that it is not positive
-    /// definite, or if an entry is NaN or infinity. If it can be factorised but is not symmetric, that is a mistake, so
-    /// it still throws. A matrix that holds only rounding errors usually gives false, but throws if by chance it can be
-    /// factorised.
+    /// Factorises $A$, from the entries on and below its diagonal, or returns false where
+    /// <see cref="Factorize(Matrix{T})"/> would say that it is not positive definite, or if an entry is NaN or
+    /// infinity. If it can be factorised but is not symmetric, that is a mistake, so it still throws. A matrix that
+    /// holds only rounding errors usually gives false, but throws if by chance it can be factorised.
     /// </summary>
+    /// <exception cref="CalculationException">
+    /// What the halves of $A$ differ by can change an answer by a tenth or more.
+    /// </exception>
     public static bool TryFactorize(Matrix<T> a, [NotNullWhen(true)] out Cholesky<T>? cholesky)
     {
         CheckSquare(a, nameof(a));
@@ -90,6 +101,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         // (3, 2) and -3e-16 at (2, 3). That is rarely symmetric, and the answer is nearly always false, not a mistake
         // of the caller
         CheckSymmetric(a, nameof(a));
+        cholesky.CheckUpperHalf(a);
 
         return true;
     }
@@ -193,6 +205,47 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return largest * T.CreateChecked(Conditioning.EstimateNorm<T>(Size, SolveC, SolveC));
     }
 
+    /// <summary>Throws if the entries above the diagonal, which were not used, can change x by a tenth.</summary>
+    private void CheckUpperHalf(Matrix<T> a)
+    {
+        if (HasEqualHalves(a)) return;
+
+        // let U hold how much more each entry above the diagonal is than the one below it, so L * L^T = A - U
+        // if A * y = b, but (A - U) * x = b was solved, then (A - U) * (x - y) = U * y, so x - y = (A - U)^-1 * U * y
+        // the norm of (A - U)^-1 * U is the most that x can be off, as a share of y
+        // for [1, 0.999999; 0.999995, 1], U has 4e-6 and the entries of the inverse are near 1e5, so that is 0.8
+        var u = Matrix<T>.Create(Size, Size, (i, j) => j > i ? a[i, j] - a[j, i] : T.Zero);
+
+        // as in ConditionNumber, x / deviations has no units
+        var deviations = Vector<T>.Create(Size, i => T.Sqrt(a[i, i]));
+        var inverses = Vector<T>.Create(Size, i => T.One / deviations[i]);
+        var transpose = u.Transpose();
+
+        var change = Conditioning.EstimateNorm<T>(
+            Size,
+            v => Solve(u * v.PointwiseMultiply(inverses)).PointwiseMultiply(deviations),
+            v => (transpose * Solve(v.PointwiseMultiply(deviations))).PointwiseMultiply(inverses));
+
+        if (Conditioning.IsTooUncertain(change, 1.0))
+            throw new CalculationException(
+                "Matrix is so close to singular that the small difference between its two halves can change an " +
+                "answer by a tenth or more. Work it out with fewer rounding errors, or look for a value that the " +
+                "others determine");
+    }
+
+    private static bool HasEqualHalves(Matrix<T> a)
+    {
+        for (var i = 0; i < a.Rows; i++)
+        {
+            for (var j = 0; j < i; j++)
+            {
+                if (a[i, j] != a[j, i]) return false;
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Subtracts the terms of a finished block of columns from every sum to the right.</summary>
     private static void SubtractBlock(Matrix<T> lower, int start, int end)
     {
@@ -210,7 +263,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         }
     }
 
-    /// <summary>Finds z where Lz = b.</summary>
+    /// <summary>Finds $z$ where $Lz = b$.</summary>
     public Vector<T> SolveLower(ReadOnlySpan<T> b)
     {
         if (b.Length != Size) throw new ArgumentException($"Expected {Size} values, but got {b.Length}", nameof(b));
@@ -229,7 +282,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds Z where LZ = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $B$.</summary>
     public Matrix<T> SolveLower(Matrix<T> b)
     {
         CheckRightHandSides(b, Size, nameof(b));
@@ -254,7 +307,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds x where Ax = b, for the matrix A that was factorised.</summary>
+    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
         // A = L * L^T, so solve Lz = b, then L^T x = z
@@ -275,10 +328,10 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds X where AX = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $X$ where $AX = B$, with one right-hand side in each column of $B$.</summary>
     /// <remarks>
-    /// It takes as long as one call for each column. For b = I it gives the inverse of A, but <see cref="Inverse"/> is
-    /// faster.
+    /// It takes as long as one call for each column. For $B = I$ it gives the inverse of $A$, but <see cref="Inverse"/>
+    /// is faster.
     /// </remarks>
     public Matrix<T> Solve(Matrix<T> b)
     {
@@ -289,8 +342,8 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return b.MapColumns(Size, column => Solve(column));
     }
 
-    /// <summary>Finds the inverse of A, for the matrix A that was factorised.</summary>
-    /// <remarks>It is rarely needed: to find x where Ax = b, Solve(b) is faster and more accurate.</remarks>
+    /// <summary>Finds the inverse of $A$, for the matrix $A$ that was factorised.</summary>
+    /// <remarks>It is rarely needed: to find $x$ where $Ax = b$, <c>Solve(b)</c> is faster and more accurate.</remarks>
     public Matrix<T> Inverse()
     {
         // A = L * L^T, so A^-1 = W^T * W, where W = L^-1

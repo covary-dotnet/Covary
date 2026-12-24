@@ -2,23 +2,23 @@ using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Optimization;
 
-/// <summary>Finds where a function of one variable is lowest.</summary>
+/// <summary>Finds the $x$ where a function $f(x)$ of one variable is lowest.</summary>
 public static class Minimum
 {
     // each trial point goes this fraction of the way into the longer part, 1 - 1 / 1.618... with the golden ratio
     private static readonly double GoldenFraction = (3 - Math.Sqrt(5)) / 2;
 
     /// <summary>
-    /// Finds the position between from and to where f is lowest, and its value there, if f only falls and then rises.
-    /// Either part can be missing, so the answer can be from or to. For a maximum, pass x => -f(x), and then Value has
-    /// the opposite sign.
+    /// Finds the position between from and to where $f$ is lowest, and its value there, if $f$ only falls and then
+    /// rises. Either part can be missing, so the answer can be from or to. For a maximum, pass <c>x => -f(x)</c>, and
+    /// then Value has the opposite sign.
     /// </summary>
     /// <remarks>
-    /// Expect about 8 correct digits of Position, the square root of a double's precision, because f barely changes
-    /// near its minimum: 1 + x^2 rounds to 1 for every x below 1e-8. If f has several valleys, this finds the bottom of
-    /// one, which may not be the lowest.
+    /// Expect about 8 correct digits of Position, the square root of a double's precision, because $f$ barely changes
+    /// near its minimum: $1 + x^2$ rounds to 1 for every $x$ below $10^{-8}$. If $f$ has several valleys, this finds
+    /// the bottom of one, which may not be the lowest.
     /// </remarks>
-    /// <exception cref="CalculationException">f is not finite at a point it uses.</exception>
+    /// <exception cref="CalculationException">$f$ is not finite at a point it uses.</exception>
     public static (double Position, double Value) Between(Func<double, double> f, double from, double to)
     {
         ArgumentNullException.ThrowIfNull(f);

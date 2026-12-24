@@ -341,6 +341,26 @@ public class PosteriorTests
             Fit(logSettings).ScoreGradient());
     }
 
+    [Theory]
+    [InlineData(0.25, 0.25)]
+    [InlineData(1e-20, 7.04e-14)]
+    [InlineData(0, 7.04e-14)]
+    public void NoiseVariances_WhenRoundingMakesMore_AreThatOfRounding(double given, double used)
+    {
+        // for 4 observations rounding is 10 * 4 * root(4) * 2.2e-16 = 1.76e-14 of the variance, which is 4
+        var posterior = new GaussianProcess(new Rbf(1, 4), given).Fit([0, 1, 2, 3], [0, 1, 1, 0]);
+
+        Assert.All(posterior.NoiseVariances.ToArray(), noise => Assert.Equal(1, noise / used, precision: 12));
+    }
+
+    [Fact]
+    public void NoiseVariances_WithStandardErrors_AddTheirSquares()
+    {
+        var posterior = new GaussianProcess(new Rbf(1, 1), noiseVariance: 0.5).Fit([0, 1], [1, 2], [1, 3]);
+
+        Assert.Equal([1.5, 9.5], posterior.NoiseVariances.ToArray());
+    }
+
     [Fact]
     public void ScoreGradient_WhenRoundingMakesTheNoise_FollowsTheKernel()
     {

@@ -28,20 +28,24 @@ public sealed class IntegerProgram
 
     /// <summary>The inputs that give the lowest or highest value. Those that must be whole are so exactly.</summary>
     /// <remarks>
-    /// A limit holds to within rounding, so 3 is allowed if upper is 0.3 / 0.1. If several positions are equally good,
-    /// this is one of them.
+    /// An input keeps its limits to within rounding, so 3 is allowed if upper is <c>0.3 / 0.1</c>. A sum may miss its
+    /// limit by up to $10^{-9}$ of its terms, as in a <see cref="LinearProgram"/>. If its factors and inputs are whole
+    /// and its terms stay below $2^{53}$, that is at most $10^{-6}$, or the last digits of a larger limit. If several
+    /// positions are equally good, this is one of them.
     /// </remarks>
     public Vector<double> Position { get; }
 
     /// <summary>The lowest or highest value, which is the sum at Position.</summary>
     public double Value { get; }
 
-    /// <summary>Finds the lowest value of the sum of costs[i] * x[i], where the x[i] are whole numbers.</summary>
+    /// <summary>
+    /// Finds the lowest value of $\sum_i c_i x_i$ for the costs $c_i$, where the $x_i$ are whole numbers.
+    /// </summary>
     /// <param name="costs">What each 1 of an input costs.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
-    /// <param name="lower">The least of each input, often zeros, or [] if there is no such limit.</param>
+    /// <param name="lower">The least of each input, often zeros, or <c>[]</c> if there is no such limit.</param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
-    /// <param name="fractional">The inputs that need not be whole, such as [2] for litres in x[2].</param>
+    /// <param name="fractional">The inputs that need not be whole, such as <c>[2]</c> for litres in input 2.</param>
     /// <param name="tolerance">
     /// How far Value may be from the best. A search often finds a good answer early, and then takes long to prove that
     /// nothing is better.
@@ -60,13 +64,14 @@ public sealed class IntegerProgram
         double tolerance = 0,
         int maxBranches = 10_000)
     {
-        // without whole numbers it is easier, so if this has no answer, there is none. It also checks the arguments
-        LinearProgram.Minimize(costs, constraints, lower, upper);
+        CheckValues(costs, nameof(costs));
 
         return Solve(costs, sign: 1, constraints, lower, upper, fractional, tolerance, maxBranches);
     }
 
-    /// <summary>Finds the highest value of the sum of gains[i] * x[i], where the x[i] are whole numbers.</summary>
+    /// <summary>
+    /// Finds the highest value of $\sum_i g_i x_i$ for the gains $g_i$, where the $x_i$ are whole numbers.
+    /// </summary>
     /// <param name="gains">What each 1 of an input brings in.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
     /// <param name="lower">The least of each input, as in Minimize.</param>
@@ -87,7 +92,7 @@ public sealed class IntegerProgram
         double tolerance = 0,
         int maxBranches = 10_000)
     {
-        LinearProgram.Maximize(gains, constraints, lower, upper);
+        CheckValues(gains, nameof(gains));
 
         return Solve(gains, sign: -1, constraints, lower, upper, fractional, tolerance, maxBranches);
     }
@@ -112,23 +117,39 @@ public sealed class IntegerProgram
             isWhole[j] = false;
         }
 
-        // a row for each constraint, and the one to minimise last
-        var costs = sign * Vector<double>.From(factors);
-        var rows = new Matrix<double>(constraints.Length + 1, factors.Length);
-        costs.AsSpan().CopyTo(rows.WritableRow(constraints.Length));
-        var low = new List<double>();
-        var high = new List<double>();
+        // a limit of 0.3 / 0.1 is 2.9999999999999996, and means 3
+        var low = SimplexTable.LimitsOr(double.NegativeInfinity, lower, factors.Length, nameof(lower));
+        var high = SimplexTable.LimitsOr(double.PositiveInfinity, upper, factors.Length, nameof(upper));
         for (var j = 0; j < factors.Length; j++)
         {
-            var least = IsLeftOut(lower) ? double.NegativeInfinity : lower[j];
-            var most = IsLeftOut(upper) ? double.PositiveInfinity : upper[j];
-            low.Add(isWhole[j] ? WholeOr(Math.Ceiling(least), least) : least);
-            high.Add(isWhole[j] ? WholeOr(Math.Floor(most), most) : most);
+            if (isWhole[j]) (low[j], high[j]) = (WithoutRounding(low[j]), WithoutRounding(high[j]));
+        }
+
+        // with fractions it is easier, so if this has no answer, there is none. It also checks the arguments
+        var costs = sign * Vector<double>.From(factors);
+        var relaxed = new Simplex(SimplexTable.Create(costs, constraints, [.. low], [.. high]));
+        var outcome = relaxed.Solve();
+
+        // a value without end means nothing if no whole position keeps the limits, so without costs, look for one first
+        if (outcome == SimplexOutcome.Unbounded)
+            Solve(new double[factors.Length], sign, constraints, lower, upper, fractional, tolerance, maxBranches);
+        LinearProgram.CheckOutcome(
+            outcome, relaxed.Blamed, factors.Length, sign > 0 ? "fall" : "rise", hasNoLower: lower.IsEmpty);
+
+        for (var j = 0; j < factors.Length; j++)
+        {
+            if (!isWhole[j]) continue;
+
+            var (least, most) = (low[j], high[j]);
+            (low[j], high[j]) = (Math.Ceiling(least), Math.Floor(most));
             if (low[j] > high[j])
                 throw new ArgumentException(
                     $"No whole number is from lower[{j}], {least}, to upper[{j}], {most}", nameof(lower));
         }
 
+        // a row for each constraint, and the one to minimise last
+        var rows = new Matrix<double>(constraints.Length + 1, factors.Length);
+        costs.AsSpan().CopyTo(rows.WritableRow(constraints.Length));
         for (var i = 0; i < constraints.Length; i++)
         {
             constraints[i].Factors.CopyTo(rows.WritableRow(i));
@@ -154,15 +175,12 @@ public sealed class IntegerProgram
         return new IntegerProgram(position, value);
     }
 
-    /// <summary>
-    /// The whole number that a limit is, apart from rounding, or else the first one inside it. From 0.5 to 3.2 they are
-    /// 1 to 3, but 0.3 / 0.1 is 2.9999999999999996, and means 3.
-    /// </summary>
-    private static double WholeOr(double inside, double limit)
+    /// <summary>The whole number that a limit is, apart from rounding, or else the limit itself.</summary>
+    private static double WithoutRounding(double limit)
     {
         // a long sum loses more digits than one division: 0.1 added up 1,000 times is 99.9999999999986
         var rounding = Math.Min(1e-12 * Math.Abs(limit), 1e-6);
 
-        return Math.Abs(limit - Math.Round(limit)) <= rounding ? Math.Round(limit) : inside;
+        return Math.Abs(limit - Math.Round(limit)) <= rounding ? Math.Round(limit) : limit;
     }
 }

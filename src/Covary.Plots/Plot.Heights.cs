@@ -8,8 +8,8 @@ namespace Covary.Plots;
 public sealed partial class Plot
 {
     /// <summary>
-    /// Colours a rectangle by the height of a function of x and y, from pale where it is low to dark where it is high.
-    /// With axes, a key beside the plot gives the heights. Add it first, so that everything else is drawn on top.
+    /// Colours a rectangle by the height of a function of $x$ and $y$, from pale where it is low to dark where it is
+    /// high. With axes, a key beside the plot gives the heights. Add it first, so that everything else is drawn on top.
     /// </summary>
     /// <remarks>
     /// The function is sampled once now, at 101 by 101 points that are evenly spaced along the axes and include the
@@ -25,8 +25,9 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws contours, the lines of equal height of a function of x and y, each labelled where there is room. The
-    /// heights are round numbers, and over a heat map of the same function they are the ones on its key.
+    /// Draws contours, the lines of equal height of a function of $x$ and $y$, each labelled where there is room. The
+    /// heights are round numbers, and over a heat map of the same function they are the ones on its key. The very
+    /// lowest and highest heights have no line.
     /// </summary>
     /// <remarks>Sampled in the same way as a heat map.</remarks>
     public void Contours(Func<double, double, double> f, (double Min, double Max) x, (double Min, double Max) y)

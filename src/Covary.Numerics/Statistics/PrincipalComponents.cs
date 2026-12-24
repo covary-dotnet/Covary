@@ -41,7 +41,8 @@ public sealed class PrincipalComponents
 
     /// <summary>
     /// Finds the components of a table with a row for each observation and a column for each measurement. It finds as
-    /// many components as there are rows or columns, whichever is fewer.
+    /// many components as there are rows or columns, whichever is fewer. A column that never changes counts for nothing
+    /// in the components that have variance, also for new rows.
     /// </summary>
     /// <param name="x">The table.</param>
     /// <param name="standardize">
@@ -80,8 +81,8 @@ public sealed class PrincipalComponents
     }
 
     /// <summary>
-    /// The rows in the new coordinates: entry (i, k) says how far row i is from the mean along direction k. It also
-    /// takes new rows, and measures them from the mean of the fitted table.
+    /// The rows in the new coordinates: entry $(i, k)$ says how far row $i$ is from the mean along direction $k$. It
+    /// also takes new rows, and measures them from the mean of the fitted table.
     /// </summary>
     /// <param name="x">Rows with the same columns as the fitted table.</param>
     /// <param name="components">How many to keep, such as 2 for a plot.</param>

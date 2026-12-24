@@ -9,7 +9,7 @@ namespace Covary.Numerics.LinearAlgebra;
 /// <remarks>
 /// A matrix of 90,000 by 90,000 with 5 entries in each row takes about 6 MB, and 65 GB as a Matrix of double. Solve
 /// equations with <see cref="SparseCholesky{T}"/> if it is symmetric and positive definite, and with
-/// <see cref="SparseLu{T}"/> if not. For a small one, use the factorisations of ToMatrix().
+/// <see cref="SparseLu{T}"/> if not. For a small one, use the factorisations of <c>ToMatrix()</c>.
 /// </remarks>
 public sealed class SparseMatrix<T> where T : INumberBase<T>
 {
@@ -33,7 +33,10 @@ public sealed class SparseMatrix<T> where T : INumberBase<T>
         _rowStarts = rowStarts;
     }
 
+    /// <summary>The number of rows.</summary>
     public int Rows => _rowStarts.Length - 1;
+
+    /// <summary>The number of columns.</summary>
     public int Columns { get; }
 
     /// <summary>One entry, which is 0 if it is not stored. Takes a binary search in its row.</summary>
@@ -66,8 +69,8 @@ public sealed class SparseMatrix<T> where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Builds a matrix from its entries, in any order. Entries at the same place are added up, so a.Entries followed by
-    /// b.Entries gives a + b.
+    /// Builds a matrix from its entries, in any order. Entries at the same place are added up, so <c>a.Entries</c>
+    /// followed by <c>b.Entries</c> gives $a + b$.
     /// </summary>
     /// <exception cref="ArgumentException">An entry is outside the matrix.</exception>
     public static SparseMatrix<T> Create(int rows, int columns, IEnumerable<(int Row, int Column, T Value)> entries)
@@ -127,7 +130,7 @@ public sealed class SparseMatrix<T> where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>The time grows with the number of entries, and not with rows * columns.</summary>
+    /// <summary>The time grows with the number of entries, and not with rows times columns.</summary>
     public static Vector<T> operator *(SparseMatrix<T> matrix, Vector<T> vector)
     {
         if (matrix.Columns != vector.Length)
@@ -151,6 +154,7 @@ public sealed class SparseMatrix<T> where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Its size, and how many entries it stores, as text.</summary>
     public override string ToString() => $"({Rows} by {Columns}, with {_values.Length} entries stored)";
 
     private static bool IsInside(int row, int column, int rows, int columns) =>

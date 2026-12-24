@@ -3,6 +3,9 @@ using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Benchmarks.Numerics.LinearAlgebra;
 
+/// <summary>
+/// Factorising a covariance matrix with and without pivoting, then solving and inverting with the factors.
+/// </summary>
 [MemoryDiagnoser]
 public class CholeskyBenchmarks
 {
@@ -11,6 +14,7 @@ public class CholeskyBenchmarks
     private Vector<double> _b = null!;
     private Cholesky<double> _cholesky = null!;
 
+    // Factorize works in blocks of 64 columns, so 16 and 64 rows are a single block
     [Params(16, 64, 128, 256, 512)]
     public int Size { get; set; }
 

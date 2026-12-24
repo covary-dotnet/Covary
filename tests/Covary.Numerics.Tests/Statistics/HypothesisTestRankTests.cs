@@ -27,6 +27,29 @@ public class HypothesisTestRankTests
 
         Assert.Equal(17, result.Statistic);
         Assert.Equal(0.1111111111111111, result.PValue, precision: 14);
+        Assert.Equal(PValueMethod.Exact, result.Method);
+
+        // the same page prints this for method="asymptotic"
+        result = HypothesisTest.MannWhitney([19, 22, 16, 29, 24], [20, 11, 17, 12], PValueMethod.Asymptotic);
+        Assert.Equal(0.11134688653314041, result.PValue, precision: 12);
+        Assert.Equal(PValueMethod.Asymptotic, result.Method);
+    }
+
+    [Fact]
+    public void MannWhitney_WhenAFewValuesMeetThousands_IsExactOnlyIfAsked()
+    {
+        double[] few = [2490.5, 2491.5, 2492.5, 2493.5, 2494.5];
+        double[] many = [.. Enumerable.Range(1, 2502)];
+
+        // 12,460 of the 12,510 pairs are won. The splits with 50 or fewer lost pairs are the partitions of 0 to 50 into
+        // at most 5 parts, which Python counted. The other is 2 * P(z > (6205 - 0.5) / root(5 * 2502 * 2508 / 12))
+        var asked = HypothesisTest.MannWhitney(few, many, PValueMethod.Exact);
+        var automatic = HypothesisTest.MannWhitney(few, many);
+
+        Assert.Equal(1.09371113287067e-10, asked.PValue, 1e-22);
+        Assert.Equal(PValueMethod.Exact, asked.Method);
+        Assert.Equal(0.0001244873981831192, automatic.PValue, precision: 14);
+        Assert.Equal(PValueMethod.Asymptotic, automatic.Method);
     }
 
     [Fact]
@@ -232,6 +255,47 @@ public class HypothesisTestRankTests
         // from scipy.stats.wilcoxon, with method="asymptotic" and correction=True
         Assert.Equal(100165, result.Statistic);
         Assert.Equal(0.018398771259196065, result.PValue, precision: 12);
+    }
+
+    [Fact]
+    public void WilcoxonSignedRank_WhenAskedForAMethod_UsesIt()
+    {
+        // the heights from the documentation of scipy.stats.wilcoxon. Of the ranks, 24 are negative and 96 positive
+        // so z = (96 - 60 - 0.5) / root(15 * 16 * 31 / 24)
+        double[] heights = [6, 8, 14, 16, 23, 24, 28, 29, 41, -48, 49, 56, 60, -67, 75];
+        var normal = HypothesisTest.WilcoxonSignedRank(heights, new double[15], PValueMethod.Asymptotic);
+        Assert.Equal(0.0437723237630412, normal.PValue, precision: 12);
+        Assert.Equal(PValueMethod.Asymptotic, normal.Method);
+
+        // 1,023 differences that are all positive are 1 of 2^1023 choices of signs, and all negative another
+        double[] differences = [.. Enumerable.Range(1, 1_023)];
+        var expected = Math.Pow(2, -1022);
+        var exact = HypothesisTest.WilcoxonSignedRank(differences, new double[1_023], PValueMethod.Exact);
+        Assert.Equal(expected, exact.PValue, 1e-12 * expected);
+        Assert.Equal(PValueMethod.Exact, exact.Method);
+    }
+
+    [Fact]
+    public void RankTests_WhenTheMethodCannotBeDone_Throw()
+    {
+        double[] many = [.. Enumerable.Range(0, 1_024)];
+
+        var error = Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.MannWhitney(many[..230], many[..240], PValueMethod.Exact));
+        Assert.Contains("230 and 240 values would take too long", error.Message);
+
+        // the first pair is equal, and does not count
+        double[] shifted = [0, .. many[1..].Select(value => value + 1), 5];
+        error = Assert.Throws<ArgumentException>(
+            "method",
+            () => HypothesisTest.WilcoxonSignedRank(shifted, [.. many, 1], PValueMethod.Exact));
+        Assert.Contains("1024 differences", error.Message);
+
+        Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.MannWhitney([1, 2], [3], PValueMethod.Permutation));
+        Assert.Throws<ArgumentException>(
+            "method", () => HypothesisTest.WilcoxonSignedRank([1, 2], [3, 5], PValueMethod.Permutation));
+        Assert.Throws<ArgumentException>("method", () => HypothesisTest.MannWhitney([1, 2], [3], (PValueMethod)9));
     }
 
     [Fact]

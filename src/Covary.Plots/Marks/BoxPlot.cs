@@ -1,3 +1,5 @@
+using Covary.Plots.Layout;
+
 namespace Covary.Plots.Marks;
 
 /// <summary>
@@ -33,8 +35,10 @@ internal sealed record BoxSummary(
         var upperQuartile = Quantile(sorted, 0.75);
 
         // Tukey's rule: a value over 1.5 times the interquartile range away from the box is an outlier
-        // in a normal population that is 7 values in 1,000. The quartiles are rounded, so allow a billionth more
-        var reach = 1.5 * (upperQuartile - lowerQuartile) * (1 + 1e-9);
+        // in a normal population that is 7 values in 1,000
+        // the furthest value is 2.5 * upper - 1.5 * lower, which adds up the rounding of both, so allow for it twice
+        var box = new AxisRange(lowerQuartile, upperQuartile);
+        var reach = 1.5 * box.Width + 2 * box.Tolerance(box.Width);
         var isNear = sorted.ToLookup(value => value >= lowerQuartile - reach && value <= upperQuartile + reach);
 
         // the last near value can be inside the box: 0, 0, 0, 100 has an upper quartile of 25, and 100 is an outlier

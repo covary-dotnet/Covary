@@ -4,8 +4,8 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The gamma function carries factorials on to numbers in between: gamma(5) is 4! = 24, and gamma(3.5) = 3.32. It is
-/// the area under t^(x - 1) * exp(-t) for t above 0.
+/// The gamma function, $\Gamma(x) = \int_0^\infty t^{x-1} e^{-t}\,dt$ for $x$ above 0. It carries factorials on to
+/// numbers in between: $\Gamma(5) = 4! = 24$, and $\Gamma(3.5) \approx 3.32$.
 /// </summary>
 public static class GammaFunction
 {
@@ -24,8 +24,8 @@ public static class GammaFunction
     private const double SeriesWidth = 0.02;
 
     /// <summary>
-    /// The log of gamma(x), because gamma(172) is already too large for a double. The error is at most about 1e-14, or
-    /// 1e-14 of the answer if that is above 1.
+    /// The log of $\Gamma(x)$, because $\Gamma(172)$ is already too large for a double. The error is at most about
+    /// $10^{-14}$, or $10^{-14}$ of the answer if that is above 1.
     /// </summary>
     /// <param name="x">Above 0.</param>
     public static double Log(double x)
@@ -42,13 +42,13 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The digamma function: the derivative of the log of gamma(x), which is close to log(x) for a large x. Fitting a
-    /// gamma or a beta distribution to data needs it.
+    /// The digamma function $\psi(x) = \Gamma'(x) / \Gamma(x)$: the derivative of the log of $\Gamma(x)$, which is
+    /// close to $\log(x)$ for a large $x$. Fitting a gamma or a beta distribution to data needs it.
     /// </summary>
     /// <param name="x">Not 0, -1, -2, ..., where the function is infinite.</param>
     /// <remarks>
-    /// The error is at most about 1e-14, or 1e-14 of the answer if that is larger than 1. Close to a root, such as
-    /// 1.4616, that is 14 decimal places and not 14 digits.
+    /// The error is at most about $10^{-14}$, or $10^{-14}$ of the answer if that is larger than 1. Close to a root,
+    /// such as 1.4616, that is 14 decimal places and not 14 digits.
     /// </remarks>
     public static double Digamma(double x)
     {
@@ -78,13 +78,13 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The trigamma function: the derivative of <see cref="Digamma"/>, which is close to 1 / x for a large x. It is
-    /// also the variance of the log of a draw from a gamma distribution with this shape.
+    /// The trigamma function $\psi'(x)$: the derivative of <see cref="Digamma"/>, which is close to $1 / x$ for a large
+    /// $x$. It is also the variance of the log of a draw from a gamma distribution with this shape.
     /// </summary>
     /// <param name="x">Not 0, -1, -2, ..., where the function is infinite.</param>
     /// <remarks>
-    /// The error is at most about 1e-14 of the answer. Closer to 0 than about 1e-154, but not at 0, the answer is too
-    /// large for a double, and this returns infinity.
+    /// The error is at most about $10^{-14}$ of the answer. Closer to 0 than about $10^{-154}$, but not at 0, the
+    /// answer is too large for a double, and this returns infinity.
     /// </remarks>
     public static double Trigamma(double x)
     {
@@ -130,7 +130,7 @@ public static class GammaFunction
     }
 
     /// <summary>log(gamma(1 + u)) from the series around 0, where it is close to its tangent, -0.5772 * u.</summary>
-    private static double LogNearOne(double u) => u * (u * LogAboveTangent(u) - EulersConstant);
+    internal static double LogNearOne(double u) => u * (u * LogAboveTangent(u) - EulersConstant);
 
     /// <summary>
     /// log(gamma(1 + 2u) / gamma(1 + u)^2) / u^2, for the variance of t^u. Near 0 the ratio is close to 1.
@@ -142,12 +142,13 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The regularised lower incomplete gamma function P(shape, x): the share of the area for gamma(shape) that lies
-    /// below x. It is the cumulative distribution function of a gamma distribution with a rate of 1.
+    /// The regularised lower incomplete gamma function $P(a, x)$, for a shape $a$: the share of the area under
+    /// $t^{a-1} e^{-t}$ that lies below $x$. It is the cumulative distribution function of a gamma distribution with a
+    /// rate of 1.
     /// </summary>
     /// <param name="shape">Above 0.</param>
     /// <param name="x">At least 0.</param>
-    /// <remarks>About 12 digits are right, for answers down to 1e-290.</remarks>
+    /// <remarks>About 12 digits are right, for answers down to $10^{-290}$.</remarks>
     public static double RegularizedLower(double shape, double x)
     {
         CheckPositive(shape, nameof(shape));
@@ -159,15 +160,13 @@ public static class GammaFunction
     }
 
     /// <summary>
-    /// The regularised upper incomplete gamma function Q(shape, x): the share of the area that lies above x. It keeps
-    /// the digits of a small answer, which 1 - RegularizedLower would lose.
+    /// The regularised upper incomplete gamma function $Q(a, x) = 1 - P(a, x)$, for a shape $a$: the share of the area
+    /// that lies above $x$. It keeps the digits of a small answer, which <c>1 - RegularizedLower(shape, x)</c> would
+    /// lose.
     /// </summary>
     /// <param name="shape">Above 0.</param>
     /// <param name="x">At least 0.</param>
-    /// <remarks>
-    /// As accurate as <see cref="RegularizedLower"/>, except that for a shape below 0.1 a small answer is only right to
-    /// about 14 decimal places.
-    /// </remarks>
+    /// <remarks>As accurate as <see cref="RegularizedLower"/>.</remarks>
     public static double RegularizedUpper(double shape, double x)
     {
         CheckPositive(shape, nameof(shape));
@@ -175,7 +174,10 @@ public static class GammaFunction
 
         if (shape >= LargeShape) return AreasNearNormal(shape, x).Above;
 
-        return x < shape + 1 ? 1 - LowerSeries(shape, x) : UpperFraction(shape, x);
+        // for a small shape nearly all of the area is close to 0, and 1 minus the share below x would lose the rest
+        if (x < shape + 1) return shape < 1 ? UpperSeries(shape, x) : 1 - LowerSeries(shape, x);
+
+        return UpperFraction(shape, x);
     }
 
     /// <summary>
@@ -251,6 +253,26 @@ public static class GammaFunction
 
         // rounding can bring a share of nearly 1 just above it
         return Math.Min(Math.Exp(LogDensityTimesX(shape, x)) * sum, 1);
+    }
+
+    /// <summary>The share of the area above x, for a shape below 1 and x below shape + 1.</summary>
+    private static double UpperSeries(double shape, double x)
+    {
+        // with a = shape, integrate t^(a - 1) * exp(-t) = t^(a - 1) * (1 - t + t^2 / 2! - ...) term by term
+        // share below = power * (1 - a * rest), with power = x^a / gamma(1 + a), which is close to 1 for a small a,
+        // and rest = x / (a + 1) - x^2 / (2! * (a + 2)) + x^3 / (3! * (a + 3)) - ...
+        // so the share above is (1 - power) + power * a * rest, and ExpMinusOne keeps the digits of 1 - power
+        var rest = 0.0;
+        var term = x;
+        for (var n = 1; rest + term / (shape + n) != rest; n++)
+        {
+            rest += term / (shape + n);
+            term *= -x / (n + 1);
+        }
+
+        var logPower = shape * Math.Log(x) - LogNearOne(shape);
+
+        return -ExpMinusOne(logPower) + Math.Exp(logPower) * shape * rest;
     }
 
     /// <summary>The share of the area above x, for x of at least shape + 1.</summary>

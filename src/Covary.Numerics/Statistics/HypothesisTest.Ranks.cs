@@ -7,27 +7,32 @@ namespace Covary.Numerics.Statistics;
 // the tests that use the order of the values, and not their distances
 public static partial class HypothesisTest
 {
-    // up to about these sizes, MannWhitney and WilcoxonSignedRank count every arrangement. The time that takes grows
-    // with the square of the pairs, and with the cube of the differences
-    private const int LargestExactPairs = 10_000;
-    private const int LargestExactDifferences = 500;
+    // up to about these sizes, MannWhitney and WilcoxonSignedRank count every arrangement without being asked. The time
+    // that takes grows with the square of the pairs, and with the cube of the differences
+    private const int QuickPairs = 10_000;
+    private const int QuickDifferences = 500;
+
+    // and if asked, up to these. For more pairs the memory grows fast too, and a double ends at 2^1024 choices of signs
+    private const int LargestExactPairs = 50_000;
+    private const int LargestExactDifferences = 1_023;
 
     /// <summary>
-    /// The Mann-Whitney U test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
+    /// The Mann-Whitney $U$ test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
     /// than those of another.
     /// </summary>
     /// <returns>
-    /// U, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
-    /// two-sided p-value. If neither population tends to be larger, U is about half of the pairs.
+    /// $U$, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
+    /// two-sided p-value. If neither population tends to be larger, $U$ is about half of the pairs.
     /// </returns>
     /// <remarks>
     /// It compares medians only if both populations have the same shape. If the shapes differ, equal medians can give a
     /// small p-value. Only values that are exactly equal are ties, so round yours if a calculation made them.
-    /// The p-value is exact up to 10,000 pairs, such as two groups of 100, and always if a group has only 1 value.
-    /// Beyond that it comes from a normal curve, which makes small ones too large: 0.027 instead of 0.01 for groups of
-    /// 2 and 10,001.
+    /// The p-value is exact up to 10,000 pairs, such as two groups of 100, or up to 50,000 if you ask for that, and
+    /// always if a group has only 1 value. Otherwise it comes from a normal curve, which can make small ones far too
+    /// large: $1.2 \times 10^{-4}$ instead of $1.1 \times 10^{-10}$ for 5 values near the top of 2,502.
     /// </remarks>
-    public static HypothesisTestResult MannWhitney(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
+    public static NonparametricTestResult MannWhitney(
+        ReadOnlySpan<double> first, ReadOnlySpan<double> second, PValueMethod? method = null)
     {
         CheckValues(first, nameof(first));
         CheckValues(second, nameof(second));
@@ -46,18 +51,24 @@ public static partial class HypothesisTest
         // which is less work. A single value needs almost none, and that is why 1 is taken off
         var smaller = Math.Min(first.Length, second.Length);
         var larger = Math.Max(first.Length, second.Length);
-        if ((smaller - 1.0) * larger <= LargestExactPairs)
-            return new HypothesisTestResult(u, ShareOfSplits(ranks, smaller, distance));
+        var pairs = (smaller - 1.0) * larger;
+        var chosen = ExactOrAsymptotic(
+            method,
+            isQuick: pairs <= QuickPairs,
+            canCount: pairs <= LargestExactPairs,
+            $"Counting every split of {first.Length} and {second.Length} values would take too long");
+        if (chosen == PValueMethod.Exact)
+            return new NonparametricTestResult(u, ShareOfSplits(ranks, smaller, distance), chosen);
 
         // n ranks drawn without replacement from N have a sum with a variance of n * variance * (N - n) / N
         var variance = (double)smaller * larger * ranks.SampleVariance() / ranks.Length;
 
-        return new HypothesisTestResult(u, TwoSidedNormal(distance, variance));
+        return new NonparametricTestResult(u, TwoSidedNormal(distance, variance), chosen);
     }
 
     /// <summary>
-    /// Wilcoxon's signed-rank test of whether the differences first[i] - second[i] are symmetric about 0, such as one
-    /// person before and after a treatment. It is <see cref="PairedT"/> without the normal distribution.
+    /// Wilcoxon's signed-rank test of whether the differences <c>first[i] - second[i]</c> are symmetric about 0, such
+    /// as one person before and after a treatment. It is <see cref="PairedT"/> without the normal distribution.
     /// </summary>
     /// <returns>
     /// The sum of the ranks of the positive differences, ranked by size, and a two-sided p-value. Pairs of equal values
@@ -65,10 +76,16 @@ public static partial class HypothesisTest
     /// </returns>
     /// <remarks>
     /// To ask only whether first is larger as often as second, use <see cref="Sign"/>. The p-value is exact up to 500
-    /// pairs. Beyond that it comes from a normal curve, which makes small ones too large, by about 3% at 0.001.
+    /// pairs, or up to 1,023 if you ask for that. Otherwise it comes from a normal curve, which makes small ones too
+    /// large: for 500 pairs, by about 3% at 0.001.
+    /// <para>
+    /// Subtract a common start from large whole numbers first, such as microseconds since 1970, because values within
+    /// $10^{-15}$ of their size count as equal.
+    /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">No pair differs.</exception>
-    public static HypothesisTestResult WilcoxonSignedRank(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
+    public static NonparametricTestResult WilcoxonSignedRank(
+        ReadOnlySpan<double> first, ReadOnlySpan<double> second, PValueMethod? method = null)
     {
         var differences = NonzeroDifferences(first, second);
         var ranks = SampleStatistics.Ranks<double>([.. differences.Select(Math.Abs)], "differences");
@@ -78,24 +95,31 @@ public static partial class HypothesisTest
         // if every sign is equally likely, half of the total rank is positive on average
         var distance = Math.Abs(positiveSum - ranks.Sum() / 2);
 
-        if (ranks.Length <= LargestExactDifferences)
-            return new HypothesisTestResult(positiveSum, ShareOfSigns(ranks, distance));
+        var chosen = ExactOrAsymptotic(
+            method,
+            isQuick: ranks.Length <= QuickDifferences,
+            canCount: ranks.Length <= LargestExactDifferences,
+            $"{ranks.Length} differences have more choices of signs than a double can hold");
+        if (chosen == PValueMethod.Exact)
+            return new NonparametricTestResult(positiveSum, ShareOfSigns(ranks, distance), chosen);
 
         // a rank that counts with probability 1/2 has a variance of rank^2 / 4, and variances add up
-        return new HypothesisTestResult(
-            positiveSum, TwoSidedNormal(distance, TensorPrimitives.SumOfSquares(ranks) / 4));
+        return new NonparametricTestResult(
+            positiveSum, TwoSidedNormal(distance, TensorPrimitives.SumOfSquares(ranks) / 4), chosen);
     }
 
     /// <summary>
-    /// The sign test of whether a positive difference first[i] - second[i] is as likely as a negative one. It uses only
-    /// which value of a pair is larger, so it assumes the least of the tests of pairs, and needs the most of them.
+    /// The sign test of whether a positive difference <c>first[i] - second[i]</c> is as likely as a negative one. It
+    /// uses only which value of a pair is larger, so it assumes the least of the tests of pairs, and needs the most of
+    /// them.
     /// </summary>
     /// <returns>
     /// How many differences are positive, and an exact two-sided p-value. Pairs of equal values are left out.
     /// </returns>
     /// <remarks>
     /// For a one-sided p-value, if you predicted more positive differences, use
-    /// NullDistribution.ProbabilityAbove((int)Statistic - 1). The 1 keeps the count itself in.
+    /// <c>NullDistribution.ProbabilityAbove((int)Statistic - 1)</c>. The 1 keeps the count itself in. As in
+    /// <see cref="WilcoxonSignedRank"/>, values within $10^{-15}$ of their size count as equal.
     /// </remarks>
     /// <exception cref="CalculationException">No pair differs.</exception>
     public static HypothesisTestResult<Binomial> Sign(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
@@ -112,13 +136,13 @@ public static partial class HypothesisTest
     /// some groups tend to be larger. It shuffles the values between the groups, as <see cref="Permutation"/> does.
     /// </summary>
     /// <returns>
-    /// H, which is 0 if every group has the same mean rank, and its p-value, at least 1 / (shuffles + 1).
+    /// $H$, which is 0 if every group has the same mean rank, and its p-value, at least $1 / (n + 1)$ for $n$ shuffles.
     /// </returns>
     /// <remarks>
-    /// A small p-value does not say which group differs. Only values that are exactly equal are ties.
-    /// SciPy and R compare H with a chi-squared distribution, which is only close for large groups. For three groups of
-    /// 5, a p-value of 0.009 becomes 0.018. To do the same for k groups, use
-    /// new ChiSquared(k - 1).ProbabilityAbove(Statistic).
+    /// A small p-value does not say which group differs. Only values that are exactly equal are ties. SciPy and R
+    /// compare $H$ with a chi-squared distribution, which is only close for large groups. For three groups of 5, a
+    /// p-value of 0.009 becomes 0.018. To do the same for $k$ groups, use
+    /// <c>new ChiSquared(k - 1).ProbabilityAbove(Statistic)</c>.
     /// </remarks>
     /// <exception cref="CalculationException">Every value is the same.</exception>
     public static HypothesisTestResult KruskalWallis(
@@ -185,7 +209,7 @@ public static partial class HypothesisTest
     private static double ShareOfSigns(double[] ranks, double distance)
     {
         // count in halves again. A rank is left out or added, so ways[s] grows by ways[s - rank]
-        // 500 ranks have 2^500 = 3e150 choices, which a double can hold
+        // 1,023 ranks have 2^1023 = 9e307 choices, which a double can still hold
         var total = ranks.Sum();
         var ways = new double[(int)(2 * total) + 1];
         ways[0] = 1;

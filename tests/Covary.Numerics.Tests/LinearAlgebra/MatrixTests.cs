@@ -32,6 +32,58 @@ public class MatrixTests
     }
 
     [Fact]
+    public void Brackets_WhenAMatrixIsExpected_MakeOneFromTheRows()
+    {
+        double[] top = [2, 1];
+        Matrix<double> m = [top, [1, 3]];
+        Matrix<double> taller = [.. m, [5, 6]];
+        Matrix<double> empty = [];
+        top[0] = 99;
+
+        AssertRows(m, [2, 1], [1, 3]);
+        AssertRows(taller, [2, 1], [1, 3], [5, 6]);
+        Assert.Equal((0, 0), (empty.Rows, empty.Columns));
+    }
+
+    [Fact]
+    public void Brackets_WhenAVectorOrAMatrixWouldDo_FollowTheirShape()
+    {
+        // [2 1; 1 3] * [1, 2] = [4, 7], and times I it stays as it is
+        Matrix<double> m = [[2, 1], [1, 3]];
+        Vector<double> product = m * [1, 2];
+
+        Assert.Equal([4, 7], product.ToArray());
+        AssertRows(m * [[1, 0], [0, 1]], [2, 1], [1, 3]);
+    }
+
+    [Fact]
+    public void Brackets_WhenRowsHaveDifferentLengths_NameTheRow()
+    {
+        var error = Assert.Throws<ArgumentException>("rows", () =>
+        {
+            Matrix<double> m = [[1, 2], [3]];
+        });
+
+        Assert.StartsWith("Row 1 has 1 values, but row 0 has 2", error.Message);
+    }
+
+    [Fact]
+    public void Foreach_WhenGivenAMatrix_VisitsACopyOfEachRowFromTheTop()
+    {
+        Matrix<double> m = [[1, 2, 3], [4, 5, 6]];
+
+        var visited = new List<double[]>();
+        foreach (var row in m)
+        {
+            visited.Add([.. row]);
+            row[0] = 99;
+        }
+
+        Assert.Equal([[1, 2, 3], [4, 5, 6]], visited);
+        AssertRows(m, [1, 2, 3], [4, 5, 6]);
+    }
+
+    [Fact]
     public void FromColumns_WhenGivenColumns_PutsThemSideBySideAndCopiesThem()
     {
         double[] areas = [50, 80, 120];

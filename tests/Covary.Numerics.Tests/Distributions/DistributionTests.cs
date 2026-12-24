@@ -305,6 +305,16 @@ public class DistributionTests
             }
         });
 
+    [Fact]
+    public void Members_WhenXIsNaN_AreNaN() =>
+        Assert.All(HardDistributions.Continuous, distribution =>
+        {
+            Assert.Equal(double.NaN, distribution.Density(double.NaN));
+            Assert.Equal(double.NaN, distribution.LogDensity(double.NaN));
+            Assert.Equal(double.NaN, distribution.CumulativeProbability(double.NaN));
+            Assert.Equal(double.NaN, distribution.ProbabilityAbove(double.NaN));
+        });
+
     [Theory]
     [InlineData(0.5, 1e-100, -230.83087424232926, -230.95165647996453)]
     [InlineData(1, 1e-100, -690.7755278982137, -690.7755278982137)]

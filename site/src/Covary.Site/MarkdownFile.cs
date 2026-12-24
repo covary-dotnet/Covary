@@ -106,7 +106,7 @@ public sealed class MarkdownFile
         MathInline math => math.Content.ToString(),
         LineBreakInline => " ",
         ContainerInline container => string.Concat(container.Select(TextOf)),
-        _ => "",
+        _ => "", // HTML or an address in angle brackets, which MarkdownRules reports
     };
 
     public static string TextOf(IEnumerable<ParagraphBlock> blocks) =>

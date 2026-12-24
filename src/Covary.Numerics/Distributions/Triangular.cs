@@ -3,8 +3,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A guess from three numbers: the lowest value that is possible, the most likely one (the mode), and the highest. The
-/// density rises in a straight line to the mode, and falls in a straight line from there.
+/// An estimate from three numbers: the lowest value that is possible, $a$, the most likely one (the mode), $c$, and the
+/// highest, $b$. The density rises in a straight line from $a$ to $2 / (b - a)$ at $c$, and falls in a straight line to
+/// $b$.
 /// </summary>
 /// <remarks>
 /// For an expert's estimate, such as the days that a job takes, when there is no data to fit anything to. Nothing
@@ -37,13 +38,20 @@ public sealed record Triangular : IContinuousDistribution
         Max = max;
     }
 
+    /// <summary>The lowest value that is possible, $a$.</summary>
     public double Min { get; }
+
+    /// <summary>The most likely value, $c$.</summary>
     public double Mode { get; }
+
+    /// <summary>The highest value that is possible, $b$.</summary>
     public double Max { get; }
 
+    /// <summary>The mean, $(a + b + c) / 3$.</summary>
     // a triangle balances at the average of its three corners
     public double Mean => (Min + Mode + Max) / 3;
 
+    /// <summary>The variance, $(a^2 + b^2 + c^2 - ab - ac - bc) / 18$.</summary>
     public double Variance
     {
         get
@@ -59,7 +67,7 @@ public sealed record Triangular : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         if (x < Min || x > Max) return 0;
@@ -71,10 +79,10 @@ public sealed record Triangular : IContinuousDistribution
         return x < Mode ? height * (x - Min) / (Mode - Min) : height * (Max - x) / (Max - Mode);
     }
 
-    /// <summary>The log of the density at x, which is minus infinity outside the range.</summary>
+    /// <summary>The log of the density at $x$, which is minus infinity outside the range.</summary>
     public double LogDensity(double x) => Math.Log(Density(x));
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= Min) return 0;
@@ -83,7 +91,7 @@ public sealed record Triangular : IContinuousDistribution
         return x < Mode ? CornerArea(x - Min, Mode - Min) : AreaPastMode(x - Mode, Max - Mode, Mode - Min);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= Min) return 1;
@@ -94,8 +102,8 @@ public sealed record Triangular : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a job of 2 to 8
-    /// days, most likely 3, Quantile(0.9) is 6.27: 9 times in 10 it takes less than 6.27 days.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a job of 2 to 8
+    /// days, most likely 3, <c>Quantile(0.9)</c> is 6.27: 9 times in 10 it takes less than 6.27 days.
     /// </summary>
     /// <param name="probability">From 0 to 1. 0 gives Min and 1 gives Max.</param>
     public double Quantile(double probability)
@@ -103,13 +111,20 @@ public sealed record Triangular : IContinuousDistribution
         CheckFromZeroToOne(probability, nameof(probability));
 
         // the left side has a share (mode - min) / width of the area. Below that, solve CornerArea = probability for
-        // the distance from min, and otherwise CornerArea = 1 - probability for the distance from max
+        // the distance from min. In the half of the right side next to max, solve CornerArea = 1 - probability for the
+        // distance from max
         var left = (Mode - Min) / _width;
         var right = (Max - Mode) / _width;
+        var pastMode = probability - left;
+        if (pastMode < 0) return Min + _width * Math.Sqrt(probability * left);
+        if (1 - probability <= right / 2) return Max - _width * Math.Sqrt((1 - probability) * right);
 
-        return probability < left
-            ? Min + _width * Math.Sqrt(probability * left)
-            : Max - _width * Math.Sqrt((1 - probability) * right);
+        // just past the mode, max minus a distance would lose the digits of a small answer, so measure from the mode
+        // a share u of the way to max covers a share s = 2u - u^2 of this side, so u = 1 - root(1 - s), and that is
+        // s / (1 + root(1 - s)), where nothing cancels
+        var s = pastMode / right;
+
+        return Mode + (Max - Mode) * s / (1 + Math.Sqrt(1 - s));
     }
 
     /// <summary>Inverse transform sampling: the quantile of a uniform draw.</summary>

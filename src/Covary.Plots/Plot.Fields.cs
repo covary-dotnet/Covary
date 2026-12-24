@@ -9,11 +9,12 @@ public sealed partial class Plot
     /// <summary>
     /// Draws a vector field: the arrow that a function gives at each point, such as a gradient or a velocity, in ink
     /// unless it has a colour. The longest arrow just fits between its neighbours, and the others are in proportion.
+    /// One that would be under a pixel long is not drawn, so a single very long arrow can hide the rest.
     /// </summary>
     /// <remarks>
     /// The function is sampled once now, in the middle of each cell of a grid of 17 by 13. Return NaN to leave an arrow
-    /// out. One that would be under a pixel long, or cover the label of a contour line, is not drawn. A gradient needs
-    /// EqualScales to look perpendicular to the contours.
+    /// out. One that would cover the label of a contour line is not drawn. A gradient needs EqualScales to look
+    /// perpendicular to the contours.
     /// </remarks>
     public void VectorField(
         Func<double, double, (double X, double Y)> f,
@@ -27,8 +28,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a slope field (or direction field) of the differential equation y' = f(x, y), as arrows of equal length
-    /// that point the way x increases, in ink unless it has a colour. A solution through the middle of an arrow runs
+    /// Draws a slope field (or direction field) of the differential equation $y' = f(x, y)$, as arrows of equal length
+    /// that point the way $x$ increases, in ink unless it has a colour. A solution through the middle of an arrow runs
     /// along it.
     /// </summary>
     /// <remarks>Sampled in the same way as a vector field. A slope that is NaN or infinite has no arrow.</remarks>

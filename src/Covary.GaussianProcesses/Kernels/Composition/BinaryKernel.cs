@@ -10,6 +10,8 @@ internal abstract class BinaryKernel(Kernel left, Kernel right) : Kernel
     // each part checks its own, and one that is null reads any number
     public sealed override int? InputCount => Left.InputCount ?? Right.InputCount;
 
+    internal sealed override bool IsKnownSymmetric => Left.IsKnownSymmetric && Right.IsKnownSymmetric;
+
     public sealed override int SettingCount => Left.SettingCount + Right.SettingCount;
 
     public sealed override Vector<double> LogSettings =>

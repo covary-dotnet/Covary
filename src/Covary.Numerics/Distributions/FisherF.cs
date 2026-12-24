@@ -4,12 +4,14 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// The ratio of two estimates of the same variance, from independent samples of normal values. It is near 1, and a
-/// ratio far above 1 suggests that the variances are not the same. Also called Fisher's or Snedecor's F.
+/// The ratio of two estimates of the same variance, $F = s_1^2 / s_2^2$, from independent samples of normal values. It
+/// is near 1, and a ratio far above 1 suggests that the variances are not the same. Also called Fisher's or Snedecor's
+/// F.
 /// </summary>
 /// <remarks>
-/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at 1e16. If both are above
-/// two million, neither can be above 2e20.
+/// For probabilities, about 12 digits are right, 11 at a million degrees of freedom and 7 at $10^{16}$. Below 0.2
+/// degrees, a small probability is only right to about 13 decimal places. If both are above two million, neither can be
+/// above $2 \times 10^{20}$.
 /// </remarks>
 public sealed record FisherF : IContinuousDistribution
 {
@@ -29,17 +31,24 @@ public sealed record FisherF : IContinuousDistribution
         _share = new Beta(numeratorDegrees / 2, denominatorDegrees / 2);
     }
 
+    /// <summary>The degrees of freedom of $s_1^2$, the estimate above the line.</summary>
     public double NumeratorDegrees { get; }
+
+    /// <summary>The degrees of freedom of $s_2^2$, the estimate below the line.</summary>
     public double DenominatorDegrees { get; }
 
     /// <summary>
-    /// Above 1. Infinite up to 2 degrees of freedom below, because the variance there is too often near 0.
+    /// The mean, $d / (d - 2)$ for $d$ degrees of freedom below, which is above 1. Infinite up to $d = 2$, because the
+    /// variance there is too often near 0.
     /// </summary>
     public double Mean => DenominatorDegrees > 2
         ? DenominatorDegrees / (DenominatorDegrees - 2)
         : double.PositiveInfinity;
 
-    /// <summary>Infinite up to 4 degrees of freedom below, or NaN up to 2, where there is no finite mean.</summary>
+    /// <summary>
+    /// The variance, $2d^2 (n + d - 2) / (n (d - 2)^2 (d - 4))$ for $n$ degrees of freedom on top and $d$ below.
+    /// Infinite up to $d = 4$, or NaN up to 2, where there is no finite mean.
+    /// </summary>
     public double Variance => DenominatorDegrees switch
     {
         > 4 => 2 * Mean * Mean * (NumeratorDegrees + DenominatorDegrees - 2) /
@@ -51,8 +60,8 @@ public sealed record FisherF : IContinuousDistribution
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>
-    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite
-    /// at 0 for fewer than 2 degrees of freedom on top.
+    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at 0 for
+    /// fewer than 2 degrees of freedom on top.
     /// </summary>
     public double Density(double x)
     {
@@ -74,7 +83,7 @@ public sealed record FisherF : IContinuousDistribution
         return BetaFunction.LogDensityTimesBothSides(_share.A, _share.B, share, oneMinusShare) - Math.Log(x);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= 0) return 0;
@@ -84,7 +93,7 @@ public sealed record FisherF : IContinuousDistribution
         return BetaFunction.Regularized(_share.A, _share.B, share, oneMinusShare);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= 0) return 1;
@@ -95,8 +104,8 @@ public sealed record FisherF : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. With 3 and 16
-    /// degrees of freedom, Quantile(0.95) is 3.24: a ratio above 3.24 comes up only 5% of the time.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. With 3 and 16
+    /// degrees of freedom, <c>Quantile(0.95)</c> is 3.24: a ratio above 3.24 comes up only 5% of the time.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)
@@ -123,10 +132,12 @@ public sealed record FisherF : IContinuousDistribution
     /// <summary>The share of the top sum when the ratio is x, and 1 minus it, both with all their digits.</summary>
     private (double Share, double OneMinusShare) ShareAt(double x)
     {
-        // top / bottom = x * n / m, for n degrees of freedom on top and m below
-        // share = top / (top + bottom) = 1 / (1 + bottom / top)
-        var topToBottom = x * (NumeratorDegrees / DenominatorDegrees);
+        if (double.IsPositiveInfinity(x)) return (1, 0);
 
-        return (1 / (1 + 1 / topToBottom), 1 / (1 + topToBottom));
+        // top / bottom = x * n / m, for n degrees of freedom on top and m below
+        // share = top / (top + bottom) = x / (x + m / n), which cannot overflow, as bottom / top can for an x near 0
+        var ratio = DenominatorDegrees / NumeratorDegrees;
+
+        return (x / (x + ratio), ratio / (x + ratio));
     }
 }

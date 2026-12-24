@@ -31,9 +31,9 @@ public class ContentsTests
         Assert.Empty(site.Mistakes);
         Assert.Equal(
             [
-                "/", "/404.html", "/learn/", "/library/", "/library/shapes/",
+                "/", "/404.html", "/getting-started/", "/learn/", "/library/", "/library/shapes/",
                 "/numbers/", "/numbers/counting/",
-                "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",
+                "/privacy/", "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",
                 "/search/",
             ],
             site.Pages.Keys.Order(StringComparer.Ordinal));
@@ -94,9 +94,16 @@ public class ContentsTests
     [InlineData("- Coin flips", "start with a link to the lesson")]
     [InlineData("- [Coins](Learn/Coins.md)", "there is no page at Learn/Coins.md")]
     [InlineData("- [Flips](Learn/Probability/CoinFlips.md)", "Learn/Probability/CoinFlips.md is already in the list")]
+    [InlineData(
+        "- [Dice](Learn/Probability/Dice.md) What a throw Needs before it counts.",
+        "the summary ends at Needs, so a link must follow it")]
+    [InlineData(
+        "- [Dice](Learn/Probability/Dice.md) What it Needs to win. Needs [counting](Learn/Numbers/Counting.md).",
+        "the summary ends at Needs, so a link must follow it")]
     public void Build_WhenAnItemOfTheContentsIsWrong_NamesTheLine(string item, string message)
     {
-        var site = TestSite.Build([("Index.md", $"{Index}\n{item}"), .. Lessons]);
+        var site = TestSite.Build(
+            [("Index.md", $"{Index}\n{item}"), .. Lessons, ("Learn/Probability/Dice.md", "# Dice")]);
 
         Assert.Equal($"content/Index.md(12): {message}", Assert.Single(site.Mistakes).ToString());
     }
@@ -148,6 +155,17 @@ public class ContentsTests
         var site = TestSite.Build([("Index.md", index), .. Lessons]);
 
         Assert.Equal("content/Index.md(3): put a ## subject above this list", Assert.Single(site.Mistakes).ToString());
+    }
+
+    [Fact]
+    public void Build_WhenTwoSpacesFollowNeeds_ReadsTheLinkAfterThem()
+    {
+        var item = "- [Dice](Learn/Probability/Dice.md) Six faces. Needs  [counting](Learn/Numbers/Counting.md).";
+
+        var site = TestSite.Build(
+            [("Index.md", $"{Index}\n{item}"), .. Lessons, ("Learn/Probability/Dice.md", "# Dice")]);
+
+        Assert.Empty(site.Mistakes);
     }
 
     [Fact]
