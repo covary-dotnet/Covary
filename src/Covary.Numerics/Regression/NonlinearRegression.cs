@@ -92,8 +92,8 @@ public sealed class NonlinearRegression
     /// It needs more points than parameters. Dual gives the exact derivatives of the curve. Work the curve out in
     /// double throughout, because the rounding of a float can look like an answer.
     /// <para>
-    /// If the curve is tiny beside a constant, leave the constant out of $y$ from the start. Adding it rounds the curve
-    /// away, and subtracting it afterwards does not bring that back.
+    /// If the curve is tiny beside a constant, such as 1e-12 beside 1, leave the constant out of $y$ from the start.
+    /// Adding it rounds the curve away, and subtracting it afterwards does not bring that back.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
@@ -175,8 +175,8 @@ public sealed class NonlinearRegression
     /// go 1.96 of those each way for a 95% interval.
     /// <para>
     /// If the curve passes through every point, this is 0 or nearly 0, which says nothing about how well they settle
-    /// the parameter. It can also be far too small where the curve jumps between two points. So fit from a few initial
-    /// guesses, and compare the answers.
+    /// the parameter. Fit from a few initial guesses, and compare the answers. It can also be far too small where the
+    /// curve jumps between two points, and other guesses may not show that. Points on the way up do.
     /// </para>
     /// </remarks>
     public double StandardErrorOfParameter(int parameter)
