@@ -96,6 +96,89 @@ public class LinearProgramRoundingTests
         Assert.Equal(3.3, result.Value, 1e-12);
     }
 
+    [Theory]
+    [InlineData(1e3)]
+    [InlineData(1e6)]
+    [InlineData(1e7)]
+    [InlineData(1e8)]
+    public void Minimize_WhenFactorsAreFarApart_GoesOnToTheLowestValue(double large)
+    {
+        // the cost is large * x, and the first constraint says that it is at least 2 - y. So y = 1 and the cost is 1
+        // at x = 2 / large the slope of y is about 1 / large^2, which once counted as 0
+        var result = LinearProgram.Minimize(
+            [large, 0], [AtLeast([large, 1], 2), AtLeast([1, large], 1)], lower: [0, 0], upper: [1, 1]);
+
+        Assert.Equal(1, result.Value, 1e-12);
+        Assert.Equal(1, result.Position[1]);
+        Assert.Equal([1, 0], result.ShadowPrices.AsSpan().ToArray(), new Within(1e-12));
+    }
+
+    [Fact]
+    public void Maximize_WhenALimitIsMetSlowly_StillEndsOnIt()
+    {
+        // 1e8x + 2y <= 2, so y is at most 1. On the way there, x = (2 - 2y) / 1e8 comes down to 0 so slowly that it
+        // seemed to stand still
+        var result = LinearProgram.Maximize([1, 1], [AtMost([1e8, 2], 2), AtMost([1, -1e8], 0)], lower: [0, 0]);
+
+        Assert.Equal(1, result.Value, 1e-12);
+        Assert.Equal([0, 1], result.Position.AsSpan().ToArray(), new Within(1e-12));
+
+        // without that limit there is no end
+        var error = Assert.Throws<CalculationException>(
+            () => LinearProgram.Maximize([1, 1], [AtMost([1, -1e8], 0)], lower: [0, 0]));
+        Assert.StartsWith("The value can rise without end", error.Message);
+    }
+
+    [Fact]
+    public void Minimize_WhenFactorsAreFarApart_KeepsTheSmallOnes()
+    {
+        // z is at most 1e7 * (x + y) - 1, and x + 7e7y at most 1, so z is highest at (1, 0). Once it had no end
+        var highest = LinearProgram.Maximize(
+            [0, 0, 1],
+            [AtMost([5, 1, -1e7], 0), AtLeast([1e7, 1e7, -1], 1), AtMost([1, 7e7, 0], 1)],
+            lower: [0, 0, 0]);
+        Assert.Equal(1e7 - 1, highest.Value, 1e-6);
+
+        // y is at least 1e8x, and 5e8y + 3e8z at most x. So all three are 0
+        var zero = LinearProgram.Minimize(
+            [2, 0, -7e8], [AtMost([1e8, -1, 0], 0), AtMost([-1, 5e8, 3e8], 0)], lower: [0, 0, 0]);
+        Assert.Equal(0, zero.Value, 1e-12);
+
+        // the first minus the second is -2x, at most 0. So x is at least 0, and there y = 2
+        var positive = LinearProgram.Minimize(
+            [7e6, 8], [AtMost([3, 5e6], 1e7), Exactly([5, 5e6], 1e7)], lower: [-5, -20], upper: [5, 20]);
+        Assert.Equal(16, positive.Value, 1e-3);
+    }
+
+    [Fact]
+    public void ShadowPrices_WhenALimitDoesNotMatter_AreExactly0()
+    {
+        // -7x + 8y is (8e5y - 7e5x) / 1e5, so only the second limit matters. The first once got a price of 1e-21
+        var result = LinearProgram.Minimize(
+            [-7, 8], [AtMost([-1e5, 1], -1), AtMost([7e5, -8e5], 0)], lower: [0, 0], upper: [1, 1]);
+
+        Assert.Equal(0, result.ShadowPrices[0]);
+        Assert.Equal(-1e-5, result.ShadowPrices[1], 1e-18);
+    }
+
+    [Fact]
+    public void Maximize_WhenRoundingLeavesTooFewDigits_ThrowsRatherThanGiveAWrongValue()
+    {
+        // 1e7 times the first is 3e14x + 1e7y >= 600000010000000, so the second leaves x + y <= 3, and y is highest at
+        // (2, 1). But the limits have only 16 digits, and 3.106 came out
+        AssertTooMuchRounding(AtLeast([3e7, 1], 60000001), AtMost([300000000000001, 10000001], 600000010000003));
+
+        // 1e6 times the first leaves x <= 3 for the second, and y is highest at (3, 3). It seemed to have no end
+        AssertTooMuchRounding(AtLeast([-6e6, 6000001], 3), AtMost([-5999999999999, 6000001e6], 3000003));
+
+        static void AssertTooMuchRounding(params LinearConstraint[] constraints)
+        {
+            var error = Assert.Throws<CalculationException>(
+                () => LinearProgram.Maximize([0, 1], constraints, lower: [0, 0]));
+            Assert.Contains("rounding became too large", error.Message);
+        }
+    }
+
     [Fact]
     public void Minimize_WhenRoundingMakesAProgramLookImpossible_DoesNotSayThatItIs()
     {
