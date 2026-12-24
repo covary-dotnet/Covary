@@ -30,7 +30,8 @@
     // over the end of the command, which blurs and fades out below it, so that the button keeps its size
     private const string Copied =
         "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 text-small text-apricot " +
-        "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] empty:hidden";
+        "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] " +
+        "pointer-events-none empty:opacity-0"; // and not hidden, or a screen reader may miss the word when it comes
 
     /// <summary>Such as Covary.Numerics.</summary>
     [Parameter, EditorRequired]
