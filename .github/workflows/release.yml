@@ -1,0 +1,172 @@
+# Publishes to nuget.org when a tag such as v0.2.0 is pushed, after the owner approves it on GitHub.
+# Started by hand on release/0.2, it does everything but publish. Do that before the tag, which nobody can move or
+# delete.
+# There is no stored key: nuget.org trusts this file in the environment nuget, and gives a key for an hour.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest, windows-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet test Covary.slnx --configuration Release
+      - run: dotnet test --project tests/Covary.FromFSharp.Tests --configuration Release
+      # The packages promise .NET 11 too, and one system is enough to see that they load there
+      - if: matrix.system == 'ubuntu-latest'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - if: matrix.system == 'ubuntu-latest'
+        run: dotnet test Covary.slnx --configuration Release -p:TestFramework=net11.0
+
+  # Apart from the tests, so that no test package runs on the machine that makes the packages
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to read the environment
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      # GitHub makes an environment that is not there, open to all. So a missing one has to stop the run here
+      - name: Check that the environment nuget waits for somebody's approval
+        shell: bash # which fails if any part of a pipe does
+        run: |
+          approvers=$(gh api "repos/$GITHUB_REPOSITORY/environments/nuget" \
+            --jq '[.protection_rules[] | select(.type == "required_reviewers") | .reviewers[]] | length') || approvers=0
+          if [ "$approvers" -eq 0 ]; then
+            echo "::error::The environment nuget is missing or has no required reviewer. See Settings, Environments"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Check that this is the newest commit of the release branch, and that the tag is its version
+        id: check
+        shell: bash
+        run: |
+          # refs/remotes in full, or a tag with the name origin/release/0.2 would be taken for the branch
+          version=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' src/Directory.Build.props)
+          branch=release/$(echo "$version" | cut -d . -f 1,2)
+          if [ "$(git rev-parse HEAD)" != "$(git rev-parse --verify --quiet "refs/remotes/origin/$branch")" ]; then
+            echo "::error::This commit has the version $version, and is not the newest one of $branch"
+            exit 1
+          fi
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::The tag is $GITHUB_REF_NAME, and the version in src/Directory.Build.props is $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Make the packages
+        run: for project in src/*/*.csproj; do dotnet pack "$project" --configuration Release --output packages; done
+      - name: Check that there are five, each with its symbols
+        shell: bash
+        run: |
+          for name in Numerics Plots Data GaussianProcesses BayesianOptimization; do
+            ls "packages/Covary.$name.$VERSION.nupkg" "packages/Covary.$name.$VERSION.snupkg"
+          done
+          test "$(ls packages | wc -l)" -eq 10
+          (cd packages && sha256sum -- *) | tee -a "$GITHUB_STEP_SUMMARY"
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: packages
+          path: packages
+          if-no-files-found: error
+
+  # Installs the packages that will be published in new projects, as a user would
+  try:
+    needs: pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.artifact }}
+          path: packages
+      - run: dotnet run examples/RunReadmes.cs packages
+
+  # The only job that can publish. It runs no code of this repository, so keep checkout and builds out of it
+  publish:
+    needs: [test, pack, try]
+    if: github.event_name == 'push' # which is only ever a tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: nuget
+    permissions:
+      id-token: write
+      actions: read # to read who approved this run
+    steps:
+      # The job pack saw that the environment asks for approval, but that can have been changed since
+      - name: Check that somebody approved this run
+        shell: bash
+        run: |
+          approvals=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
+            --jq '[.[] | select(.state == "approved") | .environments[] | select(.name == "nuget")] | length')
+          if [ "$approvals" -eq 0 ]; then
+            echo "::error::Nobody approved this run for the environment nuget"
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      # by its number and not its name, because another job of this run could replace what has the name
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.pack.outputs.artifact }}
+          path: packages
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
+        id: login
+        with:
+          user: ${{ vars.NUGET_USER }} # the profile name on nuget.org of whoever made the policy, not an e-mail
+      # If it stops half way, choose "Re-run failed jobs". It goes on with what is not there yet
+      - name: Publish, with Numerics first because others need it
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+          VERSION: ${{ needs.pack.outputs.version }}
+        run: |
+          source=https://api.nuget.org/v3/index.json
+          for name in Numerics Plots Data GaussianProcesses BayesianOptimization; do
+            # on a line of their own, as a package that is there already would skip its symbols too
+            dotnet nuget push "packages/Covary.$name.$VERSION.nupkg" --source $source --skip-duplicate --no-symbols
+            dotnet nuget push "packages/Covary.$name.$VERSION.snupkg" --source $source --skip-duplicate
+          done
