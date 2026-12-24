@@ -1,3 +1,4 @@
+using System.Numerics.Tensors;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
@@ -160,6 +161,106 @@ public class ExponentialSmoothingTests
 
         Assert.Equal(0, ExponentialSmoothing.Fit(years[..7]).Trend);
         Assert.Equal(10, ExponentialSmoothing.Fit(years).Trend, 0.5);
+    }
+
+    [Fact]
+    public void Fit_WhenTheLastStepsSayMoreThanTheAverageOne_ContinuesWithTheLastStep()
+    {
+        // with both weights at 1 the level is the last value, -73, and the trend the last step, -12. With a trend
+        // weight of 0 the trend is the average step, -94 / 14, which is 2.4 times less likely
+        double[] values = [21, 16, 9, 3, -1, -6, -14, -22, -32, -40, -44, -49, -52, -61, -73];
+
+        var fit = ExponentialSmoothing.Fit(values);
+
+        Assert.Equal(-12, fit.Trend, 1e-9);
+        Assert.Equal(-73 - 12, fit.Predict(1), 1e-9);
+        Assert.Equal(-73 - 3 * 12, fit.Predict(3), 1e-9);
+    }
+
+    [Theory]
+    [InlineData(1, 100)]
+    [InlineData(2, 10)]
+    [InlineData(4, 10)]
+    public void Fit_WhenComparedWithEveryWeightOnAGrid_GivesTheForecastOfTheMostLikely(int period, int series)
+    {
+        var random = new Random(8);
+        for (var trial = 0; trial < series; trial++)
+        {
+            // the level and the trend drift by up to a random size, and each value has an error as well
+            var (height, step, drift, bend) = (0.0, random.Next(-5, 6), random.Next(4), random.Next(3));
+            var values = Enumerable.Range(0, 2 * period + random.Next(8, 16)).Select(i =>
+            {
+                height += step + drift * (random.NextDouble() - 0.5);
+                step += random.Next(-bend, bend + 1);
+                return Math.Round(height + 5 * (i % period) + 4 * random.NextDouble());
+            }).ToArray();
+            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+
+            // whether there is a trend is for another test
+            var shares = Enumerable.Range(0, 21).Select(i => i / 20.0).ToArray();
+            var expected = (
+                from level in shares
+                from trend in fit.Trend == 0 ? [0] : shares
+                from season in period == 1 ? [0] : shares
+                select CostAndForecast(values, period, fit.Trend != 0, [level, trend, season]))
+                .MinBy(found => found.Cost).Forecast;
+
+            // the best weights lie between those of the grid, which moves the forecast a little
+            var interval = fit.PredictionIntervalAt(1, 0.9);
+            Assert.Equal(expected, fit.Predict(1), 0.03 * (interval.Upper - interval.Lower));
+        }
+    }
+
+    /// <summary>
+    /// -2 * the log likelihood of these weights, apart from a constant, and the forecast of the next value.
+    /// </summary>
+    private static (double Cost, double Forecast) CostAndForecast(
+        double[] values, int period, bool hasTrend, double[] weights)
+    {
+        // the misses are linear in the start. Take each column of U, the misses from a start of 1 in one unknown, out
+        // of the later columns and of the misses (Gram-Schmidt). The squares left multiply to det(U^T * U)
+        // the value to forecast is one more row, as a 0, and is not fitted. Its miss is then minus the forecast
+        var n = values.Length;
+        var unknowns = hasTrend ? period + 1 : period;
+        double[][] columns =
+        [
+            .. Enumerable.Range(0, unknowns).Select(j => Misses(new double[n + 1], j)), Misses([.. values, 0], -1)
+        ];
+        var logDeterminant = 0.0;
+        for (var j = 0; j < unknowns; j++)
+        {
+            var size = Dot(columns[j], columns[j]);
+            logDeterminant += Math.Log(size);
+            for (var k = j + 1; k <= unknowns; k++)
+            {
+                var share = Dot(columns[j], columns[k]) / size;
+                for (var i = 0; i <= n; i++) columns[k][i] -= share * columns[j][i];
+            }
+        }
+
+        return ((n - unknowns) * Math.Log(Dot(columns[^1], columns[^1])) + logDeterminant, -columns[^1][n]);
+
+        double Dot(double[] a, double[] b) => TensorPrimitives.Dot<double>(a.AsSpan(0, n), b.AsSpan(0, n));
+
+        // the weighted averages of a textbook. The unknowns are the level, the later months, and the trend
+        double[] Misses(double[] series, int unknown)
+        {
+            var level = unknown == 0 ? 1.0 : 0;
+            var trend = unknown == period ? 1.0 : 0;
+            var season = Enumerable.Range(0, period).Select(month => month > 0 && month == unknown ? 1.0 : 0).ToArray();
+            var misses = new double[series.Length];
+            for (var i = 0; i < misses.Length; i++)
+            {
+                var month = i % period;
+                misses[i] = series[i] - (level + trend + season[month]);
+                var before = level;
+                level = weights[0] * (series[i] - season[month]) + (1 - weights[0]) * (level + trend);
+                trend = weights[1] * (level - before) + (1 - weights[1]) * trend;
+                season[month] = weights[2] * (series[i] - level) + (1 - weights[2]) * season[month];
+            }
+
+            return misses;
+        }
     }
 
     [Fact]

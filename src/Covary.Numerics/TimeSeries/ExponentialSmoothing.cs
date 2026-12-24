@@ -153,17 +153,26 @@ public sealed class ExponentialSmoothing
             return (free * Math.Log(smoothed.Misses.SquaredNorm) + smoothed.Root.LogDeterminant) / values.Length;
         }
 
-        // the cost can have several valleys, so start the search from the lowest point of a coarse grid
-        double[] levels = [0.05, 0.3, 0.8];
-        var grid =
-            from level in levels
-            from trend in hasTrend ? levels : [0]
-            from season in hasSeason ? levels : [0]
-            select Vector<double>.From([level, trend, season]);
+        // the cost can have several valleys, and a search ends in the one where it starts. So work it out on a grid,
+        // and search from each point that has no lower one next to it. The grid leaves out the ends: at a level
+        // weight of 0 the slope of the cost can be 0 although it falls further on, and a search would stay there
+        double[] levels = [0.05, 0.15, 0.3, 0.5, 0.75, 0.95];
+        var trends = hasTrend ? levels : [0];
+        var seasons = hasSeason ? levels : [0];
+        var grid = (
+            from i in Enumerable.Range(0, levels.Length)
+            from j in Enumerable.Range(0, trends.Length)
+            from k in Enumerable.Range(0, seasons.Length)
+            let start = Vector<double>.From([levels[i], trends[j], seasons[k]])
+            select (i, j, k, start, cost: Cost(start))).ToArray();
+        var starts = grid.Where(p => !grid.Any(q =>
+            q.cost < p.cost && Math.Abs(p.i - q.i) + Math.Abs(p.j - q.j) + Math.Abs(p.k - q.k) == 1));
 
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 100);
-        var best = search.Minimize(
-            Cost, grid.MinBy(Cost)!, lower: [0, 0, 0], upper: [1, hasTrend ? 1 : 0, hasSeason ? 1 : 0]).Position;
+        double[] upper = [1, hasTrend ? 1 : 0, hasSeason ? 1 : 0];
+        var best = starts
+            .Select(p => search.Minimize(Cost, p.start, lower: [0, 0, 0], upper))
+            .MinBy(found => found.Value)!.Position;
 
         var weights = new Weights(best[0], best[1], best[2]);
         var weightsFitted = 1 + (hasTrend ? 1 : 0) + (hasSeason ? 1 : 0);
