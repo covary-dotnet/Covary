@@ -48,9 +48,9 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     /// used.
     /// </summary>
     /// <remarks>
-    /// Those above may differ from them by rounding. For a double that is $6 \times 10^{-6} \sqrt{|a_{i,i} a_{j,j}|}$,
-    /// or $10^{-12}$ of the largest entry if that is more. An eigenvalue smaller than the difference has no certain
-    /// digit.
+    /// The entries above the diagonal may differ from those by rounding. For a double that is
+    /// $6 \times 10^{-6} \sqrt{|a_{i,i} a_{j,j}|}$, or $10^{-12}$ of the largest entry if that is more. An eigenvalue
+    /// smaller than the difference may have no certain digit.
     /// </remarks>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static SymmetricEigen<T> Factorize(Matrix<T> a)

@@ -45,7 +45,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     /// <exception cref="CalculationException">
     /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close. Or
     /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
-    /// out: at a condition number of $4.5 \times 10^{14}$ for a double, and $8 \times 10^5$ for a float.
+    /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
     public static Qr<T> Factorize(Matrix<T> a)
     {
