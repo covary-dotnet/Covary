@@ -126,8 +126,9 @@ public sealed class ExponentialSmoothing
     /// trend and one without, if there are at least three or four seasons.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The values follow a season exactly, or a line and a season if a trend was asked for. Or the search for the
-    /// weights did not converge.
+    /// The values follow a season exactly, or a line and a season if a trend was asked for: they miss it by at most
+    /// 1e-12 of their range, or 1e-15 of their size. Or the search for the weights did not converge, which can happen
+    /// for values above 1e150 or below 1e-150.
     /// </exception>
     public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, int period, bool trend = false)
     {
