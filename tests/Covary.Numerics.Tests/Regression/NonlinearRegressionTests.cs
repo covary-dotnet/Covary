@@ -803,8 +803,6 @@ public class NonlinearRegressionTests
             AssertRefuses("known", () => NonlinearRegression.Fit(
                 x, y, (x, p) => curve(x, p) + height, [factor, shape]));
 
-            // with the height as a third parameter, a decay and a step still get an answer from about 1 start in 100
-            if (name is "decay" or "step") continue;
             AssertRefuses("unknown", () => NonlinearRegression.Fit(
                 x, y, (x, p) => curve(x, p) + p[2], [factor, shape, height + 1]));
 

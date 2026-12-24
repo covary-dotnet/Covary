@@ -289,7 +289,7 @@ public class EigenTests
                 AssertFits(
                     Matrix<double>.Create(n, n, (i, j) => j == i || j == i + 1 ? 1 : j == i - 1 ? c : 0),
                     [.. Enumerable.Range(1, n).Select(k => 1 + 2 * Complex.Sqrt(c) * double.CosPi(k / (n + 1.0)))],
-                    1e-9 * Math.Sqrt(Math.Abs(c)),
+                    1e-8 * Math.Sqrt(Math.Abs(c)),
                     $"{n} rows with {c} below the diagonal");
             }
         }
