@@ -9,6 +9,10 @@ for (const button of document.querySelectorAll("button[data-copy]")) {
         } catch {
             status.textContent = "Select to copy";
         }
-        setTimeout(() => status.textContent = "", 1500);
+
+        // a second press starts the moment again
+        status.getAnimations().forEach(animation => animation.cancel());
+        const steps = { opacity: [0, 1, 1, 0], offset: [0, 0.1, 0.9, 1] };
+        status.animate(steps, 1500).onfinish = () => status.textContent = "";
     });
 }

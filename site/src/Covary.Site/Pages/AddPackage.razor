@@ -12,7 +12,7 @@
                 <button type="button" class="@CopyButton"
                         data-copy="@command" title="Click to copy">
                     <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
-                    <span class="shrink-0 text-small text-apricot" role="status"></span>
+                    <span class="@Copied" role="status"></span>
                 </button>
             </li>
         }
@@ -23,9 +23,14 @@
 
 @code {
     private const string CopyButton =
-        "navy flex w-full cursor-pointer select-text items-center justify-between gap-3 rounded-box border " +
+        "navy relative block w-full cursor-pointer select-text overflow-hidden rounded-box border " +
         "border-line px-4 py-2.5 text-left hover:border-quiet hover:bg-wash active:border-apricot " +
         "active:bg-apricot active:text-navy";
+
+    // over the end of the command, which blurs and fades out below it, so that the button keeps its size
+    private const string Copied =
+        "absolute inset-y-0 right-0 flex items-center bg-inherit pr-4 pl-14 text-small text-apricot " +
+        "backdrop-blur-[3px] [mask-image:linear-gradient(to_right,transparent,black_3rem)] empty:hidden";
 
     /// <summary>Such as Covary.Numerics.</summary>
     [Parameter, EditorRequired]
