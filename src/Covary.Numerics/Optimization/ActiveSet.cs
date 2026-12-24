@@ -139,11 +139,12 @@ internal sealed class ActiveSet
     /// <summary>The column of a held variable that lowers the value if it moves off its limit, or -1.</summary>
     private int ChooseToLetGo(double[] slopes, double[] sizes)
     {
+        var rounding = AlongColumns(InputRounding(), Math.Abs);
         var best = -1;
         for (var j = 0; j < _n; j++)
         {
             var v = _table.Held[j];
-            if (_isFree[v] || Math.Abs(slopes[j]) <= Flat * sizes[j]) continue;
+            if (_isFree[v] || Math.Abs(slopes[j]) <= Flat * sizes[j] + rounding[j]) continue;
             if (slopes[j] < 0 ? _table.Values[v] >= _table.High[v] : _table.Values[v] <= _table.Low[v]) continue;
 
             // the steepest, or the first after a step that did not move, for the reason in Simplex
@@ -267,28 +268,29 @@ internal sealed class ActiveSet
     /// <summary>H * x + c, the slope for each input alone.</summary>
     private (Vector<double> Gradient, Vector<double> Sizes) Gradient()
     {
-        var x = Inputs();
+        var x = Vector<double>.From(_table.Values.AsSpan(0, _n));
         var sizes = _hessianSizes * Vector<double>.Create(_n, i => Math.Abs(x[i]));
         return (_hessian * x + _costs, sizes + Vector<double>.Create(_n, i => Math.Abs(_costs[i])));
     }
 
     /// <summary>
-    /// The inputs, with a 0 for one that is only rounding of its terms. If x is (3 - y) / 2 and y is 3, x may be 2e-16,
-    /// and where the slope of x is x / 5, that looks like a slope to follow.
+    /// What the rounding of the inputs does to the slope of each. If x is (3 - y) / 2 and y is 3, x may be 2e-16 and
+    /// not 0, and where the slope of x is x / 5, that looks like a slope to follow.
     /// </summary>
-    private Vector<double> Inputs()
+    private Vector<double> InputRounding()
     {
-        var x = _table.Values.AsSpan(0, _n).ToArray();
-        for (var i = 0; i < _m; i++)
+        var rounding = new double[_n];
+        foreach (var v in _table.Summed.Where(v => v < _n))
         {
-            var v = _table.Summed[i];
-            if (v >= _n) continue;
-
-            var size = Enumerable.Range(0, _n).Sum(j => Math.Abs(_table.Factors[i, j] * _table.Values[_table.Held[j]]));
-            if (Math.Abs(x[v]) <= 1e-15 * size) x[v] = 0;
+            // a held constraint gives x to about 1e-16 of its largest term, divided by the factor of x
+            double[] sizes = [.. _table.Held
+                .Where(k => k >= _n && !_isFree[k] && _table.Rows[k - _n, v] != 0)
+                .Select(k => Enumerable.Range(0, _n).Max(j => Math.Abs(_table.Rows[k - _n, j] * _table.Values[j]))
+                    / Math.Abs(_table.Rows[k - _n, v]))];
+            if (sizes.Length > 0) rounding[v] = 1e-15 * sizes.Min();
         }
 
-        return Vector<double>.From(x);
+        return _hessianSizes * Vector<double>.From(rounding);
     }
 
     /// <summary>From an amount for each input alone to one for each column, which moves several inputs.</summary>
@@ -347,7 +349,7 @@ internal sealed class ActiveSet
         // the inputs are only known to 1e-16 of the largest, so one that should be 0 can be 1e-17. This is what it does
         // to the slopes and the prices. Without it, a portfolio that is all in a deposit without risk was refused
         var known = 1e-15 * Math.Abs(TensorPrimitives.MaxMagnitude<double>(_table.Values.AsSpan(0, _n)));
-        var rounding = _hessianSizes * Vector<double>.Create(_n, _ => known);
+        var rounding = _hessianSizes * Vector<double>.Create(_n, _ => known) + InputRounding();
         var priceRounding = AlongColumns(rounding, Math.Abs);
 
         for (var i = 0; i < _n; i++)

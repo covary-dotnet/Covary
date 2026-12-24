@@ -219,6 +219,28 @@ public class QuadraticProgramTests
         Assert.Equal(0.25, portfolio.Position[2], 1e-10);
     }
 
+    [Theory]
+    [InlineData(1e-34)]
+    [InlineData(1e-26)]
+    [InlineData(1e-20)]
+    public void Minimize_WhenADepositJustPaysTheReturnAskedFor_PutsAllInTheDeposit(double variance)
+    {
+        // the least risk for a return of at least that of the deposit: a share of s adds about s^2, and saves almost 0
+        var random = new Random(1);
+        for (var trial = 0; trial < 300; trial++)
+        {
+            var (p, q) = (random.Next(1, 5), random.Next(-3, 4));
+            var hessian = Matrix<double>.From([
+                [p * p, p * q, 0], [p * q, q * q + random.Next(1, 9), 0], [0, 0, variance]]) / 1000;
+            double[] returns = [random.Next(0, 10) / 100.0, random.Next(0, 10) / 100.0, random.Next(0, 10) / 100.0];
+
+            var portfolio = QuadraticProgram.Minimize(
+                hessian, [0, 0, 0], [Exactly([1, 1, 1], 1), AtLeast(returns, returns[2])], lower: [0, 0, 0]);
+
+            AssertClose([0, 0, 1], portfolio.Position);
+        }
+    }
+
     [Fact]
     public void Minimize_ForRandomSharesAndADeposit_AgreesWithTryingEverySetOfLimitsInFractions()
     {
