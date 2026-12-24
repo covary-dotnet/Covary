@@ -1,6 +1,6 @@
 # Covary.BayesianOptimization
 
-Bayesian optimisation for .NET 10. It finds the minimum or maximum of a function that is expensive to evaluate, in few evaluations.
+Bayesian optimisation for .NET 10 and 11. It finds the minimum or maximum of a function that is expensive to evaluate, in few evaluations.
 
 ```csharp
 using Covary.BayesianOptimization;

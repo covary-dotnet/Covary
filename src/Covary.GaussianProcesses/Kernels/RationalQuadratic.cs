@@ -7,6 +7,10 @@ namespace Covary.GaussianProcesses.Kernels;
 /// $k = \sigma^2 (1 + r^2 / 2\alpha)^{-\alpha}$, where $\sigma^2$ is the variance and $r$ the distance between two
 /// points in length scales. It suits a curve with both slow and quick changes.
 /// </summary>
+/// <remarks>
+/// The time of a fit grows with the cube of the number of observations. With one input and more than about 1,000 of
+/// them, <see cref="Matern52"/> is far faster, but it is another model, with one length scale.
+/// </remarks>
 /// <param name="lengthScales">One length scale for each input, in its units.</param>
 /// <param name="alpha">The $\alpha$ of the formula. A small one mixes many length scales.</param>
 /// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>

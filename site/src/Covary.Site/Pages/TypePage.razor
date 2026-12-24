@@ -1,6 +1,6 @@
 @* One type of the library, from its source. *@
-<PageFrame Address="@Type.Address" Title="@Type.Name" Description="@Type.Comment.Description"
-           Section="@LibraryPage.Address" HasEquations="HasMaths">
+<PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
+           Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
     <DocsPage Page="@Type.Address" Area="Area">
         <Top>
             @* the name and the code on the left, and all of the text on the right, where the words of the properties start

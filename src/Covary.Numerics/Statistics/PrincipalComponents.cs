@@ -50,7 +50,10 @@ public sealed class PrincipalComponents
     /// column has the same units: a length has 100 times the variance in millimetres that it has in centimetres, and
     /// the column with the largest numbers would decide the first direction.
     /// </param>
-    /// <exception cref="CalculationException">The rows are all the same, so there is no variance.</exception>
+    /// <exception cref="CalculationException">
+    /// The rows are all the same, so there is no variance. A column counts as constant if its standard deviation is at
+    /// most $10^{-15}$ of its mean.
+    /// </exception>
     public static PrincipalComponents Fit(Matrix<double> x, bool standardize)
     {
         if (x.Rows < 2) throw new ArgumentException($"At least two rows are required, but got {x.Rows}", nameof(x));

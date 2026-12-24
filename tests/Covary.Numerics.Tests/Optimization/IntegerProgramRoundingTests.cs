@@ -172,6 +172,12 @@ public class IntegerProgramRoundingTests
     [InlineData(1e-100, 3e-100, 3)]
     [InlineData(1e100, 3e100, 3)] // 3 * 1e100 is 4e84 more than 3e100
     [InlineData(1, 3 - 1e-9, 2)]
+    [InlineData(1e6, 1e6 - 5e-7, 1)]
+    [InlineData(1e6, 1e6 - 2e-6, 0)]
+    [InlineData(1e8, 1e8 - 5e-7, 1)]
+    [InlineData(1e8, 1e8 - 5e-6, 0)]
+    [InlineData(1e14, 4e14 - 0.0625, 4)]
+    [InlineData(1e15, 3e15 - 0.5, 2)]
     [InlineData(0.1, 0.3 - 1e-10, 2)]
     [InlineData(1e12, 3e12 - 0.5, 2)]
     [InlineData(1e12, 3e12 - 1, 2)]
@@ -198,6 +204,15 @@ public class IntegerProgramRoundingTests
 
         // 0.1 * 3 - 0.3 is 5.6e-17, and means 0
         Assert.Equal(3, IntegerProgram.Maximize([1, 0], [AtMost([0.1, -0.3], 0)], lower: [0, 0], upper: [3, 1]).Value);
+    }
+
+    [Fact]
+    public void Maximize_WhenALimitIsSmallBesideItsFactors_KeepsIt()
+    {
+        // 1e11 * (x - y) is at most -0.5, so x - y is below 0, and -1 is the most for whole numbers
+        var program = IntegerProgram.Maximize([1, -1], [AtMost([1e11, -1e11], -0.5)], lower: [0, 0], upper: [3, 3]);
+
+        Assert.Equal(-1, program.Value);
     }
 
     [Fact]
@@ -275,14 +290,16 @@ public class IntegerProgramRoundingTests
     }
 
     [Fact]
-    public void Minimize_WhenRoundingHidesABranch_ThrowsRatherThanMissTheAnswer()
+    public void Minimize_WhenConstraintsAreNearlyParallel_FindsTheAnswer()
     {
-        // (30, 23) keeps both limits
-        AssertFails("rounding became too large", () => IntegerProgram.Minimize(
-            [1, 0], [AtMost([2721, -3549], 3), Exactly([-1505, 1963], -1)], lower: [0, 0]));
+        // 2721 * 1963 - 3549 * 1505 is only 78, and at (30, 23) the sums are 3 and -1
+        var two = IntegerProgram.Minimize(
+            [1, 0], [AtMost([2721, -3549], 3), Exactly([-1505, 1963], -1)], lower: [0, 0]);
+        Assert.Equal([30, 23], two.Position.AsSpan().ToArray());
 
-        // (1, 7, 1) is worth -41. Without its branch, (0, 0, 0) and 0 looked like the best
-        AssertFails("rounding became too large", () => IntegerProgram.Minimize(
+        // trying all 512 positions gives (1, 7, 1), which is worth -41. The third and fourth are -2 and 2 times the
+        // second, and the last three nearly follow from it
+        var three = IntegerProgram.Minimize(
             [9, -7, -1],
             [
                 AtMost([-161705, 24672, -10999], 100000),
@@ -294,7 +311,9 @@ public class IntegerProgramRoundingTests
                 AtMost([-26221, 16630, -90189], 0)
             ],
             lower: [0, 0, 0],
-            upper: [7, 7, 7]));
+            upper: [7, 7, 7]);
+        Assert.Equal([1, 7, 1], three.Position.AsSpan().ToArray());
+        Assert.Equal(-41, three.Value);
     }
 
     private static void AssertFails(string reason, Func<IntegerProgram> solve) =>

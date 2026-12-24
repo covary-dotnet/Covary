@@ -70,7 +70,8 @@ public class PolynomialInterpolationTests
     [Fact]
     public void At_WhenThereAreHundredsOfPoints_IsRightOrThrows()
     {
-        // crowded towards the ends, so that the curve does not swing, but some weights are too small for a double
+        // crowded towards the ends, so that the curve does not swing. But a weight is a product of 699 factors, which
+        // can get too small or too large for a double on the way
         var x = Enumerable.Range(0, 700).Select(i => -Math.Cos((i + 0.5) * Math.PI / 700)).ToArray();
         var curve = PolynomialInterpolation.Through(x, x.Select(at => Math.Sin(3 * at)).ToArray());
 
@@ -87,7 +88,8 @@ public class PolynomialInterpolationTests
             }
         }
 
-        Assert.InRange(refused, 1, 98);
+        // from -0.98 to -0.66, where weights get too small, and from 0.6 to 0.98, where they get too large
+        Assert.Equal(37, refused);
     }
 
     [Theory]
