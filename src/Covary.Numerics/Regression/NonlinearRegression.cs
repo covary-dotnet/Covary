@@ -94,7 +94,8 @@ public sealed class NonlinearRegression
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
-    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same.
+    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same. An S that jumps
+    /// between two points does not settle how steep it is. The message then shows other parameters that fit as well.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,
