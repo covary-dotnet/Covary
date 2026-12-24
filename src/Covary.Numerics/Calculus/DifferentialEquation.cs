@@ -114,8 +114,8 @@ public static partial class DifferentialEquation
     /// <remarks>
     /// The errors of the steps add up, so solve again with a tolerance 100 times smaller to see how many digits are
     /// right. Both must be far smaller than $y$ usually is, or the two can agree on a wrong answer. Where slope jumps,
-    /// end there and start again, because a step over a jump can be off by 170 times the tolerance. A change of slope
-    /// shorter than 1/100 of the range can be missed.
+    /// end there and start again, because a step over a jump can be off by more than 1,000 times the tolerance. A
+    /// change of slope shorter than 1/100 of the range can be missed.
     /// <para>
     /// until is looked at after each step, so a change that turns back within one is missed, as where $y$ only touches
     /// a limit. For the highest point of a ball, use its speed: <c>y[1] &lt; 0</c>.
