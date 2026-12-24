@@ -420,10 +420,11 @@ public class HypothesisTestMeanTests
     [InlineData(1, 0)]
     [InlineData(1, 1e10)]
     [InlineData(1, 1.79e15)] // microseconds since 1970
+    [InlineData(1, 9007199254740492)] // up to 2^53
     [InlineData(10, 0)]
     [InlineData(10, 1e10)]
     [InlineData(1e6, 0)]
-    [InlineData(1e5, 1.79e9)] // seconds since 1970, in steps of 10 microseconds
+    [InlineData(1e3, 1.79e9)] // seconds since 1970, in milliseconds
     [InlineData(1e-6, 0)]
     [InlineData(1e-30, 0)] // above 2^53 whole numbers round too
     public void Permutation_WhenTheUnitsOrTheStartChange_GivesTheShareOfAllSplits(double stepsPerUnit, double start)
@@ -474,17 +475,35 @@ public class HypothesisTestMeanTests
     }
 
     [Fact]
-    public void Permutation_WhenValuesAreLargeAndNotWhole_CountsAsEqualOnlyWithinFourGaps()
+    public void Permutation_WhenValuesAreNotWhole_CountsAsEqualOnlyWithinTheLimit()
     {
         // of -1, 0 and 1 + 2 * more, plus 1e10, 2 of the 3 splits are as far apart if more is no more than rounding,
-        // and otherwise 1. Doubles near 1e10 are 1.9e-6 apart, so the limit is 7.6e-6
-        foreach (var (more, share) in new[] { (4e-6, 2 / 3.0), (12e-6, 1 / 3.0) })
+        // and otherwise 1. The limit is 1e-14 * 1e10 = 1e-4
+        foreach (var (more, share) in new[] { (0.5e-4, 2 / 3.0), (2e-4, 1 / 3.0) })
         {
             var result = HypothesisTest.Permutation(
                 [1e10 + 1 + 2 * more], [1e10 - 1, 1e10], new Random(1), shuffles: 999);
 
             AssertMean(share, result.PValue, 2 / 9.0, 999);
         }
+    }
+
+    [Fact]
+    public void Permutation_WhenValuesAreChangesInLargerNumbers_CountsTiesInSpiteOfTheirRounding()
+    {
+        // each reading rises by 2.2, but 62.2 - 60 is 2.200000000000003 and 66.6 - 64.4 is 2.1999999999999886
+        double[] first = [62.2 - 60, 63.7 - 61.5, 65.2 - 63, 67.2 - 65];
+        double[] second = [66.6 - 64.4, 69.1 - 66.9, 71.1 - 68.9, 72.6 - 70.4];
+        Assert.True(first.Min() > second.Max());
+
+        Assert.Equal(1, HypothesisTest.Permutation(first, second, new Random(1), shuffles: 99).PValue);
+
+        // 2.4 2.3 2.3 against 2.1 2.2 2.3: with n * sum1 - n1 * total, 6 * 7.0 - 3 * 13.6 = 1.2, and 6 of the 20 splits
+        // are as far apart, those with a sum of 7.0 or 6.6
+        var result = HypothesisTest.Permutation(
+            [62.4 - 60, 63.8 - 61.5, 65.3 - 63], [66.5 - 64.4, 69.1 - 66.9, 71.2 - 68.9], new Random(1), 4_999);
+
+        AssertMean(6 / 20.0, result.PValue, 6 / 20.0 * 14 / 20.0, 4_999);
     }
 
     [Fact]

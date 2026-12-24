@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 using static Covary.Numerics.ValueChecks;
 
 namespace Covary.Numerics.Statistics;
@@ -240,7 +241,7 @@ public static class SampleStatistics
     {
         // the compiler works this out for each T, and leaves the other branch out
         return typeof(T) == typeof(double) || typeof(T) == typeof(float)
-            || typeof(T) == typeof(Half) || typeof(T) == typeof(int);
+            || typeof(T) == typeof(Half) || typeof(T) == typeof(int) || typeof(T) == typeof(NFloat);
     }
 
     /// <summary>Rounding.IsOnlyRounding for any kind of number.</summary>

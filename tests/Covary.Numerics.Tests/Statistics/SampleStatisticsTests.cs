@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using Covary.Numerics.Statistics;
 
 namespace Covary.Numerics.Tests.Statistics;
@@ -374,6 +375,15 @@ public class SampleStatisticsTests
         Assert.Throws<ArgumentException>("values", () => values.SampleVariance());
         Assert.Throws<ArgumentException>("values", () => values.SampleStandardDeviation());
         Assert.Throws<ArgumentException>("x", () => values.Covariance(values));
+    }
+
+    [Fact]
+    public void Correlation_OfNFloat_ThrowsForRoundingAsForADouble()
+    {
+        NFloat[] rises = [1, 2, 3];
+        NFloat[] onlyRounding = [(NFloat)0.1 + (NFloat)0.2, (NFloat)0.3, (NFloat)0.3];
+
+        Assert.Throws<CalculationException>(() => onlyRounding.Correlation(rises));
     }
 
     [Fact]

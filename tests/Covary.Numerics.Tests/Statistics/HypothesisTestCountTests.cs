@@ -293,7 +293,6 @@ public class HypothesisTestCountTests
                 }
             }
         }
-
     }
 
     /// <summary>The number of ways is a whole number, so ties are exact.</summary>
