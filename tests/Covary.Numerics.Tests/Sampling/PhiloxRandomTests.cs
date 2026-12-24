@@ -154,15 +154,15 @@ public class PhiloxRandomTests
     {
         // a later .NET can add methods. One that can be overridden has to be, or .NET decides which numbers it gives
         // the others cannot be, so the remarks of PhiloxRandom speak of them
+        // NextBinaryFloat and NextInteger are new in .NET 11. They only call methods that are overridden here
         const BindingFlags Own =
             BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
         var methods = typeof(Random).GetMethods(Own).Where(method => method.IsPublic || method.IsFamily).ToArray();
         var overridden = typeof(PhiloxRandom).GetMethods(Own).Select(method => method.ToString());
 
         Assert.Empty(methods.Where(method => method.IsVirtual).Select(method => method.ToString()).Except(overridden));
-        Assert.Equal(
-            ["GetHexString", "GetItems", "GetString", "Shuffle"],
-            methods.Where(method => !method.IsVirtual).Select(method => method.Name).Distinct().Order());
+        Assert.Empty(methods.Where(method => !method.IsVirtual).Select(method => method.Name)
+            .Except(["GetHexString", "GetItems", "GetString", "NextBinaryFloat", "NextInteger", "Shuffle"]));
     }
 
     [Fact]

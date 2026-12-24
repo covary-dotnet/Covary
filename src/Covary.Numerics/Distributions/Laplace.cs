@@ -32,7 +32,9 @@ public sealed record Laplace : IContinuousDistribution
     /// so a few that are far out hardly move it.
     /// </summary>
     /// <param name="values">Independent values, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static Laplace Fit(ReadOnlySpan<double> values)
     {
         // the log of the product of the densities is -n * log(2 * scale) - sum_i(|x_i - mean|) / scale

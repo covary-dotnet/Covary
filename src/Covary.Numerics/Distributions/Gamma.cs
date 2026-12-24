@@ -14,7 +14,8 @@ namespace Covary.Numerics.Distributions;
 /// </summary>
 /// <remarks>
 /// Create it with named arguments, as in <c>new Gamma(shape: 3, rate: 2)</c>, because some books and libraries give a
-/// scale in place of the rate. The scale is $1 / b$. For probabilities, about 12 digits are right.
+/// scale in place of the rate. The scale is $1 / b$. For probabilities, about 12 digits are right, or 9 for
+/// $a = 10^{10}$, where rounding $bx$ costs more.
 /// <para>
 /// An inverse gamma with a shape $a$ and a scale $b$, the posterior of an unknown variance, is $1 / x$ for an $x$ from
 /// $\mathrm{Gamma}(a, b)$. So its <c>Quantile(p)</c> is <c>1 / Quantile(1 - p)</c>.
