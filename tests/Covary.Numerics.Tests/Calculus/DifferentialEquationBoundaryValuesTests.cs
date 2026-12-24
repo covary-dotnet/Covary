@@ -121,6 +121,19 @@ public class DifferentialEquationBoundaryValuesTests
         Assert.Equal(Math.Exp(-0.1), path.At(1 - 1e-6)[0], 1e-8);
     }
 
+    [Theory]
+    [InlineData(1000, 0.69264802233)]
+    [InlineData(10_000, 0.32906250836)]
+    public void SolveBoundaryValues_WhenYDiesAwayBesideOne_MatchesTheIntegral(double k, double expected)
+    {
+        // y'' = k * (exp(y) - 1), and y falls so far that exp(y) rounds to 1
+        var path = Solve((t, y) => [y[1], k * (Math.Exp(y[0]) - 1)], (0, 1), 1, 0, guess: t => [1 - t, -1]);
+
+        // times y', and integrated: y' = -root(2 * k * (exp(y) - 1 - y)). So 0.01 is the integral of -1 / y' from y to
+        // 1, which mpmath solved for y
+        Assert.Equal(expected, path.At(0.01)[0], 1e-8);
+    }
+
     [Fact]
     public void SolveBoundaryValues_WhenThereAreTwoSolutions_FindsTheOneNearTheGuess()
     {
