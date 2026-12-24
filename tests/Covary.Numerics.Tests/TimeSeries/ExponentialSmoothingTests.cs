@@ -42,7 +42,8 @@ public class ExponentialSmoothingTests
         var fit = ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]);
         const double t = 2.776445105; // Student's t with 4 degrees of freedom, 97.5%, from a table
 
-        Assert.Equal(5, fit.Predict(1), 1e-9);
+        // the cost is flat near a level weight of 0, so the search stops at one of 8e-5, which moves the mean by 1e-8
+        Assert.Equal(5, fit.Predict(1), 1e-7);
         Assert.Equal(0, fit.Trend);
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(1, 0.95));
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(9, 0.95));
@@ -211,6 +212,83 @@ public class ExponentialSmoothingTests
         }
     }
 
+    [Fact]
+    public void Predict_WhenEachQuarterGoesItsOwnWay_IsTheSameQuarterAYearBefore()
+    {
+        // two quarters go up by as much as the other two go down, so the level stays at 0. The steps get longer, so
+        // only the last year counts: a level weight of 0, and a season weight of 1
+        double[] years = [0, 2, 5, 9, 14, 20, 27, 35];
+        double[] values = [.. years.SelectMany(height => new[] { height, -height, height, -height })];
+
+        var fit = ExponentialSmoothing.Fit(values, period: 4);
+
+        Assert.All([35.0, -35, 35, -35], (expected, i) => Assert.Equal(expected, fit.Predict(i + 1), 1e-6));
+    }
+
+    [Fact]
+    public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
+    {
+        // a line with a wave of half the size of the errors. One value says little about so slow a bend, so the best
+        // level weight can be about 1 / n. So the grid also goes up from 0.0002 in steps of 12%
+        var random = new Random(1);
+        var noise = Normal.FromStandardDeviation(0, 1);
+        double[] shares = [.. Enumerable.Range(0, 21).Select(i => i / 20.0)];
+        double[] levels = [.. shares, .. Enumerable.Range(0, 60).Select(i => 0.0002 * Math.Pow(1.12, i))];
+        for (var trial = 0; trial < 8; trial++)
+        {
+            double[] values =
+                [.. noise.Sample(random, 150).Select((error, i) => 0.5 * i + 0.5 * Math.Sin(i * Math.PI / 75) + error)];
+            var fit = ExponentialSmoothing.Fit(values);
+
+            var expected = (
+                from level in levels
+                from trend in shares
+                select CostAndForecast(values, 1, true, [level, trend, 0])).MinBy(found => found.Cost).Forecast;
+
+            var interval = fit.PredictionIntervalAt(1, 0.9);
+            Assert.Equal(expected, fit.Predict(1), 0.03 * (interval.Upper - interval.Lower));
+        }
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void CostAndGradient_WhenTheWeightsVary_AgreesWithDifferences(int period, bool hasTrend)
+    {
+        var random = new Random(2);
+        double[] values =
+            [.. Enumerable.Range(0, 40).Select(i => 0.3 * i + 5 * (i % period) + 4 * random.NextDouble())];
+        double[] ends = [0, 1.0 / 40, 1]; // a level weight of 1 / n is as low as that of a mean of all values
+
+        for (var trial = 0; trial < 30; trial++)
+        {
+            double Weight() => trial < 15 ? ends[random.Next(3)] : random.NextDouble();
+            double[] weights = [Weight(), hasTrend ? Weight() : 0, period > 1 ? Weight() : 0];
+
+            var (cost, gradient) = ExponentialSmoothing.CostAndGradient(
+                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights));
+
+            Assert.Equal(CostAt(0, 0), cost, 1e-10);
+            Assert.All(gradient.ToArray(), (slope, i) =>
+            {
+                // the formulas go on smoothly beyond 0 and 1, so look to both sides
+                const double h = 1e-5;
+                var isUsed = i == 0 || (i == 1 && hasTrend) || (i == 2 && period > 1);
+                var expected = isUsed ? (CostAt(i, h) - CostAt(i, -h)) / (2 * h) : 0;
+                Assert.Equal(expected, slope, 1e-5 * (1 + Math.Abs(slope)));
+            });
+
+            double CostAt(int i, double step)
+            {
+                double[] moved = [.. weights];
+                moved[i] += step;
+                return CostAndForecast(values, period, hasTrend, moved).Cost / values.Length;
+            }
+        }
+    }
+
     /// <summary>
     /// -2 * the log likelihood of these weights, apart from a constant, and the forecast of the next value.
     /// </summary>
@@ -364,6 +442,40 @@ public class ExponentialSmoothingTests
         Assert.Equal(rise / 10, fit.Trend, 1e-4);
         Assert.Equal(real, Math.Sqrt(fit.Residuals.SquaredNorm / 11), 0.2 * real);
         Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(Values(rounding)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Fit_WhenALineIsAlmostExact_StillLearnsFromTheMisses(int period)
+    {
+        // the forecast is linear in the values, so a scatter a million times smaller gives misses a million times
+        // smaller. The line rises by 1000, and the scatter is about 0.1 and 1e-7
+        double[] Misses(double scatter)
+        {
+            var random = new Random(3);
+            double[] values =
+                [.. Enumerable.Range(0, 30).Select(i => 34 * i + 40 * (i % period) + scatter * random.Next(9))];
+            var fit = period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+            return [.. fit.Residuals.ToArray().Select(miss => miss / scatter)];
+        }
+
+        Assert.All(Misses(1e-2).Zip(Misses(1e-8)), pair => Assert.Equal(pair.First, pair.Second, 0.001));
+    }
+
+    [Theory]
+    [InlineData(1e-200)] // the squares of the misses are 0
+    [InlineData(1e-162)] // here they have lost most of their digits
+    [InlineData(1e200)] // and here they are infinite
+    public void Fit_WhenTheSearchCannotConverge_Throws(double scale)
+    {
+        double[] values = [21, 16, 19, 13, 11, 16, 14, 12, 18, 10, 14, 9, 12, 11, 13];
+
+        var error = Assert.Throws<CalculationException>(
+            () => ExponentialSmoothing.Fit([.. values.Select(value => value * scale)]));
+
+        Assert.StartsWith("The search for the weights did not converge", error.Message);
+        Assert.EndsWith("use other units", error.Message);
     }
 
     [Fact]
