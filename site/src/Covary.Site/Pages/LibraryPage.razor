@@ -11,10 +11,7 @@
                                name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
                         <button class="button cursor-pointer py-2.5">Search</button>
                     </form>
-                    @if (HasAccuracy)
-                    {
-                        <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
-                    }
+                    <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
                 </div>
                 <AddPackage Name="@Library[0].Name" />
             </div>
@@ -101,10 +98,6 @@
 
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
-
-    /// <summary>Whether this build has the accuracy page, which can be a draft.</summary>
-    [Parameter]
-    public bool HasAccuracy { get; set; }
 
     // a task whose type this build does not have is left out
     private List<(string Task, LibraryType Type)> Tasks =>
