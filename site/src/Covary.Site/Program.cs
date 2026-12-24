@@ -6,7 +6,8 @@ using Covary.Site.Pages;
 var withLessons = args.Contains("--lessons");
 args = [.. args.Where(arg => arg != "--lessons")];
 
-if (args is not ([] or [_] or [_, "--drafts"]))
+// a first word such as --draft is a misspelled option, and not the name of a folder
+if (args is not ([] or [_] or [_, "--drafts"]) || args is [['-', ..], ..])
 {
     Console.Error.WriteLine("""
         To see the site while you write it: dotnet run --project site/src/Covary.Site
@@ -96,5 +97,10 @@ foreach (var address in site.Drafts)
 {
     Console.WriteLine($"{address} is a draft, and a build without --drafts leaves it out");
 }
+foreach (var subject in site.EmptySubjects)
+{
+    Console.WriteLine($"Index.md lists no lesson under {subject}, so no page shows it");
+}
+if (!withLessons) Console.WriteLine("The lessons are not in this build. Add --lessons for them");
 
 return 0;

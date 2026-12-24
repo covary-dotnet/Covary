@@ -8,10 +8,42 @@ on:
 permissions:
   contents: read
 
+# What the site is built from. The page of a type is its comments in src, so a change there can change the site
+env:
+  SITE: site content src Directory.Build.props global.json nuget.config .github/workflows/ci.yml
+
 jobs:
+  # The other jobs leave out what the change cannot affect. They leave out nothing if this one fails
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      site: ${{ steps.look.outputs.site }}
+      library: ${{ steps.look.outputs.library }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: See whether the site or the library can have changed
+        id: look
+        shell: bash
+        run: |
+          has_changed() { if git diff --quiet "$BEFORE" HEAD -- "$@"; then echo false; else echo true; fi; }
+          echo "site=$(has_changed $SITE)" | tee -a "$GITHUB_OUTPUT"
+          echo "library=$(has_changed . ':!site' ':!content')" | tee -a "$GITHUB_OUTPUT"
+        env:
+          # a pull request is checked out as its merge into main, and the first parent of that is main
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^1' }}
+
+  # This one always runs, because a pull request needs it, and GitHub takes a job that is skipped as one that passed
   test:
+    needs: changes
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      LIBRARY: ${{ needs.changes.outputs.library != 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,39 +60,49 @@ jobs:
       - run: dotnet restore Covary.slnx
       - run: dotnet format whitespace Covary.slnx --no-restore --verify-no-changes
       - run: dotnet build Covary.slnx --configuration Release --no-restore
-      - run: dotnet test Covary.slnx --configuration Release --no-build
+      - name: Test everything, or only the site if nothing else changed
+        run: dotnet test ${{ env.LIBRARY == 'true' && 'Covary.slnx' || 'site/tests/Covary.Site.Tests' }} --configuration Release --no-build
       - name: Check that Covary, Math.NET and Tuna give the same answers
+        if: env.LIBRARY == 'true'
         run: dotnet run --configuration Release --no-build --project benchmarks/Covary.Comparison -- check quick
       - name: Check that the tide example still prints its answer and draws its picture
+        if: env.LIBRARY == 'true'
         working-directory: examples/Tide
         run: |
           rm tide.svg
           dotnet run --configuration Release --no-build > tide.txt
           git diff --exit-code tide.txt tide.svg
       - name: Check that the carbon dioxide example still draws its picture
+        if: env.LIBRARY == 'true'
         working-directory: examples/Co2
         run: |
           rm co2.svg
           dotnet run --configuration Release --no-build
           git diff --exit-code co2.svg
       - name: Check that the example of a throw still prints its answer and draws its picture
+        if: env.LIBRARY == 'true'
         working-directory: examples/Throw
         run: |
           rm throw.svg
           dotnet run --configuration Release --no-build > throw.txt
           git diff --exit-code throw.txt throw.svg
       - name: Check that the example of house prices still prints its answer and draws its picture
+        if: env.LIBRARY == 'true'
         working-directory: examples/Houses
         run: |
           rm houses.txt houses.svg
           dotnet run --configuration Release --no-build > houses.txt
           git diff --exit-code houses.txt houses.svg
       - name: Check that the examples in the READMEs run, and print what they say
+        if: env.LIBRARY == 'true'
         run: dotnet run examples/RunReadmes.cs
       - run: dotnet pack Covary.slnx --configuration Release --no-build
+        if: env.LIBRARY == 'true'
 
   # On its own, because it downloads Tailwind, and a failed download must not hold up the library
   site:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.site != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -94,7 +136,7 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Puts exactly the pages that were tested on covary.org, after each merge into main
+  # Puts exactly the pages that were tested on covary.org, after each merge into main that can change them
   # It is skipped until the repository has the variable CLOUDFLARE_ACCOUNT_ID. Create the environment first, open to
   # main alone, and keep the token in it: as a secret of the repository, any branch could use it
   publish-site:
@@ -112,12 +154,13 @@ jobs:
         with:
           name: website
           path: published
-      - name: Publish, unless main has moved on, as an older run would put old pages back
-        shell: bash # stops if git fails, and not only the last command of a line
+      - name: Publish, unless main has a newer change to the site, as an older run would put old pages back
+        shell: bash
         run: |
-          newest=$(git ls-remote "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" refs/heads/main | cut -f1)
-          if [ "$newest" != "$GITHUB_SHA" ]; then
-            echo "::notice::Not published, because main is at $newest now, and its own run publishes that"
+          git clone --quiet --bare --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" repository
+          newer=$(git -C repository log --max-count=1 --format=%H "$GITHUB_SHA..main" -- $SITE)
+          if [ "$newer" != "" ]; then
+            echo "::notice::Not published, because $newer changes the site too, and its own run publishes both"
             exit 0
           fi
           npx --yes wrangler@4.177.0 pages deploy published \
@@ -129,6 +172,8 @@ jobs:
   # Rounding, line endings and cultures differ between systems and processors
   # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
   other-systems:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.library != 'false' }}
     strategy:
       fail-fast: false
       matrix:
