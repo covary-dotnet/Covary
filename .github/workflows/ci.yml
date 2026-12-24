@@ -83,6 +83,7 @@ jobs:
         run: |
           dotnet run --project site/src/Covary.Site --configuration Release -- published
           test ! -e published/learn
+          ls published/llms.txt published/library/numerics/index.md published/apple-touch-icon.png
           dotnet run site/tests/TestInBrowser.cs published
       - name: Keep the tested pages for the job that publishes them
         if: github.event_name == 'push'
