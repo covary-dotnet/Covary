@@ -33,7 +33,9 @@ public sealed class PolynomialInterpolation
 
     /// <summary>The height of the curve at x.</summary>
     /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
-    /// <exception cref="CalculationException">The curve swings so far near x that rounding spoils it.</exception>
+    /// <exception cref="CalculationException">
+    /// The curve swings so far near x that rounding could reach 1e-8 of the largest height.
+    /// </exception>
     public double At(double x)
     {
         Gaps.CheckInside(_x, x, nameof(x));

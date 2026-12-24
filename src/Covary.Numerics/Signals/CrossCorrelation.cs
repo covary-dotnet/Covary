@@ -41,7 +41,7 @@ public sealed class CrossCorrelation
 
     /// <param name="signal">Such as what a microphone heard. The lengths can differ.</param>
     /// <param name="reference">Such as the sound that was played, at the same sample rate.</param>
-    /// <exception cref="CalculationException">One of them does not vary.</exception>
+    /// <exception cref="CalculationException">One of them varies by under 1e-15 of its mean.</exception>
     public static CrossCorrelation Between(ReadOnlySpan<double> signal, ReadOnlySpan<double> reference)
     {
         // value(lag) = sum_t(signal[t + lag] * reference[t]), once both have a mean of 0 and are unit vectors

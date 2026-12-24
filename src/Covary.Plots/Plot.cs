@@ -133,9 +133,9 @@ public sealed partial class Plot
     /// Without a number of bins, n values get 2 * n^(1/3) by the Rice rule, or a single one if they are all equal.
     /// </summary>
     /// <remarks>
-    /// A value on the edge between two bins goes in the one on its right, and the largest value in the last bin. With
-    /// whole numbers such as dice rolls, count each outcome and use Bars, because equal bins can hold different numbers
-    /// of them.
+    /// A value on the edge between two bins, or a billionth of a bin below it, goes in the one on its right, and the
+    /// largest value in the last bin. With whole numbers such as dice rolls, count each outcome and use Bars, because
+    /// equal bins can hold different numbers of them.
     /// </remarks>
     public void Histogram(
         ReadOnlySpan<double> values,
