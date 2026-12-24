@@ -14,7 +14,7 @@ on:
 permissions: {}
 
 env:
-  NOTE: The code of this branch made these numbers, and nobody has checked them.
+  NOTE: "*Note: this runs the pull request's own code, so still review the changes yourself.*"
 
 concurrency:
   group: compare-answers-${{ github.event.pull_request.number }}
@@ -39,7 +39,7 @@ jobs:
           # HEAD is the branch merged into main, and its first parent is main. After the real merge, origin/main has both
           timeout 600 dotnet run benchmarks/CompareAnswers.cs -- HEAD^1 HEAD ||
             echo 'The answers could not be compared. The log of the run says why.' > benchmarks/bin/answers/comment.md
-          printf '%s\n\n%s\n' "$NOTE" "$(cat benchmarks/bin/answers/comment.md)" >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n\n%s\n' "$(cat benchmarks/bin/answers/comment.md)" "$NOTE" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: answers
@@ -71,8 +71,8 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          printf '<!-- answers -->\n%s\n\n%s\n\nFor %s, from [this run](%s).\n' \
-            "$NOTE" "$(cat comment.md)" "$SHA" "$RUN_URL" > body.md
+          printf '<!-- answers -->\n%s\n\n%s\n\nCommit %s, from [this run](%s).\n' \
+            "$(cat comment.md)" "$NOTE" "$SHA" "$RUN_URL" > body.md
           id=$(gh api --paginate "$PULL_REQUEST/comments" --jq '.[]
             | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- answers -->"))) | .id' | tail -n 1)
           if [ -n "$id" ]; then
