@@ -2,6 +2,7 @@ using System.Numerics.Tensors;
 using Covary.Numerics;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Statistics;
 
 namespace Covary.GaussianProcesses;
 
@@ -59,6 +60,67 @@ public sealed class Posterior
 
             return Vector<double>.Create(_x.Rows, noise.At);
         }
+    }
+
+    /// <summary>
+    /// False if the curve misses a pattern in the observations, such as a wave, by more than its own band allows.
+    /// </summary>
+    /// <remarks>
+    /// If it is false, the band is too narrow: use a shorter length scale, or start training from one. True does not
+    /// prove that the curve is right. With fewer than about 10 observations it is nearly always true, and with fewer
+    /// than about 50, or more than 4 inputs, it misses many bad curves. Even with many, it does not see a miss below a
+    /// third of the noise. It is worked out each time, which takes longer than Fit.
+    /// </remarks>
+    public bool FollowsReadings
+    {
+        get
+        {
+            if (_x.Rows == 1) return true; // there is no neighbour to compare with
+
+            // Ky * alpha = y - m(x), and the curve is m(x) + K * alpha, so it leaves noise_i * alpha_i of y_i
+            // r_i is that divided by the deviation of its noise
+            var noise = NoiseVariances;
+            var r = Vector<double>.Create(_x.Rows, i => Alpha[i] * Math.Sqrt(noise[i]));
+
+            // noise differs from one observation to the next, so neighbours only share what the curve missed. This is
+            // about sum_i(miss_i^2 / noise_i). For r = 1, 1, -1, -1 in a row it is 1 + 0 + 0 + 1 = 2
+            var shared = r.Dot(AtNearest(r));
+
+            // shared / sum_i(r_i^2) is about Moran's I. Noise alone gives 0, give or take 1 / root(n), or 1.4 / root(n)
+            // if the observations come in pairs. Allow 3 / root(n), and at least 0.1, a miss of a third of the noise
+            var chance = Math.Max(0.1, 3 / Math.Sqrt(r.Length)) * r.SquaredNorm;
+
+            // the band allows a miss_i^2 of about the variance of the curve, noise_i - noise_i^2 * (Ky^-1)_{i,i}
+            // divided by noise_i, that adds up to the effective number of parameters: 3 * 1/2 for three observations
+            // far apart, with as much noise as prior variance
+            var inverse = _cholesky.Inverse();
+            var effectiveParameters = Enumerable.Range(0, r.Length).Sum(i => 1 - noise[i] * inverse[i, i]);
+
+            return shared <= Math.Max(chance, effectiveParameters);
+        }
+    }
+
+    /// <summary>For each observation, the average value at the nearest other ones.</summary>
+    private Vector<double> AtNearest(Vector<double> values)
+    {
+        // divide each input by its spread, so hours and metres can be compared
+        var points = Matrix<double>.FromColumns(
+        [
+            .. Enumerable.Range(0, _x.Columns)
+                .Select(input => _x.Column(input).ToArray())
+                .Select(column => Scaling.Fit(column).Apply(column))
+        ]);
+
+        return Vector<double>.Create(values.Length, i =>
+        {
+            int[] others = [.. Enumerable.Range(0, values.Length).Where(j => j != i)];
+            double[] distances = [.. others.Select(j => TensorPrimitives.Distance(points.Row(i), points.Row(j)))];
+
+            // on an even grid several are equally near, though rounding can make one of them seem nearer
+            var nearest = distances.Min() * (1 + 1e-6);
+
+            return others.Where((_, k) => distances[k] <= nearest).Average(j => values[j]);
+        });
     }
 
     /// <summary>Predicts the function value at a point, not including observation noise.</summary>
