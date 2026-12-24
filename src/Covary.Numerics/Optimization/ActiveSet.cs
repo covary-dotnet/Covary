@@ -45,6 +45,10 @@ internal sealed class ActiveSet
     private double[] _slopes = [];
     private bool _isStuck;
 
+    // since the last real step: what was let go, and which of those a limit stopped again
+    private readonly HashSet<int> _letGo = [];
+    private readonly HashSet<int> _cameBack = [];
+
     public ActiveSet(SimplexTable table, Matrix<double> hessian, Vector<double> costs)
     {
         _table = table;
@@ -119,16 +123,24 @@ internal sealed class ActiveSet
             if (parts[k] <= Rounded * largest) path[free[k]] = 0;
         }
 
-        _isFree[_table.Held[best]] = true;
+        var released = _table.Held[best];
+        _isFree[released] = true;
         var (distance, _) = Follow(path, DistanceToFlat(path, slopes));
         if (double.IsInfinity(distance))
         {
-            _isFree[_table.Held[best]] = false;
+            _isFree[released] = false;
             var all = Rates(path);
             Blamed = Enumerable.Range(0, _n).Where(i => all[i] != 0);
             return SimplexOutcome.Unbounded;
         }
 
+        if (distance > 0 && !_cameBack.Contains(released))
+        {
+            _letGo.Clear();
+            _cameBack.Clear();
+        }
+
+        _letGo.Add(released);
         _isStuck = distance == 0;
         return null;
 
@@ -145,7 +157,6 @@ internal sealed class ActiveSet
     /// <summary>The column of a held variable that lowers the value if it moves off its limit, or -1.</summary>
     private int ChooseToLetGo(double[] slopes, double[] sizes, Func<int, double[]> pathOf)
     {
-        var rounding = InputRounding();
         var best = -1;
         for (var j = 0; j < _n; j++)
         {
@@ -157,14 +168,22 @@ internal sealed class ActiveSet
             var isNext = best < 0 || (_isStuck ? v < _table.Held[best] : Math.Abs(slopes[j]) > Math.Abs(slopes[best]));
             if (!isNext) continue;
 
-            // inputs that are wrong by e change the slope along d by (H * d) . e, which is 0 where the value is flat
-            var path = pathOf(j);
-            var bend = _hessian * Vector<double>.From(Rates(path).AsSpan(0, _n));
-            var least = Enumerable.Range(0, _n).Sum(i => Math.Abs(bend[i]) * rounding[i]);
-            if (TensorPrimitives.Dot<double>(slopes, path) < -least) best = j;
+            // one that came back may go round in a circle for a slope that is only rounding
+            if (!_cameBack.Contains(v) || IsAboveRounding(slopes, pathOf(j))) best = j;
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// Inputs that are wrong by e change the slope along d by (H * d) . e, which is 0 where the value is flat.
+    /// </summary>
+    private bool IsAboveRounding(double[] slopes, double[] path)
+    {
+        var rounding = InputRounding();
+        var bend = _hessian * Vector<double>.From(Rates(path).AsSpan(0, _n));
+        var least = Enumerable.Range(0, _n).Sum(i => Math.Abs(bend[i]) * rounding[i]);
+        return TensorPrimitives.Dot<double>(slopes, path) < -least;
     }
 
     /// <summary>How far to go along a path until its slope is 0, or infinity if it stays the same.</summary>
@@ -218,6 +237,7 @@ internal sealed class ActiveSet
 
         _table.Values[first] = limit;
         _isFree[first] = false;
+        if (_letGo.Contains(first)) _cameBack.Add(first);
         return (distance, true);
     }
 

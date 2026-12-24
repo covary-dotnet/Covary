@@ -360,6 +360,21 @@ public class QuadraticProgramTests
     }
 
     [Fact]
+    public void Minimize_WhenCostsAreTinyBesideASquare_StillTakesTheCheapest()
+    {
+        // 5000x^2 + 1e-6y + 3e-6z with x + y + z = 1e6 costs 1 with all in y, and 3 with all in z. An x of 1e-10
+        // already has a slope of 1e-6, and beside 1e6 that is only rounding
+        var program = QuadraticProgram.Minimize(
+            Matrix<double>.From([[10000, 0, 0], [0, 0, 0], [0, 0, 0]]),
+            [0, 1e-6, 3e-6],
+            [Exactly([1, 1, 1], 1e6), AtLeast([2, 2, 1], 1e6)],
+            lower: [0, 0, 0]);
+
+        Assert.Equal(1, program.Value, 1e-9);
+        Assert.Equal(1e6, program.Position[1], 1e-6);
+    }
+
+    [Fact]
     public void Minimize_WhenASlopeIsJustAboveTheRounding_FollowsIt()
     {
         // x^2 / 2 + z^2 / 2 - 1e-10z, where w is 1000 and w + x - z = 1000. So x is z, and the slope 2z - 1e-10 is 0
