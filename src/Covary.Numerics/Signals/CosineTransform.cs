@@ -6,21 +6,23 @@ using Complex = System.Numerics.Complex;
 namespace Covary.Numerics.Signals;
 
 /// <summary>
-/// The discrete cosine transform (DCT): a signal as a sum of cosines, each flat at both ends. A smooth signal needs
-/// only the first few. It is used to compress sound and images, to smooth, and for heat between insulated ends.
+/// The discrete cosine transform (DCT): a signal as a sum of cosines, each flat at both ends. For $n$ samples $x_t$,
+/// $X_k = \sum_t x_t \cos(\pi k (t + \tfrac{1}{2}) / n)$. A smooth signal needs only the first few. It is used to
+/// compress sound and images, to smooth, and for heat between insulated ends.
 /// </summary>
 /// <remarks>
 /// A <see cref="FourierTransform"/> takes the signal to repeat, so a jump from its end back to its start puts something
 /// in every wave. This one takes it to turn back at its ends, as in a mirror, where there is no jump.
 /// <para>
-/// Forward is type 2, and Inverse is type 3. Only Inverse divides by n. Wave k makes k / 2 turns along the signal, and
-/// one with an amplitude of 3 puts 3 / 2 * n in entry k. Entry 0 is the sum of the samples.
+/// Forward is type 2, and Inverse is type 3. Only Inverse divides by $n$. Wave $k$ makes $k / 2$ turns along the
+/// signal, and one with an amplitude of 3 puts $\tfrac{3}{2} n$ in entry $k$. Entry 0 is the sum of the samples.
 /// </para>
 /// </remarks>
 public static class CosineTransform
 {
     /// <summary>
-    /// Finds how much of each cosine is in the signal. Entry k is sum_t(signal[t] * cos(pi * k * (t + 1/2) / n)).
+    /// Finds how much of each cosine is in the signal. Entry $k$ is
+    /// $X_k = \sum_t x_t \cos(\pi k (t + \tfrac{1}{2}) / n)$, for a signal $x$.
     /// </summary>
     public static Vector<double> Forward(ReadOnlySpan<double> signal)
     {
@@ -43,8 +45,8 @@ public static class CosineTransform
     }
 
     /// <summary>
-    /// Undoes <see cref="Forward(ReadOnlySpan{double})"/>. Sample t is
-    /// (transform[0] + 2 * sum_{k>0}(transform[k] * cos(pi * k * (t + 1/2) / n))) / n.
+    /// Undoes <see cref="Forward(ReadOnlySpan{double})"/>. Sample $t$ is
+    /// $x_t = \tfrac{1}{n} (X_0 + 2 \sum_{k \ge 1} X_k \cos(\pi k (t + \tfrac{1}{2}) / n))$.
     /// </summary>
     public static Vector<double> Inverse(ReadOnlySpan<double> transform)
     {
@@ -66,8 +68,8 @@ public static class CosineTransform
     }
 
     /// <summary>
-    /// The transform in two dimensions, such as for an image. Entry (k, l) is
-    /// sum_{s,t}(grid[s, t] * cos(pi * k * (s + 1/2) / Rows) * cos(pi * l * (t + 1/2) / Columns)).
+    /// The transform in two dimensions, such as for an image. For $m$ rows and $n$ columns, entry $(k, l)$ is
+    /// $\sum_{s,t} x_{st} \cos(\pi k (s + \tfrac{1}{2}) / m) \cos(\pi l (t + \tfrac{1}{2}) / n)$.
     /// </summary>
     public static Matrix<double> Forward(Matrix<double> grid)
     {

@@ -1,4 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
+using static Covary.Numerics.Tests.LinearAlgebra.HardMatrices;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
 namespace Covary.Numerics.Tests.LinearAlgebra;
@@ -134,12 +135,74 @@ public class PivotedCholeskyTests
     }
 
     [Fact]
-    public void Factorize_WhenTheHalvesDifferByMoreThanTheTolerance_UsesTheLowerOne()
+    public void Factorize_WhenTheHalvesDifferWithinTheTolerance_UsesTheLowerOne()
     {
-        // three copies of one value. The entry above the diagonal has lost half of its digits
-        var a = Matrix<double>.From([[1, 1, 1], [1, 1, 1 + 1e-8], [1, 1, 1]]);
+        var factor = PivotedCholesky<double>.Factorize(Matrix<double>.From([[1, 0.501], [0.5, 1]]), 2e-3);
 
-        Assert.Equal(1, PivotedCholesky<double>.Factorize(a, 1e-12).Rank);
+        AssertRebuilds(Matrix<double>.From([[1, 0.5], [0.5, 1]]), factor, 1e-15);
+    }
+
+    [Theory]
+    [InlineData(1e-3, 0.9e-3, true)]
+    [InlineData(1e-3, 1.1e-3, false)]
+    [InlineData(1e-9, 0.9e-9, true)]
+    [InlineData(1e-9, -1.1e-9, false)]
+    [InlineData(1e-12, 5e-6, false)]
+    [InlineData(0, 4e-16, true)] // the last digit of a product, whatever the tolerance
+    [InlineData(0, 1e-14, false)]
+    public void Factorize_WhenTheHalvesDiffer_LetsTheToleranceDecide(double tolerance, double difference, bool expected)
+    {
+        foreach (var unit in new[] { 1, 1e-100, 1e100 })
+        {
+            var a = Matrix<double>.From([[1, 0.5 + difference], [0.5, 1]]) * unit;
+
+            var error = Record.Exception(() => PivotedCholesky<double>.Factorize(a, tolerance * unit));
+
+            if (expected) Assert.Null(error);
+            else Assert.Contains("(1, 0)", Assert.IsType<ArgumentException>(error).Message);
+        }
+    }
+
+    [Fact]
+    public void Factorize_WhenGivenFloats_LetsTheToleranceDecideToo()
+    {
+        var a = Matrix<float>.From([[1, 0.501f], [0.5f, 1]]);
+
+        Assert.Equal(2, PivotedCholesky<float>.Factorize(a, 2e-3f).Rank);
+        Assert.Throws<ArgumentException>("a", () => PivotedCholesky<float>.Factorize(a, 1e-6f));
+    }
+
+    [Theory]
+    [InlineData(1e-12)]
+    [InlineData(1e-9)]
+    [InlineData(1e-6)]
+    public void Factorize_WhenGivenInverses_KeepsToTheToleranceOrThrows(double tolerance)
+    {
+        var refused = 0;
+        for (var seed = 0; seed < 100; seed++)
+        {
+            var random = new Random(seed);
+            var a = InverseByLu(CovarianceWithCondition(Math.Pow(10, 1 + seed % 7), 2 + seed % 9, random));
+            a /= a.Diagonal().ToArray().Max();
+            var apart = (a - a.Transpose()).LargestMagnitude;
+
+            if (apart > tolerance)
+            {
+                Assert.Throws<ArgumentException>("a", () => PivotedCholesky<double>.Factorize(a, tolerance));
+                refused++;
+            }
+            else
+            {
+                // 10 below the diagonal, and one more above it
+                AssertRebuilds(a, PivotedCholesky<double>.Factorize(a, tolerance), 11 * tolerance + 1e-14);
+            }
+
+            // the mean has no halves that differ, so the tolerance only has to be above the rounding of the inverse
+            var mean = (a + a.Transpose()) / 2;
+            AssertRebuilds(mean, PivotedCholesky<double>.Factorize(mean, tolerance), 10 * tolerance + 1e-14);
+        }
+
+        Assert.Equal(tolerance == 1e-12, refused > 0);
     }
 
     [Fact]

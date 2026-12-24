@@ -73,7 +73,7 @@ foreach (var (district, color) in districts)
         color);
 }
 plot.Line([1200, 1200], [price.Lower, price.Upper], label: "New house in Roundhay, 95% interval", color: PlotColor.Ink);
-File.WriteAllText("houses.svg", plot.ToSvg());
+plot.Save("houses.svg");
 
 // a house that is not sold yet has no price and no date
 record House(string District, double? Area, double? Price = null, DateOnly? Sold = null);

@@ -6,19 +6,22 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix A into Q * R, to find the x that brings A * x closest to b when A has too many rows for an exact
-/// answer. This is least squares.
+/// Splits a matrix $A$ into $QR$, to find the $x$ that brings $Ax$ closest to $b$ when $A$ has too many rows for an
+/// exact answer. This is least squares: it makes $\lVert Ax - b \rVert$ as small as possible.
 /// </summary>
 /// <remarks>
-/// The columns of Q are orthonormal: each has length 1, and any two are orthogonal (at right angles). R says how much
-/// of each one rebuilds A.
+/// The columns of $Q$ are orthonormal: each has length 1, and any two are orthogonal (at right angles). $R$ says how
+/// much of each one rebuilds $A$.
 /// <para>
-/// Solving A^T * A * x = A^T * b (the normal equations) with Cholesky is faster, but can fail when the columns are
-/// almost linearly dependent.
+/// Solving $A^T A x = A^T b$ (the normal equations) with Cholesky is faster, but can fail when the columns are almost
+/// linearly dependent.
 /// </para>
 /// </remarks>
 public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 {
+    // 1 / root(2). By Pythagoras, a column with less than this share of its length has lost more than it keeps
+    private static readonly T HalfGone = T.Sqrt(T.One / T.CreateChecked(2));
+
     // each row is one column of Q, so this is Q^T
     private readonly Matrix<T> _directions;
 
@@ -38,7 +41,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         _scales = scales;
     }
 
-    /// <summary>Splits a into Q * R. It needs at least as many rows as columns.</summary>
+    /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
     /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close.
     /// </exception>
@@ -73,18 +76,26 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         // 3. subtract from every waiting column its projection onto that direction
         var order = new List<int>();
         var waiting = Enumerable.Range(0, a.Columns).ToList();
+        var lengths = Vector<T>.Create(a.Columns, j => TensorPrimitives.Norm(columns.Row(j)));
+
+        // how long each column still is, and what that was when it was last measured
+        var left = lengths[..];
+        var measured = lengths[..];
 
         while (waiting.Count > 0)
         {
             // the longest is the furthest from rounding error. It also leaves a dependent column until last
-            var p = waiting.MaxBy(j => TensorPrimitives.Norm(columns.Row(j)));
+            var p = waiting.MaxBy(j => left[j]);
             waiting.Remove(p);
 
-            // if most of a column has been subtracted, rounding error is large next to what is left, which is then
-            // not quite orthogonal. Subtracting the projections a second time corrects that
-            foreach (var k in order)
+            // if more of a column has been subtracted than is left, rounding error is large next to what is left, which
+            // is then not quite orthogonal. Subtracting the projections a second time corrects that
+            if (left[p] <= HalfGone * lengths[p])
             {
-                SubtractProjection(columns, r, k, p);
+                foreach (var k in order)
+                {
+                    SubtractProjection(columns, r, k, p);
+                }
             }
 
             var length = TensorPrimitives.Norm(columns.Row(p));
@@ -100,7 +111,16 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
             foreach (var j in waiting)
             {
-                SubtractProjection(columns, r, p, j);
+                // by Pythagoras, left^2 = before^2 - amount^2, which is quicker than measuring the column again
+                var amount = SubtractProjection(columns, r, p, j);
+                left[j] = T.Sqrt(T.Max(left[j] * left[j] - amount * amount, T.Zero));
+
+                // that subtraction rounds too, so measure once half of the square is gone
+                if (left[j] <= HalfGone * measured[j])
+                {
+                    left[j] = TensorPrimitives.Norm(columns.Row(j));
+                    measured[j] = left[j];
+                }
             }
         }
 
@@ -118,7 +138,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the x that makes the length of A * x - b as small as possible. A * x equals b only if an
+    /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
     /// </summary>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
@@ -138,8 +158,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the X that makes each column of A * X - B as short as possible, with one right-hand side in
-    /// each column of b.
+    /// Least squares: finds the $X$ that makes each column of $AX - B$ as short as possible, with one right-hand side
+    /// in each column of $B$.
     /// </summary>
     public Matrix<T> SolveClosest(Matrix<T> b)
     {
@@ -223,8 +243,10 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         return largest * T.CreateChecked(Conditioning.EstimateNorm<T>(_order.Count, SolveR, SolveRTransposed));
     }
 
-    /// <summary>Subtracts from column j its projection onto direction k, and adds the amount to r.</summary>
-    private static void SubtractProjection(Matrix<T> columns, Matrix<T> r, int k, int j)
+    /// <summary>
+    /// Subtracts from column j its projection onto direction k, adds the amount to r, and returns it.
+    /// </summary>
+    private static T SubtractProjection(Matrix<T> columns, Matrix<T> r, int k, int j)
     {
         // the direction has length 1, so the dot product is how far column j goes along it
         // column_j - amount * direction_k then goes no distance along it, so the two are orthogonal
@@ -234,6 +256,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
         r[k, j] += amount;
         Entries.MultiplyAdd(direction, -amount, column, column);
+
+        return amount;
     }
 
     /// <summary>

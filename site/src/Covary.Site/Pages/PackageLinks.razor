@@ -1,0 +1,27 @@
+@* Every package, small, to move from the page of one to the page of another. *@
+<nav aria-label="Packages">
+    <ul class="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-1">
+        @foreach (var package in Setup.Library)
+        {
+            var isHere = package.Name == Current;
+
+            @* the whole box is the link *@
+            <li class="@($"relative flex items-center gap-3 rounded-box border p-2 hover:border-link {(isHere ? "border-link bg-wash" : "border-line")}")">
+                <span class="flex h-11 w-16 shrink-0 items-center rounded-box bg-cream px-1.5">
+                    <PackageDrawing Package="@package.Name" />
+                </span>
+                <a class="text-small leading-snug text-ink no-underline after:absolute after:inset-0 current:font-semibold"
+                   href="@package.Address" aria-current="@(isHere ? "page" : null)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
+            </li>
+        }
+    </ul>
+</nav>
+
+@code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    /// <summary>The package of the page, such as Covary.Plots.</summary>
+    [Parameter, EditorRequired]
+    public required string Current { get; set; }
+}

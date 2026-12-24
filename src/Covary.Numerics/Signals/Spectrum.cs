@@ -1,6 +1,8 @@
 namespace Covary.Numerics.Signals;
 
-/// <summary>The amplitude spectrum of a real signal: Amplitudes[k] belongs to the wave at Frequencies[k].</summary>
+/// <summary>
+/// The amplitude spectrum of a real signal: <c>Amplitudes[k]</c> belongs to the wave at <c>Frequencies[k]</c>.
+/// </summary>
 public sealed class Spectrum
 {
     private readonly double[] _frequencies;
@@ -24,23 +26,26 @@ public sealed class Spectrum
 
     /// <summary>
     /// The highest peaks, with the highest first, and fewer than count if there are not so many. A peak is an amplitude
-    /// above both of its neighbours. The mean, at frequency 0, is not one.
+    /// above both of its neighbours, and above what can be rounding: $10^{-14}$ of the largest wave and
+    /// $2 \times 10^{-15}$ of the mean. The mean, at frequency 0, is not one.
     /// </summary>
     /// <remarks>
     /// Noise makes low peaks everywhere, and without a window higher ones beside a wave, up to about a fifth of it. A
     /// trend gives one near frequency 0, so subtract it first. Use Window.Hann, and compare the amplitudes before you
     /// call a peak a wave.
     /// <para>
-    /// A wave can be half of 1 / (length of the recording) away from its peak. Two waves less than 3 / (length of the
-    /// recording) apart, or 6 with FlatTop, can be one peak. Only a longer recording helps.
+    /// A wave can be $1 / (2T)$ away from its peak, for a recording of length $T$. Two waves less than $3 / T$ apart,
+    /// or $6 / T$ with FlatTop, can be one peak. Only a longer recording helps.
     /// </para>
     /// </remarks>
     public (double Frequency, double Amplitude)[] Peaks(int count)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
 
-        // where there is no wave, rounding leaves at most about 1e-15 of the largest amplitude
-        var smallest = 1e-14 * _amplitudes.Max();
+        // where there is no wave, the transform leaves rounding of at most about 1e-15 of the largest wave
+        // the samples are rounded too, by about 1e-16 of the mean, or a few times that if they were worked out in steps
+        var largestWave = _amplitudes.Skip(1).DefaultIfEmpty().Max();
+        var smallest = Math.Max(1e-14 * largestWave, 2e-15 * _amplitudes[0]);
 
         // frequency 0 is the mean and not a wave, so begin at 1
         // a wave halfway between two frequencies can make both equal. Count the first of them, if what follows is lower

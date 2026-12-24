@@ -5,11 +5,13 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// Any number from Min to Max, with no part of the range more likely than another. The two may be equal, and then the
-/// value is always that number.
+/// Any number from $a$ to $b$, with no part of the range more likely than another: the density is $1 / (b - a)$. The
+/// two may be equal, and then the value is always that number.
 /// </summary>
 public sealed record Uniform : IContinuousDistribution
 {
+    /// <param name="min">The lower end of the range, $a$.</param>
+    /// <param name="max">The upper end of the range, $b$.</param>
     public Uniform(double min, double max)
     {
         CheckFinite(min, nameof(min));
@@ -23,11 +25,16 @@ public sealed record Uniform : IContinuousDistribution
         Max = max;
     }
 
+    /// <summary>The lower end of the range, $a$.</summary>
     public double Min { get; }
+
+    /// <summary>The upper end of the range, $b$.</summary>
     public double Max { get; }
 
+    /// <summary>The mean, $(a + b) / 2$.</summary>
     public double Mean => Min + (Max - Min) / 2;
 
+    /// <summary>The variance, $(b - a)^2 / 12$.</summary>
     public double Variance
     {
         get
@@ -43,7 +50,7 @@ public sealed record Uniform : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     /// <exception cref="CalculationException">Min and Max are equal, so there is no density.</exception>
     public double Density(double x)
     {
@@ -58,14 +65,14 @@ public sealed record Uniform : IContinuousDistribution
         return 1 / (Max - Min);
     }
 
-    /// <summary>The log of the density at x, which is minus infinity outside the range.</summary>
+    /// <summary>The log of the density at $x$, which is minus infinity outside the range.</summary>
     /// <exception cref="CalculationException">Min and Max are equal, so there is no density.</exception>
     public double LogDensity(double x) => Math.Log(Density(x));
 
     /// <inheritdoc cref="Normal.LogDensity(Dual)" />
     public Dual LogDensity(Dual x) => WithSlope(x, LogDensity(x.Value), 0);
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x < Min) return 0;
@@ -75,7 +82,7 @@ public sealed record Uniform : IContinuousDistribution
         return (x - Min) / (Max - Min);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x < Min) return 1;
@@ -85,8 +92,8 @@ public sealed record Uniform : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. From 2 to 6,
-    /// Quantile(0.25) is 3.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. From 2 to 6,
+    /// <c>Quantile(0.25)</c> is 3.
     /// </summary>
     /// <param name="probability">From 0 to 1. 0 gives Min and 1 gives Max.</param>
     public double Quantile(double probability)

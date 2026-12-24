@@ -193,8 +193,8 @@ int[] counts = [1, 0, 3, 2, 5];
 | In Covary, eigenvalues of a symmetric or Hermitian matrix, also of two matrices, come largest first | `a.Evd().EigenValues` is 2.38, 4.62 | `np.linalg.eigvalsh(a)` is 2.38, 4.62 | `SymmetricEigen<double>.Factorize(a).Values` is 4.62, 2.38 |
 | In Covary, right singular vectors are the columns, and not the rows | `tall.Svd().VT` | `np.linalg.svd(tall)[2]` | `Svd<double>.Factorize(tall).RightVectors` |
 | Coefficients of a polynomial start with the constant in Covary and Math.NET, and with the highest power in `np.roots`. Here 6 - 5x + x^2 | `FindRoots.Polynomial([6, -5, 1])` is 3, 2 | `np.roots([6, -5, 1])` is 0.50, 0.33 | `new Polynomial(6, -5, 1).ComplexRoots()` is 2, 3 |
-| Mann-Whitney. SciPy uses a normal curve with ties, or if both groups have more than 8 values. Covary counts exactly up to 10,000 pairs | None | `stats.mannwhitneyu(values, y).pvalue` is 0.124 | `HypothesisTest.MannWhitney(values, y).PValue` is 0.118 |
-| Kendall's test with ties. SciPy uses a normal curve, which can give far too little. Covary shuffles | None | `stats.kendalltau([0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1]).pvalue` is 0.025 | `HypothesisTest.Kendall([0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1], new Random(1)).PValue` is 0.1 |
+| Mann-Whitney. SciPy uses a normal curve with ties, or if both groups have more than 8 values. Covary counts exactly up to 10,000 pairs, unless you pass `PValueMethod.Asymptotic` | None | `stats.mannwhitneyu(values, y).pvalue` is 0.124 | `HypothesisTest.MannWhitney(values, y).PValue` is 0.118 |
+| Kendall's test with ties. SciPy uses a normal curve, which can give far too little. Covary shuffles, unless you pass `PValueMethod.Asymptotic` | None | `stats.kendalltau([0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1]).pvalue` is 0.025 | `HypothesisTest.Kendall([0, 0, 0, 1, 1, 1], [0, 0, 0, 1, 1, 1], new Random(1)).PValue` is 0.1 |
 | Dividing whole numbers, in C# | `1 / 2` is 0 | `1 / 2` is 0.5 | `1 / 2` is 0 |
 | A NaN in the data | `withNaN.Mean()` is NaN | `np.mean(withNaN)` is NaN | `withNaN.Mean()` throws |
 | A matrix from a flat array goes by columns in Math.NET | `Matrix<double>.Build.Dense(2, 2, [1, 2, 3, 4])[0, 1]` is 3 | `np.reshape([1, 2, 3, 4], (2, 2))[0, 1]` is 2 | `Matrix<double>.From([[1, 2], [3, 4]])[0, 1]` is 2 |
@@ -224,12 +224,13 @@ There is no language for models. You write the log density as a function, up to 
 | draw | `pm.sample(1000, tune=1000)` | `model.sample(iter_sampling=1000)` | `Nuts.Sample(p => Gradient.ByReverseMode(LogDensity, p), initial, initialSpread, new Random(1))` |
 | a table of the unknowns | `az.summary(draws)` | `fit.summary()` | `draws.ToString()` |
 | the draws of one unknown | `draws.posterior["spread"]` | `fit.stan_variable("spread")` | `draws.Values(p => p[0])` |
-| shorter steps | `target_accept=0.99` | `adapt_delta=0.99` | done by itself, if a step diverged |
+| shorter steps | `target_accept=0.99` | `adapt_delta=0.99` | `targetAcceptance: 0.99` |
 
 What differs without an error:
 
 - **A limit** adds the log of its derivative by itself, as in Stan. So do not add it to the log density.
 - **Divergences** are a warning there, and the numbers are given. Here `Mean`, `Quantile` and `Probability` throw. `Values` still gives the draws.
+- **`targetAcceptance`** is 0.95 unless you say otherwise, and theirs is 0.8. The shorter steps take longer, and diverge less often.
 - **`initialSpread`** says how far apart the chains start. Stan starts between -2 and 2, whatever the units, once limits are removed.
 - **The covariance** of the unknowns is learnt whole, as with `metric="dense_e"` in Stan, and not only the variances.
 

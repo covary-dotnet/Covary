@@ -4,14 +4,16 @@ using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// How the covariance of a sample varies from one sample to the next. For n points from a
-/// <see cref="MultivariateNormal"/>, (n - 1) * the sample covariance is a Wishart(n - 1, covariance).
+/// How the covariance of a sample varies from one sample to the next. For $n$ points from a
+/// <see cref="MultivariateNormal"/> with the covariance $\Sigma$, and a sample covariance $S$, $(n - 1) S$ is a Wishart
+/// with $n - 1$ degrees of freedom and the scale $\Sigma$. If the two halves of a matrix differ by rounding, it takes
+/// their mean, as MultivariateNormal does.
 /// </summary>
 /// <remarks>
-/// With one row, it is a <see cref="ChiSquared"/> times the variance.
-/// The parameters are those of SciPy. Some books, and the programs BUGS and JAGS, ask for the inverse of this scale, so
-/// compare the mean: here it is degreesOfFreedom * scale.
-/// For the posterior of an unknown covariance, use an <see cref="InverseWishart"/>.
+/// With one row, it is a <see cref="ChiSquared"/> times the variance. The parameters are those of SciPy. Some books,
+/// and the programs BUGS and JAGS, ask for the inverse of this scale, so compare the mean: here it is $\nu V$, for
+/// $\nu$ degrees of freedom and a scale $V$. For the posterior of an unknown covariance, use an
+/// <see cref="InverseWishart"/>.
 /// </remarks>
 public sealed class Wishart
 {
@@ -20,30 +22,31 @@ public sealed class Wishart
     private readonly Cholesky<double> _root;
 
     /// <param name="degreesOfFreedom">
-    /// Above p - 1, for a scale with p rows. With fewer points, every draw would be singular, and close to p - 1 many
-    /// are, apart from rounding. It need not be whole.
+    /// Above $p - 1$, for a scale with $p$ rows. With fewer points, every draw would be singular, and close to $p - 1$
+    /// many are, apart from rounding. It need not be whole.
     /// </param>
     /// <param name="scale">The covariance of the points, symmetric and positive definite.</param>
     /// <exception cref="CalculationException">The scale is not positive definite, to within rounding.</exception>
     public Wishart(double degreesOfFreedom, Matrix<double> scale)
     {
-        _root = Cholesky<double>.Factorize(scale, nameof(scale));
+        _scale = MeanOfHalves(scale, nameof(scale));
+        _root = Cholesky<double>.Factorize(_scale, nameof(scale));
         CheckDegrees(degreesOfFreedom, scale.Rows, nameof(degreesOfFreedom));
 
         _degreesOfFreedom = degreesOfFreedom;
-        _scale = scale.Copy();
     }
 
+    /// <summary>The mean, $\nu V$.</summary>
     public Matrix<double> Mean => _degreesOfFreedom * _scale;
 
-    /// <summary>The log of the density at x, spread over the entries on and below its diagonal.</summary>
+    /// <summary>The log of the density at $x$, spread over the entries on and below its diagonal.</summary>
     /// <param name="x">Symmetric and positive definite, with the size of the scale.</param>
-    /// <exception cref="CalculationException">x is not positive definite, to within rounding.</exception>
+    /// <exception cref="CalculationException">$x$ is not positive definite, to within rounding.</exception>
     public double LogDensity(Matrix<double> x)
     {
         CheckSquare(x, _scale.Rows, nameof(x));
 
-        return LogDensity(_degreesOfFreedom, _root, Cholesky<double>.Factorize(x, nameof(x)));
+        return LogDensity(_degreesOfFreedom, _root, Cholesky<double>.Factorize(MeanOfHalves(x, nameof(x)), nameof(x)));
     }
 
     /// <summary>Draws a symmetric matrix.</summary>

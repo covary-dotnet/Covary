@@ -3,7 +3,7 @@ using Covary.Plots.Rendering;
 namespace Covary.Plots;
 
 /// <summary>
-/// Several plots in one picture, given row by row: new Figure([a, b], [c]) puts c below a and b, as wide as both
+/// Several plots in one picture, given row by row: <c>new Figure([a, b], [c])</c> puts c below a and b, as wide as both
 /// together. Their frames line up, although their labels have different widths.
 /// </summary>
 /// <remarks>
@@ -12,6 +12,7 @@ namespace Covary.Plots;
 /// </remarks>
 public sealed class Figure
 {
+    /// <param name="rows">The plots of each row, from the top down.</param>
     public Figure(params Plot[][] rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -38,4 +39,12 @@ public sealed class Figure
     /// </summary>
     public string ToSvg(int width = 800, int? height = null) =>
         FigureRenderer.Render(this, width, height ?? 300 * Rows.Count);
+
+    /// <summary>
+    /// Saves the picture of <see cref="ToSvg"/> to a file, such as figure.svg, which a browser can open. A file that is
+    /// already there is replaced.
+    /// </summary>
+    /// <inheritdoc cref="Plot.Save" path="/exception" />
+    public void Save(string path, int width = 800, int? height = null) =>
+        SvgFile.Write(path, () => ToSvg(width, height));
 }

@@ -26,7 +26,7 @@ public sealed class DifferentialEvolution
     private readonly int _maxIterations;
 
     /// <param name="tolerance">
-    /// How close together the candidates must be at the end, as a share of the box in each input. Start with 1e-6.
+    /// How close together the candidates must be at the end, as a share of the box in each input. Start with $10^{-6}$.
     /// </param>
     /// <param name="maxIterations">
     /// The most rounds. Each asks for 5 values of the objective for each input, and at least 20. Two inputs often take
@@ -42,8 +42,8 @@ public sealed class DifferentialEvolution
     }
 
     /// <summary>
-    /// Searches for the lowest value with every input from lower[i] to upper[i]. The same Random seed gives the same
-    /// answer. Running out of rounds does not throw, so check the Reason of the result.
+    /// Searches for the lowest value with every input from <c>lower[i]</c> to <c>upper[i]</c>. The same Random seed
+    /// gives the same answer. Running out of rounds does not throw, so check the Reason of the result.
     /// </summary>
     /// <remarks>
     /// The objective may jump, and may return infinity or NaN where it has no value. With flat steps, as in a cost of

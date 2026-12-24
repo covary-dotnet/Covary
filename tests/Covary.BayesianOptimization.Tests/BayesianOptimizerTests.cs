@@ -1,4 +1,7 @@
+using Covary.Numerics.Calculus;
+using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Sampling;
 using Covary.Numerics.Statistics;
 
 namespace Covary.BayesianOptimization.Tests;
@@ -74,6 +77,7 @@ public class BayesianOptimizerTests
 
         // looking at a prediction, or asking twice, does not change what comes next
         second.Predict([180, 20]);
+        _ = second.ExpectedImprovement;
         second.Suggest();
 
         Assert.Equal(first.Suggest().ToArray(), second.Suggest().ToArray());
@@ -147,6 +151,52 @@ public class BayesianOptimizerTests
         Run(search, x => Math.Pow(6 * x[0] - 2, 2) * Math.Sin(12 * x[0] - 4), tries: 30);
 
         Assert.Equal(-6.02074, search.Best.Score, tolerance: 1e-5);
+    }
+
+    [Fact]
+    public void ExpectedImprovement_WhenSuggestRepeatsAPoint_ShowsThatNothingBetterIsExpected()
+    {
+        // the lowest is -1.2 at 8, in a narrow dip that the first tries miss. The model settles on 0
+        var search = new BayesianOptimizer([0], [10], Goal.Minimize, new PhiloxRandom(seed: 2));
+        double Score(double t) => 0.1 * t - 2 * Math.Exp(-(t - 8) * (t - 8) / 0.1);
+
+        Assert.Null(search.ExpectedImprovement); // the first tries are not chosen by the model
+        Run(search, x => Score(x[0]), tries: 3);
+        Assert.InRange(search.ExpectedImprovement!.Value, 0.01, 1);
+
+        Run(search, x => Score(x[0]), tries: 9);
+        Assert.Equal(0, search.Suggest()[0]);
+        Assert.Equal(0, search.Best.X[0]);
+        Assert.InRange(search.ExpectedImprovement!.Value, 0, 1e-6);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1000)]
+    public void ExpectedImprovement_WhenCompared_IsTheAverageGainInTheUnitsOfTheScore(double unit)
+    {
+        var search = new BayesianOptimizer([0], [10], Goal.Minimize, new Random(1));
+        double[] tried = [0, 2, 5, 7, 10];
+        foreach (var x in tried) search.Observe([x], unit * Math.Sin(x));
+
+        // the average of max(best - score, 0), where low is good and best is the lowest mean at the points tried
+        var best = tried.Min(x => search.Predict([x]).Mean);
+        var (mean, variance) = search.Predict(search.Suggest());
+        var score = Normal.FromVariance(mean, variance);
+        var lowest = Math.Min(mean, best) - 12 * score.StandardDeviation;
+        var expected = Integral.Between(s => (best - s) * score.Density(s), lowest, best);
+
+        Assert.Equal(1, search.ExpectedImprovement!.Value / expected, tolerance: 1e-6);
+    }
+
+    [Fact]
+    public void ExpectedImprovement_WhenEveryScoreIsEqual_IsNull()
+    {
+        var search = new BayesianOptimizer([0], [1], Goal.Maximize, new Random(1));
+
+        Run(search, _ => 5, tries: 5);
+
+        Assert.Null(search.ExpectedImprovement);
     }
 
     [Fact]

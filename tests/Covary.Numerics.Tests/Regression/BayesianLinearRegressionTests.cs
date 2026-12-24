@@ -278,6 +278,130 @@ public class BayesianLinearRegressionTests
         Assert.Equal(-5.36189309207805, left[12], 1e-10);
     }
 
+    [Theory]
+    [InlineData(500, -14.5527374124042)]
+    [InlineData(1000, -15.2558601526505)]
+    public void LeaveOneOut_WhenThePriorDoesNotFitTheOthers_CountsTheirLargeNoise(double far, double expected)
+    {
+        // here the far point makes a noise above 1 less than e^-30 as likely, and without it that is the likeliest
+        // expected values from mpmath, as above
+        double[] x = [.. Enumerable.Range(1, 20), far];
+        double[] y = [.. x.Select((value, i) => 8 * value + 0.1 * (i % 3 - 1))];
+
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(0, 0.5)).LeaveOneOut();
+
+        Assert.Equal(expected, left[20], 1e-10);
+    }
+
+    [Theory]
+    [InlineData(3, 1e6, 1, -13.0740280376342)]
+    [InlineData(6, 1e6, 1, -11.5619250804918)]
+    [InlineData(6, 1e8, 1, -16.1670989218584)]
+    [InlineData(6, 1e6, 1e-5, -0.0505309430780938)]
+    [InlineData(6, 130, 1e-3, 4.32027371877632)]
+    [InlineData(6, 1000, 1e-5, 6.86090673291143)]
+    public void LeaveOneOut_WhenAPointIsVeryFar_AgreesWithMpmath(int near, double far, double scale, double expected)
+    {
+        double[] errors = [0.1, -0.2, 0.1, 0, 0.2, -0.1, 0.1];
+        double[] x = [.. Enumerable.Range(1, near), far];
+        double[] y = [.. x.Select((value, i) => 2 * value + scale * errors[i])];
+
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(2, 1)).LeaveOneOut();
+
+        Assert.Equal(expected, left[near], 1e-10);
+    }
+
+    [Theory]
+    [InlineData(0.1, -101.773240294878)]
+    [InlineData(1e-3, -134.009445425097)]
+    [InlineData(1e-5, -166.245636847062)]
+    public void LeaveOneOut_WhenAPointIsFarAboveTheLine_AgreesWithMpmath(double scale, double expected)
+    {
+        // one point is 10,000 above the others, whose own errors are up to 1e9 times smaller
+        double[] errors = [0.1, -0.2, 0.1, 0, 0.2, -0.1, 0.1, 0.1, -0.2, 0.1];
+        double[] y = [.. errors.Select((error, i) => 2 * (i + 1) + scale * error + (i == 5 ? 1e4 : 0))];
+
+        double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromVariance(2, 1)).LeaveOneOut();
+
+        Assert.Equal(expected, left[5], 1e-9);
+    }
+
+    [Theory]
+    [InlineData(1, 0, 0)]
+    [InlineData(1, 1e2, 0)]
+    [InlineData(1, 1e3, 0)]
+    [InlineData(12, 0, 0)]
+    [InlineData(12, 1e2, 0)]
+    [InlineData(1, 0, 1e2)]
+    public void LeaveOneOut_WhenThereIsOneInput_AgreesWithAnIntegralOverTheSlope(double slope, double far, double above)
+    {
+        // the evidence of all points over that of the others. A prior of 1 +- 1 does not fit a slope of 12
+        var random = new Random(4);
+        var prior = Normal.FromVariance(1, 1);
+        foreach (var points in new[] { 4, 5, 9 })
+        {
+            double[] x = StandardNormal.Sample(random, points);
+            x[1] += far;
+            double[] y = [.. x.Select(value => 5 + slope * value + 0.3 * StandardNormal.Sample(random))];
+            y[2] += above;
+
+            var left = BayesianLinearRegression.Fit(x, y, prior).LeaveOneOut();
+
+            var all = IntegrateOverSlope(x, y, prior).LogEvidence;
+            for (var i = 0; i < points; i++)
+            {
+                var others = IntegrateOverSlope(Without(x, i), Without(y, i), prior).LogEvidence;
+                Assert.Equal(all - others, left[i], 1e-9);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1, 1e2)]
+    [InlineData(1, 1e4)]
+    [InlineData(1, 1e7)]
+    [InlineData(12, 0)]
+    public void LeaveOneOut_WhenThereAreSeveralInputs_AgreesWithAFitOfTheOthers(double slope, double far)
+    {
+        var random = new Random(5);
+        foreach (var (points, inputs) in new[] { (6, 2), (12, 2), (7, 3), (15, 3), (150, 3) })
+        {
+            var x = Matrix<double>.Create(points, inputs, (_, _) => StandardNormal.Sample(random));
+            x[1, 0] += far;
+            double[] y = [.. Enumerable.Range(0, points).Select(
+                i => 5 + slope * x.Row(i).ToArray().Sum() + 0.3 * StandardNormal.Sample(random))];
+            var priors = Repeat(Normal.FromVariance(1, 1), inputs);
+
+            var fit = BayesianLinearRegression.Fit(x, y, priors);
+            var left = fit.LeaveOneOut();
+
+            for (var i = 0; i < Math.Min(points, 15); i++)
+            {
+                var others = BayesianLinearRegression.Fit(Without(x, i), Without(y, i), priors);
+
+                // at 1e7 the slopes times x are rounded by 1e-9, which counts for more where few points are left
+                Assert.Equal(others.PredictObservation(x.Row(i)).LogDensity(y[i]), left[i], 1e-7);
+                Assert.Equal(fit.LogEvidence - others.LogEvidence, left[i], 1e-7);
+            }
+        }
+    }
+
+    [Fact]
+    public void LeaveOneOut_WhenXAndYChangeAfterTheFit_IsNotAffected()
+    {
+        var x = Matrix<double>.FromColumns([1, 2, 3, 4, 5, 1e6]);
+        double[] y = [2.1, 3.9, 6.2, 7.8, 10.1, 2e6];
+        var fit = BayesianLinearRegression.Fit(x, y, [StandardNormal]);
+        var before = fit.LeaveOneOut();
+
+        x[0, 0] = 100;
+        y[0] = 100;
+
+        AssertClose(before, fit.LeaveOneOut(), 0);
+    }
+
     [Fact]
     public void Fit_WhenThePointsAreOnALine_Throws()
     {
@@ -299,7 +423,8 @@ public class BayesianLinearRegressionTests
 
         // only the last one is off, so the others give it no density
         var oneOff = BayesianLinearRegression.Fit(Hours, [1, 2, 3, 4, 9], prior);
-        Assert.Throws<CalculationException>(oneOff.LeaveOneOut);
+        error = Assert.Throws<CalculationException>(oneOff.LeaveOneOut);
+        Assert.StartsWith("Without point 4", error.Message);
     }
 
     [Fact]
@@ -348,9 +473,9 @@ public class BayesianLinearRegressionTests
         var smallest = x.Zip(y, (a, b) => Math.Pow(b - meanY - closest * (a - meanX), 2)).Sum();
 
         // b = closest + scale * sinh(u) has small steps near the closest slope and reaches a prior of any width
-        const double step = 1.0 / 256;
+        const double step = 1.0 / 512;
         var scale = Math.Sqrt(smallest / spread);
-        var nodes = Enumerable.Range(-30 * 256, 60 * 256).Select(i =>
+        var nodes = Enumerable.Range(-30 * 512, 60 * 512).Select(i =>
         {
             var b = closest + scale * Math.Sinh(i * step);
             var r = smallest + spread * (b - closest) * (b - closest);
@@ -371,6 +496,8 @@ public class BayesianLinearRegressionTests
     }
 
     private static Normal[] Repeat(Normal prior, int count) => [.. Enumerable.Repeat(prior, count)];
+
+    private static double[] Without(double[] values, int index) => [.. values.Where((_, i) => i != index)];
 
     private static Matrix<double> Without(Matrix<double> x, int row) =>
         Matrix<double>.Create(x.Rows - 1, x.Columns, (i, j) => x[i < row ? i : i + 1, j]);

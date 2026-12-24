@@ -7,16 +7,18 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Distributions;
 
 /// <summary>
-/// A value above 0 whose natural log has a normal distribution, such as an income or the size of a grain of sand. It
-/// comes from multiplying many independent factors, as a normal comes from adding many terms.
+/// A value $x$ above 0 whose natural log has a normal distribution, $\log x \sim N(\mu, \sigma^2)$, such as an income
+/// or the size of a grain of sand. It comes from multiplying many independent factors, as a normal comes from adding
+/// many terms.
 /// </summary>
 /// <remarks>
-/// Create it from the distribution of its log: new LogNormal(Normal.FromStandardDeviation(0, 0.5)). A value with a mean
-/// of m and a standard deviation of s has a log with the variance log(1 + (s / m)^2) and the mean
-/// log(m) - variance / 2. For probabilities, about 12 digits are right.
+/// Create it from the distribution of its log: <c>new LogNormal(Normal.FromStandardDeviation(0, 0.5))</c>. A value with
+/// a mean of $m$ and a standard deviation of $s$ has $\sigma^2 = \log(1 + (s / m)^2)$ and
+/// $\mu = \log m - \sigma^2 / 2$. For probabilities, about 12 digits are right.
 /// </remarks>
 public sealed record LogNormal : IContinuousDistribution
 {
+    /// <param name="log">The distribution of the natural log of the value.</param>
     public LogNormal(Normal log)
     {
         ArgumentNullException.ThrowIfNull(log);
@@ -47,18 +49,20 @@ public sealed record LogNormal : IContinuousDistribution
     /// <summary>The distribution of the natural log of the value.</summary>
     public Normal Log { get; }
 
+    /// <summary>The mean, $e^{\mu + \sigma^2 / 2}$.</summary>
     // the average of exp(y), where the log y has mean m and variance v. Completing the square,
     // exp(y) * exp(-(y - m)^2 / (2v)) = exp(m + v / 2) * exp(-(y - m - v)^2 / (2v))
     // which is the bell of another normal, that integrates to 1, times exp(m + v / 2)
     public double Mean => Math.Exp(Log.Mean + Log.Variance / 2);
 
+    /// <summary>The variance, $(e^{\sigma^2} - 1)\,e^{2\mu + \sigma^2}$.</summary>
     // x^2 = exp(2y), and 2y is normal with twice the mean and 4 times the variance
     // variance = average of the squares - square of the average = exp(2m + 2v) - exp(2m + v) = mean^2 * (exp(v) - 1)
     public double Variance => Mean * Mean * ExpMinusOne(Log.Variance);
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     /// <exception cref="CalculationException">The variance is 0, so there is no density.</exception>
     public double Density(double x) => Math.Exp(LogDensity(x));
 
@@ -81,15 +85,15 @@ public sealed record LogNormal : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), (slopeOfLog - 1) / x.Value);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => x <= 0 ? 0 : Log.CumulativeProbability(Math.Log(x));
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x) => x <= 0 ? 1 : Log.ProbabilityAbove(Math.Log(x));
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. Quantile(0.5) is
-    /// exp(Log.Mean), which is below the mean.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it.
+    /// <c>Quantile(0.5)</c> is $e^\mu$, which is below the mean.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

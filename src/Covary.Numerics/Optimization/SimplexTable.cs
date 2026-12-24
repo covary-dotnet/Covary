@@ -315,16 +315,32 @@ internal sealed class SimplexTable
     /// <remarks>
     /// An input that bends the value by h has a unit of its own, 1 / sqrt(h), where it bends the value by 1. By the
     /// factors alone, z in 30000y + 5e-9z would look as large as y.
+    /// <para>
+    /// But the variance of a deposit may be 1e-34, and in x + y + z, with z in a unit of 1e17, x and y would count as
+    /// rounding. So a root of h is taken as at least 1e-8 of the largest one, both in the units that the factors give.
+    /// </para>
     /// </remarks>
     private static double[] FindScales(Matrix<double> table, ReadOnlySpan<double> bends)
     {
-        double[] rows = [.. Enumerable.Repeat(1.0, table.Rows)];
-        double[] units = [.. Enumerable.Repeat(0.0, table.Columns)];
-        for (var j = 0; j < bends.Length; j++)
+        var units = new double[table.Columns];
+        var scales = Balance(table, units);
+        if (bends.IsEmpty) return scales;
+
+        // a bend below 0 is refused later
+        double[] roots = [.. bends.ToArray().Select((bend, j) => Math.Sqrt(Math.Max(0, bend)) * scales[j])];
+        var least = 1e-8 * roots.Max();
+        for (var j = 0; j < units.Length; j++)
         {
-            if (bends[j] > 0) units[j] = Math.Pow(2, -Math.Round(Math.Log2(bends[j]) / 2));
+            if (roots[j] > 0) units[j] = Math.Pow(2, Math.Round(Math.Log2(scales[j] / Math.Max(roots[j], least))));
         }
 
+        return Balance(table, units);
+    }
+
+    /// <summary>Scales for the columns, and then the rows. A unit that is not 0 is the scale of its column.</summary>
+    private static double[] Balance(Matrix<double> table, double[] units)
+    {
+        double[] rows = [.. Enumerable.Repeat(1.0, table.Rows)];
         double[] columns = [.. units.Select(unit => unit > 0 ? unit : 1)];
 
         // the scales of the columns change what the rows need. After 4 rounds, units of 1e-100 are near 1 too

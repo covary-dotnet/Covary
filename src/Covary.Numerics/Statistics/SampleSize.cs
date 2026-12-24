@@ -10,9 +10,9 @@ namespace Covary.Numerics.Statistics;
 /// The sizes are for a sample that turns out as you guessed. Another sample can give a wider interval: for a mean from
 /// 18 values, one in ten is at least 20% wider.
 /// <para>
-/// To notice a difference d between two groups in 80% of studies (a power of 80%), with p below 0.05, each group needs
-/// about 16 * variance / d^2 values. The variance of yes or no answers is share * (1 - share). Before the study, choose
-/// the least d that matters.
+/// To notice a difference $d$ between two groups in 80% of studies (a power of 80%), with $p$ below 0.05, each group
+/// needs about $16 \sigma^2 / d^2$ values, where $\sigma^2$ is the variance. For yes or no answers it is $q (1 - q)$,
+/// where $q$ is the share who say yes. Before the study, choose the least $d$ that matters.
 /// </para>
 /// </remarks>
 public static class SampleSize
@@ -20,7 +20,7 @@ public static class SampleSize
     /// <summary>
     /// The fewest trials for which both ends of <see cref="ConfidenceInterval.ForProportion"/> are within the margin of
     /// the share. For a click rate near 3%, to within half a percentage point,
-    /// ForProportion(margin: 0.005, share: 0.03, confidence: 0.95) is 5,209 visitors.
+    /// <c>ForProportion(margin: 0.005, share: 0.03, confidence: 0.95)</c> is 5,209 visitors.
     /// </summary>
     /// <param name="margin">0.03 for 3 percentage points.</param>
     /// <param name="share">
@@ -28,8 +28,8 @@ public static class SampleSize
     /// </param>
     /// <param name="confidence">Such as 0.95.</param>
     /// <remarks>
-    /// The usual formula, 1.96^2 * share * (1 - share) / margin^2, gives 4,472. It takes both ends to be equally far
-    /// from the share, but for a rare one the upper end is further away.
+    /// The usual formula, $1.96^2 p (1 - p) / m^2$ for a share $p$ and a margin $m$, gives 4,472. It takes both ends to
+    /// be equally far from the share, but for a rare one the upper end is further away.
     /// </remarks>
     /// <exception cref="CalculationException">It is more than an int can hold.</exception>
     public static int ForProportion(double margin, double share, double confidence)
@@ -48,7 +48,7 @@ public static class SampleSize
 
     /// <summary>
     /// The fewest values for which the confidence interval for their mean ends within the margin on each side. For a
-    /// mean to within 2, ForMean(margin: 2, standardDeviation: 10, confidence: 0.95) is 99.
+    /// mean to within 2, <c>ForMean(margin: 2, standardDeviation: 10, confidence: 0.95)</c> is 99.
     /// </summary>
     /// <param name="margin">In the units of the values.</param>
     /// <param name="standardDeviation">

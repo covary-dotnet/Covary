@@ -42,4 +42,4 @@ bottom.FillBetween(riseYears, lower, upper, label: "95% interval for the line", 
 bottom.Function(trend.Predict, years[1], years[^1], label: "Line through the rises", color: PlotColor.Green);
 bottom.Scatter(riseYears, rises, label: "Rise since the year before", color: PlotColor.Blue);
 bottom.LineAtY(line.Slopes[0], label: "Slope of the line above", color: PlotColor.Rust);
-File.WriteAllText("co2.svg", new Figure([top], [bottom]).ToSvg());
+new Figure([top], [bottom]).Save("co2.svg");
