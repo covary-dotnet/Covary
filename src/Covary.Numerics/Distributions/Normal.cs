@@ -58,7 +58,9 @@ public sealed record Normal : IContinuousDistribution
     /// likely.
     /// </summary>
     /// <param name="values">Independent values, at least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static Normal Fit(ReadOnlySpan<double> values)
     {
         // maximum likelihood: multiply the densities of all n values, and take the parameters with the largest product

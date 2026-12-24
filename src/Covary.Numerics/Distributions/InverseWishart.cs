@@ -24,7 +24,10 @@ public sealed class InverseWishart
     /// Above $p - 1$, for a scale with $p$ rows. A larger one keeps the draws closer to the mean.
     /// </param>
     /// <param name="scale">Symmetric and positive definite.</param>
-    /// <exception cref="CalculationException">The scale is not positive definite, to within rounding.</exception>
+    /// <exception cref="CalculationException">
+    /// The scale is not positive definite, or so close to singular that rounding can change an answer by a tenth or
+    /// more, as in <see cref="Cholesky{T}"/>.
+    /// </exception>
     public InverseWishart(double degreesOfFreedom, Matrix<double> scale)
     {
         _scale = MeanOfHalves(scale, nameof(scale));
@@ -51,7 +54,9 @@ public sealed class InverseWishart
 
     /// <summary>The log of the density at $x$, spread over the entries on and below its diagonal.</summary>
     /// <param name="x">Symmetric and positive definite, with the size of the scale.</param>
-    /// <exception cref="CalculationException">$x$ is not positive definite, to within rounding.</exception>
+    /// <exception cref="CalculationException">
+    /// $x$ is not positive definite, or too close to singular, as for the scale.
+    /// </exception>
     public double LogDensity(Matrix<double> x)
     {
         CheckSquare(x, _scale.Rows, nameof(x));

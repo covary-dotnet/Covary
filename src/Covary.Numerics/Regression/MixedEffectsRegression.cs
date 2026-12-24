@@ -133,8 +133,9 @@ public sealed class MixedEffectsRegression
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, or nearly. Or the readings do not scatter
-    /// around the lines of their groups, or the search for how the groups differ does not end.
+    /// An input does not vary, or is a linear combination of the others, or nearly: to within 1e-10 of its standard
+    /// deviation if their slopes vary. Or the readings do not scatter around the lines of their groups, or the search
+    /// for how the groups differ does not end.
     /// </exception>
     public static MixedEffectsRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<string> groups, ReadOnlySpan<int> varyingSlopes)
@@ -219,9 +220,7 @@ public sealed class MixedEffectsRegression
     public double GroupStandardDeviationAt(ReadOnlySpan<double> x)
     {
         // height + slope * x varies by var(height) + 2 * x * cov(height, slope) + x^2 * var(slope)
-        var varied = VaryingPart(PointAt(x));
-
-        return _scalingOfY.UndoSpread(Math.Sqrt(_fit.Variance * varied.Dot(_fit.Spread * varied)));
+        return _scalingOfY.UndoSpread(Math.Sqrt(_fit.Variance) * SpreadAt(PointAt(x)).Norm);
     }
 
     // ----- how sure we are of the line ------
@@ -316,10 +315,9 @@ public sealed class MixedEffectsRegression
         // it misses for three reasons that are independent, so their variances add: its own noise, how far its group
         // is from the average, and the error of the line of an average group
         var point = PointAt(x);
-        var varied = VaryingPart(point);
 
         return IntervalAround(
-            LineAt(point), 1 + varied.Dot(_fit.Spread * varied) + _fit.Qr.Leverage(point), probability);
+            LineAt(point), 1 + SpreadAt(point).SquaredNorm + _fit.Qr.Leverage(point), probability);
     }
 
     /// <summary>
@@ -333,19 +331,21 @@ public sealed class MixedEffectsRegression
     public PredictionInterval PredictionIntervalAt(ReadOnlySpan<double> x, string group, double probability)
     {
         var point = PointAt(x);
-        var varied = VaryingPart(point);
         var number = NumberOf(group);
-        var line = _lines.Lines[number];
+        var svd = _fit.Svds[number];
 
-        // the effect of the group at x is weights * miss, as in EffectOf, where the weights are
-        // S^-1 * T * spread * varied. The readings of the group explain that much of how groups vary there
-        var shared = line.Columns * (_fit.Spread * varied);
-        var weights = _fit.Sums[number].Solve(shared);
-        var unexplained = varied.Dot(_fit.Spread * varied) - weights.Dot(shared);
+        // the effect of the group at x is weights * miss, as in EffectOf, with its U * s * V^T
+        // along V its variance is c^2, and the readings of the group explain s^2 / (1 + s^2) of that. What is not
+        // along V does not show in the readings at all
+        var varied = SpreadAt(point);
+        var c = svd.RightVectors.Transpose() * varied;
+        var weights = svd.LeftVectors * Shrink(c, svd.Values);
+        var unexplained = (varied - svd.RightVectors * c).SquaredNorm
+            + c.ToArray().Zip(svd.Values.ToArray(), (part, s) => part * part / (1 + s * s)).Sum();
 
         // the miss contains the line of an average group as well, so part of the error of that line cancels
         var inputs = point.Length;
-        var used = Vector<double>.Create(inputs, j => weights.Dot(line.Values.Column(j)));
+        var used = Vector<double>.Create(inputs, j => weights.Dot(_lines.Lines[number].Values.Column(j)));
 
         return IntervalAround(
             LineAt(point) + EffectAt(point, number),
@@ -401,6 +401,9 @@ public sealed class MixedEffectsRegression
     private Vector<double> VaryingPart(Vector<double> point) =>
         Vector<double>.Create(_varying.Length, k => point[_varying[k]]);
 
+    /// <summary>The variance of the lines of the groups at a point is the square of the length of this.</summary>
+    private Vector<double> SpreadAt(Vector<double> point) => _fit.Root.Transpose() * VaryingPart(point);
+
     private int NumberOf(string group)
     {
         ArgumentNullException.ThrowIfNull(group);
@@ -416,8 +419,9 @@ public sealed class MixedEffectsRegression
     private Vector<double> EffectOf(int group)
     {
         // the place of its own line, T * (height, slopes), misses that of an average group by effect and noise together
-        // the effect varies with that miss by spread * T^T, and the miss itself by S, so the best guess of the effect
-        // is spread * T^T * S^-1 * miss
+        // the effect varies with that miss by root * (T * root)^T, and the miss itself by S, so the best guess of the
+        // effect is root * (T * root)^T * S^-1 * miss
+        // with T * root = U * s * V^T and S = U * (1 + s^2) * U^T, that is root * V * s / (1 + s^2) * U^T * miss
         // for one height each that is n * ratio / (1 + n * ratio) of the way from the average to the mean of the group:
         // with a ratio of 0.75, a group of 4 goes 3/4 of the way, and one of 400 goes 300/301
         var line = _lines.Lines[group];
@@ -425,8 +429,14 @@ public sealed class MixedEffectsRegression
         var miss = Vector<double>.Create(line.Values.Rows, k =>
             line.Values[k, inputs] - Vector<double>.From(line.Values.Row(k)[..inputs]).Dot(_fit.Coefficients));
 
-        return _fit.Spread * (line.Columns.Transpose() * _fit.Sums[group].Solve(miss));
+        var svd = _fit.Svds[group];
+
+        return _fit.Root * (svd.RightVectors * Shrink(svd.LeftVectors.Transpose() * miss, svd.Values));
     }
+
+    /// <summary>Multiplies each value by s / (1 + s^2).</summary>
+    private static Vector<double> Shrink(Vector<double> values, Vector<double> s) =>
+        Vector<double>.Create(values.Length, k => values[k] * s[k] / (1 + s[k] * s[k]));
 
     // ----- checks ------
 

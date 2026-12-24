@@ -72,7 +72,7 @@ public sealed class Dirichlet
     /// The log of the density of all proportions but the last, which follows from them. For a proportion of 0 it is
     /// infinite if its parameter is below 1, and minus infinity if that is above 1. For both at once it is NaN.
     /// </summary>
-    /// <param name="shares">One for each parameter, at least 0. They add up to 1.</param>
+    /// <param name="shares">One for each parameter, at least 0. They add up to 1, to within $10^{-8}$.</param>
     public double LogDensity(ReadOnlySpan<double> shares)
     {
         if (shares.Length != _parameters.Length)

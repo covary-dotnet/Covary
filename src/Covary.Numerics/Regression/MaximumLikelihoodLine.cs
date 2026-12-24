@@ -77,7 +77,7 @@ internal sealed class MaximumLikelihoodLine
             var roots = Vector<double>.Create(y.Length, i => Math.Sqrt(Math.Max(points[i].Weight, 1e-300)));
             if (Qr<double>.TryFactorize(design.ScaleRows(roots), out _) is not { } qr) break;
 
-            var move = qr.SolveClosest(Vector<double>.Create(y.Length, i => points[i].Residual / roots[i]));
+            var move = qr.SolveOnce(Vector<double>.Create(y.Length, i => points[i].Residual / roots[i]));
             var moves = design * move;
             var change = moves.AsSpan().ToArray().Max(Math.Abs);
 

@@ -15,7 +15,8 @@ namespace Covary.Numerics.Distributions;
 /// -0.5. A shape above 0 (Frechet) has a lowest value, and one below 0 (reversed Weibull) a highest, both at
 /// $\mu - \sigma / \xi$. For the smallest of many values, change all the signs.
 /// <para>
-/// For probabilities, about 12 digits are right, and for the variance about 10.
+/// For probabilities, about 12 digits are right, and for the variance about 10. Next to an end of the range, rounding
+/// $x$ costs some of them.
 /// </para>
 /// </remarks>
 public sealed record GeneralizedExtremeValue : IContinuousDistribution
@@ -45,7 +46,8 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
     /// better 100-year flood. For a shape well above 0, though, that one is too low.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The values do not vary, or have no most likely shape. That happens to about 1 in 10 samples of 10 values.
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size, or have no most likely shape
+    /// between -1 and 10. The second happens to about 1 in 10 samples of 10 values.
     /// </exception>
     public static GeneralizedExtremeValue Fit(ReadOnlySpan<double> values)
     {
@@ -71,7 +73,9 @@ public sealed record GeneralizedExtremeValue : IContinuousDistribution
 
     /// <summary>Fits a Gumbel distribution, with a shape of 0, by maximum likelihood.</summary>
     /// <param name="values">Independent values, each the largest of many. At least two that differ.</param>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary by more than rounding, about $10^{-15}$ of their size.
+    /// </exception>
     public static GeneralizedExtremeValue FitGumbel(ReadOnlySpan<double> values)
     {
         // if x has a Gumbel distribution, exp(-x) has a Weibull distribution with a shape of 1 / scale

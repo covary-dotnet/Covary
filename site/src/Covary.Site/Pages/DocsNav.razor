@@ -52,13 +52,14 @@
     // the scrollbar shows only under the mouse, or it would flash on each page, where the script scrolls the tree
     private const string Tree =
         "text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 " +
-        "md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[scrollbar-width:thin] " +
+        "md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[overflow-anchor:none] md:[scrollbar-width:thin] " +
         "md:[scrollbar-color:transparent_transparent] md:hover:[scrollbar-color:var(--color-line)_transparent] " +
         "md:details-content:[content-visibility:visible]";
 
-    // the one that is current keeps its weight, so no word changes width
+    // the one that is current keeps its weight, so no word changes width. No name takes two lines, as some would in a
+    // wider font that stands in until Inter arrives, and then the tree would move
     private const string Link =
-        "block rounded-box px-3 py-2 no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";
+        "block rounded-box px-3 py-2 whitespace-nowrap no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";
 
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
