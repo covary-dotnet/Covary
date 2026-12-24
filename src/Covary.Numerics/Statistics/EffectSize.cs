@@ -31,7 +31,10 @@ public readonly record struct EffectSize(double Value, ConfidenceInterval Interv
     /// is 4% less for two groups of 10.
     /// </para>
     /// </remarks>
-    /// <exception cref="CalculationException">Neither group varies, or far too little to compare them.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group. Or they vary far too
+    /// little for how far apart they are.
+    /// </exception>
     public static EffectSize CohensD(ReadOnlySpan<double> first, ReadOnlySpan<double> second, double confidence)
     {
         CheckInsideZeroToOne(confidence, nameof(confidence));

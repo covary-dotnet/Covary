@@ -130,8 +130,8 @@ public sealed class BayesianLinearRegression
     /// out.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The points lie on a line, to within 1e-15 of its terms, so nothing shows the size of the noise. Or one prior is
-    /// so wide that rounding hides the other inputs.
+    /// The points lie on a line, to within about 1e-15 of $y$ and of the line of the prior means, so nothing shows the
+    /// size of the noise. Or one prior is so wide that rounding hides the other inputs.
     /// </exception>
     public static BayesianLinearRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<Normal> slopes)
