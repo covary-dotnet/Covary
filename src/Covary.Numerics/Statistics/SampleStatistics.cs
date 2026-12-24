@@ -13,8 +13,8 @@ namespace Covary.Numerics.Statistics;
 /// </remarks>
 public static class SampleStatistics
 {
-    // T can be any kind of number, such as int for dice or double for heights. The maths is always done in doubles,
-    // and double.CreateChecked turns a value into one
+    // T can be any kind of number, such as int for dice or double for heights. The maths is done in doubles, once
+    // Distance has turned the values into them
     extension<T>(ReadOnlySpan<T> values) where T : INumber<T>
     {
         /// <summary>The arithmetic mean, or average.</summary>
@@ -107,9 +107,10 @@ public static class SampleStatistics
             // covariance = sum_i((x_i - mean_x) * (y_i - mean_y)) / (n - 1), with n - 1 as in SampleVariance
             // a pair adds to the sum when x and y are on the same side of their means, and takes away on opposite sides
             // so it is positive if they tend to rise together, and negative if one falls as the other rises
-            var meanX = Mean(x, nameof(x));
-            var meanY = Mean(y, nameof(y));
-            var (sum, totalX, totalY) = SumProducts(x, y, meanX, meanY);
+            var (originX, originY) = (FirstOrZero(x), FirstOrZero(y));
+            var meanX = MeanAbove(originX, x, nameof(x));
+            var meanY = MeanAbove(originY, y, nameof(y));
+            var (sum, totalX, totalY) = SumProducts(x, y, originX, originY, meanX, meanY);
 
             // the totals are only 0 if the means did not round, as in SumOfSquares
             sum -= totalX * totalY / x.Length;
@@ -124,7 +125,8 @@ public static class SampleStatistics
         /// when $x$ decides $y$ exactly.
         /// </summary>
         /// <exception cref="CalculationException">
-        /// $x$ or $y$ does not vary: its standard deviation is at most 1e-15 of its mean.
+        /// $x$ or $y$ does not vary: its standard deviation is at most 1e-15 of its mean, or for decimal at most
+        /// 1e-27 of its mean or of 1. A long and other large whole numbers do not round, so they only have to differ.
         /// </exception>
         public double Correlation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
@@ -133,9 +135,9 @@ public static class SampleStatistics
             var deviationY = Math.Sqrt(SumOfSquares(y, nameof(y)) / (y.Length - 1));
 
             // a constant gives 0 / 0, and cannot show whether there is a relationship
-            if (Rounding.IsOnlyRounding(deviationX, x.Mean()))
+            if (IsOnlyRounding<T>(deviationX, x.Mean()))
                 throw new CalculationException("x does not vary enough to have a correlation");
-            if (Rounding.IsOnlyRounding(deviationY, y.Mean()))
+            if (IsOnlyRounding<TY>(deviationY, y.Mean()))
                 throw new CalculationException("y does not vary enough to have a correlation");
 
             // correlation = covariance / (deviation_x * deviation_y), where the units cancel
@@ -210,7 +212,51 @@ public static class SampleStatistics
         return ranks;
     }
 
-    private static double Mean<T>(ReadOnlySpan<T> values, string name) where T : INumber<T>
+    /// <summary>How far a value is above the origin, as a double.</summary>
+    private static double Distance<T>(T value, T origin) where T : INumber<T>
+    {
+        // the origin is 0 for these
+        if (FitsInDouble<T>()) return double.CreateChecked(value);
+
+        // 639000000000000100 and 639000000000000200 are the same double, or 128 apart. A long and a decimal have more
+        // digits than a double, so subtract first, and 100 is exact
+        // with different signs that could overflow, and no digits cancel anyway
+        if (T.IsNegative(value) != T.IsNegative(origin))
+            return double.CreateChecked(value) - double.CreateChecked(origin);
+
+        // the smaller from the larger, because a ulong has no numbers below 0
+        return value >= origin ? double.CreateChecked(value - origin) : -double.CreateChecked(origin - value);
+    }
+
+    /// <summary>
+    /// Where to measure the distances from: the first value. For a double it is 0, because a double minus another can
+    /// round, and 0 leaves it as it is.
+    /// </summary>
+    private static T FirstOrZero<T>(ReadOnlySpan<T> values) where T : INumber<T> =>
+        FitsInDouble<T>() || values.IsEmpty ? T.Zero : values[0];
+
+    /// <summary>Whether a double holds every value of T, for the usual types. The others take the longer way.</summary>
+    private static bool FitsInDouble<T>() where T : INumber<T>
+    {
+        // the compiler works this out for each T, and leaves the other branch out
+        return typeof(T) == typeof(double) || typeof(T) == typeof(float)
+            || typeof(T) == typeof(Half) || typeof(T) == typeof(int);
+    }
+
+    /// <summary>Rounding.IsOnlyRounding for any kind of number.</summary>
+    private static bool IsOnlyRounding<T>(double deviation, double mean) where T : INumber<T>
+    {
+        if (FitsInDouble<T>()) return Rounding.IsOnlyRounding(deviation, mean);
+
+        // a decimal has 28 digits, and at most 28 of them after the point. Whole numbers do not round
+        return deviation <= (T.Zero is decimal ? 1e-27 * Math.Max(1, Math.Abs(mean)) : 0);
+    }
+
+    private static double Mean<T>(ReadOnlySpan<T> values, string name) where T : INumber<T> =>
+        MeanAbove(T.Zero, values, name);
+
+    /// <summary>How far the mean of the values is above the origin.</summary>
+    private static double MeanAbove<T>(T origin, ReadOnlySpan<T> values, string name) where T : INumber<T>
     {
         CheckValues(values, name);
 
@@ -218,9 +264,9 @@ public static class SampleStatistics
         // so start from the first value, and add the average distance to the values
         // when the first is far from the rest, as in 1e6, 0.1, 0.1, ..., those distances are large and round too
         // distances from the true mean average to 0, so any average that is left is an error, and is added back
-        var first = double.CreateChecked(values[0]);
-        var estimate = first + SumDistances(values, first).Total / values.Length;
-        var mean = estimate + SumDistances(values, estimate).Total / values.Length;
+        var first = Distance(values[0], origin);
+        var estimate = first + SumDistances(values, origin, first).Total / values.Length;
+        var mean = estimate + SumDistances(values, origin, estimate).Total / values.Length;
         CheckNoOverflow(mean, name);
 
         return mean;
@@ -229,7 +275,8 @@ public static class SampleStatistics
     private static double SumOfSquares<T>(ReadOnlySpan<T> values, string name) where T : INumber<T>
     {
         // distances from the mean always add up to 0, as those above cancel those below. Squares cannot cancel
-        var (total, sum) = SumDistances(values, Mean(values, name));
+        var origin = FirstOrZero(values);
+        var (total, sum) = SumDistances(values, origin, MeanAbove(origin, values, name));
 
         // a mean that rounded by e adds n * e^2 to the sum, and makes the distances add up to n * e and not 0
         // the mean of 1e16 and 1e16 + 2 rounds to 1e16. The distances are 0 and 2, and 0 + 4 - 2^2 / 2 = 2 is right
@@ -239,8 +286,8 @@ public static class SampleStatistics
         return sum;
     }
 
-    /// <summary>The sum of the distances from a number to the values, and the sum of their squares.</summary>
-    private static (double Total, double Squares) SumDistances<T>(ReadOnlySpan<T> values, double from)
+    /// <summary>The sum of the distances from origin + from to the values, and the sum of their squares.</summary>
+    private static (double Total, double Squares) SumDistances<T>(ReadOnlySpan<T> values, T origin, double from)
         where T : INumber<T>
     {
         // every addition rounds, and one after another, the first of a million values goes through a million of them
@@ -249,8 +296,8 @@ public static class SampleStatistics
         if (values.Length > 64)
         {
             var half = values.Length / 2;
-            var left = SumDistances(values[..half], from);
-            var right = SumDistances(values[half..], from);
+            var left = SumDistances(values[..half], origin, from);
+            var right = SumDistances(values[half..], origin, from);
 
             return (left.Total + right.Total, left.Squares + right.Squares);
         }
@@ -258,7 +305,7 @@ public static class SampleStatistics
         var (total, squares) = (0.0, 0.0);
         foreach (var value in values)
         {
-            var distance = double.CreateChecked(value) - from;
+            var distance = Distance(value, origin) - from;
             total += distance;
             squares += distance * distance;
         }
@@ -268,7 +315,7 @@ public static class SampleStatistics
 
     /// <summary>The sum of distance_x * distance_y over the pairs, and the sums of both distances.</summary>
     private static (double Products, double TotalX, double TotalY) SumProducts<TX, TY>(
-        ReadOnlySpan<TX> x, ReadOnlySpan<TY> y, double fromX, double fromY)
+        ReadOnlySpan<TX> x, ReadOnlySpan<TY> y, TX originX, TY originY, double fromX, double fromY)
         where TX : INumber<TX>
         where TY : INumber<TY>
     {
@@ -276,8 +323,8 @@ public static class SampleStatistics
         if (x.Length > 64)
         {
             var half = x.Length / 2;
-            var left = SumProducts(x[..half], y[..half], fromX, fromY);
-            var right = SumProducts(x[half..], y[half..], fromX, fromY);
+            var left = SumProducts(x[..half], y[..half], originX, originY, fromX, fromY);
+            var right = SumProducts(x[half..], y[half..], originX, originY, fromX, fromY);
 
             return (left.Products + right.Products, left.TotalX + right.TotalX, left.TotalY + right.TotalY);
         }
@@ -285,8 +332,8 @@ public static class SampleStatistics
         var (products, totalX, totalY) = (0.0, 0.0, 0.0);
         for (var i = 0; i < x.Length; i++)
         {
-            var distanceX = double.CreateChecked(x[i]) - fromX;
-            var distanceY = double.CreateChecked(y[i]) - fromY;
+            var distanceX = Distance(x[i], originX) - fromX;
+            var distanceY = Distance(y[i], originY) - fromY;
             products += distanceX * distanceY;
             totalX += distanceX;
             totalY += distanceY;
