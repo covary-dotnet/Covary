@@ -203,6 +203,7 @@ public class ExponentialSmoothingTests
     [InlineData(1e100, 0)]
     [InlineData(-1, 0)]
     [InlineData(1, 1e6)]
+    [InlineData(1, -1e10)]
     public void Fit_WhenTheUnitsChange_GivesTheSameForecast(double scale, double shift)
     {
         var plain = ExponentialSmoothing.Fit(Visitors, period: 4);
@@ -213,6 +214,55 @@ public class ExponentialSmoothingTests
 
         Assert.Equal(plain.Predict(5), (other.Predict(5) - shift) / scale, 1e-3);
         Assert.Equal(expected.Upper - expected.Lower, (actual.Upper - actual.Lower) / Math.Abs(scale), 1e-3);
+    }
+
+    [Theory]
+    [InlineData(1, 1e10)]
+    [InlineData(1, -1e13)]
+    [InlineData(4, 1e10)]
+    [InlineData(4, -1e13)]
+    public void Fit_WhenALargeConstantIsAdded_AddsItToTheForecastOnly(int period, double constant)
+    {
+        // whole numbers, so that the sums are exact. Half of the series rise, and all have a season of the period
+        var random = new Random(1);
+        for (var trial = 0; trial < 8; trial++)
+        {
+            double[] values =
+                [.. Enumerable.Range(0, 20).Select(i => trial % 2 * 3 * i + 5 * (i % period) + random.Next(12))];
+
+            var plain = Fit(values);
+            var moved = Fit([.. values.Select(value => value + constant)]);
+
+            Assert.Equal(plain.Trend, moved.Trend);
+            Assert.Equal(plain.Residuals.ToArray(), moved.Residuals.ToArray());
+            Assert.All([1, 2, 7], step => Assert.Equal(plain.Predict(step), moved.Predict(step) - constant, 0.01));
+
+            var expected = plain.PredictionIntervalForSum(3, 0.9);
+            var actual = moved.PredictionIntervalForSum(3, 0.9);
+            Assert.Equal(expected.Lower, actual.Lower - 3 * constant, 0.02);
+            Assert.Equal(expected.Upper, actual.Upper - 3 * constant, 0.02);
+        }
+
+        ExponentialSmoothing Fit(double[] values) =>
+            period == 1 ? ExponentialSmoothing.Fit(values) : ExponentialSmoothing.Fit(values, period);
+    }
+
+    [Theory]
+    [InlineData(0, 100, 3e-10, 3e-11)] // the sums round, by a share of the range
+    [InlineData(1e10, 0, 3e-5, 3e-6)] // neighbours of 1e10 are 2e-6 apart, so the values are rounded already
+    [InlineData(-1e10, 0, 3e-5, 3e-6)]
+    [InlineData(1e10, 100, 3e-5, 3e-6)]
+    public void Fit_WhenTheScatterIsOnlyRounding_Refuses(double first, double rise, double real, double rounding)
+    {
+        // a line with a scatter to both sides in turn, or a level if there is no rise
+        double[] Values(double scatter) =>
+            [.. Enumerable.Range(0, 11).Select(i => first + rise * i / 10 + (i % 2 == 0 ? scatter : -scatter))];
+
+        var fit = ExponentialSmoothing.Fit(Values(real));
+
+        Assert.Equal(rise / 10, fit.Trend, 1e-4);
+        Assert.Equal(real, Math.Sqrt(fit.Residuals.SquaredNorm / 11), 0.2 * real);
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(Values(rounding)));
     }
 
     [Fact]
@@ -239,7 +289,8 @@ public class ExponentialSmoothingTests
         var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, period: 12));
 
         Assert.Contains("no errors to learn from", error.Message);
-        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([5, 5, 5, 5, 5]));
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([0, 0, 0, 0, 0]));
+        Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit([1e10, 1e10, 1e10, 1e10, 1e10]));
     }
 
     [Fact]

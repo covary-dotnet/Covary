@@ -24,9 +24,13 @@ public sealed class ExponentialSmoothing
     // the time grows with the cube of the period
     private const int LongestPeriod = 60;
 
-    // misses below this share of the values are only rounding
+    // misses below this share of the range of the values are only rounding in the sums here
     private const double SmallestShare = 1e-12;
 
+    // a double is stored to within 1.1e-16 of its size, and the caller may have rounded a few times
+    private const double RoundingOfValues = 1e-15;
+
+    private readonly double _first; // levels are measured from here
     private readonly Weights _weights;
     private readonly Smoothed _smoothed;
     private readonly double _deviation;
@@ -35,8 +39,9 @@ public sealed class ExponentialSmoothing
     // Akaike's information criterion for small samples (AICc): lower is better
     private readonly double _criterion;
 
-    private ExponentialSmoothing(Smoothed smoothed, Weights weights, int weightsFitted)
+    private ExponentialSmoothing(double first, Smoothed smoothed, Weights weights, int weightsFitted)
     {
+        _first = first;
         _smoothed = smoothed;
         _weights = weights;
         Residuals = smoothed.Misses;
@@ -100,13 +105,17 @@ public sealed class ExponentialSmoothing
                 $"At least {fewest} values are required, but there are {values.Length}", nameof(values));
         CheckNoGaps(values, period);
 
+        // a constant added to every value only moves the level, so measure from the first value. Otherwise the misses
+        // of a counter near 1e10 would be small differences of large numbers, with few digits left
+        var first = values[0];
+        var series = Vector<double>.From(values) - first;
+
         // a trend is two more unknowns: how fast the series rises at first, and a weight. Forecasts of a series that
         // has none are worse with it, so it has to earn its place
-        var series = Vector<double>.From(values);
-        var level = FitWeights(series, period, hasTrend: false);
+        var level = FitWeights(series, first, period, hasTrend: false);
         if (values.Length < period + 7) return level; // too few to judge a trend by: AICc would divide by 0
 
-        var trend = FitWeights(series, period, hasTrend: true);
+        var trend = FitWeights(series, first, period, hasTrend: true);
 
         return trend._criterion < level._criterion ? trend : level;
     }
@@ -123,14 +132,14 @@ public sealed class ExponentialSmoothing
         }
     }
 
-    private static ExponentialSmoothing FitWeights(Vector<double> values, int period, bool hasTrend)
+    private static ExponentialSmoothing FitWeights(Vector<double> values, double first, int period, bool hasTrend)
     {
         var hasSeason = period > 1;
 
         // with weights of 0 nothing is learned on the way: a regression with a line and a mean for each month
         var regression = Smooth(values, period, hasTrend, new Weights(0, 0, 0));
-        var size = values.AsSpan().ToArray().Max(Math.Abs);
-        if (regression.Misses.Norm <= SmallestShare * size * Math.Sqrt(values.Length))
+        var rounding = SmallestShare * values.AsSpan().ToArray().Max(Math.Abs) + RoundingOfValues * Math.Abs(first);
+        if (regression.Misses.Norm <= rounding * Math.Sqrt(values.Length))
             throw new CalculationException(
                 "The values never change, or follow a line and a season exactly, so there are no errors to learn from");
 
@@ -159,7 +168,7 @@ public sealed class ExponentialSmoothing
         var weights = new Weights(best[0], best[1], best[2]);
         var weightsFitted = 1 + (hasTrend ? 1 : 0) + (hasSeason ? 1 : 0);
 
-        return new ExponentialSmoothing(Smooth(values, period, hasTrend, weights), weights, weightsFitted);
+        return new ExponentialSmoothing(first, Smooth(values, period, hasTrend, weights), weights, weightsFitted);
     }
 
     /// <summary>Finds the start that suits the values best, and follows them from there.</summary>
@@ -192,7 +201,7 @@ public sealed class ExponentialSmoothing
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(step, 1);
 
-        return _smoothed.End.Forecast(step);
+        return _first + _smoothed.End.Forecast(step);
     }
 
     /// <summary>The range where the value this many steps after the last one falls with this probability.</summary>
