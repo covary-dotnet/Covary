@@ -11,15 +11,17 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="QuickCheck" Version="[0.6.0]" /> <!-- for the rules, see Shared/Rules.cs -->
   </ItemGroup>
 
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Every test project checks that each public type of its package has a summary. -->
+  <!-- Every test project checks that each public type of its package has a summary, and can draw hard problems. -->
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)SummaryTests.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" LinkBase="Shared" />
   </ItemGroup>
 
 </Project>
