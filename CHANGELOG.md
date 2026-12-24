@@ -28,6 +28,7 @@ The first version, for .NET 10.
 **Covary.GaussianProcesses**
 
 - Fit a curve through noisy readings, each with its own standard error if you know it, and see how uncertain it is at each point.
+- With a Matern kernel and one input, fit tens of thousands of readings exactly in less than a second.
 - Smooth, rough, repeating and straight-line kernels, that you can add and multiply, for one input or several.
 - Training that finds the settings from the data, from one start or several, and a check of whether the curve misses a pattern.
 
