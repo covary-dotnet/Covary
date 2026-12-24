@@ -10,17 +10,11 @@ namespace Covary.Numerics.Tests.Sampling;
 /// with the model that it is given, and needs no known answer.
 /// </summary>
 /// <remarks>
-/// Draw the unknowns from the prior, and data from them. Among all the unknowns that could have led to these data, the
-/// true ones are then just another draw from the posterior. So among 100 draws of a right sampler, the rank of the true
-/// value is equally likely to be any of the 101 places, and over many data sets the ranks are uniform.
+/// Draw the unknowns from the prior, and data from them. Given the data, the true unknowns are just another draw from
+/// the posterior. So their rank among 100 draws of a right sampler is equally likely to be any of the 101 places.
 /// <para>
-/// A sampler that ignores the data and draws from the prior passes that. So the log likelihood is ranked too (Modrak
-/// and others, 2023): the true unknowns fit their own data better than draws from the prior do.
-/// </para>
-/// <para>
-/// With 1,000 data sets, 19 of 20 runs find draws that are all off by a fifth of a standard deviation, or 20% too close
-/// together. An error of half that size mostly stays hidden, and so does one that is only in the tails, or that comes
-/// with a few data sets.
+/// With 1,000 data sets, 19 of 20 runs find draws that are all off by a fifth of a standard deviation. Half of that
+/// mostly stays hidden, and so does an error that is only in the tails, or in a few data sets.
 /// </para>
 /// </remarks>
 internal sealed class Calibration
@@ -100,6 +94,8 @@ internal sealed class Calibration
             .Select(k => Vector<double>.Create(truth.Length, i => values[i][k * gap]))
             .ToArray();
 
+        // a sampler that ignores the data and draws from the prior has uniform ranks too. So rank the log likelihood as
+        // well (Modrak and others, 2023): the true unknowns fit their own data better than draws from the prior do
         double[] ranks =
         [
             .. unknowns.Select(i => RankOf(truth[i], kept.Select(p => p[i]), random)),
@@ -197,13 +193,8 @@ internal sealed class Calibration
         var first = Array.FindIndex(_dataSets, data => data.Refusal is not null);
         var refusal = first < 0 ? "" : $", the first of them data set {first + 1}: {_dataSets[first].Refusal}";
 
-        // a few data sets with a stuck chain show here. If every one is a little off, this one is as good as any
-        var quantity = Array.IndexOf(Checks, Worst) / 3;
-        var furthest = _dataSets.Index().MaxBy(data => Math.Abs(data.Item.Ranks[quantity] - 0.5));
-
         return $"{_model}, seed {_seed}, {_dataSets.Length} data sets: p = {PValue:G2} for {Checks.Length} checks. " +
-            $"The worst is the {Worst.Quantity}, with p = {Worst.PValue:G2}: of its ranks, {Worst.Finding}. The one " +
-            $"furthest out is {furthest.Item.Ranks[quantity]:F3}, of data set {furthest.Index + 1}. " +
+            $"The worst is the {Worst.Quantity}, with p = {Worst.PValue:G2}: of its ranks, {Worst.Finding}. " +
             $"{Refused} refused{refusal}";
     }
 
