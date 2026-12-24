@@ -488,6 +488,50 @@ public class NonlinearRegressionTests
         Assert.Equal(Math.Sqrt(3.0 / 2), fit.ResidualStandardDeviation, 1e-15);
     }
 
+    // ----- after the last step ------
+
+    [Fact]
+    public void StandardErrors_WhenTheSearchStopsBesideTheAnswer_AreThoseOfTheAnswer()
+    {
+        // the worked example, from a start so close that |r| does not show the difference. The derivatives of p^2 * x
+        // are 2p * x, so those of the start are 3e-10 of themselves too large
+        var fit = NonlinearRegression.Fit([1, 2, 3], [3, 10, 11], (x, p) => p[0] * p[0] * x, [2 + 6e-10]);
+
+        Assert.Equal(2, fit.Parameters[0], 1e-14);
+        Assert.Equal(Math.Sqrt(3.0 / 14) / 4, fit.StandardErrorOfParameter(0), 1e-15);
+        Assert.Equal(Math.Sqrt(3.0 / 14) * 2, fit.StandardErrorAt(2), 1e-14);
+    }
+
+    [Fact]
+    public void Fit_WhenTheLastStepMakesTwoParametersTheSame_SaysSo()
+    {
+        // (p0 + p1) * x, with 2 the best sum. Above p1 = 1 + 5e-10, the point at 0 also shows p1 by itself, and asks
+        // for 1. The last step goes there, and then no point shows it. |r| does not show a change of 1e-9
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [0, 1, 2, 3],
+            [0, 3, 5, 5],
+            (x, p) => x == 0 ? (p[1] > 1 + 5e-10 ? p[1] - 1 : 0) : (p[0] + p[1]) * x,
+            [1, 1 + 1e-9]));
+
+        Assert.StartsWith("Parameter 1 cannot be told apart from the others", error.Message);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Fit_WhenTheDerivativeIsNotFiniteAfterTheLastStep_NamesThePoint(double derivative)
+    {
+        // the slope 2 is closest, and the last step goes there from 2 + 1e-9. Below 2 + 5e-10, the point at 3 still has
+        // a value, but its derivative is not a number
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [1, 2, 3],
+            [3, 5, 5],
+            (x, p) => x == 3 && p[0] < 2 + 5e-10 ? new Dual(p[0].Value * x, derivative) : p[0] * x,
+            [2 + 1e-9]));
+
+        Assert.StartsWith($"The derivative of the curve is {derivative} at point 2, for parameter 0", error.Message);
+    }
+
     // ----- when the points are far from the curve ------
 
     [Fact]
