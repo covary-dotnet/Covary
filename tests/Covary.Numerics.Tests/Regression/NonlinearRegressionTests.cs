@@ -503,18 +503,33 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
-    public void Fit_WhenOnlyTheLastStepMakesTwoParametersTheSame_StaysBeforeIt()
+    public void Fit_WhenTheLastStepMakesTwoParametersTheSame_SaysSo()
     {
         // (p0 + p1) * x, with 2 the best sum. Above p1 = 1 + 5e-10, the point at 0 also shows p1 by itself, and asks
         // for 1. The last step goes there, and then no point shows it. |r| does not show a change of 1e-9
-        var fit = NonlinearRegression.Fit(
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
             [0, 1, 2, 3],
             [0, 3, 5, 5],
             (x, p) => x == 0 ? (p[1] > 1 + 5e-10 ? p[1] - 1 : 0) : (p[0] + p[1]) * x,
-            [1, 1 + 1e-9]);
+            [1, 1 + 1e-9]));
 
-        Assert.Equal(1 + 1e-9, fit.Parameters[1]);
-        Assert.Equal(fit.ResidualStandardDeviation, fit.StandardErrorOfParameter(1), 1e-12);
+        Assert.StartsWith("Parameter 1 cannot be told apart from the others", error.Message);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Fit_WhenTheDerivativeIsNotFiniteAfterTheLastStep_NamesThePoint(double derivative)
+    {
+        // the slope 2 is closest, and the last step goes there from 2 + 1e-9. Below 2 + 5e-10, the point at 3 still has
+        // a value, but its derivative is not a number
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [1, 2, 3],
+            [3, 5, 5],
+            (x, p) => x == 3 && p[0] < 2 + 5e-10 ? new Dual(p[0].Value * x, derivative) : p[0] * x,
+            [2 + 1e-9]));
+
+        Assert.StartsWith($"The derivative of the curve is {derivative} at point 2, for parameter 0", error.Message);
     }
 
     // ----- when the points are far from the curve ------

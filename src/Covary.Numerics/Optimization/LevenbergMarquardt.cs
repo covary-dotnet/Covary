@@ -150,16 +150,16 @@ internal static class LevenbergMarquardt
             // exp(-b) comes closer and closer to 0 as b grows. Each step adds 1 to b, and makes its column e times
             // shorter. Near an answer the last step hardly changes J
             var last = Jacobian.At(curve, answer);
+            CheckFiniteDerivatives(last, answer);
             for (var j = 0; j < parameters.Length; j++)
             {
                 if (ChangesByHalf(j, jacobian, last)) throw NotConverged(parameters);
             }
 
-            // the standard errors need the derivatives at the answer, and not those of one step before it. If they no
-            // longer tell the parameters apart, stay before that step, where they did
-            return Qr<double>.TryFactorize(last, out _) is { } atAnswer
-                ? (answer, answerResiduals, atAnswer)
-                : (parameters, residuals, qr);
+            // the standard errors need the derivatives at the answer, and not those of one step before it
+            var atAnswer = Qr<double>.TryFactorize(last, out dependent) ?? throw NotDistinct(dependent, answer);
+
+            return (answer, answerResiduals, atAnswer);
         }
 
         // the step leaves out the second derivatives of the curve. They matter where the points are far from it, and
