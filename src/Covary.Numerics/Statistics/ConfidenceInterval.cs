@@ -29,7 +29,9 @@ public readonly record struct ConfidenceInterval(double Lower, double Upper, dou
     /// For pairs, such as each person before and after a treatment, pass the differences: this is then the interval of
     /// <see cref="HypothesisTest.PairedT"/>. For how many values to draw, see <see cref="SampleSize.ForMean"/>.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most $10^{-15}$ of their mean.
+    /// </exception>
     public static ConfidenceInterval ForMean(ReadOnlySpan<double> values, double confidence)
     {
         CheckInsideZeroToOne(confidence, nameof(confidence));

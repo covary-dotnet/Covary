@@ -98,6 +98,23 @@ public static class BesselFunction
         CheckNotNegative(x, nameof(x));
         if (x == 0) return order == 0 ? 0 : double.NegativeInfinity;
 
+        // At order 0 and small x, I is close to 1. Sum I(0, x) - 1 directly instead of rounding I to 1.
+        // Its series is z + z^2 / (2!)^2 + z^3 / (3!)^2 + ..., where z = (x / 2)^2.
+        if (order == 0 && x <= 1)
+        {
+            var z = (x / 2) * (x / 2);
+            var term = z;
+            var sum = term;
+            for (var k = 2; term > 1e-17 * sum; k++)
+            {
+                term *= z / (k * k);
+                sum += term;
+            }
+
+            // For tiny sums, log(1 + sum) rounds to sum; this also avoids halving a subnormal number.
+            return sum < 1e-16 ? sum : SmallArguments.LogOnePlus(sum);
+        }
+
         // the same first term as for J
         if (x < SmallX) return order * (Math.Log(x) - Math.Log(2)) - GammaFunction.Log(order + 1);
 

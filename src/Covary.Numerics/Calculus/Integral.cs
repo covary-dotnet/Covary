@@ -19,16 +19,18 @@ public static class Integral
 
     /// <summary>
     /// Estimates $\int_a^bf(x)\,dx$, the area between $f$ and the $x$ axis, to about 10 digits, and more on a smooth
-    /// curve. Area below the axis counts as negative.
+    /// curve. Area below the axis counts as negative. It can miss a narrow peak, and in an infinite range a wide one
+    /// that is far out.
     /// </summary>
     /// <remarks>
-    /// It can miss a spike narrower than about 1/90 of the range. The answer is then the area without the spike, often
-    /// exactly 0, without an error, so split the range there.
+    /// In a finite range, a spike narrower than about 1/90 of it can be missed. The answer is then the area without the
+    /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
-    /// An end can be infinite, and $f$ can be infinite at an end, as $1 / \sqrt{x}$ is at 0. The first points are then
-    /// up to $x / 10$ apart near $x$, or more beyond 1000, so split the range at a narrower peak. Once $f$ has faded,
-    /// it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a distribution directly,
-    /// because $1 - F(x)$ rounds to 0 once $F(x)$ is within $10^{-16}$ of 1.
+    /// An end can be infinite, and $f$ can be infinite at an end, as $1 / \sqrt{x}$ is at 0. The gaps between the first
+    /// points are then up to a tenth of the distance to the nearest finite end, and more beyond 1000. If both ends are
+    /// infinite, they are about 0.02 near 0, and up to a tenth of $x$ further out. Split the range at a narrower peak.
+    /// Once $f$ has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
+    /// distribution directly, because $1 - F(x)$ rounds to 0 once $F(x)$ is within $10^{-16}$ of 1.
     /// </para>
     /// </remarks>
     /// <example>
