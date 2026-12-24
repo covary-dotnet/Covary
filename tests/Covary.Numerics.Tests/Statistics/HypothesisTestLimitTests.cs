@@ -87,14 +87,14 @@ public class HypothesisTestLimitTests
     [Fact]
     public void FisherExact_WhenAnotherTableIsAlmostAsLikely_LeavesItOut()
     {
-        // in each, another table with the same totals is more likely by only 1.6e-7, 3.6e-7 or 1e-6 of itself
-        // the p-values are from fractions in Python, and with that table they would be 0.0055, 0.151 and 8.2e-14
-        // of [20, 38; 40, 106] it is 8.4e-8, and there FisherExact counts it: a fault, so that table is not here
+        // in each, another table with the same totals is more likely by only 1.6e-7, 3.6e-7, 1e-6 or 8.4e-8 of itself
+        // the p-values are from fractions in Python, and with that table they would be 0.0055, 0.151, 8.2e-14 and 0.39
         (Matrix<int> Table, double PValue)[] tables =
         [
             (new(2, 2) { [0, 0] = 16, [0, 1] = 6, [1, 0] = 88, [1, 1] = 134 }, 0.0032893156524551287),
             (new(2, 2) { [0, 0] = 14, [0, 1] = 47, [1, 0] = 63, [1, 1] = 123 }, 0.11507660192758208),
-            (new(2, 2) { [0, 0] = 2, [0, 1] = 65, [1, 0] = 67, [1, 1] = 59 }, 4.3257141744670836e-14)
+            (new(2, 2) { [0, 0] = 2, [0, 1] = 65, [1, 0] = 67, [1, 1] = 59 }, 4.3257141744670836e-14),
+            (new(2, 2) { [0, 0] = 20, [0, 1] = 38, [1, 0] = 40, [1, 1] = 106 }, 0.31361807548372905)
         ];
 
         foreach (var (table, pValue) in tables)
