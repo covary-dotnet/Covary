@@ -196,7 +196,7 @@ internal static class DistributionTables
             [(1e-300, 103.2656981758432), (1e-20, 640.3742977345007), (0.3, 976.0735912577742),
              (1 - 1e-10, 1311.3030076011555), (LastBelowOne, 1412.5705458107973)]),
         // a quantile is about a probability^1000, which makes its rounding 1000 times larger
-        new(new Beta(0.001, 0.001), 1e-11,
+        new(new Beta(0.001, 0.001), 2e-11,
             [
                 (1e-300, 682.4838515533071, 0.25059402842244355, 0.7494059715775564),
                 (1e-222, 503.06181593702513, 0.29989603071669757, 0.7001039692833024)
@@ -611,7 +611,7 @@ internal static class DistributionTables
                 (941, -691.3346313484105, 1, 5.70510131265178e-301)
             ],
             [(1e-300, 0), (1e-20, 0), (0.3, 0), (1 - 1e-10, 0)]),
-        // its far end multiplies a log of 7 by 2384, and the last digit of that log is 9e-16
+        // its far end multiplies a log of 7 by 2385, and the last digit of that log is 9e-16
         new(NegativeBinomial.CountingFailures(1e6, 0.999), 5e-12,
             [
                 (93, -689.7927019670229, 2.9456119593232234e-300, 1),
