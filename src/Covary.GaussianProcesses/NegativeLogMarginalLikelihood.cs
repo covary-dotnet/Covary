@@ -10,6 +10,7 @@ internal sealed class NegativeLogMarginalLikelihood
     private readonly double[] _y;
     private readonly Vector<double> _residuals;
     private readonly double[]? _standardErrors;
+    private bool _hasFitted;
 
     public NegativeLogMarginalLikelihood(
         GaussianProcess model, Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors = null)
@@ -33,10 +34,19 @@ internal sealed class NegativeLogMarginalLikelihood
         // Bfgs then tries a shorter step, and the others stop with NumericalFailure
         if (ModelWith(logSettings) is not { } model ||
             !model.TryFit(_x, _y, _residuals, _standardErrors, out var posterior))
-            return new Evaluation<double>(double.NaN, Vector<double>.Create(logSettings.Length, _ => double.NaN));
+            return NoValue(logSettings.Length);
 
+        // Fit refuses settings where rounding would decide the curve. A start like that can still lead to good ones,
+        // but a search that has reached those must not end back here
+        var isRefused = posterior.Noise.WhyRefused(_residuals, _y, posterior.Alpha) is not null;
+        if (isRefused && _hasFitted) return NoValue(logSettings.Length);
+
+        _hasFitted |= !isRefused;
         return new Evaluation<double>(-posterior.LogMarginalLikelihood, -posterior.ScoreGradient());
     }
+
+    private static Evaluation<double> NoValue(int settings) =>
+        new(double.NaN, Vector<double>.Create(settings, _ => double.NaN));
 
     /// <summary>The model with these settings, or null if one overflowed or rounded to 0 and was refused.</summary>
     private GaussianProcess? ModelWith(Vector<double> logSettings)
