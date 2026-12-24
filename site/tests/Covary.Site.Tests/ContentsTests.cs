@@ -31,7 +31,9 @@ public class ContentsTests
         Assert.Empty(site.Mistakes);
         Assert.Equal(
             [
-                "/", "/404.html", "/getting-started/", "/getting-started/fsharp/",
+                "/", "/404.html", "/getting-started/", "/guide/", "/guide/calculus/",
+                "/guide/compare-groups/", "/guide/draw-charts/", "/guide/fit-data/", "/guide/probability/",
+                "/guide/solve-equations/", "/guide/use-fsharp/",
                 "/learn/", "/library/", "/library/shapes/",
                 "/numbers/", "/numbers/counting/",
                 "/privacy/", "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",

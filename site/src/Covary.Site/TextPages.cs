@@ -27,6 +27,18 @@ public static class TextPages
             }
         }
 
+        // a link leads to the text of a page, if it has one. An area and a picture have none
+        var withText = pages.Keys.Concat(Guide.All.Select(guide => AddressOf(guide.Address))).ToHashSet();
+        foreach (var guide in Guide.All)
+        {
+            pages.Add(AddressOf(guide.Address), Regex.Replace(
+                guide.Text.ReplaceLineEndings("\n"),
+                @"\]\((/[^)]*)\)",
+                link => link.Groups[1].Value is var page && withText.Contains(AddressOf(page))
+                    ? $"]({LinkTo(page)})"
+                    : $"]({SiteSetup.Home}{page})"));
+        }
+
         return pages;
     }
 
@@ -47,7 +59,12 @@ public static class TextPages
 
             The page of a package has a program to start from. The page of a type has all of its members.
 
+            ## Guide
+
+
             """);
+        text.Append(string.Concat(Guide.All.Select(guide =>
+            $"- [{guide.Title}]({LinkTo(guide.Address)}): {guide.Opening}\n")));
         foreach (var package in library)
         {
             text.Append($"\n## {package.Name}\n\n{package.Description}\n\n");

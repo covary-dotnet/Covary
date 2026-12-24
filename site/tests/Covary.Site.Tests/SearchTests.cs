@@ -126,11 +126,11 @@ public class SearchTests
     public void Search_WhenLessonsHaveTheWord_FindsThemByTheirText()
     {
         Assert.Equal("Round things", Run(WithShapes, "search(index, 'circle').lessons[0].name"));
-        Assert.Equal("Geometry", Run(WithShapes, "index.lessons[0].place"));
-        Assert.Equal("What rolls.", Run(WithShapes, "excerptOf(index.lessons[0], ['rolls'])"));
+        Assert.Equal("Geometry", Run(WithShapes, "index.lessons.at(-1).place"));
+        Assert.Equal("What rolls.", Run(WithShapes, "excerptOf(index.lessons.at(-1), ['rolls'])"));
 
         // and not the sentence before it, where \frac{2}{2} would show as it is written
-        Assert.Equal("A wheel is a circle of radius r.", Run(WithShapes, "excerptOf(index.lessons[0], ['wheel'])"));
+        Assert.Equal("A wheel is a circle of radius r.", Run(WithShapes, "excerptOf(index.lessons.at(-1), ['wheel'])"));
     }
 
     [Fact]

@@ -1,22 +1,20 @@
 @* How to add a package to a project. README.md has the same notice: change both on the day that the packages are on NuGet. *@
-<div class="space-y-3 text-base">
-    <p>
-        Covary is not on NuGet yet, so add it from source.
-        @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
-    </p>
-    <ul class="space-y-2">
-        @foreach (var command in Commands)
-        {
-            @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
-            <li class="@Command" data-copy="@command" title="Click to copy">
-                <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
-                <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
-                        aria-label="Copy @command"></button>
-                <span class="@Copied" role="status"></span>
-            </li>
-        }
-    </ul>
-    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10.</p>
+<div class="@(Intro is null ? "space-y-3 text-base" : "grid grid-cols-1 items-start gap-x-gutter gap-y-5 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,33rem)]")">
+    @if (Intro is null)
+    {
+        <p>Covary is not on NuGet yet, so add it from source. Run these in your project's folder:</p>
+        @List
+        @Licence
+    }
+    else
+    {
+        <div class="space-y-4">
+            @Intro
+            <p>Covary is not on NuGet yet, so these add it from source.</p>
+            @Licence
+        </div>
+        @List
+    }
     <script src="/copy.js" defer></script>
 </div>
 
@@ -35,20 +33,40 @@
     [Parameter, EditorRequired]
     public required string Name { get; set; }
 
-    /// <summary>Starts from nothing, with the commands that make a console app.</summary>
+    /// <summary>
+    /// The words beside the commands, which then start from nothing and make a console app. Without them, the commands
+    /// are for a project that is there.
+    /// </summary>
     [Parameter]
-    public bool NewProject { get; set; }
+    public RenderFragment? Intro { get; set; }
 
-    /// <summary>The language of the new project, or null for C#.</summary>
-    [Parameter]
-    public string? Language { get; set; }
+    private RenderFragment Licence => @<p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10.</p>;
 
-    private string[] Commands =>
+    private RenderFragment List => @<ul class="space-y-2" data-both="@(Intro is not null)">
+        @foreach (var (command, language) in Commands)
+        {
+            @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
+            <li class="@Command" data-copy="@command" data-language="@language" title="Click to copy">
+                <code class="text-small">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
+                        aria-label="Copy @command"></button>
+                <span class="@Copied" role="status"></span>
+            </li>
+        }
+    </ul>;
+
+    /// <summary>In both languages, or in one where they differ.</summary>
+    private (string Command, string? Language)[] Commands =>
     [
-        .. NewProject
-            ? (string[])[$"dotnet new console {(Language is null ? "" : $"--language {Language} ")}-o MyMaths", "cd MyMaths"]
+        .. Intro is not null
+            ? ((string, string?)[])
+            [
+                ("dotnet new console -o MyMaths", "csharp"),
+                ("dotnet new console --language F# -o MyMaths", "fsharp"),
+                ("cd MyMaths", null),
+            ]
             : [],
-        "git clone https://github.com/covary-dotnet/Covary ../Covary",
-        $"dotnet add reference ../Covary/src/{Name}",
+        ("git clone https://github.com/covary-dotnet/Covary ../Covary", null),
+        ($"dotnet add reference ../Covary/src/{Name}", null),
     ];
 }

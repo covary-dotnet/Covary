@@ -28,6 +28,8 @@
       CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets/katex/katex.min.js" Link="katex.min.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets/tree.js" Link="tree.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../guide/*.md" LinkBase="guide" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../guide/*.svg" LinkBase="assets/guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../fsharp/*.fs" LinkBase="fsharp" CopyToOutputDirectory="PreserveNewest" />
     <None Include="titles.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

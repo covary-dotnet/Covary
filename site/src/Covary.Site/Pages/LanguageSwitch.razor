@@ -1,0 +1,7 @@
+@* Chooses C# or F# for every example and command of the page, as the tabs of an example do. *@
+<div class="flex w-fit rounded-box border border-line text-base" role="group" aria-label="Language">
+    @foreach (var (name, title) in new[] { ("csharp", "C#"), ("fsharp", "F#") })
+    {
+        <button type="button" class="border-b-2 border-transparent px-5 py-2 font-semibold text-quiet" data-show="@name">@title</button>
+    }
+</div>

@@ -122,7 +122,7 @@
     public required RenderFragment ChildContent { get; set; }
 
     // the menu stays at the top of the pages of the docs, which have the tree, and a jump lands below it
-    private bool HasTree => Address.StartsWith(GettingStartedPage.Address) || Address.StartsWith(LibraryPage.Address);
+    private bool HasTree => Address == GettingStartedPage.Address || Address.StartsWith(GuidesPage.Address) || Address.StartsWith(LibraryPage.Address);
 
     private string? CurrentAt(string link) => link == Address ? "page" : link == Section ? "true" : null;
 }

@@ -1,0 +1,10 @@
+@* A link to each page of the guide, with its first sentence. *@
+<ul class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+    @foreach (var guide in Guide.All)
+    {
+        <li class="relative rounded-box border border-line px-6 py-5 hover:border-link hover:bg-wash">
+            <h3 class="text-lead"><a class="no-underline after:absolute after:inset-0" href="@guide.Address">@guide.Title</a></h3>
+            <p class="mt-1 text-base text-quiet">@guide.Opening.Split(". ")[0].TrimEnd('.', ':').</p>
+        </li>
+    }
+</ul>

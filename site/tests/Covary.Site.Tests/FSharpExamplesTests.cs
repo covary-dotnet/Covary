@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Covary.Site.Tests;
 
-// RunFSharp.cs runs the examples themselves
+// RunExamples.cs runs the examples themselves
 public class FSharpExamplesTests
 {
     private static readonly SiteResult Site =
@@ -21,7 +21,7 @@ public class FSharpExamplesTests
 
         Assert.Equal(
             TestSite.Library.Select(package => package.Name).Concat(ofTypes).Concat(ofMembers).Distinct().Order(),
-            FSharpExamples.All.Keys.Where(name => !name.StartsWith("Page.")).Order());
+            FSharpExamples.All.Keys.Order());
         Assert.DoesNotContain(FSharpExamples.All.Values, code => code.Contains("// -----"));
     }
 
