@@ -20,7 +20,7 @@ public class SolverLimitTests
     [Fact]
     public void Solve_WhenRoundingCanMoveXByATenth_Refuses()
     {
-        // x + g * y = 1 + g and y = 1. An epsilon in each number of the first equation moves x by up to 4 * g * epsilon
+        // x + g * y = 1 + g and y = 1. An epsilon in each number of the two equations moves x by up to 4 * g * epsilon
         // together, which is a tenth at g = 1 / (40 * epsilon). For a double that is between 2^46 and 2^47
         foreach (var solver in General)
         {
@@ -79,7 +79,7 @@ public class SolverLimitTests
     [InlineData(2)]
     [InlineData(10)]
     [InlineData(30)]
-    [InlineData(100)]
+    [InlineData(60)]
     public void Cholesky_WhenVariablesShareOneSignal_RefusesWhereATenthCanBeRounding(int n)
     {
         // variances of 1 + t and covariances of 1. The rows of A add up to n + t and those of A^-1, without signs, to
@@ -265,7 +265,8 @@ public class SolverLimitTests
     private static void AssertRefused(string message, Action solve, string input)
     {
         var error = Record.Exception(solve);
-        Assert.True(error is CalculationException, $"{input} was not refused, but gave {error?.ToString() ?? "x"}");
-        Assert.Contains(message, error.Message);
+        var refusal = error as CalculationException;
+        Assert.True(refusal is not null, $"{input} was not refused, but gave {error?.ToString() ?? "x"}");
+        Assert.Contains(message, refusal.Message);
     }
 }

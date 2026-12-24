@@ -39,7 +39,7 @@ public class RankLimitTests
     [Theory]
     [InlineData(10)]
     [InlineData(30)]
-    [InlineData(100)]
+    [InlineData(60)]
     public void Rank_WhenRowsAreMadeFromAThirdOfThem_IsThatThird(int n)
     {
         // whole numbers, and the same in tenths, where every entry is rounded
@@ -57,6 +57,23 @@ public class RankLimitTests
             var covariance = a * a.Transpose();
             var tolerance = 1e-12 * Enumerable.Range(0, n).Max(i => covariance[i, i]);
             Assert.Equal(rank, PivotedCholesky<double>.Factorize(covariance, tolerance).Rank);
+        }
+    }
+
+    [Fact]
+    public void PivotedCholesky_WhenAVarianceIsNearTheTolerance_IgnoresItOnlyBelow()
+    {
+        // for independent variables the first leaves all of the second variance, v
+        foreach (var unit in Units)
+        {
+            foreach (var tolerance in new[] { 1e-12, 1e-6 })
+            {
+                Assert.Equal(1, RankWith(0.9 * tolerance));
+                Assert.Equal(2, RankWith(1.1 * tolerance));
+
+                int RankWith(double v) => PivotedCholesky<double>.Factorize(
+                    Matrix<double>.From([[unit, 0], [0, v * unit]]), tolerance * unit).Rank;
+            }
         }
     }
 

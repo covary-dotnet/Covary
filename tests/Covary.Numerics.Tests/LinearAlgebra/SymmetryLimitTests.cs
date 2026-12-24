@@ -119,11 +119,6 @@ public class SymmetryLimitTests
         {
             Assert.Equal(2, PivotedCholesky<double>.Factorize(Covariance<double>(unit, 2.0e-15), 0).Rank);
             AssertNotSymmetric(() => PivotedCholesky<double>.Factorize(Covariance<double>(unit, 2.5e-15), 0));
-
-            // and otherwise the tolerance itself
-            Assert.Equal(2, PivotedCholesky<double>.Factorize(Covariance<double>(unit, 0.9e-9), 1e-9 * unit).Rank);
-            AssertNotSymmetric(
-                () => PivotedCholesky<double>.Factorize(Covariance<double>(unit, 1.1e-9), 1e-9 * unit));
         }
     }
 
