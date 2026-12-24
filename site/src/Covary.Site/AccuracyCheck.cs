@@ -35,5 +35,18 @@ public sealed record AccuracyCheck(
     /// <summary>One decimal, rounded down, so that the page never shows more than was measured.</summary>
     public static string Format(double digits) => $"{RoundDown(digits):F1}";
 
+    /// <summary>What exact arithmetic reaches in the worst case, if that is known.</summary>
+    public string? LimitWords => Worst.Limit switch
+    {
+        null => null,
+        { } limit when LosesDigits => $"Exact arithmetic on the same doubles reaches {Format(limit)}.",
+        _ => "Exact arithmetic on the same doubles reaches no more.",
+    };
+
+    /// <summary>What the other library reaches in the worst case, if there is one.</summary>
+    public string? OtherWords => Worst.Other is { } digits
+        ? $"There, {Other} and {From} agree to {Format(digits)} digits."
+        : null;
+
     private static double RoundDown(double digits) => Math.Floor(digits * 10) / 10;
 }

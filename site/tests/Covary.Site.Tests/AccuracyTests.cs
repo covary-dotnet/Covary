@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Covary.Site.Pages;
 
@@ -38,12 +39,50 @@ public class AccuracyTests
     [Fact]
     public void Ask_WhenCovaryHasNoAnswer_NamesTheProblem()
     {
-        var thrown = Assert.Throws<InvalidOperationException>(
+        var thrown = Assert.Throws<AccuracyException>(
             () => AccuracyChecks.Ask("Ei(0)", () => throw new ArgumentException("x is 0")));
         Assert.Equal("The accuracy page has no result for Ei(0). Covary threw: x is 0", thrown.Message);
 
-        thrown = Assert.Throws<InvalidOperationException>(() => AccuracyChecks.Ask("Ei(0)", () => [1, double.NaN]));
+        thrown = Assert.Throws<AccuracyException>(() => AccuracyChecks.Ask("Ei(0)", () => [1, double.NaN]));
         Assert.Equal("The accuracy page has no result for Ei(0). Covary gave 1, NaN", thrown.Message);
+    }
+
+    // each of these would leave out cases or change a number, and the page would still look right
+    [Theory]
+    [InlineData("nist/Lew.txt", "-213 ", "", "It has 199 values, and should have 200")]
+    [InlineData("nist/SiRstv.txt", "group 5:", "# group 5:", "It has 4 groups, and should have 5")]
+    [InlineData("nist/SmLs09.txt", "2001.1349262209505091", "2001.13492622", "2001.13492622 should have 20")]
+    [InlineData("arb/GammaFunction.Log.txt", null, "", "It has 0 cases, and should have 1,000")]
+    [InlineData("arb/GammaFunction.Log.txt", "1197074.8811825352032", "1197074.8811825352", "has 17")]
+    [InlineData("arb/GammaFunction.RegularizedLower.txt", null, null, "Could not find")]
+    [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
+    public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
+    {
+        var folder = Directory.CreateTempSubdirectory("covary-accuracy");
+        try
+        {
+            var source = Path.Combine(AppContext.BaseDirectory, "accuracy");
+            foreach (var path in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
+            {
+                var copy = Path.Combine(folder.FullName, Path.GetRelativePath(source, path));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(path, copy);
+            }
+
+            // no text stands for the whole file, and no replacement for a file that is gone
+            var target = Path.Combine(folder.FullName, file);
+            var before = File.ReadAllText(target).ReplaceLineEndings("\n");
+            if (damaged is null) File.Delete(target);
+            else File.WriteAllText(target, text is null ? damaged : before.Replace(text, damaged));
+
+            var thrown = Assert.Throws<AccuracyException>(() => new AccuracyChecks(folder.FullName).Measure());
+            Assert.StartsWith($"The accuracy page cannot use the file accuracy/{file}. ", thrown.Message);
+            Assert.Contains(expected, thrown.Message);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
     }
 
     [Theory]
@@ -91,14 +130,14 @@ public class AccuracyTests
 
         var page = Read(Check([]) with { Cases = [best, low], Other = "SciPy" });
         Assert.Contains("<strong>7.3</strong>digits", page);
-        Assert.Contains("in the worst of 2 cases, where exact arithmetic on the same doubles reaches 9.9<", page);
+        Assert.Contains("in the worst of 2 cases. Exact arithmetic on the same doubles reaches 9.9.<", page);
         Assert.Contains("The lowest is for<code>f(0.5)</code>, where the answer is about 2.5.", page);
         Assert.Contains("There, SciPy and NIST agree to 3.2 digits.", page);
         Assert.Contains("Covary loses digits here:", page);
 
         // as good as the data allows, in the digits that the page shows
         page = Read(Check([]) with { Cases = [best, low with { Limit = 7.38 }] });
-        Assert.Contains("cases. Exact arithmetic on the same doubles reaches no more<", page);
+        Assert.Contains("cases. Exact arithmetic on the same doubles reaches no more.<", page);
         Assert.DoesNotContain("Covary loses digits here:", page);
 
         page = Read(Check([]) with { Cases = [best] });
@@ -138,6 +177,13 @@ public class AccuracyTests
             $"| {check.What} | {check.From} | {check.Cases.Count} | {AccuracyCheck.Format(check.Typical)} " +
             $"| {AccuracyCheck.Format(check.Worst.Digits)} |",
             text));
+
+        // and the same explanations
+        var page = TestSite.ReadPage(Build(TestSite.Accuracy, Small), AccuracyPage.Address);
+        Assert.Contains(AccuracyChecks.Stored, WebUtility.HtmlDecode(page));
+        Assert.Contains(AccuracyChecks.Stored, text);
+        var variance = Checks.Single(check => check.Other == "SciPy 1.18.1");
+        Assert.Contains($"{variance.Note} {variance.LimitWords} {variance.OtherWords}\n", text);
     }
 
     [Fact]

@@ -24,11 +24,9 @@
                     <dd>@weakest.Area: @(char.ToLowerInvariant(weakest.What[0]) + weakest.What[1..])</dd>
                     <dd class="flex items-baseline gap-x-4 pt-1"><span class="w-16 shrink-0 text-quiet">Typical</span> <AccuracyDigits Digits="weakest.Typical" /></dd>
                     <dd class="flex items-baseline gap-x-4 pt-1"><span class="w-16 shrink-0 text-quiet">Worst</span> <AccuracyDigits Digits="weakest.Worst.Digits" /></dd>
-                    @if (weakest.Worst.Limit is { } limit)
+                    @if (weakest.LimitWords is { } limit)
                     {
-                        <dd class="text-small text-quiet">
-                            Exact arithmetic on the same doubles reaches @(weakest.LosesDigits ? AccuracyCheck.Format(limit) : "no more") in the worst case
-                        </dd>
+                        <dd class="text-small text-quiet">@limit</dd>
                     }
                 </div>
             }
@@ -52,6 +50,7 @@
                     }
                     of Covary@(Report.Version.Remark).
                 </p>
+                <p class="max-w-reading text-base text-quiet">@AccuracyChecks.Stored</p>
             </div>
             @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
             {
@@ -67,7 +66,7 @@
                                 </div>
                                 <div class="md:row-span-2">
                                     <AccuracyDigits Digits="check.Worst.Digits" />
-                                    <p class="text-small text-quiet">in the worst of @check.Cases.Count.ToString("N0") cases@(LimitOf(check))</p>
+                                    <p class="text-small text-quiet">in the worst of @check.Cases.Count.ToString("N0") cases. @check.LimitWords</p>
                                     <p class="text-small text-quiet">@AccuracyCheck.Format(check.Typical) digits in a typical case</p>
                                 </div>
                                 @* after the number that it explains, also on a phone *@
@@ -86,10 +85,7 @@
                                     {
                                         @($" The lowest is for {check.Worst.Name}.")
                                     }
-                                    @if (check.Worst.Other is { } other)
-                                    {
-                                        @($" There, {check.Other} and {check.From} agree to {AccuracyCheck.Format(other)} digits.")
-                                    }
+                                    @($" {check.OtherWords}")
                                 </p>
                             </li>
                         }
@@ -151,7 +147,7 @@
                 {
                     <li>
                         <strong class="font-semibold">Covary loses digits here:</strong> @check.What, against
-                        @check.From. @AccuracyCheck.Format(check.Worst.Digits) digits agree@(LimitOf(check)).
+                        @check.From. @AccuracyCheck.Format(check.Worst.Digits) digits agree. @check.LimitWords
                     </li>
                 }
                 @if (Unmeasured.Any())
@@ -196,14 +192,6 @@
 
     private IEnumerable<string> Unmeasured => Areas.Select(area => area.Name).Except(Checks.Select(check => check.Area));
 
-    private static IEnumerable<AccuracyCheck> WeakestFirst(IEnumerable<AccuracyCheck> checks) => 
+    private static IEnumerable<AccuracyCheck> WeakestFirst(IEnumerable<AccuracyCheck> checks) =>
         checks.OrderBy(check => check.Worst.Digits);
-
-    private static string LimitOf(AccuracyCheck check) => check.Worst.Limit switch
-    {
-        null => "",
-        { } limit when check.LosesDigits =>
-            $", where exact arithmetic on the same doubles reaches {AccuracyCheck.Format(limit)}",
-        _ => ". Exact arithmetic on the same doubles reaches no more",
-    };
 }

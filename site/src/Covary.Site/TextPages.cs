@@ -75,7 +75,7 @@ public static class TextPages
             https://www.itl.nist.gov/div898/strd/.
 
             Measured on {accuracy.Date:yyyy-MM-dd} with {accuracy.System}, {accuracy.Runtime} and commit
-            {accuracy.Version.Commit}{accuracy.Version.Remark}.
+            {accuracy.Version.Commit}{accuracy.Version.Remark}. {AccuracyChecks.Stored}
 
             | Area | What | Source | Cases | Typical digits | Worst digits | Worst case |
             | --- | --- | --- | ---: | ---: | ---: | --- |
@@ -87,6 +87,14 @@ public static class TextPages
             text.Append($"| {check.Area} | {check.What} | {check.From} | {check.Cases.Count} ");
             text.Append($"| {AccuracyCheck.Format(check.Typical)} ");
             text.Append($"| {AccuracyCheck.Format(check.Worst.Digits)} | {name} |\n");
+        }
+
+        text.Append("\n## What the cases are, and what limits the worst\n\n");
+        foreach (var check in accuracy.Checks)
+        {
+            string?[] parts = [check.Note, check.LimitWords, check.OtherWords];
+            var words = string.Join(" ", parts.Where(part => part is not null));
+            if (words != "") text.Append($"- {check.What}, against {check.From}: {words}\n");
         }
 
         return text.ToString();
