@@ -14,8 +14,8 @@ namespace Covary.Numerics.TimeSeries;
 /// </summary>
 /// <remarks>
 /// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Two years
-/// ahead, with three years of months, 95% held 80% to 90% of the time with a trend. Without one it can miss nearly
-/// every time, if the series grows steadily.
+/// ahead, with three years of months, 95% held 83% to 99% of the time with a trend, and least often if the trend
+/// itself drifts. Without one it can miss nearly every time, if the series grows steadily.
 /// <para>
 /// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
 /// ends is the interval. A sum of logarithms is no sum of sales, so PredictionIntervalForSum has no meaning then.
