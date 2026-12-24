@@ -36,7 +36,8 @@ public sealed class Butterworth
 
     /// <summary>Keeps the waves below the cutoff, and the mean.</summary>
     /// <param name="order">
-    /// From 1 to 20. Far beyond the cutoff, the share falls by a factor of 2^order when the frequency doubles.
+    /// The $n$ of the formula, from 1 to 20. Far beyond the cutoff, the share falls by a factor of $2^n$ when the
+    /// frequency doubles.
     /// </param>
     /// <param name="sampleRate">Samples per second, for a cutoff in hertz. Per day is fine too, for both.</param>
     /// <param name="cutoff">Below half the sample rate, the Nyquist frequency.</param>
@@ -92,7 +93,7 @@ public sealed class Butterworth
     /// </summary>
     /// <remarks>
     /// The result comes late, because it cannot use later samples: for slow waves through a low pass, by about
-    /// order / (10 * cutoff) seconds, or 0.16 / cutoff for order 1, and by more near the cutoff.
+    /// $n / (10 f_c)$ seconds, or $0.16 / f_c$ for order 1, and by more near the cutoff.
     /// </remarks>
     public double Next(double sample)
     {
@@ -113,8 +114,8 @@ public sealed class Butterworth
     /// <para>
     /// Beyond each end, the recording counts as turned around its last sample, so that a drift goes straight on. There
     /// a low pass gives nearly that sample itself, noise and all, and the others nearly 0. Within about a period of an
-    /// end, the values are less certain. For a band pass that is 1 / (high - low), so a narrow band needs a
-    /// recording of many periods.
+    /// end, the values are less certain. For a band pass that is $1 / (f_2 - f_1)$, for a band from $f_1$ to $f_2$, so
+    /// a narrow band needs a recording of many periods.
     /// </para>
     /// </remarks>
     /// <param name="samples">

@@ -4,9 +4,11 @@ namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
 /// The Matern kernel with $\nu = 1/2$, also called the exponential kernel or the Ornstein-Uhlenbeck process:
-/// $k = \sigma^2 e^{-r}$, where $r$ is the distance between two points in length scales. Its curves are continuous but
-/// have no derivative, so they are as jagged as a random walk.
+/// $k = \sigma^2 e^{-r}$, where $\sigma^2$ is the variance and $r$ the distance between two points in length scales.
+/// Its curves are continuous but have no derivative, so they are as jagged as a random walk.
 /// </summary>
+/// <param name="lengthScales">One length scale for each input, in its units.</param>
+/// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>
 public sealed class Matern12(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {
     private readonly Distance _distance = new(lengthScales);
@@ -23,7 +25,7 @@ public sealed class Matern12(ReadOnlySpan<double> lengthScales, double variance)
     /// </summary>
     public double[] LengthScales => _distance.LengthScales;
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;

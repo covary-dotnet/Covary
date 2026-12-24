@@ -30,22 +30,30 @@ public sealed record Hypergeometric
         SampleSize = sampleSize;
     }
 
+    /// <summary>The size of the population, $N$.</summary>
     public int Population { get; }
+
+    /// <summary>The number of successes in the population, $K$.</summary>
     public int Successes { get; }
+
+    /// <summary>The number that are drawn, $n$.</summary>
     public int SampleSize { get; }
 
     // a sample larger than the number of failures must have some successes: 5 of 3 black and 4 red balls have 2 red
     private int Min => Math.Max(0, SampleSize - (Population - Successes));
     private int Max => Math.Min(SampleSize, Successes);
 
+    /// <summary>The mean, $ns$ for a share of successes $s = K / N$.</summary>
     // each item drawn is a success with probability SuccessShare, and the mean of a sum is the sum of the means
     public double Mean => SampleSize * SuccessShare;
 
+    /// <summary>The variance, $ns(1 - s)(N - n) / (N - 1)$ for a share of successes $s = K / N$.</summary>
     // that of a Binomial, times the finite population correction, (N - n) / (N - 1). It is 0 when everything is drawn
     // for a population of 1 the share is 0 or 1, so any number below the line gives the right 0
     public double Variance =>
         Mean * (1 - SuccessShare) * (Population - SampleSize) / Math.Max(Population - 1, 1);
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     private double SuccessShare => Successes / (double)Population;
@@ -83,7 +91,7 @@ public sealed record Hypergeometric
 
     /// <summary>
     /// The probability of more than this many successes. The value itself does not count, so for 2 aces or more, ask
-    /// for ProbabilityAbove(1).
+    /// for <c>ProbabilityAbove(1)</c>.
     /// </summary>
     public double ProbabilityAbove(int value)
     {
@@ -95,8 +103,8 @@ public sealed record Hypergeometric
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For the aces among 5 cards, Quantile(0.95)
-    /// is 1.
+    /// <see cref="CumulativeProbability"/> is at least this probability. For the aces among 5 cards,
+    /// <c>Quantile(0.95)</c> is 1.
     /// </summary>
     /// <param name="probability">From 0 to 1. For 1 it can be below the largest value, because of rounding.</param>
     public int Quantile(double probability)
@@ -119,6 +127,7 @@ public sealed record Hypergeometric
         return successes;
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 
     /// <summary>The probability mass function at 0, 1, 2 and so on, up to where the rest are or round to 0.</summary>

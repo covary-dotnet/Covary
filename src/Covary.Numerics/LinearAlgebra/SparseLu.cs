@@ -45,9 +45,9 @@ public sealed class SparseLu<T> where T : IFloatingPointIeee754<T>
         _upper = Array.ConvertAll(unknowns, _ => new List<(int Step, T Value)>());
     }
 
-    /// <summary>Finds what elimination does to A, so that Solve only has to do it to b.</summary>
+    /// <summary>Finds what elimination does to $A$, so that Solve only has to do it to $b$.</summary>
     /// <exception cref="CalculationException">
-    /// A is singular, to within rounding: one of its rows is a combination of the others.
+    /// $A$ is singular, to within rounding: one of its rows is a combination of the others.
     /// </exception>
     public static SparseLu<T> Factorize(SparseMatrix<T> a)
     {
@@ -154,7 +154,7 @@ public sealed class SparseLu<T> where T : IFloatingPointIeee754<T>
         return isNearlyAsLarge ? diagonal : best;
     }
 
-    /// <summary>Finds x where A * x = b, for the matrix A that was factorised.</summary>
+    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     /// <remarks>As in Lu, the error is compared with the largest unknown.</remarks>
     /// <exception cref="CalculationException">
     /// Rounding can change an unknown by a tenth of the largest one or more.

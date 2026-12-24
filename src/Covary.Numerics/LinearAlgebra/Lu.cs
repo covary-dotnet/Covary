@@ -45,28 +45,29 @@ public sealed class Lu<T> where T : INumberBase<T>
     }
 
     /// <summary>
-    /// The determinant: how many times larger A makes an area, or a volume for three rows. It is negative if A also
-    /// reflects shapes, like a mirror, and 0 if A squashes them flat. For complex numbers it is complex too.
+    /// The determinant: how many times larger $A$ makes an area, or a volume for three rows. It is negative if $A$ also
+    /// reflects shapes, like a mirror, and 0 if $A$ squashes them flat. For complex numbers it is complex too.
     /// </summary>
     /// <remarks>
-    /// [3, 0; 0, 2] turns a 1 by 1 square into a 3 by 2 rectangle, so its determinant is 6.
-    /// It is a product, so if it becomes too large to store on the way, the result is infinity, and if too small, 0.
-    /// For a singular matrix it should be 0, but rounding can leave about 1e-16. IsSingular allows for that.
+    /// $\begin{pmatrix} 3 &amp; 0 \\ 0 &amp; 2 \end{pmatrix}$ turns a 1 by 1 square into a 3 by 2 rectangle, so its
+    /// determinant is 6. It is a product, so if it becomes too large to store on the way, the result is infinity, and
+    /// if too small, 0. For a singular matrix it should be 0, but rounding can leave about $10^{-16}$. IsSingular
+    /// allows for that.
     /// </remarks>
     public T Determinant { get; }
 
     /// <summary>
-    /// True if the rows of A are linearly dependent, to within rounding: one is a combination of the others.
-    /// A * x = b then has no solution or infinitely many, so Solve throws.
+    /// True if the rows of $A$ are linearly dependent, to within rounding: one is a combination of the others. $Ax = b$
+    /// then has no solution or infinitely many, so Solve throws.
     /// </summary>
     /// <remarks>
-    /// A small determinant does not mean this: 0.1 * I with 400 rows has a determinant of 1e-400, but is easy to solve.
-    /// Rounding can hide a singular matrix, and can make a matrix that is very close to singular count as one.
+    /// A small determinant does not mean this: $0.1 I$ with 400 rows has a determinant of $10^{-400}$, but is easy to
+    /// solve. Rounding can hide a singular matrix, and can make a matrix that is very close to singular count as one.
     /// </remarks>
     public bool IsSingular { get; }
 
     /// <summary>
-    /// Splits a into L * U, with its rows in the order they were used. Unlike Cholesky and Qr, it accepts a singular
+    /// Splits $A$ into $LU$, with its rows in the order they were used. Unlike Cholesky and Qr, it accepts a singular
     /// matrix, because that still has a determinant.
     /// </summary>
     public static Lu<T> Factorize(Matrix<T> a)
@@ -109,14 +110,14 @@ public sealed class Lu<T> where T : INumberBase<T>
         return new Lu<T>(a, lu, order, determinant, isSingular);
     }
 
-    /// <summary>Finds x where A * x = b, for the matrix A that was factorised.</summary>
+    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     /// <remarks>
     /// The error is compared with the largest unknown. So a small one beside a huge one, or one that depends only on
     /// others near 0, can be all rounding error, and Solve does not say so. If the unknowns have different units, use
     /// units that make them about equally large.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// A is singular, or rounding can change an unknown by a tenth of the largest one or more.
+    /// $A$ is singular, or rounding can change an unknown by a tenth of the largest one or more.
     /// </exception>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
@@ -137,11 +138,11 @@ public sealed class Lu<T> where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Finds X where A * X = B, with one right-hand side in each column of b. It throws if any of them would alone.
+    /// Finds $X$ where $AX = B$, with one right-hand side in each column of $B$. It throws if any of them would alone.
     /// </summary>
     /// <remarks>
-    /// It takes as long as one call for each column. For b = I it gives the inverse of A, which is rarely needed: to
-    /// find x, Solve(b) is faster and more accurate.
+    /// It takes as long as one call for each column. For $B = I$ it gives the inverse of $A$, which is rarely needed:
+    /// to find $x$, <c>Solve(b)</c> is faster and more accurate.
     /// </remarks>
     public Matrix<T> Solve(Matrix<T> b)
     {

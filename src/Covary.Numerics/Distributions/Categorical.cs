@@ -12,7 +12,8 @@ public sealed class Categorical
     private readonly double[] _probabilities;
 
     /// <param name="weights">
-    /// One for each option, at least 0. They need not add up to 1: [2, 5, 3] is the same choice as [0.2, 0.5, 0.3].
+    /// One for each option, at least 0. They need not add up to 1: <c>[2, 5, 3]</c> is the same choice as
+    /// <c>[0.2, 0.5, 0.3]</c>.
     /// </param>
     public Categorical(ReadOnlySpan<double> weights)
     {
@@ -37,9 +38,14 @@ public sealed class Categorical
     /// <summary>The average position, which only has a meaning for options in order, such as 0 to 5 stars.</summary>
     public double Mean { get; }
 
+    /// <summary>
+    /// The variance of the position, $\sum_i p_i (i - \mu)^2$, where $p_i$ is the probability of option $i$ and $\mu$
+    /// the mean.
+    /// </summary>
     // the average squared distance from the mean
     public double Variance => _probabilities.Select((probability, i) => probability * (i - Mean) * (i - Mean)).Sum();
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>The probability mass function: the probability of exactly this value.</summary>
@@ -68,7 +74,8 @@ public sealed class Categorical
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For [0.2, 0.5, 0.3], Quantile(0.6) is 1.
+    /// <see cref="CumulativeProbability"/> is at least this probability. For weights of 0.2, 0.5 and 0.3,
+    /// <c>Quantile(0.6)</c> is 1.
     /// </summary>
     /// <param name="probability">From 0 to 1.</param>
     public int Quantile(double probability)
@@ -78,6 +85,7 @@ public sealed class Categorical
         return Tails.Quantile(_probabilities, Mean, probability);
     }
 
+    /// <summary>Draws one value.</summary>
     public int Sample(Random random)
     {
         // inverse transform sampling: lay the probabilities end to end from 0 to 1, and walk along them to a random
@@ -95,5 +103,6 @@ public sealed class Categorical
         return Array.FindLastIndex(_probabilities, probability => probability > 0);
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 }

@@ -19,8 +19,8 @@ namespace Covary.Numerics.Signals;
 public static class Convolution
 {
     /// <summary>
-    /// Adds up the products themselves, so small entries keep their digits, and whole numbers stay exact up to 2^53.
-    /// The time grows as a.Length * b.Length.
+    /// Adds up the products themselves, so small entries keep their digits, and whole numbers stay exact up to
+    /// $2^{53}$. The time grows with the length of $a$ times that of $b$.
     /// </summary>
     public static double[] Of(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {
@@ -42,12 +42,13 @@ public static class Convolution
     }
 
     /// <summary>
-    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as n * log(n), for n
+    /// The same by fast Fourier transforms, for two lists of thousands of values. The time grows as $n \log n$, for $n$
     /// entries.
     /// </summary>
     /// <remarks>
-    /// Every entry has an error of a few times 1e-16 of the largest it could be, Norm(a) * Norm(b). So a much smaller
-    /// entry has no correct digits, and can be negative where it should be 0. Whole numbers need rounding.
+    /// Every entry has an error of a few times $10^{-16}$ of the largest it could be,
+    /// $\lVert a \rVert \lVert b \rVert$. So a much smaller entry has no correct digits, and can be negative where it
+    /// should be 0. Whole numbers need rounding.
     /// </remarks>
     public static double[] ByFourierTransform(ReadOnlySpan<double> a, ReadOnlySpan<double> b)
     {

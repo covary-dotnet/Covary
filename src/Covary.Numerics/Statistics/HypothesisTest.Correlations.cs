@@ -8,12 +8,12 @@ public static partial class HypothesisTest
     private const int LargestExactOrders = 500;
 
     /// <summary>
-    /// Kendall's test of whether y tends to rise, or to fall, as x rises. It uses only the order of the values, so the
-    /// relationship can be a curve.
+    /// Kendall's test of whether $y$ tends to rise, or to fall, as $x$ rises. It uses only the order of the values, so
+    /// the relationship can be a curve.
     /// </summary>
     /// <param name="x">At least two values.</param>
-    /// <param name="y">As many as x, in the same order.</param>
-    /// <param name="random">Shuffles y if x or y has ties, and is not used otherwise.</param>
+    /// <param name="y">As many as $x$, in the same order.</param>
+    /// <param name="random">Shuffles $y$ if $x$ or $y$ has ties, and is not used otherwise.</param>
     /// <param name="shuffles">
     /// How often. The time grows with this times the points. 100,000 points with ties take minutes, so take fewer, such
     /// as 999.
@@ -22,11 +22,11 @@ public static partial class HypothesisTest
     /// Kendall's tau, from <see cref="SampleStatistics.KendallCorrelation"/>, and a two-sided p-value.
     /// </returns>
     /// <remarks>
-    /// With ties, the p-value is at least 1 / (shuffles + 1). SciPy and R use a normal curve there, which can give far
-    /// too little: 0.025 instead of 0.1 for three points at (0, 0) and three at (1, 1). Without ties, it is exact up to
-    /// 500 points, and beyond that it comes from a normal curve, which is then close.
+    /// With ties, the p-value is at least $1 / (n + 1)$ for $n$ shuffles. SciPy and R use a normal curve there, which
+    /// can give far too little: 0.025 instead of 0.1 for three points at $(0, 0)$ and three at $(1, 1)$. Without ties,
+    /// it is exact up to 500 points, and beyond that it comes from a normal curve, which is then close.
     /// </remarks>
-    /// <exception cref="CalculationException">x or y does not vary.</exception>
+    /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
     public static HypothesisTestResult Kendall(
         ReadOnlySpan<double> x, ReadOnlySpan<double> y, Random random, int shuffles = 9_999)
     {

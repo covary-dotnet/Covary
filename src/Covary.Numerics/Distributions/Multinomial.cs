@@ -18,7 +18,8 @@ public sealed class Multinomial
 
     /// <param name="trials">At least 0.</param>
     /// <param name="weights">
-    /// One for each option, at least 0. They need not add up to 1: [2, 5, 3] is the same choice as [0.2, 0.5, 0.3].
+    /// One for each option, at least 0. They need not add up to 1: <c>[2, 5, 3]</c> is the same choice as
+    /// <c>[0.2, 0.5, 0.3]</c>.
     /// </param>
     public Multinomial(int trials, ReadOnlySpan<double> weights)
     {
@@ -29,12 +30,12 @@ public sealed class Multinomial
         _trial = new Categorical(weights);
     }
 
-    /// <summary>The average count of each option.</summary>
+    /// <summary>The average count of each option, $np_i$.</summary>
     public Vector<double> Mean => Vector<double>.Create(_options, i => _trials * _trial.Probability(i));
 
     /// <summary>
-    /// The variance of each count, which is that of a <see cref="Binomial"/>, and the covariance of each two. It is
-    /// singular, because the counts have a fixed total.
+    /// The variance of each count, which is that of a <see cref="Binomial"/>, and the covariance $-np_i p_j$ of each
+    /// two. It is singular, because the counts have a fixed total.
     /// </summary>
     // counts vary against each other, because a trial that goes to one option is lost for the rest
     // in one trial at most one of two counts is 1, so the average of their product is 0 and the covariance is

@@ -29,8 +29,10 @@ public static class AiryFunction
     // further out, Angle keeps fewer than 14 decimal places
     private const double SmallestX = -1e12;
 
-    /// <summary>The Airy function Ai(x). Ai(0) = 0.3550, and it is 0 above about x = 108.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The Airy function $\mathrm{Ai}(x)$. $\mathrm{Ai}(0) = 0.3550$, and it is 0 above about $x = 108$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double Ai(double x)
     {
         CheckX(x);
@@ -41,8 +43,10 @@ public static class AiryFunction
         return ValueAtZero * f.Value - FallAtZero * g.Value;
     }
 
-    /// <summary>The Airy function Bi(x). Bi(0) = 0.6149, and it is infinity above about x = 104.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The Airy function $\mathrm{Bi}(x)$. $\mathrm{Bi}(0) = 0.6149$, and it is infinity above about $x = 104$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double Bi(double x)
     {
         CheckX(x);
@@ -52,8 +56,8 @@ public static class AiryFunction
         return Math.Sqrt(3) * (ValueAtZero * f.Value + FallAtZero * g.Value);
     }
 
-    /// <summary>The derivative of <see cref="Ai"/>. Ai'(0) = -0.2588.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>The derivative of <see cref="Ai"/>. $\mathrm{Ai}'(0) = -0.2588$.</summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double AiDerivative(double x)
     {
         CheckX(x);
@@ -64,8 +68,10 @@ public static class AiryFunction
         return ValueAtZero * f.Derivative - FallAtZero * g.Derivative;
     }
 
-    /// <summary>The derivative of <see cref="Bi"/>. Bi'(0) = 0.4483, and it is infinity above about x = 104.</summary>
-    /// <param name="x">At least -1e12.</param>
+    /// <summary>
+    /// The derivative of <see cref="Bi"/>. $\mathrm{Bi}'(0) = 0.4483$, and it is infinity above about $x = 104$.
+    /// </summary>
+    /// <param name="x">At least $-10^{12}$.</param>
     public static double BiDerivative(double x)
     {
         CheckX(x);

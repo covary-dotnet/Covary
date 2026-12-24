@@ -44,10 +44,10 @@ public sealed class Draws
 
     private int Count => _chains.Length * _chains[0].Rows;
 
-    /// <summary>The mean of a value, such as draws.Mean(p => p[0]).</summary>
+    /// <summary>The mean of a value, such as <c>draws.Mean(p => p[0])</c>.</summary>
     /// <remarks>
     /// Some distributions have no mean, and this may still give a number. The usual case is a standard deviation with a
-    /// flat prior and only a few readings. The median, Quantile(value, 0.5), always exists.
+    /// flat prior and only a few readings. The median, <c>Quantile(value, 0.5)</c>, always exists.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or a step of Nuts diverged.
@@ -78,7 +78,7 @@ public sealed class Draws
         return quantile;
     }
 
-    /// <summary>How likely a condition is, such as draws.Probability(p => p[0] > p[1]).</summary>
+    /// <summary>How likely a condition is, such as <c>draws.Probability(p => p[0] > p[1])</c>.</summary>
     /// <inheritdoc cref="Mean" path="/exception" />
     public double Probability(Func<Vector<double>, bool> condition)
     {

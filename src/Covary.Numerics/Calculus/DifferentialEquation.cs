@@ -24,21 +24,24 @@ public static partial class DifferentialEquation
     private const int MostSteps = 100_000;
 
     /// <summary>
-    /// Estimates y at evenly spaced times over a range, from its value at the start, with the classic Runge-Kutta
-    /// method. There are steps + 1 times, and the last value is y at the end.
+    /// Estimates $y$ at evenly spaced times over a range, from its value at the start, with the classic Runge-Kutta
+    /// method. There are <c>steps + 1</c> times, and the last value is $y$ at the end.
     /// </summary>
-    /// <param name="slope">How fast y changes, from the time t and the value of y then.</param>
-    /// <param name="initial">What y is at the start of range.</param>
+    /// <param name="slope">How fast $y$ changes, from the time $t$ and the value of $y$ then.</param>
+    /// <param name="initial">What $y$ is at the start of range.</param>
     /// <param name="range">
-    /// The time where y is known and the time to stop at, in the units of t in slope. (5, 0) goes backwards in time.
+    /// The time where $y$ is known and the time to stop at, in the units of $t$ in slope. <c>(5, 0)</c> goes backwards
+    /// in time.
     /// </param>
     /// <param name="steps">How many steps to take, all of the same length. Try 100 first, and then 200.</param>
     /// <remarks>
     /// Too few steps can give a wrong answer without an error, so solve again with twice as many until it settles. Once
-    /// two such answers are close, and differ by d, the second is off by about d / 15, and can be off by more than d if
-    /// slope jumps.
+    /// two such answers are close, and differ by $d$, the second is off by about $d / 15$, and can be off by more than
+    /// $d$ if slope jumps.
     /// </remarks>
-    /// <exception cref="CalculationException">The estimate stops being finite, as after y' = y^2 blows up.</exception>
+    /// <exception cref="CalculationException">
+    /// The estimate stops being finite, as after $y' = y^2$ blows up.
+    /// </exception>
     public static Trajectory<double> Solve(
         Func<double, double, double> slope, double initial, (double From, double To) range, int steps)
     {
@@ -61,7 +64,9 @@ public static partial class DifferentialEquation
     /// <inheritdoc
     /// cref="Solve(Func{double, double, double}, double, ValueTuple{double, double}, int)"
     /// path="/remarks" />
-    /// <exception cref="CalculationException">The estimate stops being finite, as after y' = y^2 blows up.</exception>
+    /// <exception cref="CalculationException">
+    /// The estimate stops being finite, as after $y' = y^2$ blows up.
+    /// </exception>
     public static Trajectory<Vector<double>> Solve(
         Func<double, Vector<double>, Vector<double>> slope,
         ReadOnlySpan<double> initial,
@@ -87,36 +92,38 @@ public static partial class DifferentialEquation
     }
 
     /// <summary>
-    /// Solves y' = slope(t, y) over a range, from the value of y at the start, with the Runge-Kutta method of Dormand
-    /// and Prince. It adapts the step size: short where y changes quickly and long where it does not, so the times are
-    /// not evenly spaced.
+    /// Solves $y' = f(t, y)$ over a range, from the value of $y$ at the start, with the Runge-Kutta method of Dormand
+    /// and Prince. It adapts the step size: short where $y$ changes quickly and long where it does not, so the times
+    /// are not evenly spaced.
     /// </summary>
-    /// <param name="slope">How fast y changes, from the time t and the value of y then.</param>
-    /// <param name="initial">What y is at the start of range.</param>
+    /// <param name="slope">How fast $y$ changes, from the time $t$ and the value of $y$ then.</param>
+    /// <param name="initial">What $y$ is at the start of range.</param>
     /// <param name="range">
-    /// The time where y is known and the time to stop at, in the units of t in slope. (5, 0) goes backwards in time.
+    /// The time where $y$ is known and the time to stop at, in the units of $t$ in slope. <c>(5, 0)</c> goes backwards
+    /// in time.
     /// </param>
     /// <param name="tolerance">
-    /// The error to allow in each step, in the units of y, or as a share of |y| where that is above 1. Try 1e-8 first.
+    /// The error to allow in each step, in the units of $y$, or as a share of $|y|$ where that is above 1. Try
+    /// $10^{-8}$ first.
     /// </param>
     /// <param name="until">
-    /// Ends the path at the first time when this becomes true, such as (t, y) => y &lt; 1, or y[0] &lt; 0 if y holds
-    /// the height of a ball first. If it is true at the start, it has to become false first. The end of range is the
-    /// latest time to look.
+    /// Ends the path at the first time when this becomes true, such as <c>(t, y) => y &lt; 1</c>, or
+    /// <c>(t, y) => y[0] &lt; 0</c> if $y$ holds the height of a ball first. If it is true at the start, it has to
+    /// become false first. The end of range is the latest time to look.
     /// </param>
     /// <remarks>
     /// The errors of the steps add up, so solve again with a tolerance 100 times smaller to see how many digits are
-    /// right. Both must be far smaller than y usually is, or the two can agree on a wrong answer. Where slope jumps,
+    /// right. Both must be far smaller than $y$ usually is, or the two can agree on a wrong answer. Where slope jumps,
     /// end there and start again, because a step over a jump can be off by 170 times the tolerance. A change of slope
     /// shorter than 1/100 of the range can be missed.
     /// <para>
-    /// until is looked at after each step, so a change that turns back within one is missed, as where y only touches a
-    /// limit. For the highest point of a ball, use its speed: y[1] &lt; 0.
+    /// until is looked at after each step, so a change that turns back within one is missed, as where $y$ only touches
+    /// a limit. For the highest point of a ball, use its speed: <c>y[1] &lt; 0</c>.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The steps become too short, as where y' = y^2 blows up, 100,000 of them are not enough, or until has not become
-    /// true by the end of range.
+    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, or until has not
+    /// become true by the end of range.
     /// </exception>
     public static Trajectory<double> SolveAdaptively(
         Func<double, double, double> slope,
@@ -148,8 +155,8 @@ public static partial class DifferentialEquation
     /// Func{double, double, bool})"
     /// path="/remarks" />
     /// <exception cref="CalculationException">
-    /// The steps become too short, as where y' = y^2 blows up, 100,000 of them are not enough, or until has not become
-    /// true by the end of range.
+    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, or until has not
+    /// become true by the end of range.
     /// </exception>
     public static Trajectory<Vector<double>> SolveAdaptively(
         Func<double, Vector<double>, Vector<double>> slope,

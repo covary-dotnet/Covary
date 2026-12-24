@@ -3,10 +3,12 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The radial basis function kernel, also called squared exponential or Gaussian: $k = \sigma^2 e^{-r^2/2}$, where $r$
-/// is the distance between two points in length scales. Its curves are very smooth, and can be differentiated any
-/// number of times.
+/// The radial basis function kernel, also called squared exponential or Gaussian: $k = \sigma^2 e^{-r^2/2}$, where
+/// $\sigma^2$ is the variance and $r$ the distance between two points in length scales. Its curves are very smooth, and
+/// can be differentiated any number of times.
 /// </summary>
+/// <param name="lengthScales">One length scale for each input, in its units.</param>
+/// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>
 public sealed class Rbf(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {
     private readonly Distance _distance = new(lengthScales);
@@ -27,7 +29,7 @@ public sealed class Rbf(ReadOnlySpan<double> lengthScales, double variance) : Ke
     /// </remarks>
     public double[] LengthScales => _distance.LengthScales;
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;

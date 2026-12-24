@@ -38,13 +38,20 @@ public sealed record Triangular : IContinuousDistribution
         Max = max;
     }
 
+    /// <summary>The lowest value that is possible, $a$.</summary>
     public double Min { get; }
+
+    /// <summary>The most likely value, $c$.</summary>
     public double Mode { get; }
+
+    /// <summary>The highest value that is possible, $b$.</summary>
     public double Max { get; }
 
+    /// <summary>The mean, $(a + b + c) / 3$.</summary>
     // a triangle balances at the average of its three corners
     public double Mean => (Min + Mode + Max) / 3;
 
+    /// <summary>The variance, $(a^2 + b^2 + c^2 - ab - ac - bc) / 18$.</summary>
     public double Variance
     {
         get
@@ -60,7 +67,7 @@ public sealed record Triangular : IContinuousDistribution
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         if (x < Min || x > Max) return 0;
@@ -72,10 +79,10 @@ public sealed record Triangular : IContinuousDistribution
         return x < Mode ? height * (x - Min) / (Mode - Min) : height * (Max - x) / (Max - Mode);
     }
 
-    /// <summary>The log of the density at x, which is minus infinity outside the range.</summary>
+    /// <summary>The log of the density at $x$, which is minus infinity outside the range.</summary>
     public double LogDensity(double x) => Math.Log(Density(x));
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= Min) return 0;
@@ -84,7 +91,7 @@ public sealed record Triangular : IContinuousDistribution
         return x < Mode ? CornerArea(x - Min, Mode - Min) : AreaPastMode(x - Mode, Max - Mode, Mode - Min);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= Min) return 1;
@@ -95,8 +102,8 @@ public sealed record Triangular : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a job of 2 to 8
-    /// days, most likely 3, Quantile(0.9) is 6.27: 9 times in 10 it takes less than 6.27 days.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a job of 2 to 8
+    /// days, most likely 3, <c>Quantile(0.9)</c> is 6.27: 9 times in 10 it takes less than 6.27 days.
     /// </summary>
     /// <param name="probability">From 0 to 1. 0 gives Min and 1 gives Max.</param>
     public double Quantile(double probability)

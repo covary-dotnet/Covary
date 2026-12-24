@@ -31,7 +31,7 @@ public sealed class CubicSpline
     internal ReadOnlySpan<double> SecondDerivatives => _secondDerivatives;
 
     /// <summary>
-    /// Finds the curve through (x[0], y[0]), (x[1], y[1]) and so on. Needs increasing x. Two points give a straight
+    /// Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$. Two points give a straight
     /// line, three a parabola and four a single cubic.
     /// </summary>
     /// <remarks>
@@ -80,8 +80,10 @@ public sealed class CubicSpline
         return new CubicSpline(x.ToArray(), y.ToArray(), SolveTridiagonal(before, middle, after, total));
     }
 
-    /// <summary>The height of the curve at x.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points, so nothing guides the curve.</exception>
+    /// <summary>The height of the curve at $x$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// $x$ is outside the points, so nothing guides the curve.
+    /// </exception>
     public double At(double x)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -100,8 +102,8 @@ public sealed class CubicSpline
         return line + width * width / 6 * bend;
     }
 
-    /// <summary>The derivative at x, which is the slope of the curve.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
+    /// <summary>The derivative at $x$, which is the slope of the curve.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     public double DerivativeAt(double x)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -117,7 +119,7 @@ public sealed class CubicSpline
         return line + width / 6 * bend;
     }
 
-    /// <summary>The exact area between the curve and the x axis. Area below the axis counts as negative.</summary>
+    /// <summary>The exact area between the curve and the $x$ axis. Area below the axis counts as negative.</summary>
     /// <exception cref="ArgumentOutOfRangeException">An end is outside the points.</exception>
     public double Integral(double from, double to) => Gaps.Area(At, _x, from, to);
 

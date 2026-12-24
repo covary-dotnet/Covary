@@ -55,7 +55,10 @@ public static class SampleStatistics
             return quantile;
         }
 
-        /// <summary>The variance of a whole population, such as the marks of everyone in a class.</summary>
+        /// <summary>
+        /// The variance of a whole population of $n$ values, $\sum_i (x_i - \bar{x})^2 / n$, such as the marks of
+        /// everyone in a class.
+        /// </summary>
         public double PopulationVariance()
         {
             // variance = sum_i((value_i - mean)^2) / n, the average squared distance from the mean
@@ -63,8 +66,8 @@ public static class SampleStatistics
         }
 
         /// <summary>
-        /// The variance of a population, estimated from a sample of it, such as the heights of 20 people from a city.
-        /// Needs at least two values.
+        /// The variance of a population, estimated from a sample of $n$ values, $\sum_i (x_i - \bar{x})^2 / (n - 1)$,
+        /// such as the heights of 20 people from a city. Needs at least two values.
         /// </summary>
         public double SampleVariance()
         {
@@ -91,7 +94,10 @@ public static class SampleStatistics
 
     extension<T>(ReadOnlySpan<T> x) where T : INumber<T>
     {
-        /// <summary>The sample covariance of the pairs (x[i], y[i]), in the units of x times those of y.</summary>
+        /// <summary>
+        /// The sample covariance $\sum_i (x_i - \bar{x})(y_i - \bar{y}) / (n - 1)$ of the pairs $(x_i, y_i)$, in the
+        /// units of $x$ times those of $y$.
+        /// </summary>
         public double Covariance<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
             if (x.Length != y.Length)
@@ -113,10 +119,11 @@ public static class SampleStatistics
         }
 
         /// <summary>
-        /// Pearson's correlation coefficient: how close the pairs (x[i], y[i]) are to a straight line, from -1
-        /// (falling) to 1 (rising). A curve can give 0, even when x decides y exactly.
+        /// Pearson's correlation coefficient $r$, the covariance over $s_x s_y$, the two standard deviations: how close
+        /// the pairs $(x_i, y_i)$ are to a straight line, from -1 (falling) to 1 (rising). A curve can give 0, even
+        /// when $x$ decides $y$ exactly.
         /// </summary>
-        /// <exception cref="CalculationException">x or y does not vary.</exception>
+        /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
         public double Correlation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
             var covariance = x.Covariance(y);
@@ -139,14 +146,14 @@ public static class SampleStatistics
         }
 
         /// <summary>
-        /// Spearman's rank correlation coefficient: 1 if y always rises with x, along a line or any curve, and -1 if it
-        /// always falls. It uses only the order of the values, so one wild value moves it little.
+        /// Spearman's rank correlation coefficient: 1 if $y$ always rises with $x$, along a line or any curve, and -1
+        /// if it always falls. It uses only the order of the values, so one wild value moves it little.
         /// </summary>
         /// <remarks>
-        /// Only values that are exactly equal are ties. If rounding can separate yours, as it does 0.1 + 0.2 and 0.3,
-        /// round them to fewer digits first.
+        /// Only values that are exactly equal are ties. If rounding can separate yours, as it does <c>0.1 + 0.2</c> and
+        /// 0.3, round them to fewer digits first.
         /// </remarks>
-        /// <exception cref="CalculationException">x or y does not vary.</exception>
+        /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
         public double SpearmanCorrelation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
             // a curve that always rises becomes a straight line once each value is replaced by its rank
@@ -156,16 +163,16 @@ public static class SampleStatistics
         }
 
         /// <summary>
-        /// Kendall's rank correlation coefficient, tau-b: the share of all pairs of points where y rises with x, minus
-        /// the share where it falls. Like Spearman's it uses only the order of the values.
+        /// Kendall's rank correlation coefficient, tau-b: the share of all pairs of points where $y$ rises with $x$,
+        /// minus the share where it falls. Like Spearman's it uses only the order of the values.
         /// </summary>
         /// <remarks>
-        /// Without ties, 0.4 means that 70% of the pairs rise and 30% fall. With ties it divides by
-        /// root(pairs that differ in x * pairs that differ in y) instead of all pairs. Only values that are exactly
-        /// equal are ties, so round yours if a calculation made them. It is usually nearer to 0 than Spearman's.
-        /// For a p-value, use <see cref="HypothesisTest.Kendall"/>.
+        /// Without ties, 0.4 means that 70% of the pairs rise and 30% fall. With ties it divides by $\sqrt{n_x n_y}$
+        /// instead of all pairs, where $n_x$ pairs differ in $x$ and $n_y$ in $y$. Only values that are exactly equal
+        /// are ties, so round yours if a calculation made them. It is usually nearer to 0 than Spearman's. For a
+        /// p-value, use <see cref="HypothesisTest.Kendall"/>.
         /// </remarks>
-        /// <exception cref="CalculationException">x or y does not vary.</exception>
+        /// <exception cref="CalculationException">$x$ or $y$ does not vary.</exception>
         public double KendallCorrelation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY> =>
             ConcordantPairs.Count(x, y).Tau;
     }

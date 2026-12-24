@@ -24,9 +24,11 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
             .Replace(@"\dots", "...").Replace(@"\leftarrow", "=").Replace(@"\infty", "infinity")
             .Replace(@"\le ", "<= ").Replace(@"\ge ", ">= ").Replace(@"\approx", "=").Replace(@"\sim", "~")
             .Replace(@"\mid", "|").Replace(@"\lVert ", "|").Replace(@" \rVert", "|").Replace(@"\times", "x")
-            .Replace(@"\,", " ");
+            .Replace(@"\cdot", "*").Replace(@"\,", " ");
         tex = Styling().Replace(tex, "$1");
         tex = Fraction().Replace(tex, "{$1}/{$2}");
+        tex = Regex.Replace(tex, @"\\binom\{([^{}]*)\}\{([^{}]*)\}", "($1 choose $2)");
+        tex = Regex.Replace(tex, @"\\sqrt\{(\w)\}", "sqrt($1)");
 
         // from the inside out, {k} becomes k, and {n-k} becomes (n-k)
         while (Group().IsMatch(tex))
@@ -44,7 +46,7 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
     private static partial Regex Fraction();
 
     // commands that only change how a letter looks
-    [GeneratedRegex(@"\\(?:mathrm|mathcal|overline|bar)\{([^{}]*)\}")]
+    [GeneratedRegex(@"\\(?:mathrm|mathcal|mathbf|mathit|overline|bar)\{([^{}]*)\}")]
     private static partial Regex Styling();
 
     [GeneratedRegex(@"\{([^{}]*)\}")]

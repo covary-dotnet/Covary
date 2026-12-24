@@ -31,6 +31,7 @@ public enum TerminationReason
     /// </summary>
     Converged,
 
+    /// <summary>It took as many steps as it was allowed, and had not converged.</summary>
     MaximumIterations,
 
     /// <summary>The value or the norm of the gradient is NaN or infinite at this position.</summary>

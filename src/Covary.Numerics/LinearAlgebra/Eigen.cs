@@ -35,35 +35,37 @@ public sealed class Eigen
     /// </summary>
     /// <remarks>
     /// A real value has an imaginary part of exactly 0. If several real parts are equal, rounding can decide their
-    /// order, but a pair stays together. Values that should be equal can come out about 1e-8 of the size of A apart, or
-    /// more if over two are equal. See IsNearlyDefective.
+    /// order, but a pair stays together. Values that should be equal can come out about $10^{-8}$ of the size of $A$
+    /// apart, or more if over two are equal. See IsNearlyDefective.
     /// </remarks>
     public Vector<Complex> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) is the vector that belongs to Values[k]. Each has length 1, but they are not
-    /// orthogonal in general. With V for this matrix, and D for the one with Values on its diagonal, A * V = V * D.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. Each has length 1,
+    /// but they are not orthogonal in general. With $V$ for this matrix, and $D$ for the one with Values on its
+    /// diagonal, $AV = VD$.
     /// </summary>
     /// <remarks>
     /// Any multiple of an eigenvector is one too, so its largest entry is made real and positive, or the first of them
     /// if several are within 1%. A real value has a real vector, and the vectors of a pair are conjugates.
     /// <para>
-    /// A * v is usually right to about 1e-15 of the largest entry of A. If entries differ by 1e8 or more, and units do
-    /// not explain it, the error can reach about 1e-7 of that entry.
+    /// $Av$ is usually right to about $10^{-15}$ of the largest entry of $A$. If entries differ by $10^8$ or more, and
+    /// units do not explain it, the error can reach about $10^{-7}$ of that entry.
     /// </para>
     /// </remarks>
     public Matrix<Complex> Vectors { get; }
 
     /// <summary>
-    /// True if A is defective, which means that it has too few eigenvectors, or so nearly that a column of Vectors is
-    /// almost a linear combination of the others: within about 1.5e-6, once the units of the axes are matched. Do not
-    /// rely on the inverse of Vectors then.
+    /// True if $A$ is defective, which means that it has too few eigenvectors, or so nearly that a column of Vectors is
+    /// almost a linear combination of the others: within about $1.5 \times 10^{-6}$, once the units of the axes are
+    /// matched. Do not rely on the inverse of Vectors then.
     /// </summary>
     /// <remarks>
-    /// [1, 1; 0, 1] has the eigenvalue 1 twice, but only the vector [1, 0], so both columns of Vectors are [1, 0].
-    /// Equal values alone do not cause this: the identity matrix has a full set of vectors. Different values can, as in
-    /// [1, 1; 0, 1.000001], where the vectors are [1, 0] and almost [1, 1e-6]. If only a small entry joins two equal
-    /// values, such as 1e-6 beside a 1, rounding can hide that a vector is missing.
+    /// $\begin{pmatrix} 1 &amp; 1 \\ 0 &amp; 1 \end{pmatrix}$ has the eigenvalue 1 twice, but only the vector $(1, 0)$,
+    /// so both columns of Vectors are $(1, 0)$. Equal values alone do not cause this: the identity matrix has a full
+    /// set of vectors. Different values can, as in $\begin{pmatrix} 1 &amp; 1 \\ 0 &amp; 1.000001 \end{pmatrix}$, where
+    /// the vectors are $(1, 0)$ and almost $(1, 10^{-6})$. If only a small entry joins two equal values, such as
+    /// $10^{-6}$ beside a 1, rounding can hide that a vector is missing.
     /// </remarks>
     public bool IsNearlyDefective { get; }
 

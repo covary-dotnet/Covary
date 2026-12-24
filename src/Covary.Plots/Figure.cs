@@ -12,6 +12,7 @@ namespace Covary.Plots;
 /// </remarks>
 public sealed class Figure
 {
+    /// <param name="rows">The plots of each row, from the top down.</param>
     public Figure(params Plot[][] rows)
     {
         ArgumentNullException.ThrowIfNull(rows);

@@ -5,8 +5,9 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// Several proportions $p_i$ that add up to 1 and are not known exactly, such as how often each side of a loaded die
-/// comes up. Their density is proportional to $\prod_i p_i^{\alpha_i - 1}$. From a uniform prior, where all are equally
-/// likely, counts of 7, 3 and 5 give the posterior $\mathrm{Dirichlet}(1 + 7, 1 + 3, 1 + 5)$.
+/// comes up. Their density is proportional to $\prod_i p_i^{\alpha_i - 1}$, for the parameters $\alpha_i$. From a
+/// uniform prior, where all are equally likely, counts of 7, 3 and 5 give the posterior
+/// $\mathrm{Dirichlet}(1 + 7, 1 + 3, 1 + 5)$.
 /// </summary>
 /// <remarks>
 /// It is for the proportions of a <see cref="Multinomial"/> what a <see cref="Beta"/> is for that of a
@@ -33,10 +34,11 @@ public sealed class Dirichlet
         _total = _parameters.Sum();
     }
 
+    /// <summary>The mean of each proportion, $\alpha_i / \sum_j \alpha_j$.</summary>
     public Vector<double> Mean => Vector<double>.Create(_parameters.Length, i => _parameters[i] / _total);
 
     /// <summary>
-    /// The variance of each share, and the covariance of each two. It is singular, because the shares have a fixed
+    /// The variance of each proportion, and the covariance of each two. It is singular, because they have a fixed
     /// total.
     /// </summary>
     public Matrix<double> Covariance
@@ -53,8 +55,8 @@ public sealed class Dirichlet
     }
 
     /// <summary>
-    /// The distribution of one share on its own. For counts of 7, 3 and 5, Marginal(0).Quantile(0.025) and
-    /// Marginal(0).Quantile(0.975) are the ends of a 95% credible interval for the first share.
+    /// The distribution of one proportion on its own. For counts of 7, 3 and 5, <c>Marginal(0).Quantile(0.025)</c> and
+    /// <c>Marginal(0).Quantile(0.975)</c> are the ends of a 95% credible interval for the first one.
     /// </summary>
     /// <param name="index">The position of the share, from 0.</param>
     public Beta Marginal(int index)
@@ -67,8 +69,8 @@ public sealed class Dirichlet
     }
 
     /// <summary>
-    /// The log of the density of all shares but the last, which follows from them. For a share of 0 it is infinite if
-    /// its parameter is below 1, and minus infinity if that is above 1. For both at once it is NaN.
+    /// The log of the density of all proportions but the last, which follows from them. For a proportion of 0 it is
+    /// infinite if its parameter is below 1, and minus infinity if that is above 1. For both at once it is NaN.
     /// </summary>
     /// <param name="shares">One for each parameter, at least 0. They add up to 1.</param>
     public double LogDensity(ReadOnlySpan<double> shares)

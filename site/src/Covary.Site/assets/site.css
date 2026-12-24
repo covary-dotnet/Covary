@@ -148,6 +148,12 @@
     /* only Inter is set closer together. The letters of code all have one width, and maths has its own spacing */
     code, samp, .katex { letter-spacing: 0; }
 
+    /* an equation or a bit of code goes to the next line whole. Only one that is wider than the page is split */
+    .katex, .whole {
+        display: inline-block;
+        max-width: 100%;
+    }
+
     :is(h1, h2, h3) code { font-weight: var(--font-weight-medium); }
 
     a {

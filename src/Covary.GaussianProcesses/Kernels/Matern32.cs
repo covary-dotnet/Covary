@@ -3,10 +3,12 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses.Kernels;
 
 /// <summary>
-/// The Matern kernel with $\nu = 3/2$: $k = \sigma^2 (1 + \sqrt{3}\,r)\,e^{-\sqrt{3}\,r}$, where $r$ is the distance
-/// between two points in length scales. Its curves have a first derivative but no second, so they are rougher than
-/// those of Matern52 and Rbf.
+/// The Matern kernel with $\nu = 3/2$: $k = \sigma^2 (1 + \sqrt{3}\,r)\,e^{-\sqrt{3}\,r}$, where $\sigma^2$ is the
+/// variance and $r$ the distance between two points in length scales. Its curves have a first derivative but no second,
+/// so they are rougher than those of Matern52 and Rbf.
 /// </summary>
+/// <param name="lengthScales">One length scale for each input, in its units.</param>
+/// <param name="variance">The prior variance of the curve, in the units of $y$ squared.</param>
 public sealed class Matern32(ReadOnlySpan<double> lengthScales, double variance) : Kernel
 {
     private readonly Distance _distance = new(lengthScales);
@@ -23,7 +25,7 @@ public sealed class Matern32(ReadOnlySpan<double> lengthScales, double variance)
     /// </summary>
     public double[] LengthScales => _distance.LengthScales;
 
-    /// <summary>The prior variance of the curve, in the units of y squared.</summary>
+    /// <summary>The prior variance of the curve, in the units of $y$ squared.</summary>
     public double Variance { get; } = CheckSetting(variance, nameof(variance));
 
     public override int? InputCount => _distance.InputCount;

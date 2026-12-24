@@ -17,15 +17,18 @@ namespace Covary.Numerics.SpecialFunctions;
 public static class EllipticFunction
 {
     /// <summary>
-    /// The three functions at u. For m = 0 they are sin(u), cos(u) and 1, and for m = 1 they are tanh(u) and, for both
-    /// cn and dn, 1 / cosh(u). For every m below 1, sn and cn are waves that repeat after 4 * K(m).
+    /// The three functions at $u$. For $m = 0$ they are $\sin(u)$, $\cos(u)$ and 1, and for $m = 1$ they are $\tanh(u)$
+    /// and, for both cn and dn, $1 / \cosh(u)$. For every $m$ below 1, sn and cn are waves that repeat after $4 K(m)$.
     /// </summary>
-    /// <param name="u">In radians for m = 0. A pendulum of length l has u = time * root(g / l).</param>
-    /// <param name="squaredModulus">m = k^2, and not k. At most 1. It can be negative.</param>
+    /// <param name="u">
+    /// In radians for $m = 0$. A pendulum of length $l$ has $u = t \sqrt{g / l}$ after a time $t$.
+    /// </param>
+    /// <param name="squaredModulus">$m = k^2$, and not $k$. At most 1. It can be negative.</param>
     /// <remarks>
-    /// For a u of a few periods, about 14 decimal places of sn and cn are right, and 13 digits of dn, which can be as
-    /// large as root(1 - m). After that the error grows with u, as for a sine.
-    /// For m above 1, use sn(u, m) = sn(k * u, 1 / m) / k, cn(u, m) = dn(k * u, 1 / m) and dn(u, m) = cn(k * u, 1 / m).
+    /// For a $u$ of a few periods, about 14 decimal places of sn and cn are right, and 13 digits of dn, which can be as
+    /// large as $\sqrt{1 - m}$. After that the error grows with $u$, as for a sine. For $m$ above 1, use
+    /// $\mathrm{sn}(u, m) = \mathrm{sn}(ku, 1 / m) / k$, $\mathrm{cn}(u, m) = \mathrm{dn}(ku, 1 / m)$ and
+    /// $\mathrm{dn}(u, m) = \mathrm{cn}(ku, 1 / m)$.
     /// </remarks>
     public static (double Sn, double Cn, double Dn) Jacobi(double u, double squaredModulus)
     {

@@ -47,8 +47,8 @@ public readonly record struct ConfidenceInterval(double Lower, double Upper, dou
     /// </summary>
     /// <remarks>
     /// It is the interval of Welch's test, so the variances may differ, and it leaves out 0 just when the p-value of
-    /// <see cref="HypothesisTest.WelchT"/> is below 1 - confidence. The two groups must be independent. For pairs, see
-    /// <see cref="ForMean"/>. The assumptions are those of ForMean, for each group.
+    /// <see cref="HypothesisTest.WelchT"/> is below <c>1 - confidence</c>. The two groups must be independent. For
+    /// pairs, see <see cref="ForMean"/>. The assumptions are those of ForMean, for each group.
     /// </remarks>
     /// <exception cref="CalculationException">Neither group varies.</exception>
     public static ConfidenceInterval ForDifferenceOfMeans(

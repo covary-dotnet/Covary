@@ -3,77 +3,71 @@
            Section="@LibraryPage.Address" HasEquations="HasMaths">
     <DocsPage Page="@Type.Address" Area="Area">
         <Top>
-            @* what the type is, with the names of its members beside it where there is room *@
-            <div class="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-                <div class="space-y-4">
-                    <Breadcrumb Steps="Above" />
+            @* the name and the code on the left, and all of the text on the right, where the words of the properties start
+               too. It has one size, as a second one would look like another kind of text *@
+            <Breadcrumb Steps="Above" />
+            <div class="mt-4 grid grid-cols-1 items-start gap-x-6 gap-y-6 lg:grid-cols-[27.5rem_minmax(0,1fr)]">
+                <div class="space-y-4 text-small">
                     <h1><TypeName Name="@Type.Name" /></h1>
-                    <p class="max-w-reading text-lead leading-body">@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
-                    <div class="text-small text-quiet">
+                    <div class="text-quiet [&_code]:text-small">
                         <p><code>using @Type.Namespace;</code></p>
                         <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
                     </div>
-                    <p class="text-small"><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
+                    <p><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
                 </div>
-                @if (HasNames)
-                {
-                    <nav class="overflow-hidden rounded-box border border-line" aria-label="Members">
-                        <h2 class="bg-cream px-4 py-2.5 text-base font-semibold">Members</h2>
-                        @* a type with very many scrolls here, so that its text does not start far down *@
-                        <div class="space-y-4 p-4 lg:max-h-[28rem] lg:overflow-y-auto lg:[scrollbar-width:thin]">
-                            @foreach (var (kind, names) in Kinds)
-                            {
-                                <div class="space-y-2">
-                                    <p class="text-small text-quiet">@kind</p>
-                                    <ul class="flex flex-wrap gap-1.5">
-                                        @foreach (var name in names)
-                                        {
-                                            <li><PlainLink Address="@($"#{name}")" Class="block rounded-box border border-line px-2 py-0.5 text-small hover:border-link hover:bg-wash"><code>@name</code></PlainLink></li>
-                                        }
-                                    </ul>
-                                </div>
-                            }
-                        </div>
-                    </nav>
-                }
+                <div class="max-w-[37rem] space-y-4 text-base leading-body lg:pt-2">
+                    <p>@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
+                    <CommentDetails Comment="Type.Comment" IsProse="true" />
+                </div>
             </div>
         </Top>
         <ChildContent>
-            <div class="max-w-reading space-y-3 text-base not-empty:mb-10"><CommentDetails Comment="Type.Comment" /></div>
-            <h2 class="@(HasNames ? "sr-only" : "mb-4")">@(HasNames ? "Member details" : "Members")</h2>
-            @foreach (var group in Type.Groups)
-            {
-                @if (group.Receiver is not null)
+            <div class="space-y-12 pt-4 lg:pt-8">
+                @foreach (var group in Type.Groups)
                 {
-                    <h3 class="mt-9 mb-4">Called on <code><ColoredCode Parts="group.Receiver" /></code></h3>
-                }
-                <dl class="divide-y divide-line rounded-box border border-line">
-                    @foreach (var member in group.Members)
+                    foreach (var kind in group.Members.GroupBy(KindOf))
                     {
-                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 px-6 py-5 lg:grid-cols-[26rem_minmax(0,1fr)]">
-                            <dt class="leading-snug" id="@member.Id">
-                                @* the type is on a line of its own, so that every name starts at the left *@
-                                @if (member.NameAt > 0)
+                        <section>
+                            <h2 class="mb-5">
+                                @kind.Key
+                                @if (group.Receiver is not null)
                                 {
-                                    <p class="text-small text-quiet"><code><ColoredCode Parts="member.Signature.Take(member.NameAt)" /></code></p>
+                                    <span class="ml-3 text-lead text-quiet">Called on <code><ColoredCode Parts="group.Receiver" /></code></span>
                                 }
-                                <p class="pl-[2ch] -indent-[2ch] text-lead"><code><Signature Parts="member.Signature.Skip(member.NameAt)" /></code></p>
-                            </dt>
-                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">
-                                @if (member.Comment.Summary != "")
-                                {
-                                    <p class="text-base text-ink">@((MarkupString)Setup.WriteMaths(member.Comment.Summary))</p>
-                                }
-                                <CommentDetails Comment="member.Comment" />
-                            </dd>
-                        </div>
+                            </h2>
+                            @if (kind.Key is Constructors or Methods)
+                            {
+                                <dl class="space-y-6">
+                                    @foreach (var member in kind)
+                                    {
+                                        @* the code has the whole width, as some of it is long, and the words are below it *@
+                                        <div class="overflow-hidden rounded-box border border-line">
+                                            <dt class="bg-cream/50 px-6 py-3.5 leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
+                                            <dd class="space-y-4 px-6 py-5 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" InColumns="true" /></dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                            else
+                            {
+                                <dl class="divide-y divide-line rounded-box border border-line">
+                                    @foreach (var member in kind)
+                                    {
+                                        <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 px-6 py-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
+                                            <dt class="leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
+                                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" /></dd>
+                                        </div>
+                                    }
+                                </dl>
+                            }
+                        </section>
                     }
-                </dl>
-            }
+                }
+            </div>
             @if (Area.Types.Count > 1)
             {
                 var label = Area.Name == "" ? Area.Package.Name : Area.Title;
-                <nav class="mt-14 border-t border-line pt-8" aria-label="@label">
+                <nav class="mt-14 border-t border-line pt-10" aria-label="@label">
                     <h2 class="mb-4 text-lead">Also in @label</h2>
                     <ul class="flex flex-wrap gap-2 text-base">
                         @foreach (var other in Area.Types.Where(other => other.Address != Type.Address))
@@ -88,8 +82,8 @@
 </PageFrame>
 
 @code {
-    /// <summary>A page with more names than this starts with a list of them.</summary>
-    private const int MostInSight = 3;
+    private const string Constructors = "Constructors";
+    private const string Methods = "Methods";
 
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
@@ -101,39 +95,23 @@
     [Parameter, EditorRequired]
     public required LibraryArea Area { get; set; }
 
-    /// <summary>Each name once, without constructors, indexers and operators.</summary>
-    private string[] MemberNames =>
-    [
-        .. Type.Groups
-            .SelectMany(group => group.Members)
-            .Select(member => member.Id)
-            .Where(id => char.IsUpper(id[0]) && !id.Contains('-')),
-    ];
+    private RenderFragment? Summary(LibraryMember member) => member.Comment.Summary == "" ? null :
+        @<p class="max-w-reading text-base text-ink">@((MarkupString)Setup.WriteMaths(member.Comment.Summary))</p>;
 
-    private bool HasNames => MemberNames.Length > MostInSight;
-
-    // a method has parameters, and everything else is read as a value
-    private IEnumerable<(string Kind, string[] Names)> Kinds
+    private string KindOf(LibraryMember member)
     {
-        get
-        {
-            var methods = Type.Groups
-                .SelectMany(group => group.Members)
-                .Where(member => member.Signature.Any(part => part.Text == "("))
-                .Select(member => member.Id)
-                .ToHashSet();
-
-            return new[]
-            {
-                (Kind: "Properties", Names: MemberNames.Where(name => !methods.Contains(name)).ToArray()),
-                (Kind: "Methods", Names: MemberNames.Where(methods.Contains).ToArray()),
-            }.Where(kind => kind.Names.Length > 0);
-        }
+        if (Type.Declaration.Any(part => part.Text == "enum")) return "Values";
+        if (member.Signature.Any(part => part.Text == "operator")) return "Operators";
+        if (member.Signature.All(part => part.Text != "(")) return "Properties";
+        return member.NameAt == 0 ? Constructors : Methods;
     }
 
     private bool HasMaths => new[] { Type.Comment }
         .Concat(Type.Groups.SelectMany(group => group.Members).Select(member => member.Comment))
-        .Any(comment => $"{comment.Summary}{comment.Remarks}".Contains('$'));
+        .Any(comment => new[] { comment.Summary, comment.Remarks, comment.Example, comment.Returns }
+            .Concat(comment.Parameters.Select(parameter => parameter.Text))
+            .Concat(comment.Exceptions.Select(exception => exception.Text))
+            .Any(text => text.Contains('$')));
 
     private (string Name, string Address)[] Above
     {

@@ -29,14 +29,15 @@ public sealed class BicubicSpline
     }
 
     /// <summary>
-    /// Finds the surface with the height values[i, j] at (x[i], y[j]), so values has a row for each x and a column for
-    /// each y. Needs increasing x and y.
+    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each $x$ and a
+    /// column for each $y$. Needs increasing $x$ and $y$.
     /// </summary>
     /// <remarks>
-    /// The edges are those of <see cref="CubicSpline.Through"/>, so two rows give straight lines along x, and three
+    /// The edges are those of <see cref="CubicSpline.Through"/>, so two rows give straight lines along $x$, and three
     /// give parabolas.
-    /// <para>If there are as many x as y, nothing shows that the two were swapped. To check, At(x[0], y[1]) is
-    /// values[0, 1].</para>
+    /// <para>If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c>
+    /// is
+    /// <c>values[0, 1]</c>.</para>
     /// </remarks>
     public static BicubicSpline Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y, Matrix<double> values)
     {
@@ -55,8 +56,8 @@ public sealed class BicubicSpline
         return new BicubicSpline(x.ToArray(), y.ToArray(), AlongRows(y, values), AlongRows(y, secondDerivatives));
     }
 
-    /// <summary>The height of the surface at (x, y).</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
+    /// <summary>The height of the surface at $(x, y)$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
     public double At(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -66,9 +67,10 @@ public sealed class BicubicSpline
     }
 
     /// <summary>
-    /// The gradient at (x, y): the partial derivative along x, and the one along y. It points up the steepest slope.
+    /// The gradient at $(x, y)$: the partial derivative along $x$, and the one along $y$. It points up the steepest
+    /// slope.
     /// </summary>
-    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
     public (double X, double Y) GradientAt(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -78,8 +80,8 @@ public sealed class BicubicSpline
     }
 
     /// <summary>
-    /// The exact volume between the surface and the height 0, over a rectangle such as x: (0, 2), y: (0, 3). Volume
-    /// below 0 counts as negative.
+    /// The exact volume between the surface and the height 0, over a rectangle such as <c>x: (0, 2), y: (0, 3)</c>.
+    /// Volume below 0 counts as negative.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A side of the rectangle is outside the grid.</exception>
     public double Integral((double From, double To) x, (double From, double To) y)

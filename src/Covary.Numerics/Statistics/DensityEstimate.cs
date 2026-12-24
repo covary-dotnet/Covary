@@ -41,7 +41,7 @@ public sealed class DensityEstimate
     }
 
     /// <summary>
-    /// The estimated probability density: probability per unit of x, so it can be above 1. To plot it, go from 3
+    /// The estimated probability density: probability per unit of $x$, so it can be above 1. To plot it, go from 3
     /// bandwidths below the smallest value to 3 above the largest. The time grows with the number of values.
     /// </summary>
     public double Density(double x)

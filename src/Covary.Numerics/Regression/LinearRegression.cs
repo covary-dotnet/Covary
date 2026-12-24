@@ -74,10 +74,10 @@ public sealed class LinearRegression
     /// <summary>The value of the line where every input is 0, which may be far from the points.</summary>
     public double Intercept { get; }
 
-    /// <summary>How much y changes when one input goes up by 1 and the others stay the same.</summary>
+    /// <summary>How much $y$ changes when one input goes up by 1 and the others stay the same.</summary>
     public Vector<double> Slopes { get; }
 
-    /// <summary>How far each y is above the line, in the order they were given.</summary>
+    /// <summary>How far each $y$ is above the line, in the order they were given.</summary>
     /// <remarks>
     /// They add up to 0. If you passed standardErrors they need not, and to look for a pattern, divide each by its
     /// error.
@@ -87,7 +87,7 @@ public sealed class LinearRegression
     /// <summary>The number of points, less one for each slope and one for the intercept.</summary>
     public int DegreesOfFreedom => Residuals.Length - Slopes.Length - 1;
 
-    /// <summary>An estimate of the standard deviation of the noise, in the units of y.</summary>
+    /// <summary>An estimate of the standard deviation of the noise, in the units of $y$.</summary>
     /// <remarks>
     /// If you passed standardErrors, it says how many times larger the noise is than they are, so it is near 1 if they
     /// are right. Far above 1, they are too small, or the points are not on a line.
@@ -95,15 +95,15 @@ public sealed class LinearRegression
     public double ResidualStandardDeviation { get; }
 
     /// <summary>
-    /// The coefficient of determination: the share of the variance of y that the line accounts for, from 0 to 1.
+    /// The coefficient of determination: the share of the variance of $y$ that the line accounts for, from 0 to 1.
     /// </summary>
     /// <remarks>
-    /// It never falls when an input is added, so it cannot say which inputs to use. It is NaN if y does not vary. A
+    /// It never falls when an input is added, so it cannot say which inputs to use. It is NaN if $y$ does not vary. A
     /// point with a large error counts less, as it does in the fit.
     /// </remarks>
     public double RSquared { get; }
 
-    /// <summary>Fits a line to the points (x[i], y[i]). It needs at least three, and x has to vary.</summary>
+    /// <summary>Fits a line to the points $(x_i, y_i)$. It needs at least three, and $x$ has to vary.</summary>
     public static LinearRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckFinite(x, nameof(x));
@@ -116,10 +116,10 @@ public sealed class LinearRegression
     /// twice the error counts a quarter as much.
     /// </summary>
     /// <param name="x">Where each point was measured.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
     /// <param name="standardErrors">
-    /// The standard error of each y, in the units of y, and not its variance or its weight. Only their ratios count, so
-    /// if you are sure of their size, see <see cref="StandardErrorOfSlope"/>.
+    /// The standard error of each $y$, in the units of $y$, and not its variance or its weight. Only their ratios
+    /// count, so if you are sure of their size, see <see cref="StandardErrorOfSlope"/>.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public static LinearRegression Fit(
@@ -131,8 +131,8 @@ public sealed class LinearRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
     /// An input does not vary, or is a linear combination of the others, so many answers are equally close.
@@ -140,8 +140,8 @@ public sealed class LinearRegression
     public static LinearRegression Fit(Matrix<double> x, ReadOnlySpan<double> y) => Fit(x, y, AllOne(y.Length));
 
     /// <summary>
-    /// Fits several inputs at once to points that were not all measured equally well, with one row in x for each point
-    /// and one column for each input.
+    /// Fits several inputs at once to points that were not all measured equally well, with one row in $x$ for each
+    /// point and one column for each input.
     /// </summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
@@ -193,7 +193,7 @@ public sealed class LinearRegression
         return new LinearRegression(meanX, meanY, centeredX, qr, slopes, scaledResiduals, errors, rSquared);
     }
 
-    /// <summary>The value of the line at x.</summary>
+    /// <summary>The value of the line at $x$.</summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows that the line stays straight.</remarks>
     public double Predict(double x) => Predict([x]);
 
@@ -245,14 +245,14 @@ public sealed class LinearRegression
     }
 
     /// <summary>
-    /// The F test of whether several inputs matter, while the others stay in: the null hypothesis is that all their
+    /// The $F$ test of whether several inputs matter, while the others stay in: the null hypothesis is that all their
     /// slopes are 0. Inputs are counted from 0.
     /// </summary>
     /// <param name="inputs">
-    /// Which inputs, without the end: 1..4 is inputs 1, 2 and 3. If x came from <see cref="Inputs{T}"/>, pass its
-    /// ColumnsOf("month").
+    /// Which inputs, without the end: <c>1..4</c> is inputs 1, 2 and 3. If $x$ came from <see cref="Inputs{T}"/>, pass
+    /// its <c>ColumnsOf("month")</c>.
     /// </param>
-    /// <returns>F, which is near 1 if the inputs do not matter, and its p-value.</returns>
+    /// <returns>$F$, which is near 1 if the inputs do not matter, and its p-value.</returns>
     /// <remarks>
     /// Use it for a category, such as a month with 11 columns. The 11 p-values of <see cref="TestSlope"/> do not answer
     /// that: each compares one month with the month left out, and when no month matters, at least one of them is 0.05
@@ -283,12 +283,12 @@ public sealed class LinearRegression
 
     /// <summary>
     /// The covariance matrix of the coefficients, for a question about more than one of them. Row and column 0 are the
-    /// intercept, and i + 1 is the slope of input i.
+    /// intercept, and $i + 1$ is the slope of input $i$.
     /// </summary>
     /// <remarks>
-    /// The variance of Slopes[0] + Slopes[1] is c[1, 1] + c[2, 2] + 2 * c[1, 2], and for their difference the last sign
-    /// is a minus. Its root is the standard error, and a 95% interval goes t of those each way, with
-    /// t = new StudentT(DegreesOfFreedom).Quantile(0.975).
+    /// For entries $c_{ij}$, the variance of <c>Slopes[0] + Slopes[1]</c> is $c_{11} + c_{22} + 2c_{12}$, and for their
+    /// difference the last sign is a minus. Its root is the standard error, and a 95% interval goes $t$ of those each
+    /// way, where $t$ is <c>new StudentT(DegreesOfFreedom).Quantile(0.975)</c>.
     /// </remarks>
     public Matrix<double> CoefficientCovariance()
     {
@@ -304,7 +304,7 @@ public sealed class LinearRegression
     }
 
     /// <summary>
-    /// How far the line at x is likely to be from the true line there. At 0 this is the standard error of the
+    /// How far the line at $x$ is likely to be from the true line there. At 0 this is the standard error of the
     /// intercept.
     /// </summary>
     public double StandardErrorAt(double x) => StandardErrorAt([x]);
@@ -313,7 +313,7 @@ public sealed class LinearRegression
     public double StandardErrorAt(ReadOnlySpan<double> x) => ResidualStandardDeviation * Math.Sqrt(LeverageAt(x));
 
     /// <summary>
-    /// A confidence interval for the true line at this x alone. New points often fall outside it: for those, use
+    /// A confidence interval for the true line at this $x$ alone. New points often fall outside it: for those, use
     /// <see cref="PredictionIntervalAt(double, double)"/>. At 0 this is an interval for the intercept.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>
@@ -324,8 +324,8 @@ public sealed class LinearRegression
         ConfidenceInterval.Around(Predict(x), StandardErrorAt(x), DegreesOfFreedom, confidence);
 
     /// <summary>
-    /// The range where one new y at x falls with this probability, such as 0.95. It stays wide however many points
-    /// there are, because the new y has noise of its own.
+    /// The range where one new $y$ at $x$ falls with this probability, such as 0.95. It stays wide however many points
+    /// there are, because the new $y$ has noise of its own.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// The points have different errors, so that of the new one is not known.

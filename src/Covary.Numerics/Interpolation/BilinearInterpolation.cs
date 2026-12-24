@@ -27,11 +27,12 @@ public sealed class BilinearInterpolation
     }
 
     /// <summary>
-    /// Finds the surface with the height values[i, j] at (x[i], y[j]), so values has a row for each x and a column for
-    /// each y. Needs increasing x and y.
+    /// Finds the surface with the height <c>values[i, j]</c> at $(x_i, y_j)$, so values has a row for each $x$ and a
+    /// column for each $y$. Needs increasing $x$ and $y$.
     /// </summary>
     /// <remarks>
-    /// If there are as many x as y, nothing shows that the two were swapped. To check, At(x[0], y[1]) is values[0, 1].
+    /// If there are as many $x$ as $y$, nothing shows that the two were swapped. To check, <c>At(x[0], y[1])</c> is
+    /// <c>values[0, 1]</c>.
     /// </remarks>
     public static BilinearInterpolation Through(
         ReadOnlySpan<double> x, ReadOnlySpan<double> y, Matrix<double> values)
@@ -47,8 +48,8 @@ public sealed class BilinearInterpolation
         return new BilinearInterpolation(x.ToArray(), y.ToArray(), rows);
     }
 
-    /// <summary>The height of the surface at (x, y).</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x or y is outside the grid.</exception>
+    /// <summary>The height of the surface at $(x, y)$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ or $y$ is outside the grid.</exception>
     public double At(double x, double y)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -59,8 +60,8 @@ public sealed class BilinearInterpolation
     }
 
     /// <summary>
-    /// The exact volume between the surface and the height 0, over a rectangle such as x: (0, 2), y: (0, 3). Volume
-    /// below 0 counts as negative.
+    /// The exact volume between the surface and the height 0, over a rectangle such as <c>x: (0, 2), y: (0, 3)</c>.
+    /// Volume below 0 counts as negative.
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException">A side of the rectangle is outside the grid.</exception>
     public double Integral((double From, double To) x, (double From, double To) y)

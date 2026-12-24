@@ -28,6 +28,7 @@ public sealed class LinearConstraint
     /// <summary>The most that the sum may be, or infinity.</summary>
     public double Upper { get; }
 
+    /// <summary>The sum may not be above a limit: $3x + 2y \le 18$ is <c>AtMost([3, 2], 18)</c>.</summary>
     public static LinearConstraint AtMost(ReadOnlySpan<double> factors, double upper)
     {
         CheckFinite(upper, nameof(upper));
@@ -35,6 +36,7 @@ public sealed class LinearConstraint
         return new LinearConstraint(factors, double.NegativeInfinity, upper);
     }
 
+    /// <summary>The sum may not be below a limit: $x + y \ge 1$ is <c>AtLeast([1, 1], 1)</c>.</summary>
     public static LinearConstraint AtLeast(ReadOnlySpan<double> factors, double lower)
     {
         CheckFinite(lower, nameof(lower));
@@ -42,6 +44,7 @@ public sealed class LinearConstraint
         return new LinearConstraint(factors, lower, double.PositiveInfinity);
     }
 
+    /// <summary>The sum has to have this value: $x + y = 1$ is <c>Exactly([1, 1], 1)</c>.</summary>
     public static LinearConstraint Exactly(ReadOnlySpan<double> factors, double value)
     {
         CheckFinite(value, nameof(value));

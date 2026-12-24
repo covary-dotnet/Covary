@@ -8,10 +8,10 @@ public static class Bootstrap
 {
     /// <summary>
     /// A confidence interval for any statistic, such as a median or a ratio, without assuming a shape for the
-    /// population. For a mean, ConfidenceInterval.ForMean is better.
+    /// population. For a mean, <c>ConfidenceInterval.ForMean</c> is better.
     /// </summary>
     /// <param name="sample">At least two independent observations. If each has several parts, make T hold them.</param>
-    /// <param name="statistic">Such as x => x.Median(). It must not keep the array, which is used again.</param>
+    /// <param name="statistic">Such as <c>x => x.Median()</c>. It must not keep the array, which is used again.</param>
     /// <param name="confidence">How often such intervals contain the true value, such as 0.95.</param>
     /// <param name="random">The same seed gives the same interval.</param>
     /// <param name="resamples">How many samples to draw. A confidence closer to 1 needs more.</param>

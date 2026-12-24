@@ -21,12 +21,13 @@ public sealed class GradientDescent<T> : IGradientOptimizer<T>
 
     /// <param name="learningRate">
     /// How far to step for each unit of gradient. Start with 0.1, and divide it by 10 if the search ends with
-    /// NumericalFailure, or jumps from side to side until the steps run out. To settle at a minimum it must be below
-    /// 2 / (the largest second derivative there). One that is 10 times too small takes about 10 times as many steps.
+    /// NumericalFailure, or jumps from side to side until the steps run out. To settle at a minimum it must be below 2
+    /// divided by the largest second derivative there. One that is 10 times too small takes about 10 times as many
+    /// steps.
     /// </param>
     /// <param name="tolerance">
-    /// The norm of the gradient to stop at. Start with 1e-5 if the inputs and the objective are of a size near 1. A
-    /// larger one stops further from the minimum, and a smaller one takes more steps.
+    /// The norm of the gradient to stop at. Start with $10^{-5}$ if the inputs and the objective are of a size near 1.
+    /// A larger one stops further from the minimum, and a smaller one takes more steps.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take. Start with 10,000, as thousands are normal. Too few end with MaximumIterations.

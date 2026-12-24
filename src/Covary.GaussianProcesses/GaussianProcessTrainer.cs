@@ -17,6 +17,7 @@ namespace Covary.GaussianProcesses;
 /// can stay there.
 /// </para>
 /// </remarks>
+/// <param name="optimizer">What searches for the best settings, such as Bfgs.</param>
 public sealed class GaussianProcessTrainer(
     IGradientOptimizer<double> optimizer)
 {
@@ -35,7 +36,7 @@ public sealed class GaussianProcessTrainer(
         ReadOnlySpan<double> x, ReadOnlySpan<double> y, params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, starts);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, or the mean of one is not finite at an observation.
     /// </exception>
@@ -51,8 +52,8 @@ public sealed class GaussianProcessTrainer(
     /// and training always looks for some. If the errors are right, it finds almost none.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
-    /// <param name="standardErrors">The standard error of each y, in the units of y, and not its variance.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
+    /// <param name="standardErrors">The standard error of each $y$, in the units of $y$, and not its variance.</param>
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
@@ -65,7 +66,7 @@ public sealed class GaussianProcessTrainer(
         params ReadOnlySpan<GaussianProcess> starts) =>
         Train(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors, starts);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
     /// Every start failed numerically, or the mean of one is not finite at an observation.
     /// </exception>

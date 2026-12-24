@@ -30,9 +30,9 @@ public sealed class HermitianEigen
     public Vector<double> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) is the vector that belongs to Values[k]. They are orthonormal: each has
-    /// length 1, and the inner product of two is 0. So A = V * D * V^H, where V is this matrix, V^H its conjugate
-    /// transpose, and D has Values on its diagonal.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. They are orthonormal:
+    /// each has length 1, and the inner product of two is 0. So $A = VDV^H$, where $V$ is this matrix, $V^H$ its
+    /// conjugate transpose, and $D$ has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// Any multiple of an eigenvector is one too, so its largest entry is made real and positive, or the first of them
@@ -42,8 +42,8 @@ public sealed class HermitianEigen
     public Matrix<Complex> Vectors { get; }
 
     /// <summary>
-    /// Factorises a Hermitian matrix into V * D * V^H, its eigendecomposition. The entries below the diagonal and the
-    /// real parts of the diagonal are used.
+    /// Factorises a Hermitian matrix into $VDV^H$, its eigendecomposition. The entries below the diagonal and the real
+    /// parts of the diagonal are used.
     /// </summary>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static HermitianEigen Factorize(Matrix<Complex> a)

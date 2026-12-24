@@ -60,7 +60,7 @@ public sealed class PoissonRegression
     /// </remarks>
     public double Dispersion { get; }
 
-    /// <summary>Fits the curve to one input. It needs at least three points, and x has to vary.</summary>
+    /// <summary>Fits the curve to one input. It needs at least three points, and $x$ has to vary.</summary>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
     public static PoissonRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<int> y)
     {
@@ -74,7 +74,7 @@ public sealed class PoissonRegression
     /// of drivers who drove 500 and 4,000 km. The mean count is then the exposure times the curve.
     /// </summary>
     /// <param name="x">Where each count was made.</param>
-    /// <param name="y">The counts themselves, and not rates, in the same order as x.</param>
+    /// <param name="y">The counts themselves, and not rates, in the same order as $x$.</param>
     /// <param name="exposures">
     /// The time, the distance or the number of people behind each count, above 0. The curve is the mean for an exposure
     /// of 1, so with 0.5 and 4 for 500 and 4,000 km, it is the accidents in 1,000 km.
@@ -89,8 +89,8 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// Fits several inputs at once, with one row in x for each point and one column for each input. Do not add a column
-    /// of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
+    /// Fits several inputs at once, with one row in $x$ for each point and one column for each input. Do not add a
+    /// column of ones, because the intercept is fitted for you. It needs at least two more points than inputs.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The inputs separate some counts of 0 from the rest, such as a group where nothing happened. A mean closer to 0
@@ -101,7 +101,7 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// Fits several inputs at once to counts that come from different times, distances or numbers of people, with one
-    /// row in x for each point and one column for each input.
+    /// row in $x$ for each point and one column for each input.
     /// </summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{int}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{int})" path="/exception" />
@@ -144,7 +144,7 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// The mean count at x. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
+    /// The mean count at $x$. If you passed exposures, it is for an exposure of 1, so multiply it by another one.
     /// </summary>
     /// <remarks>Far from the points it is a guess, because nothing there shows how the curve goes on.</remarks>
     public double Predict(double x) => Predict([x]);
@@ -160,12 +160,12 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// How far the slope of an input is likely to be from the true one: about the standard deviation it would have if
-    /// we could draw y again many times. Inputs are counted from 0.
+    /// we could draw $y$ again many times. Inputs are counted from 0.
     /// </summary>
     public double StandardErrorOfSlope(int input) => RootOfDispersion() * _line.StandardErrorOfSlope(input);
 
     /// <summary>
-    /// A confidence interval for the true slope of an input. Math.Exp of both ends gives one for the number that
+    /// A confidence interval for the true slope of an input. <c>Math.Exp</c> of both ends gives one for the number that
     /// multiplies the mean. Inputs are counted from 0.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence)
@@ -188,8 +188,8 @@ public sealed class PoissonRegression
 
     /// <summary>
     /// Tests whether several inputs matter, while the others stay in: the null hypothesis is that all their slopes are
-    /// 0. It is a likelihood ratio test that allows for <see cref="Dispersion"/>, which makes it an F test. Inputs are
-    /// counted from 0.
+    /// 0. It is a likelihood ratio test that allows for <see cref="Dispersion"/>, which makes it an $F$ test. Inputs
+    /// are counted from 0.
     /// </summary>
     /// <inheritdoc cref="LinearRegression.TestSlopes" path="/param" />
     /// <inheritdoc cref="LinearRegression.TestSlopes" path="/returns" />
@@ -215,7 +215,7 @@ public sealed class PoissonRegression
     }
 
     /// <summary>
-    /// A confidence interval for the true mean at x, for an exposure of 1 if you passed exposures. It stays above 0.
+    /// A confidence interval for the true mean at $x$, for an exposure of 1 if you passed exposures. It stays above 0.
     /// New counts often fall outside it, because they vary around the mean.
     /// </summary>
     public ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) =>

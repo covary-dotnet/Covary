@@ -44,13 +44,15 @@ public sealed class ThinPlateSpline
     }
 
     /// <summary>
-    /// Finds the surface that has the height values[i] at row i of points. The points have a column for each input, so
-    /// two for a map.
+    /// Finds the surface that has the height <c>values[i]</c> at row $i$ of points. The points have a column for each
+    /// input, so two for a map.
     /// </summary>
     /// <remarks>
     /// The surface depends on the distances between the points, which add up all inputs. So give these the same units,
     /// or divide each column by its spread.
-    /// <para>For n points, the time grows with n^3 and the memory with n^2, so it suits up to a few thousand.</para>
+    /// <para>
+    /// For $n$ points, the time grows with $n^3$ and the memory with $n^2$, so it suits up to a few thousand.
+    /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
     /// Two points are equal, or all are on one line, to within a millionth of their spread.
@@ -73,7 +75,7 @@ public sealed class ThinPlateSpline
         return new ThinPlateSpline(points, values);
     }
 
-    /// <summary>The height of the surface at a point, such as At(3, 4).</summary>
+    /// <summary>The height of the surface at a point, such as <c>At(3, 4)</c>.</summary>
     /// <remarks>
     /// The point must be in the box around the points. In a corner of the box with no points near it, the surface is
     /// only a guess that carries on the slope of the others. If they lie almost on a line, as along a road, it can be

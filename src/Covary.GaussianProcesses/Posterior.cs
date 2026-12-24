@@ -43,7 +43,7 @@ public sealed class Posterior
 
     /// <summary>
     /// The log of the density that the prior, noise included, gives to these observations. Higher is better when
-    /// comparing settings, or standard errors, for the same x and y.
+    /// comparing settings, or standard errors, for the same $x$ and $y$.
     /// </summary>
     public double LogMarginalLikelihood { get; }
 
@@ -117,7 +117,7 @@ public sealed class Posterior
 
     /// <summary>The same for a point with several inputs.</summary>
     /// <param name="x">The point, with a value for each input.</param>
-    /// <param name="standardError">In the units of y and above 0. It is not a probability, such as 0.95.</param>
+    /// <param name="standardError">In the units of $y$ and above 0. It is not a probability, such as 0.95.</param>
     /// <exception cref="CalculationException">
     /// The prediction is not finite, or the noise variance is too small for the observations.
     /// </exception>
@@ -200,8 +200,8 @@ public sealed class Posterior
     }
 
     /// <summary>
-    /// Predicts each observation from all the others, in their order and with the noise included. This is
-    /// leave-one-out cross-validation: compare it with y to see how good the model is at values it has not seen.
+    /// Predicts each observation from all the others, in their order and with the noise included. This is leave-one-out
+    /// cross-validation: compare it with $y$ to see how good the model is at values it has not seen.
     /// </summary>
     /// <remarks>
     /// Training has used every observation, so a trained model looks better here than it is: with 15 observations, 96%

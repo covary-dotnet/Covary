@@ -21,7 +21,8 @@ namespace Covary.Numerics.Signals;
 public static class CosineTransform
 {
     /// <summary>
-    /// Finds how much of each cosine is in the signal. Entry k is sum_t(signal[t] * cos(pi * k * (t + 1/2) / n)).
+    /// Finds how much of each cosine is in the signal. Entry $k$ is
+    /// $X_k = \sum_t x_t \cos(\pi k (t + \tfrac{1}{2}) / n)$, for a signal $x$.
     /// </summary>
     public static Vector<double> Forward(ReadOnlySpan<double> signal)
     {
@@ -44,8 +45,8 @@ public static class CosineTransform
     }
 
     /// <summary>
-    /// Undoes <see cref="Forward(ReadOnlySpan{double})"/>. Sample t is
-    /// (transform[0] + 2 * sum_{k>0}(transform[k] * cos(pi * k * (t + 1/2) / n))) / n.
+    /// Undoes <see cref="Forward(ReadOnlySpan{double})"/>. Sample $t$ is
+    /// $x_t = \tfrac{1}{n} (X_0 + 2 \sum_{k \ge 1} X_k \cos(\pi k (t + \tfrac{1}{2}) / n))$.
     /// </summary>
     public static Vector<double> Inverse(ReadOnlySpan<double> transform)
     {
@@ -67,8 +68,8 @@ public static class CosineTransform
     }
 
     /// <summary>
-    /// The transform in two dimensions, such as for an image. Entry (k, l) is
-    /// sum_{s,t}(grid[s, t] * cos(pi * k * (s + 1/2) / Rows) * cos(pi * l * (t + 1/2) / Columns)).
+    /// The transform in two dimensions, such as for an image. For $m$ rows and $n$ columns, entry $(k, l)$ is
+    /// $\sum_{s,t} x_{st} \cos(\pi k (s + \tfrac{1}{2}) / m) \cos(\pi l (t + \tfrac{1}{2}) / n)$.
     /// </summary>
     public static Matrix<double> Forward(Matrix<double> grid)
     {

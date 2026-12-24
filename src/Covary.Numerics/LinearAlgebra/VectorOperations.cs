@@ -12,9 +12,10 @@ public static class VectorOperations
 {
     extension<T>(Vector<T> vector) where T : IFloatingPointIeee754<T>
     {
+        /// <summary>The sum of the squares, $\sum_i v_i^2$.</summary>
         public T SquaredNorm => vector.Dot(vector);
 
-        /// <summary>The Euclidean or L2 norm, root(sum_i(v_i^2)).</summary>
+        /// <summary>The Euclidean or L2 norm, $\sqrt{\sum_i v_i^2}$.</summary>
         public T Norm
         {
             get
@@ -34,8 +35,10 @@ public static class VectorOperations
 
     extension(Vector<Complex> vector)
     {
+        /// <summary>The sum of the squared magnitudes, $\sum_i |v_i|^2$.</summary>
         public double SquaredNorm => vector.InnerProduct(vector).Real;
 
+        /// <summary>The Euclidean or L2 norm, $\sqrt{\sum_i |v_i|^2}$.</summary>
         public double Norm
         {
             get
@@ -51,7 +54,10 @@ public static class VectorOperations
             }
         }
 
-        /// <summary>The sum of conjugate(vector[i]) * other[i]. Some books conjugate the second instead.</summary>
+        /// <summary>
+        /// The inner product $\sum_i \overline{v_i} w_i$ of this vector $v$ and another, $w$. Some books conjugate the
+        /// second instead.
+        /// </summary>
         public Complex InnerProduct(Vector<Complex> other)
         {
             vector.CheckSameLength(other);
@@ -68,7 +74,7 @@ public static class VectorOperations
         }
     }
 
-    /// <summary>What Vector&lt;double&gt; v = [1, 2] calls. It does the same as Vector.From.</summary>
+    /// <summary>What <c>Vector&lt;double&gt; v = [1, 2]</c> calls. It does the same as <c>Vector.From</c>.</summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
     public static Vector<T> CreateVector<T>(ReadOnlySpan<T> values) where T : INumberBase<T> => Vector<T>.From(values);
 }

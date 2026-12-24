@@ -10,22 +10,22 @@ namespace Covary.Numerics.Calculus;
 public static class Hessian
 {
     /// <summary>
-    /// Estimates the Hessian of f at a point, usually to 9 digits or more. Entry (i, j) is how fast the derivative
-    /// along input i changes with input j.
+    /// Estimates the Hessian of $f$ at a point, usually to 9 digits or more. Entry $(i, j)$ is
+    /// $\partial^2 f / \partial x_i\,\partial x_j$: how fast the derivative along input $i$ changes with input $j$.
     /// </summary>
     /// <param name="f">The same function that Gradient.At takes.</param>
     /// <param name="point">Where to find the curvature.</param>
     /// <param name="largestStep">
-    /// How far to move each input at first. Derivative.At says how to choose it, and what it can miss. One step serves
-    /// every input, so if their sizes are very different, write f in units that make them similar.
+    /// How far to move each input at first. <c>Derivative.At</c> says how to choose it, and what it can miss. One step
+    /// serves every input, so if their sizes are very different, write $f$ in units that make them similar.
     /// </param>
     /// <remarks>
-    /// Runs f about 15 times for each entry on or below the diagonal. An entry far smaller than the diagonal keeps
-    /// fewer digits, and curvature that is lost in the rounding of the derivative is given as 0.
-    /// If you can write the gradient of f with Dual, then Jacobian.At of that is the exact Hessian.
+    /// Runs $f$ about 15 times for each entry on or below the diagonal. An entry far smaller than the diagonal keeps
+    /// fewer digits, and curvature that is lost in the rounding of the derivative is given as 0. If you can write the
+    /// gradient of $f$ with Dual, then <c>Jacobian.At</c> of that is the exact Hessian.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// f has no second derivative there, as at a corner or a jump of its gradient, or none that can be found.
+    /// $f$ has no second derivative there, as at a corner or a jump of its gradient, or none that can be found.
     /// </exception>
     public static Matrix<double> At(Func<Vector<Dual>, Dual> f, ReadOnlySpan<double> point, double largestStep)
     {

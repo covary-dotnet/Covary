@@ -24,41 +24,43 @@ namespace Covary.Numerics.SpecialFunctions;
 public static class OrthogonalPolynomial
 {
     /// <summary>
-    /// The Legendre polynomial P_n(x), such as P_2(x) = (3x^2 - 1) / 2. The weight is 1, from -1 to 1, and P_n(1) is 1.
+    /// The Legendre polynomial $P_n(x)$, such as $P_2(x) = (3x^2 - 1) / 2$. The weight is 1, from -1 to 1, and $P_n(1)$
+    /// is 1.
     /// </summary>
     /// <remarks>
-    /// From -1 to 1 the error is at most about 1e-16 * degree^2. It is largest close to the ends, where rounding x
-    /// changes the answer by about as much. Beyond the ends, the relative error is at most about that.
+    /// From -1 to 1 the error is at most about $10^{-16} n^2$, for a degree $n$. It is largest close to the ends, where
+    /// rounding $x$ changes the answer by about as much. Beyond the ends, the relative error is at most about that.
     /// </remarks>
     public static double Legendre(int degree, double x) =>
         StepUpTo(degree, x, (n, p, before) => ((2 * n + 1) * x * p - n * before) / (n + 1));
 
     /// <summary>
-    /// The Chebyshev polynomial of the first kind T_n(x), such as T_2(x) = 2x^2 - 1. The weight is 1 / root(1 - x^2),
-    /// from -1 to 1, and T_n(cos(t)) is cos(n * t).
+    /// The Chebyshev polynomial of the first kind $T_n(x)$, such as $T_2(x) = 2x^2 - 1$. The weight is
+    /// $1 / \sqrt{1 - x^2}$, from -1 to 1, and $T_n(\cos t)$ is $\cos(nt)$.
     /// </summary>
     /// <remarks>As accurate as <see cref="Legendre"/>.</remarks>
     public static double Chebyshev(int degree, double x) =>
         StepUpTo(degree, x, (_, t, before) => 2 * x * t - before);
 
     /// <summary>
-    /// The physicists' Hermite polynomial H_n(x), such as H_2(x) = 4x^2 - 2. The weight is exp(-x^2), for every x.
+    /// The physicists' Hermite polynomial $H_n(x)$, such as $H_2(x) = 4x^2 - 2$. The weight is $e^{-x^2}$, for every
+    /// $x$.
     /// </summary>
     /// <remarks>
-    /// The probabilists' He_n(x), such as He_2(x) = x^2 - 1, has the weight exp(-x^2 / 2), and is
-    /// 2^(-n / 2) * H_n(x / root(2)). About 14 digits are right, of root(2^n * n!) * exp(x^2 / 2), which is about the
-    /// largest that H_n is near x. From about degree 270, most values are too large for a double.
+    /// The probabilists' $\mathit{He}_n(x)$, such as $\mathit{He}_2(x) = x^2 - 1$, has the weight $e^{-x^2 / 2}$, and
+    /// is $2^{-n / 2} H_n(x / \sqrt{2})$. About 14 digits are right, of $\sqrt{2^nn!} e^{x^2 / 2}$, which is about the
+    /// largest that $H_n$ is near $x$. From about degree 270, most values are too large for a double.
     /// </remarks>
     public static double Hermite(int degree, double x) =>
         StepUpTo(degree, x, (n, h, before) => 2 * x * h - 2 * n * before);
 
     /// <summary>
-    /// The Laguerre polynomial L_n(x), such as L_2(x) = (x^2 - 4x + 2) / 2. The weight is exp(-x), from 0 up, and
-    /// L_n(0) is 1. Some books leave out the division by n!, and have x^2 - 4x + 2.
+    /// The Laguerre polynomial $L_n(x)$, such as $L_2(x) = (x^2 - 4x + 2) / 2$. The weight is $e^{-x}$, from 0 up, and
+    /// $L_n(0)$ is 1. Some books leave out the division by $n!$, and have $x^2 - 4x + 2$.
     /// </summary>
     /// <remarks>
-    /// From 0 up, the error is at most about 1e-16 * degree^2 of exp(x / 2), and L_n is never larger than exp(x / 2).
-    /// Below 0, the relative error is at most about 1e-16 * degree^2.
+    /// From 0 up, the error is at most about $10^{-16} n^2$ of $e^{x / 2}$, and $L_n$ is never larger than $e^{x / 2}$.
+    /// Below 0, the relative error is at most about $10^{-16} n^2$.
     /// </remarks>
     public static double Laguerre(int degree, double x) =>
         StepUpTo(degree, x, (n, l, before) => ((2 * n + 1 - x) * l - n * before) / (n + 1));

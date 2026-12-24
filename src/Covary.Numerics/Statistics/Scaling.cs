@@ -33,8 +33,10 @@ public sealed class Scaling
         return new Scaling(mean, scale);
     }
 
+    /// <summary>Standardises one value: $(x - \bar{x}) / s$.</summary>
     public double Apply(double value) => (value - Offset) / Scale;
 
+    /// <summary>Standardises each of the values.</summary>
     public double[] Apply(ReadOnlySpan<double> values)
     {
         var scaled = new double[values.Length];
@@ -46,8 +48,10 @@ public sealed class Scaling
         return scaled;
     }
 
+    /// <summary>Puts a standardised value back into its own units: $\bar{x} + sz$.</summary>
     public double Undo(double scaled) => scaled * Scale + Offset;
 
+    /// <summary>Puts standardised values back into their own units.</summary>
     public double[] Undo(ReadOnlySpan<double> scaled)
     {
         var values = new double[scaled.Length];

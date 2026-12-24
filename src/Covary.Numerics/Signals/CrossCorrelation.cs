@@ -29,17 +29,18 @@ public sealed class CrossCorrelation
     public int[] Lags { get; }
 
     /// <summary>
-    /// Values[i] belongs to Lags[i], and is from -1 to 1. At lag 0, two lists of the same length have their
-    /// <see cref="SampleStatistics"/> Correlation.
+    /// <c>Values[i]</c> belongs to <c>Lags[i]</c>, and is from -1 to 1. At lag 0, two lists of the same length have
+    /// their <see cref="SampleStatistics"/> Correlation.
     /// </summary>
     public double[] Values { get; }
 
     /// <summary>
-    /// The lag with the largest value, where signal[t] is most like reference[t - Delay]. Divide it by the sample rate
-    /// for a time. For a copy that is upside down, look for the lowest value instead.
+    /// The lag with the largest value, where <c>signal[t]</c> is most like <c>reference[t - Delay]</c>. Divide it by
+    /// the sample rate for a time. For a copy that is upside down, look for the lowest value instead.
     /// </summary>
     public int Delay { get; }
 
+    /// <summary>Compares the signal with the reference at every lag where they overlap.</summary>
     /// <param name="signal">Such as what a microphone heard. The lengths can differ.</param>
     /// <param name="reference">Such as the sound that was played, at the same sample rate.</param>
     /// <exception cref="CalculationException">One of them does not vary.</exception>

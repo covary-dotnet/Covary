@@ -36,17 +36,18 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
         Minimize(objective, initial, Limits<T>.None(initial.Length));
 
     /// <summary>
-    /// Searches for a minimum with every input from lower[i] to upper[i], and never asks for a value outside. Leave one
-    /// of them out, or [], if there is no limit on that side, and name the other, as in upper: highest. Or use an
-    /// infinity for an input without a limit. Two equal limits hold an input where it is.
+    /// Searches for a minimum with every input from <c>lower[i]</c> to <c>upper[i]</c>, and never asks for a value
+    /// outside. Leave one of them out, or <c>[]</c>, if there is no limit on that side, and name the other, as in
+    /// <c>upper: highest</c>. Or use an infinity for an input without a limit. Two equal limits hold an input where it
+    /// is.
     /// </summary>
     /// <remarks>
     /// Converged then means that the gradient is within the tolerance once the inputs that a limit holds are left out:
     /// those that are on it, and where the objective only gets lower beyond it. Such an input is exactly equal to its
     /// limit in the result, and its gradient there is not 0.
     /// <para>
-    /// For x^2 with x at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but x may not
-    /// go there. Moving the limit by a small d would change the lowest value by about 6 * d.
+    /// For $x^2$ with $x$ at least 3 the answer is 3, where the gradient is 6. Lower values lie towards 0, but $x$ may
+    /// not go there. Moving the limit by a small $d$ would change the lowest value by about $6 d$.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -62,12 +63,12 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     /// <summary>
     /// The same for a function that gives only its value, such as a cost worked out with Math. The gradient is
     /// estimated from values close by, within the limits or on them. So start further inside if the objective has no
-    /// value on a limit, as log(x) has none at 0.
+    /// value on a limit, as $\log(x)$ has none at 0.
     /// </summary>
     /// <remarks>
-    /// Each step asks for at least 2 * n + 1 values for n inputs, so write a gradient if there are many. Scale the
-    /// inputs to a size near 1, as the estimate looks 6e-6 to each side (in double), and divide the objective by its
-    /// usual size.
+    /// Each step asks for at least $2 n + 1$ values for $n$ inputs, so write a gradient if there are many. Scale the
+    /// inputs to a size near 1, as the estimate looks $6 \times 10^{-6}$ to each side (in double), and divide the
+    /// objective by its usual size.
     /// <para>
     /// Converged then also means that the objective is higher 0.0025 to each side of each input, unless a limit is
     /// closer. If not, the Reason is NoFurtherProgress, as for a cost in whole cents, a flat floor, an input that

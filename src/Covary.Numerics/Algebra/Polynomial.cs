@@ -17,8 +17,8 @@ public sealed class Polynomial
     private readonly double[] _coefficients;
 
     /// <param name="coefficients">
-    /// The constant, then the numbers in front of x, x^2 and so on. Write 0 for a power that is missing. The values are
-    /// copied, without any zeros at the end.
+    /// The constant, then the numbers in front of $x$, $x^2$ and so on. Write 0 for a power that is missing. The values
+    /// are copied, without any zeros at the end.
     /// </param>
     public Polynomial(params ReadOnlySpan<double> coefficients)
     {
@@ -33,16 +33,18 @@ public sealed class Polynomial
         _coefficients = coefficients[..(degree + 1)].ToArray();
     }
 
-    /// <summary>The number in front of each power, so Coefficients[2] belongs to x^2.</summary>
+    /// <summary>The number in front of each power, so <c>Coefficients[2]</c> belongs to $x^2$.</summary>
     public ReadOnlySpan<double> Coefficients => _coefficients;
 
     /// <summary>The highest power. It is 0 for a constant, including 0 itself.</summary>
     public int Degree => _coefficients.Length - 1;
 
-    /// <summary>A number is a constant polynomial, so 2 * p works, and (p - 3).Roots() is where p reaches 3.</summary>
+    /// <summary>
+    /// A number is a constant polynomial, so <c>2 * p</c> works, and <c>(p - 3).Roots()</c> is where $p$ reaches 3.
+    /// </summary>
     public static implicit operator Polynomial(double value) => new(value);
 
-    /// <summary>The value at x.</summary>
+    /// <summary>The value at $x$.</summary>
     public double At(double x)
     {
         // Horner's method takes out one x at a time, so that no power is needed:
@@ -58,6 +60,7 @@ public sealed class Polynomial
 
     // ----- arithmetic ------
 
+    /// <summary>The sum, $a(x) + b(x)$.</summary>
     public static Polynomial operator +(Polynomial a, Polynomial b)
     {
         // add the coefficients that belong to the same power
@@ -71,10 +74,13 @@ public sealed class Polynomial
         return new Polynomial(sum);
     }
 
+    /// <summary>Every coefficient with its sign changed.</summary>
     public static Polynomial operator -(Polynomial value) => -1 * value;
 
+    /// <summary>The difference, $a(x) - b(x)$.</summary>
     public static Polynomial operator -(Polynomial a, Polynomial b) => a + -b;
 
+    /// <summary>The product, $a(x)\,b(x)$.</summary>
     public static Polynomial operator *(Polynomial a, Polynomial b)
     {
         // multiply every term of a by every term of b. The powers add up, because x^i * x^j = x^(i + j):
@@ -93,7 +99,7 @@ public sealed class Polynomial
 
     // ----- calculus ------
 
-    /// <summary>The derivative, which gives the slope at each x.</summary>
+    /// <summary>The derivative, which gives the slope at each $x$.</summary>
     public Polynomial Derivative()
     {
         if (Degree == 0) return 0;
@@ -109,7 +115,7 @@ public sealed class Polynomial
     }
 
     /// <summary>
-    /// The definite integral, which is the exact area between the curve and the x axis. Area below the axis counts as
+    /// The definite integral, which is the exact area between the curve and the $x$ axis. Area below the axis counts as
     /// negative.
     /// </summary>
     public double Integral(double from, double to)
@@ -132,22 +138,22 @@ public sealed class Polynomial
     // ----- roots ------
 
     /// <summary>
-    /// Finds every real x where the polynomial is 0, smallest first. A repeated root is listed once, so (x - 1)^2 gives
-    /// 1, and x^2 + 1 gives an empty array. <see cref="ComplexRoots"/> finds the others too.
+    /// Finds every real $x$ where the polynomial is 0, smallest first. A repeated root is listed once, so $(x - 1)^2$
+    /// gives 1, and $x^2 + 1$ gives an empty array. <see cref="ComplexRoots"/> finds the others too.
     /// </summary>
     /// <remarks>
-    /// A high degree loses digits: (x - 1)(x - 2)...(x - 15) keeps 6 of them. This throws where rounding could change a
-    /// root by more than 1%, as from (x - 19) on. Then use
+    /// A high degree loses digits: $(x - 1)(x - 2) \dots (x - 15)$ keeps 6 of them. This throws where rounding could
+    /// change a root by more than 1%, as from $(x - 19)$ on. Then use
     /// <see cref="Root.Between(Func{double, double}, double, double)"/> on the curve in another form, such as a
-    /// product, or OrthogonalPolynomial.Chebyshev in place of its coefficients.
+    /// product, or <c>OrthogonalPolynomial.Chebyshev</c> in place of its coefficients.
     /// <para>
     /// Two roots can come back as one if they are within about a millionth of each other, and three if they are within
     /// about 1 in 10,000. For more of them, or a high degree, it can be 1%.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// This is the zero polynomial, where every x is a root. Or rounding could change a root by more than 1%, and
-    /// hide others close by, as with (x - 1)^7.
+    /// This is the zero polynomial, where every $x$ is a root. Or rounding could change a root by more than 1%, and
+    /// hide others close by, as with $(x - 1)^7$.
     /// </exception>
     public double[] Roots()
     {
@@ -163,16 +169,17 @@ public sealed class Polynomial
 
     /// <summary>
     /// Finds all the roots, real and complex, in order of their real parts. A repeated root is listed each time, so
-    /// there are as many as the degree: (x - 1)^2 gives 1 and 1, and x^2 + 1 gives -i and i.
+    /// there are as many as the degree: $(x - 1)^2$ gives 1 and 1, and $x^2 + 1$ gives $-i$ and $i$.
     /// </summary>
     /// <remarks>
     /// Use <see cref="Roots"/> for only the real ones, each listed once. Here a real root has an imaginary part of
-    /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs m times comes back as m
-    /// nearby numbers with about 16 / m right digits, and some of them can be complex.
+    /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs $m$ times comes back as
+    /// $m$ nearby numbers with about $16 / m$ right digits, and some of them can be complex.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// This is the zero polynomial, where every x is a root. Or rounding could leave a root without one right digit, as
-    /// with (x - 1)^7 and (x - 1)(x - 2)...(x - 19). Or the powers of a root could be too large for a double.
+    /// This is the zero polynomial, where every $x$ is a root. Or rounding could leave a root without one right digit,
+    /// as with $(x - 1)^7$ and $(x - 1)(x - 2) \dots (x - 19)$. Or the powers of a root could be too large for a
+    /// double.
     /// </exception>
     public Complex[] ComplexRoots()
     {
@@ -336,7 +343,7 @@ public sealed class Polynomial
 
     // ----- text ------
 
-    /// <summary>For example 6 - 5x + x^2, in the order of the coefficients.</summary>
+    /// <summary>For example $6 - 5x + x^2$, in the order of the coefficients.</summary>
     public override string ToString()
     {
         var text = "";

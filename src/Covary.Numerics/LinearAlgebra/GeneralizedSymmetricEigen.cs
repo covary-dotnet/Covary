@@ -28,14 +28,14 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
 
     /// <summary>The eigenvalues, from the largest to the smallest, so the slowest vibration comes last.</summary>
     /// <remarks>
-    /// Rounding moves each by about 1e-16 of the largest, so one that is far smaller has fewer digits. All of them have
-    /// fewer if B is nearly singular.
+    /// Rounding moves each by about $10^{-16}$ of the largest, so one that is far smaller has fewer digits. All of them
+    /// have fewer if $B$ is nearly singular.
     /// </remarks>
     public Vector<T> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) belongs to Values[k]. Each is scaled so that x^T * B * x = 1, and
-    /// x^T * B * y = 0 for two of them. So V^T * B * V = I, and V^T * A * V has Values on its diagonal.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> belongs to <c>Values[k]</c>. Each is scaled so that $x^TBx = 1$, and
+    /// $x^TBy = 0$ for two of them. So $V^TBV = I$, and $V^TAV$ has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// They are not at right angles, and not of length 1. As in <see cref="SymmetricEigen{T}"/>, the largest entry is
@@ -43,11 +43,11 @@ public sealed class GeneralizedSymmetricEigen<T> where T : IFloatingPointIeee754
     /// </remarks>
     public Matrix<T> Vectors { get; }
 
-    /// <summary>Finds the values and the vectors where A * x = value * B * x.</summary>
+    /// <summary>Finds the values and the vectors where $Ax = \lambda Bx$.</summary>
     /// <param name="a">A symmetric matrix, such as a stiffness.</param>
     /// <param name="b">A symmetric, positive definite matrix of the same size, such as a mass or a covariance.</param>
     /// <exception cref="CalculationException">
-    /// b is not positive definite, or so close to singular that rounding decides the answer.
+    /// $B$ is not positive definite, or so close to singular that rounding decides the answer.
     /// </exception>
     public static GeneralizedSymmetricEigen<T> Factorize(Matrix<T> a, Matrix<T> b)
     {

@@ -25,12 +25,12 @@ public static class FourierTransform
     private const int LargestFactor = 175;
 
     /// <summary>
-    /// Finds how much of each wave is in the signal. Entry k is the inner product of wave k and the signal:
-    /// sum_t(signal[t] * exp(-2 * pi * i * k * t / n)).
+    /// Finds how much of each wave is in the signal. Entry $k$ is the inner product of wave $k$ and the signal:
+    /// $X_k = \sum_t x_t e^{-2\pi ikt / n}$.
     /// </summary>
     /// <remarks>
-    /// For an array of real samples, write Forward([.. samples]). Entry n - k is then the conjugate of entry k, for k
-    /// from 1, so entries 0 to n / 2 say it all. For the amplitude of each frequency, use
+    /// For an array of real samples, write <c>Forward([.. samples])</c>. Entry $n - k$ is then the conjugate of entry
+    /// $k$, for $k$ from 1, so entries 0 to $n / 2$ say it all. For the amplitude of each frequency, use
     /// <see cref="AmplitudeSpectrum"/>.
     /// </remarks>
     public static Vector<Complex> Forward(Vector<Complex> signal)
@@ -45,7 +45,8 @@ public static class FourierTransform
     }
 
     /// <summary>
-    /// Undoes <see cref="Forward(Vector{Complex})"/>: adds up transform[k] of each wave k, and divides by n.
+    /// Undoes <see cref="Forward(Vector{Complex})"/>: adds up $X_k$ of each wave $k$, and divides by $n$. Sample $t$ is
+    /// $x_t = \tfrac{1}{n} \sum_k X_k e^{2\pi ikt / n}$.
     /// </summary>
     public static Vector<Complex> Inverse(Vector<Complex> transform)
     {
@@ -57,16 +58,16 @@ public static class FourierTransform
 
     /// <summary>
     /// The transform in two dimensions, for a grid of values at equal intervals, such as an image or a map of heights.
-    /// Entry (k, l) is sum_{s,t}(grid[s, t] * exp(-2 * pi * i * (k * s / Rows + l * t / Columns))).
+    /// For $m$ rows and $n$ columns, entry $(k, l)$ is $\sum_{s,t} x_{st} e^{-2\pi i (ks / m + lt / n)}$.
     /// </summary>
     /// <remarks>
-    /// Wave (k, l) repeats k times down the grid and l times across it. If neighbours are d apart, its frequencies are
-    /// k / (Rows * d) and l / (Columns * d). Negative ones come last here too: row k above Rows / 2 is wave k - Rows,
-    /// and column l above Columns / 2 is wave l - Columns.
+    /// Wave $(k, l)$ repeats $k$ times down the grid and $l$ times across it. If neighbours are $d$ apart, its
+    /// frequencies are $k / (md)$ and $l / (nd)$. Negative ones come last here too: row $k$ above $m / 2$ is wave
+    /// $k - m$, and column $l$ above $n / 2$ is wave $l - n$.
     /// <para>
-    /// For a real grid, write Matrix&lt;Complex&gt;.Create(rows, columns, (s, t) => heights[s, t]). Every ripple is
-    /// then there twice: entry (Rows - k, Columns - l) is the conjugate of entry (k, l) (row Rows means row 0, and
-    /// column Columns means column 0), and a ripple 3 high puts 3 / 2 * Rows * Columns in each of the two.
+    /// For a real grid, write <c>Matrix&lt;Complex&gt;.Create(rows, columns, (s, t) => heights[s, t])</c>. Every ripple
+    /// is then there twice: entry $(m - k, n - l)$ is the conjugate of entry $(k, l)$ (row $m$ means row 0, and column
+    /// $n$ means column 0), and a ripple 3 high puts $\tfrac{3}{2} mn$ in each of the two.
     /// </para>
     /// </remarks>
     public static Matrix<Complex> Forward(Matrix<Complex> grid)
@@ -76,7 +77,7 @@ public static class FourierTransform
         return TransformRowsAndColumns(grid, Transform);
     }
 
-    /// <summary>Undoes <see cref="Forward(Matrix{Complex})"/>, and divides by Rows * Columns.</summary>
+    /// <summary>Undoes <see cref="Forward(Matrix{Complex})"/>, and divides by the number of entries.</summary>
     public static Matrix<Complex> Inverse(Matrix<Complex> transform)
     {
         CheckGrid(transform, nameof(transform));
@@ -86,17 +87,17 @@ public static class FourierTransform
 
     /// <summary>
     /// The amplitude spectrum: the frequencies in a real signal, from 0 to half the sample rate, and the amplitude of
-    /// each. 3 * sin(2 * pi * 20 * time) has 3 at 20 hertz. At frequency 0 it is the size of the mean.
+    /// each. $3 \sin(2\pi \cdot 20 t)$ has 3 at 20 hertz. At frequency 0 it is the size of the mean.
     /// </summary>
     /// <remarks>
-    /// The frequencies are sampleRate / n apart. A wave between two of them spreads over its neighbours (spectral
-    /// leakage), and its highest amplitude can be almost 40% too low. A window helps, but spreads every wave over a few
-    /// frequencies. So the two highest amplitudes can be one wave: use Peaks of the result, which finds separate ones.
-    /// Near 0 and half the sample rate, the Nyquist frequency, an amplitude can be far too low: within 1 frequency of
-    /// them, 2 with Hann, or 5 with FlatTop. A wave that repeats only once can show half of its amplitude with Hann,
-    /// and under a third with FlatTop, so use no window for it. Just below the Nyquist frequency FlatTop can also show
-    /// almost twice the true one. A wave above that frequency shows up as a lower one (aliasing): at 100 samples per
-    /// second, 70 hertz looks like 30.
+    /// The frequencies are $f_s / n$ apart, for a sample rate $f_s$. A wave between two of them spreads over its
+    /// neighbours (spectral leakage), and its highest amplitude can be almost 40% too low. A window helps, but spreads
+    /// every wave over a few frequencies. So the two highest amplitudes can be one wave: use Peaks of the result, which
+    /// finds separate ones. Near 0 and half the sample rate, the Nyquist frequency, an amplitude can be far too low:
+    /// within 1 frequency of them, 2 with Hann, or 5 with FlatTop. A wave that repeats only once can show half of its
+    /// amplitude with Hann, and under a third with FlatTop, so use no window for it. Just below the Nyquist frequency
+    /// FlatTop can also show almost twice the true one. A wave above that frequency shows up as a lower one (aliasing):
+    /// at 100 samples per second, 70 hertz looks like 30.
     /// </remarks>
     public static Spectrum AmplitudeSpectrum(
         ReadOnlySpan<double> samples, double sampleRate, Window window = Window.None)

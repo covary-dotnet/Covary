@@ -36,13 +36,13 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
         LogDeterminant = T.CreateChecked(2) * diagonal.Aggregate(T.Zero, (sum, value) => sum + T.Log(value));
     }
 
-    /// <summary>log(det(A)). The determinant itself is often too small or too large to store.</summary>
+    /// <summary>$\log \det A$. The determinant itself is often too small or too large to store.</summary>
     public T LogDeterminant { get; }
 
-    /// <summary>Factorises a into L * L^T, with its rows and columns in another order.</summary>
+    /// <summary>Factorises $A$ into $LL^T$, with its rows and columns in another order.</summary>
     /// <param name="a">Both halves have to be stored, equal apart from rounding.</param>
     /// <exception cref="CalculationException">
-    /// a is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
+    /// $A$ is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
     /// </exception>
     public static SparseCholesky<T> Factorize(SparseMatrix<T> a)
     {
@@ -123,7 +123,7 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
                * T.CreateChecked(Conditioning.EstimateNorm<T>(_a.Rows, SolveC, SolveC));
     }
 
-    /// <summary>Finds x where A * x = b, for the matrix A that was factorised.</summary>
+    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     /// <remarks>As in Lu, the error is compared with the largest unknown.</remarks>
     /// <exception cref="CalculationException">
     /// Rounding can change an unknown by a tenth of the largest one or more.

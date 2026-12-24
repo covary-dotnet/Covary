@@ -27,8 +27,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a slope field (or direction field) of the differential equation y' = f(x, y), as arrows of equal length
-    /// that point the way x increases, in ink unless it has a colour. A solution through the middle of an arrow runs
+    /// Draws a slope field (or direction field) of the differential equation $y' = f(x, y)$, as arrows of equal length
+    /// that point the way $x$ increases, in ink unless it has a colour. A solution through the middle of an arrow runs
     /// along it.
     /// </summary>
     /// <remarks>Sampled in the same way as a vector field. A slope that is NaN or infinite has no arrow.</remarks>

@@ -107,6 +107,7 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
         {
             case "c":
                 part.Name = "code";
+                part.SetAttributeValue("class", "whole");
                 break;
             case "para":
                 part.Name = "p";

@@ -28,7 +28,7 @@ public sealed class VariableCholesky
         _cholesky = Cholesky<double>.Factorize(a.Values);
     }
 
-    /// <summary>log(det(A)).</summary>
+    /// <summary>$\log \det A$.</summary>
     public Variable LogDeterminant
     {
         get
@@ -40,7 +40,7 @@ public sealed class VariableCholesky
         }
     }
 
-    /// <summary>L, with 0s above the diagonal.</summary>
+    /// <summary>$L$, with zeros above the diagonal.</summary>
     public VariableMatrix Lower
     {
         get
@@ -68,7 +68,7 @@ public sealed class VariableCholesky
 
     private Matrix<double> InverseLower => _inverseLower ??= _cholesky.InverseLower();
 
-    /// <summary>Finds x where Ax = b.</summary>
+    /// <summary>Finds $x$ where $Ax = b$.</summary>
     public VariableVector Solve(VariableVector b)
     {
         CheckFinite(b.Values.AsSpan(), nameof(b));
@@ -86,7 +86,7 @@ public sealed class VariableCholesky
         });
     }
 
-    /// <summary>Finds Z where LZ = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $b$.</summary>
     public VariableMatrix SolveLower(VariableMatrix b)
     {
         CheckFinite(b.Values, nameof(b));

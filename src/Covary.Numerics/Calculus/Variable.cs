@@ -32,6 +32,7 @@ public sealed class Variable : ITapeStep
     /// <summary>Null for a constant.</summary>
     internal Tape? Tape { get; }
 
+    /// <summary>A constant, which needs no derivative.</summary>
     public static implicit operator Variable(double constant) => new(constant, null, null);
 
     /// <summary>
@@ -52,6 +53,7 @@ public sealed class Variable : ITapeStep
     // in each rule, d is the derivative of the result by z, the number that is made here. By the chain rule, a gets d
     // times the derivative of z by a
 
+    /// <summary>The sum, $a + b$.</summary>
     public static Variable operator +(Variable a, Variable b) =>
         new(a.Value + b.Value, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -59,10 +61,13 @@ public sealed class Variable : ITapeStep
             b.AddDerivative(d);
         });
 
+    /// <summary>The difference, $a - b$.</summary>
     public static Variable operator -(Variable a, Variable b) => a + -b;
 
+    /// <summary>The number with its sign changed.</summary>
     public static Variable operator -(Variable x) => new(-x.Value, x.Tape, d => x.AddDerivative(-d));
 
+    /// <summary>The product, $ab$.</summary>
     public static Variable operator *(Variable a, Variable b) =>
         new(a.Value * b.Value, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -71,6 +76,7 @@ public sealed class Variable : ITapeStep
             b.AddDerivative(d * a.Value);
         });
 
+    /// <summary>The quotient, $a / b$.</summary>
     public static Variable operator /(Variable a, Variable b)
     {
         var quotient = a.Value / b.Value;
@@ -83,30 +89,42 @@ public sealed class Variable : ITapeStep
         });
     }
 
+    /// <summary>The number plus every entry.</summary>
     public static VariableVector operator +(Variable number, Vector<double> v) => number + (VariableVector)v;
 
+    /// <summary>The number plus every entry.</summary>
     public static VariableVector operator +(Vector<double> v, Variable number) => number + (VariableVector)v;
 
+    /// <summary>The number minus every entry.</summary>
     public static VariableVector operator -(Variable number, Vector<double> v) => number - (VariableVector)v;
 
+    /// <summary>Every entry minus the number.</summary>
     public static VariableVector operator -(Vector<double> v, Variable number) => (VariableVector)v - number;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableVector operator *(Variable number, Vector<double> v) => number * (VariableVector)v;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableVector operator *(Vector<double> v, Variable number) => number * (VariableVector)v;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static VariableVector operator /(Vector<double> v, Variable number) => (VariableVector)v / number;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableMatrix operator *(Variable number, Matrix<double> a) => number * (VariableMatrix)a;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableMatrix operator *(Matrix<double> a, Variable number) => number * (VariableMatrix)a;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static VariableMatrix operator /(Matrix<double> a, Variable number) => (VariableMatrix)a / number;
 
     // ----- functions ------
 
-    /// <summary>f of this number, for any function written with Dual, which finds its derivative.</summary>
-    /// <remarks>Inside f, x.Value is a plain number, so whatever is made from it counts as a constant.</remarks>
+    /// <summary>$f$ of this number, for any function written with Dual, which finds its derivative.</summary>
+    /// <remarks>
+    /// Inside $f$, <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant.
+    /// </remarks>
     public Variable Map(Func<Dual, Dual> f)
     {
         ArgumentNullException.ThrowIfNull(f);
@@ -118,7 +136,7 @@ public sealed class Variable : ITapeStep
     /// <inheritdoc cref="Dual.Abs" />
     public static Variable Abs(Variable x) => x.Map(Dual.Abs);
 
-    /// <summary>The larger of a and b. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The larger of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Max(Variable a, Variable b)
     {
         if (a == b) return a / 2 + b / 2;
@@ -126,13 +144,13 @@ public sealed class Variable : ITapeStep
         return a > b || double.IsNaN(a.Value) ? a : b;
     }
 
-    /// <summary>The smaller of a and b. If they are equal, the derivative is halfway between theirs.</summary>
+    /// <summary>The smaller of a and $b$. If they are equal, the derivative is halfway between theirs.</summary>
     public static Variable Min(Variable a, Variable b) => -Max(-a, -b);
 
     /// <summary>At 0 the derivative is infinite.</summary>
     public static Variable Sqrt(Variable x) => x.Map(Dual.Sqrt);
 
-    /// <summary>x to a power that is a constant.</summary>
+    /// <summary>$x$ to a power that is a constant.</summary>
     public static Variable Pow(Variable x, double power) => x.Map(value => Dual.Pow(value, power));
 
     /// <inheritdoc cref="Dual.Exp" />
@@ -141,13 +159,16 @@ public sealed class Variable : ITapeStep
     /// <inheritdoc cref="Dual.Log" />
     public static Variable Log(Variable x) => x.Map(Dual.Log);
 
+    /// <summary>The sine of $x$.</summary>
     /// <param name="x">The angle in radians.</param>
     public static Variable Sin(Variable x) => x.Map(Dual.Sin);
 
-    /// <inheritdoc cref="Sin" />
+    /// <summary>The cosine of $x$.</summary>
+    /// <inheritdoc cref="Sin" path="/param" />
     public static Variable Cos(Variable x) => x.Map(Dual.Cos);
 
-    /// <inheritdoc cref="Sin" />
+    /// <summary>The tangent of $x$.</summary>
+    /// <inheritdoc cref="Sin" path="/param" />
     public static Variable Tan(Variable x) => x.Map(Dual.Tan);
 
     /// <inheritdoc cref="Dual.Tanh" />
@@ -155,21 +176,28 @@ public sealed class Variable : ITapeStep
 
     // ----- comparisons ------
 
+    /// <summary>Whether $a = b$.</summary>
     public static bool operator ==(Variable a, Variable b) => a.Value == b.Value;
 
+    /// <summary>Whether $a \ne b$.</summary>
     public static bool operator !=(Variable a, Variable b) => a.Value != b.Value;
 
+    /// <summary>Whether $a &lt; b$.</summary>
     public static bool operator <(Variable a, Variable b) => a.Value < b.Value;
 
+    /// <summary>Whether $a > b$.</summary>
     public static bool operator >(Variable a, Variable b) => a.Value > b.Value;
 
+    /// <summary>Whether $a \le b$.</summary>
     public static bool operator <=(Variable a, Variable b) => a.Value <= b.Value;
 
+    /// <summary>Whether $a \ge b$.</summary>
     public static bool operator >=(Variable a, Variable b) => a.Value >= b.Value;
 
     /// <summary>Compares the values, like the operators.</summary>
     public override bool Equals(object? obj) => obj is Variable other && Value.Equals(other.Value);
 
+    /// <summary>The hash code of the value.</summary>
     public override int GetHashCode() => Value.GetHashCode();
 
     /// <summary>The value.</summary>

@@ -20,13 +20,13 @@ namespace Covary.Numerics.SpecialFunctions;
 public static class EllipticIntegral
 {
     /// <summary>
-    /// The complete elliptic integral of the first kind: the area under 1 / root(1 - m * sin(t)^2) for t from 0 to
-    /// pi / 2, where m = k^2 is the squared modulus. K(0) = pi / 2, and K(0.5) = 1.8541.
+    /// The complete elliptic integral of the first kind: the area under $1 / \sqrt{1 - m \sin^2 t}$ for $t$ from 0 to
+    /// $\pi / 2$, where $m = k^2$ is the squared modulus. $K(0) = \pi / 2$, and $K(0.5) = 1.8541$.
     /// </summary>
-    /// <param name="squaredModulus">m = k^2, and not k. Below 1, where K is infinite. It can be negative.</param>
+    /// <param name="squaredModulus">$m = k^2$, and not $k$. Below 1, where $K$ is infinite. It can be negative.</param>
     /// <remarks>
-    /// About 15 digits are right. If m is so close to 1 that a double loses the digits of p = 1 - m, start from p:
-    /// K(1 - p) = K(1 - 1 / p) / root(p). For a pendulum let go at an angle a, p is cos(a / 2)^2.
+    /// About 15 digits are right. If $m$ is so close to 1 that a double loses the digits of $p = 1 - m$, start from
+    /// $p$: $K(1 - p) = K(1 - 1 / p) / \sqrt{p}$. For a pendulum let go at an angle $a$, $p$ is $\cos^2(a / 2)$.
     /// </remarks>
     public static double K(double squaredModulus)
     {
@@ -39,12 +39,12 @@ public static class EllipticIntegral
     }
 
     /// <summary>
-    /// The complete elliptic integral of the second kind: the area under root(1 - m * sin(t)^2) for t from 0 to pi / 2,
-    /// where m = k^2 is the squared modulus. E(0) = pi / 2, E(0.75) = 1.2111, and E(1) = 1.
+    /// The complete elliptic integral of the second kind: the area under $\sqrt{1 - m \sin^2 t}$ for $t$ from 0 to
+    /// $\pi / 2$, where $m = k^2$ is the squared modulus. $E(0) = \pi / 2$, $E(0.75) = 1.2111$, and $E(1) = 1$.
     /// </summary>
-    /// <param name="squaredModulus">m = k^2, and not k. At most 1. It can be negative.</param>
+    /// <param name="squaredModulus">$m = k^2$, and not $k$. At most 1. It can be negative.</param>
     /// <remarks>
-    /// About 14 digits are right. An ellipse with the half-axes a and b is 4 * a * E(1 - (b / a)^2) long, whichever of
+    /// About 14 digits are right. An ellipse with the half-axes $a$ and $b$ is $4 aE(1 - (b / a)^2)$ long, whichever of
     /// the two is longer.
     /// </remarks>
     public static double E(double squaredModulus)
@@ -56,12 +56,12 @@ public static class EllipticIntegral
     }
 
     /// <summary>
-    /// The incomplete elliptic integral of the first kind: the area for <see cref="K"/>, but for t from 0 to an angle.
-    /// F(1, 0.5) = 1.0832.
+    /// The incomplete elliptic integral of the first kind: the area for <see cref="K"/>, but for $t$ from 0 to an
+    /// angle. $F(1, 0.5) = 1.0832$.
     /// </summary>
-    /// <param name="angle">In radians. Each further pi adds 2 * K.</param>
+    /// <param name="angle">In radians. Each further $\pi$ adds $2 K$.</param>
     /// <param name="squaredModulus">
-    /// m = k^2, and not k. At most 1. For 1, the angle must be between -pi / 2 and pi / 2.
+    /// $m = k^2$, and not $k$. At most 1. For 1, the angle must be between $-\pi / 2$ and $\pi / 2$.
     /// </param>
     /// <remarks>About 15 digits are right.</remarks>
     public static double F(double angle, double squaredModulus)
@@ -79,12 +79,14 @@ public static class EllipticIntegral
     }
 
     /// <summary>
-    /// The incomplete elliptic integral of the second kind: the area for the other E, but for t from 0 to an angle.
-    /// E(1, 0.5) = 0.9273.
+    /// The incomplete elliptic integral of the second kind: the area for the other $E$, but for $t$ from 0 to an angle.
+    /// $E(1, 0.5) = 0.9273$.
     /// </summary>
-    /// <param name="angle">In radians. Each further pi adds 2 * E.</param>
-    /// <param name="squaredModulus">m = k^2, and not k. At most 1. It can be negative.</param>
-    /// <remarks>About 14 digits are right. For m close to 1, the error can be 4e-14 of the answer.</remarks>
+    /// <param name="angle">In radians. Each further $\pi$ adds $2 E$.</param>
+    /// <param name="squaredModulus">$m = k^2$, and not $k$. At most 1. It can be negative.</param>
+    /// <remarks>
+    /// About 14 digits are right. For $m$ close to 1, the error can be $4 \times 10^{-14}$ of the answer.
+    /// </remarks>
     public static double E(double angle, double squaredModulus)
     {
         CheckFinite(angle, nameof(angle));

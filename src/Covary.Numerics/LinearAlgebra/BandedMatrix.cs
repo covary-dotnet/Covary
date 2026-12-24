@@ -25,9 +25,16 @@ public sealed class BandedMatrix<T>(int size, int below, int above) where T : IN
     // [ 0 0 0 6 7 ]        6 7 . .
     private readonly T[] _values = new T[EntryCount(size, below, above)];
 
+    /// <summary>The number of rows.</summary>
     public int Rows => size;
+
+    /// <summary>The number of columns, which is the same as the rows.</summary>
     public int Columns => size;
+
+    /// <summary>The number of diagonals stored below the main one.</summary>
     public int Below => below;
+
+    /// <summary>The number of diagonals stored above the main one.</summary>
     public int Above => above;
 
     /// <summary>One entry. Outside the band it is 0, and cannot be set.</summary>
@@ -83,6 +90,7 @@ public sealed class BandedMatrix<T>(int size, int below, int above) where T : IN
         });
     }
 
+    /// <summary>Its size and its band, as text.</summary>
     public override string ToString() =>
         $"({size} by {size}, with a band of {below} below the diagonal and {above} above it)";
 

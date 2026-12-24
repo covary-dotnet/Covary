@@ -67,19 +67,21 @@ public sealed class KalmanFilter
     /// for its independent values. On average it is the number of values.
     /// </summary>
     /// <remarks>
-    /// With 2 values, new ChiSquared(2).ProbabilityAbove(it) is the chance of one so high. If that is tiny, the reading
-    /// is wild, the matrices are wrong, or the track is lost. But a lost track does not always show.
+    /// With 2 values, <c>new ChiSquared(2).ProbabilityAbove(it)</c> is the chance of one so high. If that is tiny, the
+    /// reading is wild, the matrices are wrong, or the track is lost. But a lost track does not always show.
     /// </remarks>
     public double NormalizedInnovationSquared { get; private set; }
 
-    /// <summary>Time passes: the state moves to transition * state + noise, and we become less sure of it.</summary>
+    /// <summary>Time passes: the state moves to $Fx + w$, and we become less sure of it.</summary>
     /// <param name="transition">
-    /// For a position and a speed, [1, dt; 0, 1] moves the position by dt * speed. If you know the rates A, where the
-    /// state changes at A * state, it is (A * dt).Exponential().
+    /// The matrix $F$. For a position and a speed, $\begin{pmatrix} 1 &amp; \Delta t \\ 0 &amp; 1 \end{pmatrix}$ moves
+    /// the position by $\Delta t$ times the speed. If you know the rates $A$, where the state changes at $Ax$, it is
+    /// $e^{A \Delta t}$, or <c>(A * dt).Exponential()</c>.
     /// </param>
     /// <param name="noise">
-    /// The covariance of what the transition leaves out, such as a push. If the speed changes at random by a variance
-    /// of q each second, it is q * [dt^3 / 3, dt^2 / 2; dt^2 / 2, dt].
+    /// The covariance of $w$, what the transition leaves out, such as a push. If the speed changes at random by a
+    /// variance of $q$ each second, it is
+    /// $q \begin{pmatrix} \Delta t^3 / 3 &amp; \Delta t^2 / 2 \\ \Delta t^2 / 2 &amp; \Delta t \end{pmatrix}$.
     /// </param>
     /// <exception cref="CalculationException">No values can have this covariance.</exception>
     public void Predict(Matrix<double> transition, Matrix<double> noise)
@@ -94,10 +96,10 @@ public sealed class KalmanFilter
         _covariance = Symmetric(transition * _covariance * transition.Transpose() + noise);
     }
 
-    /// <summary>Time passes, by a rule that is not linear: the state moves to transition(state) + noise.</summary>
+    /// <summary>Time passes, by a rule that is not linear: the state moves to $f(x) + w$.</summary>
     /// <param name="transition">
-    /// The next state, written with <see cref="Dual"/>. For the angle and the speed of a pendulum, a short time dt
-    /// later it is s => [s[0] + dt * s[1], s[1] - dt * 9.81 / length * Dual.Sin(s[0])].
+    /// The next state, written with <see cref="Dual"/>. For the angle and the speed of a pendulum, a short time
+    /// <c>dt</c> later it is <c>s => [s[0] + dt * s[1], s[1] - dt * 9.81 / length * Dual.Sin(s[0])]</c>.
     /// </param>
     /// <param name="noise">The covariance of what the transition leaves out.</param>
     /// <exception cref="CalculationException">
@@ -115,14 +117,16 @@ public sealed class KalmanFilter
         _mean = next;
     }
 
-    /// <summary>A reading comes in: observation * state + noise. The state moves towards it.</summary>
+    /// <summary>A reading comes in: $z = Hx + v$. The state moves towards it.</summary>
     /// <param name="reading">One value, or several at the same time.</param>
     /// <param name="observation">
-    /// A row for each value of the reading, and a column for each of the state: [1, 0] reads the position alone.
+    /// The matrix $H$, with a row for each value of the reading, and a column for each of the state:
+    /// $\begin{pmatrix} 1 &amp; 0 \end{pmatrix}$ reads the position alone.
     /// </param>
     /// <param name="noise">
-    /// The covariance of the errors in the reading, with their variances on the diagonal. Each has to be above 0. For a
-    /// reading without an error, take a variance far below all others, but not below 1e-12 of those in the start.
+    /// The covariance of $v$, the errors in the reading, with their variances on the diagonal. Each has to be above 0.
+    /// For a reading without an error, take a variance far below all others, but not below $10^{-12}$ of those in the
+    /// start.
     /// </param>
     /// <exception cref="CalculationException">
     /// The start is too unsure beside this reading, or a value of it has no error, or one that the others decide.
@@ -191,14 +195,14 @@ public sealed class KalmanFilter
         _valuesRead += values.Length;
     }
 
-    /// <summary>A reading comes in, by a rule that is not linear: observation(state) + noise.</summary>
+    /// <summary>A reading comes in, by a rule that is not linear: $z = h(x) + v$.</summary>
     /// <param name="reading">
     /// One value, or several at the same time. An angle jumps by a whole turn somewhere, so bring it within half a turn
-    /// of the expected one at Mean: expected + Math.IEEERemainder(angle - expected, Math.Tau).
+    /// of the expected one at Mean: <c>expected + Math.IEEERemainder(angle - expected, Math.Tau)</c>.
     /// </param>
     /// <param name="observation">
     /// What a state should read, written with <see cref="Dual"/>, with one value for each of the reading. The distance
-    /// from a mast at (3, 4) is s => [Dual.Sqrt((s[0] - 3) * (s[0] - 3) + (s[1] - 4) * (s[1] - 4))].
+    /// from a mast at $(3, 4)$ is <c>s => [Dual.Sqrt((s[0] - 3) * (s[0] - 3) + (s[1] - 4) * (s[1] - 4))]</c>.
     /// </param>
     /// <param name="noise">The covariance of the errors in the reading, as for a linear one.</param>
     /// <exception cref="CalculationException">

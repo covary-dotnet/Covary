@@ -113,17 +113,38 @@ public class LibraryPagesTests
         Assert.Contains("<code>using Covary.Shapes;</code>", TestSite.ReadPage(Site, "/library/shapes/problem/"));
     }
 
-    [Theory]
-    [InlineData(3, false)]
-    [InlineData(4, true)]
-    public void Build_WhenATypeHasManyMembers_StartsWithTheirNames(int count, bool hasList)
+    [Fact]
+    public void Build_WhenATypeHasMembers_ListsThemOnlyInTheTable()
     {
-        var members = Enumerable.Range(1, count).Select(i => $"public void M{i}() {{ }} public void M{i}(int a) {{ }}");
-        var site = BuildLibrary($"namespace Covary.Shapes; public class Big {{ {string.Concat(members)} }}");
+        var site = BuildLibrary("namespace Covary.Shapes; public class Big { public void Grow() { } }");
 
         var page = TestSite.ReadPage(site, "/library/shapes/big/");
-        Assert.Equal(hasList, page.Contains("""<nav aria-label="Members">"""));
-        Assert.Equal(hasList, page.Contains("""<p>Methods</p><ul><li><a href="#M1"><code>M1</code></a></li><li>"""));
+        Assert.Contains("<h2>Methods</h2><dl>", page);
+        Assert.DoesNotContain("""href="#Grow""", page);
+    }
+
+    [Theory]
+    [InlineData("""<param name="x">Above $\pi$.</param>""")]
+    [InlineData("<returns>Twice $x$.</returns>")]
+    [InlineData("""<exception cref="System.ArgumentException">$x$ is 0.</exception>""")]
+    [InlineData("<example>For $x = 1$ it is 2.</example>")]
+    public void Build_WhenOnlyAPartOfAMemberHasMaths_WritesTheEquation(string part)
+    {
+        var site = BuildLibrary($$"""
+            namespace Covary.Shapes;
+
+            /// <summary>A disc.</summary>
+            public class Disc
+            {
+                /// <summary>Doubles a number.</summary>
+                /// {{part}}
+                public double Double(double x) => 2 * x;
+            }
+            """);
+
+        var page = site.Pages["/library/shapes/disc/"];
+        Assert.Contains("class=\"katex\"", page);
+        Assert.Contains("/katex/katex.min.css", page);
     }
 
     [Theory]
@@ -131,6 +152,7 @@ public class LibraryPagesTests
     [InlineData(@"half is $\tfrac{1}{2}$, not $\frac{2}{\sqrt{\pi}}$", "half is 1/2, not 2/(sqrt(pi))")]
     [InlineData(@"$\begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}$", "[2, 1; 1, 3]")]
     [InlineData(@"$x \sim \mathrm{Beta}(a, b)$", "x ~ Beta(a, b)")]
+    [InlineData(@"$\binom{n}{k}$ and $\sqrt{3}$", "(n choose k) and sqrt(3)")]
     public void ToText_WhenThereIsMaths_ReadsAsWords(string comment, string expected) =>
         Assert.Equal(expected, SiteSetup.ToText(comment));
 
@@ -147,7 +169,7 @@ public class LibraryPagesTests
         var page = site.Pages["/library/shapes/disc/"];
         Assert.Contains("class=\"katex\"", page);
         Assert.Contains("/katex/katex.min.css", page);
-        Assert.Contains("<code>Area(\"$r$\")</code>", page);
+        Assert.Contains("<code class=\"whole\">Area(\"$r$\")</code>", page);
         Assert.Contains("content=\"The area is pi r^2, which", page);
     }
 

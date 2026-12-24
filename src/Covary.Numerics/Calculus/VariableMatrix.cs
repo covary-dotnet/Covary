@@ -23,8 +23,10 @@ public sealed class VariableMatrix : ITapeStep
         tape?.Add(this);
     }
 
+    /// <summary>The number of rows.</summary>
     public int Rows => Values.Rows;
 
+    /// <summary>The number of columns.</summary>
     public int Columns => Values.Columns;
 
     internal Matrix<double> Values { get; }
@@ -34,6 +36,7 @@ public sealed class VariableMatrix : ITapeStep
 
     private Matrix<double> Derivatives => _derivatives ??= new Matrix<double>(Rows, Columns);
 
+    /// <summary>A constant matrix, which needs no derivatives.</summary>
     public static implicit operator VariableMatrix(Matrix<double> constant)
     {
         ArgumentNullException.ThrowIfNull(constant);
@@ -55,8 +58,8 @@ public sealed class VariableMatrix : ITapeStep
     }
 
     /// <summary>
-    /// Builds a symmetric matrix whose entry (i, j) is a function of a few settings, written with Dual. Asks for each
-    /// pair once for each setting, with j at most i.
+    /// Builds a symmetric matrix whose entry $(i, j)$ is a function of a few settings, written with Dual. Asks for each
+    /// pair once for each setting, with $j$ at most $i$.
     /// </summary>
     public static VariableMatrix CreateSymmetric(
         int size, VariableVector settings, Func<Vector<Dual>, int, int, Dual> entry)
@@ -83,8 +86,8 @@ public sealed class VariableMatrix : ITapeStep
     }
 
     /// <summary>
-    /// The squared distance from each row of a to each row of b, where column k counts weights[k] times, such as
-    /// 1 / scale^2 for an input with a length scale.
+    /// The squared distance from each row of $a$ to each row of $b$, where column $k$ counts <c>weights[k]</c> times,
+    /// such as $1 / \ell^2$ for an input with a length scale $\ell$.
     /// </summary>
     /// <remarks>A square root in Map does no harm where two points are the same.</remarks>
     public static VariableMatrix SquaredDistances(VariableMatrix a, VariableMatrix b, VariableVector weights)
@@ -203,7 +206,7 @@ public sealed class VariableMatrix : ITapeStep
 
     // ----- functions ------
 
-    /// <summary>f of each entry, for any function written with Dual, which finds its derivative.</summary>
+    /// <summary>$f$ of each entry, for any function written with Dual, which finds its derivative.</summary>
     /// <inheritdoc cref="VariableVector.Map(Func{Dual, Dual})" path="/remarks" />
     public VariableMatrix Map(Func<Dual, Dual> f)
     {
@@ -223,6 +226,7 @@ public sealed class VariableMatrix : ITapeStep
         return new VariableMatrix(values, Tape, d => AddDerivatives(d.PointwiseMultiply(slopes)));
     }
 
+    /// <summary>The sum of the entries, $\sum_{i,j} a_{ij}$.</summary>
     public Variable Sum()
     {
         var sum = 0.0;
@@ -254,7 +258,7 @@ public sealed class VariableMatrix : ITapeStep
         });
     }
 
-    /// <summary>Adds v to every row, such as the constants of a layer in a neural network.</summary>
+    /// <summary>Adds $v$ to every row, such as the constants of a layer in a neural network.</summary>
     public VariableMatrix AddToRows(VariableVector v)
     {
         if (v.Length != Columns)
@@ -291,6 +295,7 @@ public sealed class VariableMatrix : ITapeStep
 
     // ----- operator overloads ------
 
+    /// <summary>The sum, entry by entry.</summary>
     public static VariableMatrix operator +(VariableMatrix a, VariableMatrix b) =>
         new(a.Values + b.Values, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -298,6 +303,7 @@ public sealed class VariableMatrix : ITapeStep
             b.AddDerivatives(d);
         });
 
+    /// <summary>The difference, entry by entry.</summary>
     public static VariableMatrix operator -(VariableMatrix a, VariableMatrix b) =>
         new(a.Values - b.Values, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -305,8 +311,10 @@ public sealed class VariableMatrix : ITapeStep
             b.AddDerivatives(d, -1);
         });
 
+    /// <summary>Every entry with its sign changed.</summary>
     public static VariableMatrix operator -(VariableMatrix a) => -1 * a;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableMatrix operator *(Variable number, VariableMatrix a) =>
         new(number.Value * a.Values, Tape.Shared(number.Tape, a.Tape), d =>
         {
@@ -314,10 +322,13 @@ public sealed class VariableMatrix : ITapeStep
             a.AddDerivatives(d, number.Value);
         });
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableMatrix operator *(VariableMatrix a, Variable number) => number * a;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static VariableMatrix operator /(VariableMatrix a, Variable number) => 1 / number * a;
 
+    /// <summary>The product $Av$, with one entry for each row.</summary>
     public static VariableVector operator *(VariableMatrix a, VariableVector v) =>
         new(a.Values * v.Values, Tape.Shared(a.Tape, v.Tape), d =>
         {
@@ -327,6 +338,7 @@ public sealed class VariableMatrix : ITapeStep
             if (a.Tape is not null) a.AddDerivatives(d.OuterProduct(v.Values));
         });
 
+    /// <summary>The matrix product $AB$.</summary>
     public static VariableMatrix operator *(VariableMatrix a, VariableMatrix b) =>
         new(a.Values * b.Values, Tape.Shared(a.Tape, b.Tape), d =>
         {

@@ -23,6 +23,7 @@ public sealed class VariableVector : ITapeStep
         tape?.Add(this);
     }
 
+    /// <summary>The number of entries.</summary>
     public int Length => Values.Length;
 
     internal Vector<double> Values { get; }
@@ -33,6 +34,7 @@ public sealed class VariableVector : ITapeStep
     /// <summary>The derivatives of the result by each entry, once the tape has been back to the start.</summary>
     internal Vector<double> Derivatives => _derivatives ??= new Vector<double>(Length);
 
+    /// <summary>A constant vector, which needs no derivatives.</summary>
     public static implicit operator VariableVector(Vector<double> constant)
     {
         ArgumentNullException.ThrowIfNull(constant);
@@ -58,8 +60,10 @@ public sealed class VariableVector : ITapeStep
 
     // ----- entries ------
 
+    /// <summary>One entry, counted from 0.</summary>
     public Variable this[int index] => new(Values[index], Tape, d => AddDerivatives([d], start: index));
 
+    /// <summary>Part of the vector.</summary>
     public VariableVector this[Range range]
     {
         get
@@ -101,8 +105,8 @@ public sealed class VariableVector : ITapeStep
     }
 
     /// <summary>
-    /// These entries as a lower triangular matrix, row after row, with 0s above the diagonal: [1, 2, 3] gives
-    /// [1, 0; 2, 3].
+    /// These entries as a lower triangular matrix, row after row, with zeros above the diagonal: $(1, 2, 3)$ gives
+    /// $\begin{pmatrix} 1 &amp; 0 \\ 2 &amp; 3 \end{pmatrix}$.
     /// </summary>
     public VariableMatrix ToLowerTriangle(int size)
     {
@@ -124,11 +128,11 @@ public sealed class VariableVector : ITapeStep
 
     // ----- functions ------
 
-    /// <summary>f of each entry, for any function written with Dual, which finds its derivative.</summary>
+    /// <summary>$f$ of each entry, for any function written with Dual, which finds its derivative.</summary>
     /// <remarks>
-    /// f must use only its own x: what it keeps from other entries gives a wrong derivative. Inside f, x.Value is a
-    /// plain number, so whatever is made from it counts as a constant. Where f has an infinite slope, the derivative by
-    /// that entry is NaN if the result does not use it.
+    /// $f$ must use only its own $x$: what it keeps from other entries gives a wrong derivative. Inside $f$,
+    /// <c>x.Value</c> is a plain number, so whatever is made from it counts as a constant. Where $f$ has an infinite
+    /// slope, the derivative by that entry is NaN if the result does not use it.
     /// </remarks>
     public VariableVector Map(Func<Dual, Dual> f)
     {
@@ -137,7 +141,7 @@ public sealed class VariableVector : ITapeStep
         return Map((x, _) => f(x));
     }
 
-    /// <summary>f of each entry and its position.</summary>
+    /// <summary>$f$ of each entry and its position.</summary>
     /// <inheritdoc cref="Map(Func{Dual, Dual})" path="/remarks" />
     public VariableVector Map(Func<Dual, int, Dual> f)
     {
@@ -155,13 +159,14 @@ public sealed class VariableVector : ITapeStep
         return new VariableVector(values, Tape, d => AddDerivatives(d.PointwiseMultiply(slopes)));
     }
 
+    /// <summary>The sum of the entries, $\sum_i v_i$.</summary>
     public Variable Sum()
     {
         return new Variable(TensorPrimitives.Sum(Values.AsSpan()), Tape, d =>
             AddDerivatives(Vector<double>.Create(Length, _ => d)));
     }
 
-    /// <summary>The sum of this[i] * other[i].</summary>
+    /// <summary>The dot product $\sum_i v_i w_i$ of this vector $v$ and another, $w$.</summary>
     public Variable Dot(VariableVector other)
     {
         // a sum of products, so a_i gets d * b_i, and b_i gets d * a_i. For a . a both go to a, which makes 2 * d * a_i
@@ -172,6 +177,7 @@ public sealed class VariableVector : ITapeStep
         });
     }
 
+    /// <summary>Multiplies entry by entry. For the dot product, use Dot.</summary>
     public VariableVector PointwiseMultiply(VariableVector other)
     {
         return new VariableVector(Values.PointwiseMultiply(other.Values), Tape.Shared(Tape, other.Tape), d =>
@@ -183,6 +189,7 @@ public sealed class VariableVector : ITapeStep
 
     // ----- operator overloads ------
 
+    /// <summary>The sum, entry by entry.</summary>
     public static VariableVector operator +(VariableVector a, VariableVector b) =>
         new(a.Values + b.Values, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -190,6 +197,7 @@ public sealed class VariableVector : ITapeStep
             b.AddDerivatives(d);
         });
 
+    /// <summary>The difference, entry by entry.</summary>
     public static VariableVector operator -(VariableVector a, VariableVector b) =>
         new(a.Values - b.Values, Tape.Shared(a.Tape, b.Tape), d =>
         {
@@ -197,6 +205,7 @@ public sealed class VariableVector : ITapeStep
             b.AddDerivatives(d, -1);
         });
 
+    /// <summary>Every entry with its sign changed.</summary>
     public static VariableVector operator -(VariableVector v) => -1 * v;
 
     /// <summary>Adds the number to every entry.</summary>
@@ -221,6 +230,7 @@ public sealed class VariableVector : ITapeStep
     /// <summary>Subtracts the number from every entry.</summary>
     public static VariableVector operator -(VariableVector v, Variable number) => -number + v;
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableVector operator *(Variable number, VariableVector v) =>
         new(number.Value * v.Values, Tape.Shared(number.Tape, v.Tape), d =>
         {
@@ -228,8 +238,10 @@ public sealed class VariableVector : ITapeStep
             v.AddDerivatives(d, number.Value);
         });
 
+    /// <summary>Every entry times the number.</summary>
     public static VariableVector operator *(VariableVector v, Variable number) => number * v;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static VariableVector operator /(VariableVector v, Variable number) => 1 / number * v;
 
     /// <summary>The product of a matrix of constants, such as the inputs of a regression, and a vector.</summary>

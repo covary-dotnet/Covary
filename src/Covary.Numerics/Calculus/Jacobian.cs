@@ -11,11 +11,12 @@ namespace Covary.Numerics.Calculus;
 public static class Jacobian
 {
     /// <summary>
-    /// The exact Jacobian of f at a point. Row i is the gradient of output i, so entry (i, j) belongs to input j.
+    /// The exact Jacobian of $f$ at a point. Row $i$ is the gradient of output $i$, so entry $(i, j)$ belongs to input
+    /// $j$.
     /// </summary>
     /// <remarks>
-    /// Runs f once for each input. Where f has no finite derivative, an entry is usually not finite either, with the
-    /// limits that Dual describes.
+    /// Runs $f$ once for each input. Where $f$ has no finite derivative, an entry is usually not finite either, with
+    /// the limits that Dual describes.
     /// </remarks>
     public static Matrix<double> At(Func<Vector<Dual>, Vector<Dual>> f, ReadOnlySpan<double> point)
     {

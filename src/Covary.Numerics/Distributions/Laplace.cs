@@ -51,14 +51,17 @@ public sealed record Laplace : IContinuousDistribution
     }
 
     public double Mean { get; }
+
+    /// <summary>The scale $s$, the average distance from the mean.</summary>
     public double Scale { get; }
 
+    /// <summary>The variance, $2s^2$.</summary>
     // the average of the squared distance, which for an Exponential is its variance + its mean^2 = scale^2 + scale^2
     public double Variance => 2 * Scale * Scale;
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = exp(-|x - mean| / scale) / (2 * scale), half of an Exponential on each side
@@ -75,10 +78,10 @@ public sealed record Laplace : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), x.Value.CompareTo(Mean) / -Scale);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x) => AreaBelow((x - Mean) / Scale);
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         // the curve is the same on both sides of the mean. 1 - CumulativeProbability(x) would lose a small answer
@@ -86,8 +89,8 @@ public sealed record Laplace : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a mean of 0 and a
-    /// scale of 1, Quantile(0.975) is 3.00, where a normal with the same standard deviation has 2.77.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a mean of 0 and
+    /// a scale of 1, <c>Quantile(0.975)</c> is 3.00, where a normal with the same standard deviation has 2.77.
     /// </summary>
     /// <param name="probability">Above 0 and below 1, because there is no smallest or largest value.</param>
     public double Quantile(double probability)

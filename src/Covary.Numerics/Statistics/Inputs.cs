@@ -16,6 +16,7 @@ public sealed class Inputs<T>
     private readonly T[] _records;
     private readonly Input[] _inputs;
 
+    /// <param name="records">The records to learn the categories from, one for each row of the matrix.</param>
     public Inputs(IReadOnlyList<T> records)
     {
         ArgumentNullException.ThrowIfNull(records);

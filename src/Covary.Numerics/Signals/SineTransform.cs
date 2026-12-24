@@ -22,8 +22,8 @@ namespace Covary.Numerics.Signals;
 public static class SineTransform
 {
     /// <summary>
-    /// Finds how much of each sine is in the signal. Entry k is
-    /// sum_t(signal[t] * sin(pi * (k + 1) * (t + 1) / (n + 1))).
+    /// Finds how much of each sine is in the signal. Entry $k$ is
+    /// $X_k = \sum_t x_t \sin(\pi (k + 1)(t + 1) / (n + 1))$, for a signal $x$.
     /// </summary>
     public static Vector<double> Forward(ReadOnlySpan<double> signal)
     {
@@ -57,8 +57,8 @@ public static class SineTransform
     }
 
     /// <summary>
-    /// The transform in two dimensions, such as for a plate whose edges are held at 0. Entry (k, l) is
-    /// sum_{s,t}(grid[s, t] * sin(pi * (k + 1) * (s + 1) / (Rows + 1)) * sin(pi * (l + 1) * (t + 1) / (Columns + 1))).
+    /// The transform in two dimensions, such as for a plate whose edges are held at 0. For $m$ rows and $n$ columns,
+    /// entry $(k, l)$ is $\sum_{s,t} x_{st} \sin(\pi (k + 1)(s + 1) / (m + 1)) \sin(\pi (l + 1)(t + 1) / (n + 1))$.
     /// </summary>
     public static Matrix<double> Forward(Matrix<double> grid)
     {

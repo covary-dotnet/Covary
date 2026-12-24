@@ -18,17 +18,24 @@ namespace Covary.GaussianProcesses.Kernels;
 /// curves.
 /// </para>
 /// </remarks>
+/// <param name="slopeVariance">The prior variance $\sigma_b^2$ of the slope.</param>
+/// <param name="interceptVariance">The prior variance $\sigma_a^2$ of the intercept.</param>
+/// <param name="center">The $x$ where the line has the value of its intercept, $c$.</param>
 public sealed class Linear(double slopeVariance, double interceptVariance, double center) : Kernel
 {
-    /// <summary>In the units of y squared over x squared. Its square root is the typical size of the slope.</summary>
+    /// <summary>
+    /// In the units of $y$ squared over $x$ squared. Its square root is the typical size of the slope.
+    /// </summary>
     public double SlopeVariance { get; } = CheckSetting(slopeVariance, nameof(slopeVariance));
 
-    /// <summary>In the units of y squared. Its square root is the typical size of the value at Center.</summary>
+    /// <summary>
+    /// In the units of $y$ squared. Its square root is the typical size of the value at the center $c$.
+    /// </summary>
     public double InterceptVariance { get; } = CheckSetting(interceptVariance, nameof(interceptVariance));
 
     /// <summary>
-    /// The x where the line has its intercept. Training does not change it. If it is far from the observations,
-    /// rounding can make the deviations of a prediction wider than they need to be.
+    /// The $c$ of the formula, where the line has its intercept. Training does not change it. If it is far from the
+    /// observations, rounding can make the deviations of a prediction wider than they need to be.
     /// </summary>
     public double Center { get; } = double.IsFinite(center)
         ? center

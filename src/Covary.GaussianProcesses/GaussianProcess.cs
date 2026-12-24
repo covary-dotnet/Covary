@@ -12,24 +12,30 @@ namespace Covary.GaussianProcesses;
 /// observations are $y = f(x) + \varepsilon$, with normal noise $\varepsilon \sim N(0, \sigma^2)$. Fit conditions it on
 /// them, which gives the Posterior.
 /// </summary>
+/// <param name="kernel">The covariance kernel $k$.</param>
+/// <param name="noiseVariance">
+/// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
+/// </param>
+/// <param name="mean">The prior mean $m$, or null for 0 everywhere.</param>
 public sealed class GaussianProcess(
     Kernel kernel,
     double noiseVariance,
     IMeanFunction? mean = null)
 {
+    /// <summary>The covariance kernel $k$.</summary>
     public Kernel Kernel { get; } = kernel ?? throw new ArgumentNullException(nameof(kernel));
 
     /// <summary>
-    /// In the units of y squared. Every observation has this much noise, independent of the others. 0 means that the
+    /// In the units of $y$ squared. Every observation has this much noise, independent of the others. 0 means that the
     /// observations are exact, or that their standard errors are all the noise.
     /// </summary>
     /// <remarks>
-    /// This is what others call a white noise kernel. For scatter that observations at the same x share, as when each x
-    /// is a batch measured several times, add an Rbf with a length scale far below the gaps between the x.
-    /// It is added once for each y, so for averages it is scatter that averaging does not remove.
+    /// This is what others call a white noise kernel. For scatter that observations at the same $x$ share, as when each
+    /// $x$ is a batch measured several times, add an Rbf with a length scale far below the gaps between the $x$. It is
+    /// added once for each $y$, so for averages it is scatter that averaging does not remove.
     /// <para>
-    /// Rounding makes noise of its own, so Fit uses a little even at 0: for 100 observations, 2e-12 of the prior
-    /// variance. The deviation at an exact observation is then tiny, but not 0.
+    /// Rounding makes noise of its own, so Fit uses a little even at 0: for 100 observations, $2 \times 10^{-12}$ of
+    /// the prior variance. The deviation at an exact observation is then tiny, but not 0.
     /// </para>
     /// </remarks>
     public double NoiseVariance { get; } = double.IsFinite(noiseVariance) && noiseVariance >= 0
@@ -84,7 +90,7 @@ public sealed class GaussianProcess(
 
     /// <summary>Conditions the model on observations. A GaussianProcessTrainer chooses the settings too.</summary>
     /// <remarks>
-    /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
+    /// Two different observations at the same $x$ need a noise variance above 0. So do observations that the kernel
     /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too. The time
     /// grows with the cube of the number of observations.
     /// <para>
@@ -93,7 +99,8 @@ public sealed class GaussianProcess(
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The mean or a covariance is not finite, the noise variance is too small for the observations, or rounding is
-    /// over a tenth of the size of y, counted from the prior mean, as it can be far from the center of a Linear kernel.
+    /// over a tenth of the size of $y$, counted from the prior mean, as it can be far from the center of a Linear
+    /// kernel.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -102,12 +109,13 @@ public sealed class GaussianProcess(
         Fit(Matrix<double>.FromColumns(x.ToArray()), y);
 
     /// <summary>
-    /// Conditions the model on observations with several inputs. Each row of x is one observation, and each column an
-    /// input, such as an hour. The kernel needs a length scale for each, as in new Rbf([6, 1000], 50), or On.
+    /// Conditions the model on observations with several inputs. Each row of $x$ is one observation, and each column an
+    /// input, such as an hour. The kernel needs a length scale for each, as in <c>new Rbf([6, 1000], 50)</c>, or On.
     /// </summary>
     /// <exception cref="CalculationException">
     /// The mean or a covariance is not finite, the noise variance is too small for the observations, or rounding is
-    /// over a tenth of the size of y, counted from the prior mean, as it can be far from the center of a Linear kernel.
+    /// over a tenth of the size of $y$, counted from the prior mean, as it can be far from the center of a Linear
+    /// kernel.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -118,16 +126,17 @@ public sealed class GaussianProcess(
     /// Conditions the model on observations that are not equally sure, such as readings of two instruments.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
     /// <param name="standardErrors">
-    /// The standard error of each y, in the units of y, and not its variance. NoiseVariance comes on top. Their size
-    /// counts, and not only their ratios as in LinearRegression. For an exact y, use an error far below the others.
+    /// The standard error of each $y$, in the units of $y$, and not its variance. NoiseVariance comes on top. Their
+    /// size counts, and not only their ratios as in LinearRegression. For an exact $y$, use an error far below the
+    /// others.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors) =>
         Fit(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors)

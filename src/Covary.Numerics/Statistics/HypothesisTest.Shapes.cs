@@ -21,13 +21,15 @@ public static partial class HypothesisTest
 
     /// <summary>
     /// The Kolmogorov-Smirnov test of whether values come from a continuous distribution that you knew before you saw
-    /// them. If you fitted it to these values, the p-value is far too large. The form that takes the Fit itself,
-    /// such as Gamma.Fit, does that right.
+    /// them. If you fitted it to these values, the p-value is far too large. The form that takes the Fit itself, such
+    /// as <c>Gamma.Fit</c>, does that right.
     /// </summary>
     /// <param name="values">Not the values that the distribution was fitted to.</param>
-    /// <param name="cumulativeProbability">Such as Normal.FromStandardDeviation(170, 10).CumulativeProbability.</param>
+    /// <param name="cumulativeProbability">
+    /// Such as <c>Normal.FromStandardDeviation(170, 10).CumulativeProbability</c>.
+    /// </param>
     /// <returns>
-    /// D, the largest distance between the cumulative probability and the share of the values up to there, and its
+    /// $D$, the largest distance between the cumulative probability and the share of the values up to there, and its
     /// p-value.
     /// </returns>
     /// <remarks>
@@ -50,7 +52,7 @@ public static partial class HypothesisTest
     /// difference in centre, in spread or in shape, but needs more values than a test of only one of those.
     /// </summary>
     /// <returns>
-    /// D, the largest distance between the shares of the two groups up to any value, and its p-value.
+    /// $D$, the largest distance between the shares of the two groups up to any value, and its p-value.
     /// </returns>
     /// <remarks>
     /// The p-value is exact, with ties too, if the sizes of the groups multiply to at most 10 million. Beyond that it
@@ -98,13 +100,13 @@ public static partial class HypothesisTest
     /// parameters. It fits the distribution itself, so pass the Fit, and not what it returned.
     /// </summary>
     /// <param name="values">At least three.</param>
-    /// <param name="fit">Such as Gamma.Fit. Every random draw is fitted with it too.</param>
+    /// <param name="fit">Such as <c>Gamma.Fit</c>. Every random draw is fitted with it too.</param>
     /// <param name="random">The same seed gives the same p-value.</param>
     /// <param name="draws">
     /// More of them give a steadier p-value. The time grows with draws times the number of values.
     /// </param>
     /// <returns>
-    /// D, the largest distance from the fitted distribution, and its p-value, at least 1 / (draws + 1).
+    /// $D$, the largest distance from the fitted distribution, and its p-value, at least $1 / (n + 1)$ for $n$ draws.
     /// </returns>
     /// <remarks>
     /// A large p-value does not show that the kind is right, because few values can hide a different shape. A small one
@@ -113,8 +115,8 @@ public static partial class HypothesisTest
     /// <para>
     /// The p-value is approximate, because the draws come from the fitted parameters and not from the true ones (a
     /// parametric bootstrap). For a normal distribution, <see cref="ShapiroWilk"/> has more power: it notices most
-    /// wrong shapes more often. With Normal.Fit this is the Lilliefors test, apart from a variance that divides by n,
-    /// and not by n - 1.
+    /// wrong shapes more often. With <c>Normal.Fit</c> this is the Lilliefors test, apart from a variance that divides
+    /// by $n$, and not by $n - 1$.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">The values or a random draw cannot be fitted.</exception>
@@ -150,15 +152,15 @@ public static partial class HypothesisTest
     /// cref="KolmogorovSmirnov(ReadOnlySpan{double}, Func{ReadOnlySpan{double}, IContinuousDistribution}, Random, int)"
     /// path="/param" />
     /// <returns>
-    /// W, close to the squared correlation of the points in a normal Q-Q plot, so nearly 1 for a straight line. And its
-    /// p-value, at least 1 / (draws + 1).
+    /// $W$, close to the squared correlation of the points in a normal Q-Q plot, so nearly 1 for a straight line. And
+    /// its p-value, at least $1 / (n + 1)$ for $n$ draws.
     /// </returns>
     /// <remarks>
     /// A large p-value does not show that the values are normal, because few values can hide a different shape: of
     /// samples of 10 from an exponential distribution, it notices fewer than half. With thousands of values it notices
     /// differences that do no harm, such as heights rounded to whole cm, so look at a histogram as well.
     /// <para>
-    /// W is that of R and SciPy. The p-value differs a little, because theirs is an approximation, and this one comes
+    /// $W$ is that of R and SciPy. The p-value differs a little, because theirs is an approximation, and this one comes
     /// from random draws.
     /// </para>
     /// </remarks>

@@ -33,8 +33,8 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     public Vector<T> Values { get; }
 
     /// <summary>
-    /// The eigenvectors: Vectors.Column(k) is the vector that belongs to Values[k]. They are orthonormal
-    /// (of length 1 and at right angles), so A = V * D * V^T, where V is this matrix and D has Values on its diagonal.
+    /// The eigenvectors: <c>Vectors.Column(k)</c> is the vector that belongs to <c>Values[k]</c>. They are orthonormal
+    /// (of length 1 and at right angles), so $A = VDV^T$, where $V$ is this matrix and $D$ has Values on its diagonal.
     /// </summary>
     /// <remarks>
     /// The opposite of an eigenvector is one too, so the sign is chosen to make the largest entry positive, or the
@@ -44,8 +44,8 @@ public sealed class SymmetricEigen<T> where T : IFloatingPointIeee754<T>
     public Matrix<T> Vectors { get; }
 
     /// <summary>
-    /// Factorises a symmetric matrix into V * D * V^T, its eigendecomposition. The entries on and below the
-    /// diagonal are used.
+    /// Factorises a symmetric matrix into $VDV^T$, its eigendecomposition. The entries on and below the diagonal are
+    /// used.
     /// </summary>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static SymmetricEigen<T> Factorize(Matrix<T> a)

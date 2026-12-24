@@ -7,13 +7,19 @@ namespace Covary.Numerics.LinearAlgebra;
 /// Use Half to store numbers, and float or double to calculate. As in <see cref="Vector{T}"/>, long sums in Half are
 /// wrong, and every product and factorisation of a large matrix has them.
 /// </typeparam>
+/// <param name="rows">The number of rows.</param>
+/// <param name="columns">The number of columns. Every entry starts at 0.</param>
 public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
 {
     private readonly T[] _values = new T[EntryCount(rows, columns)];
 
+    /// <summary>The number of rows.</summary>
     public int Rows => rows;
+
+    /// <summary>The number of columns.</summary>
     public int Columns => columns;
 
+    /// <summary>One entry, with its row and its column counted from 0.</summary>
     public T this[int row, int column]
     {
         get => _values[Index(row, column)];
@@ -46,7 +52,9 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>Builds a matrix where (i, j) and (j, i) are equal. Asks for each pair once, with j at most i.</summary>
+    /// <summary>
+    /// Builds a matrix where $(i, j)$ and $(j, i)$ are equal. Asks for each pair once, with $j$ at most $i$.
+    /// </summary>
     public static Matrix<T> CreateSymmetric(int size, Func<int, int, T> entry)
     {
         var result = new Matrix<T>(size, size);
@@ -63,7 +71,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>Builds a matrix from its rows. From([[2, 1], [1, 3]]) has 2 and 1 in its top row.</summary>
+    /// <summary>Builds a matrix from its rows. <c>From([[2, 1], [1, 3]])</c> has 2 and 1 in its top row.</summary>
     public static Matrix<T> From(ReadOnlySpan<T[]> rows)
     {
         var result = new Matrix<T>(rows.Length, rows.IsEmpty ? 0 : rows[0].Length);
@@ -107,7 +115,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
-    /// <summary>The square matrix with 1 on the diagonal and 0 elsewhere, so I * A = A.</summary>
+    /// <summary>The square matrix with 1 on the diagonal and 0 elsewhere, so $IA = A$.</summary>
     public static Matrix<T> Identity(int size)
     {
         var result = new Matrix<T>(size, size);
@@ -142,7 +150,8 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Multiplies row i by factors[i]. This is D * A, where D has the factors on its diagonal and 0 elsewhere.
+    /// Multiplies row $i$ by <c>factors[i]</c>. This is $DA$, where $D$ has the factors on its diagonal and 0
+    /// elsewhere.
     /// </summary>
     public Matrix<T> ScaleRows(ReadOnlySpan<T> factors)
     {
@@ -188,6 +197,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
 
     // ----- operator overloads ------
 
+    /// <summary>The matrix times the vector, with one entry for each row.</summary>
     public static Vector<T> operator *(Matrix<T> matrix, Vector<T> vector)
     {
         if (matrix.Columns != vector.Length)
@@ -204,6 +214,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>The sum, entry by entry.</summary>
     public static Matrix<T> operator +(Matrix<T> first, Matrix<T> second)
     {
         first.CheckSameSize(second);
@@ -213,6 +224,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>The difference, entry by entry.</summary>
     public static Matrix<T> operator -(Matrix<T> first, Matrix<T> second)
     {
         first.CheckSameSize(second);
@@ -223,7 +235,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
     }
 
     /// <summary>
-    /// Multiplies two matrices (matrix multiplication). Entry (i, j) is row i of the first times column j of the
+    /// Multiplies two matrices (matrix multiplication). Entry $(i, j)$ is row $i$ of the first times column $j$ of the
     /// second.
     /// </summary>
     public static Matrix<T> operator *(Matrix<T> first, Matrix<T> second)
@@ -249,6 +261,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Every entry with its sign changed.</summary>
     public static Matrix<T> operator -(Matrix<T> matrix)
     {
         var result = new Matrix<T>(matrix.Rows, matrix.Columns);
@@ -256,6 +269,7 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Every entry times the number.</summary>
     public static Matrix<T> operator *(Matrix<T> matrix, T scalar)
     {
         var result = new Matrix<T>(matrix.Rows, matrix.Columns);
@@ -263,8 +277,10 @@ public sealed class Matrix<T>(int rows, int columns) where T : INumberBase<T>
         return result;
     }
 
+    /// <summary>Every entry times the number.</summary>
     public static Matrix<T> operator *(T scalar, Matrix<T> matrix) => matrix * scalar;
 
+    /// <summary>Every entry divided by the number.</summary>
     public static Matrix<T> operator /(Matrix<T> matrix, T scalar)
     {
         var result = new Matrix<T>(matrix.Rows, matrix.Columns);

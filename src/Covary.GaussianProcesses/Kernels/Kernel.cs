@@ -24,7 +24,7 @@ public abstract class Kernel
 
     /// <summary>
     /// Applies this kernel to one of several inputs, counted from 0, and ignores the others. If input 0 is the hour and
-    /// input 1 the height, new Periodic(1, 24, 1).On(0) is a daily cycle that is the same at every height.
+    /// input 1 the height, <c>new Periodic(1, 24, 1).On(0)</c> is a daily cycle that is the same at every height.
     /// </summary>
     public Kernel On(int input)
     {

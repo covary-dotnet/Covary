@@ -29,7 +29,7 @@ public sealed class QuadraticProgram
     /// <summary>The inputs that give the lowest value.</summary>
     /// <remarks>
     /// Each input is within its limits exactly. A constraint holds to within rounding, so compare with a little room,
-    /// as in sum &lt;= 1 + 1e-9.
+    /// as in <c>sum &lt;= 1 + 1e-9</c>.
     /// </remarks>
     public Vector<double> Position { get; }
 
@@ -41,8 +41,8 @@ public sealed class QuadraticProgram
     /// the answer back.
     /// </summary>
     /// <remarks>
-    /// In a portfolio, a price of 0.23 for AtLeast(returns, 0.07) means that a return of 0.08 adds about 0.0023 to the
-    /// variance. The price itself grows as the limit moves on.
+    /// In a portfolio, a price of 0.23 for <c>AtLeast(returns, 0.07)</c> means that a return of 0.08 adds about 0.0023
+    /// to the variance. The price itself grows as the limit moves on.
     /// <para>
     /// It is right for a small move. If several limits meet at the answer, a move up and a move down can have different
     /// prices, so move the limit and solve again before you act on it.
@@ -50,18 +50,20 @@ public sealed class QuadraticProgram
     /// </remarks>
     public Vector<double> ShadowPrices { get; }
 
-    /// <summary>Finds the lowest value of x . hessian . x / 2 + costs . x.</summary>
+    /// <summary>Finds the lowest value of $\tfrac{1}{2} x^THx + c^Tx$, for the Hessian $H$ and the costs $c$.</summary>
     /// <param name="hessian">
-    /// The second derivatives, which are 2 times the factors of the squares. For x^2 + 3y^2 it is [2, 0; 0, 6]. The
-    /// value may not bend down in any direction, so a covariance is always right.
+    /// The second derivatives, which are 2 times the factors of the squares. For $x^2 + 3y^2$ it is
+    /// $\begin{pmatrix} 2 &amp; 0 \\ 0 &amp; 6 \end{pmatrix}$. The value may not bend down in any direction, so a
+    /// covariance is always right.
     /// </param>
     /// <param name="costs">
-    /// What each 1 of an input adds, or zeros. For 3 * variance - return, pass 3 * 2 * covariance, and the returns with
-    /// a minus. Without the 2 it is another portfolio, and nothing warns you.
+    /// What each 1 of an input adds, or zeros. For 3 times the variance less the return, pass <c>3 * 2 * covariance</c>
+    /// as the Hessian, and the returns with a minus. Without the 2 it is another portfolio, and nothing warns you.
     /// </param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
     /// <param name="lower">
-    /// The least of each input, often zeros. Write [] if there is no such limit, and then an input can go below 0.
+    /// The least of each input, often zeros. Write <c>[]</c> if there is no such limit, and then an input can go below
+    /// 0.
     /// </param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">

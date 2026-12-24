@@ -58,15 +58,18 @@ public sealed record InverseGaussian : IContinuousDistribution
     }
 
     public double Mean { get; }
+
+    /// <summary>The shape $\lambda$. The larger it is, the closer the values are to the mean.</summary>
     public double Shape { get; }
 
+    /// <summary>The variance, $\mu^3 / \lambda$.</summary>
     // each unit of distance takes a time of its own, independent of the others, so the variance grows with the distance
     // as the mean does. It is d * s^2 / v^3 = mean^3 / shape
     public double Variance => Mean * Mean * (Mean / Shape);
 
     public double StandardDeviation => Math.Sqrt(Variance);
 
-    /// <summary>The probability density function: probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function: probability per unit of $x$, so it can be above 1.</summary>
     public double Density(double x)
     {
         // density = root(shape / (2 * pi * x^3)) * exp(-z^2 / 2), with the z of PastLine
@@ -82,7 +85,7 @@ public sealed record InverseGaussian : IContinuousDistribution
         return 0.5 * (Math.Log(Shape) - Math.Log(2 * Math.PI) - 3 * Math.Log(x) - z * z);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= 0) return 0;
@@ -93,7 +96,7 @@ public sealed record InverseGaussian : IContinuousDistribution
         return SmallerSide(x, sign: 1);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= Mean) return 1 - CumulativeProbability(x);
@@ -104,8 +107,8 @@ public sealed record InverseGaussian : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For a mean of 1 and a
-    /// shape of 1, Quantile(0.5) is 0.68: half of the walks arrive well before the mean.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For a mean of 1 and
+    /// a shape of 1, <c>Quantile(0.5)</c> is 0.68: half of the walks arrive well before the mean.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public double Quantile(double probability)

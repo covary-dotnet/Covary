@@ -29,24 +29,28 @@ public interface IContinuousDistribution
     /// <summary>The square root of the variance.</summary>
     double StandardDeviation { get; }
 
-    /// <summary>The probability density function (PDF): probability per unit of x, so it can be above 1.</summary>
+    /// <summary>The probability density function (PDF): probability per unit of $x$, so it can be above 1.</summary>
     double Density(double x);
 
     /// <summary>The log of the density, even where the density rounds to 0.</summary>
     double LogDensity(double x);
 
-    /// <summary>The cumulative distribution function (CDF): the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function (CDF): the probability of $x$ or less.</summary>
     double CumulativeProbability(double x);
 
-    /// <summary>The probability of more than x, where 1 - CumulativeProbability(x) loses a small answer.</summary>
+    /// <summary>
+    /// The probability of more than $x$, where <c>1 - CumulativeProbability(x)</c> loses a small answer.
+    /// </summary>
     double ProbabilityAbove(double x);
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it, or percentile.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it, or percentile.
     /// </summary>
     double Quantile(double probability);
 
+    /// <summary>Draws one value.</summary>
     double Sample(Random random);
 
+    /// <summary>Draws this many independent values.</summary>
     double[] Sample(Random random, int count);
 }

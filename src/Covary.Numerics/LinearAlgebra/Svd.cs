@@ -34,51 +34,52 @@ public sealed class Svd<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// The singular values, from the largest to the smallest, with one for each row or column of A, whichever has
+    /// The singular values, from the largest to the smallest, with one for each row or column of $A$, whichever has
     /// fewer. None is negative.
     /// </summary>
     /// <remarks>
-    /// A value of at most root(rows * columns) * 10 * epsilon times the largest entry of A becomes exactly 0, because
-    /// rounding error alone can be that large. For 3 by 3 doubles that is 7e-15, so [1, 0; 0, 1e-20] has the values 1
-    /// and 0.
+    /// For $m$ by $n$ entries and a machine epsilon $\epsilon$, a value of at most $10 \sqrt{mn}\,\epsilon$ times the
+    /// largest entry of $A$ becomes exactly 0, because rounding error alone can be that large. For 3 by 3 doubles that
+    /// is $7 \times 10^{-15}$, so $\begin{pmatrix} 1 &amp; 0 \\ 0 &amp; 10^{-20} \end{pmatrix}$ has the values 1 and 0.
     /// </remarks>
     public Vector<T> Values { get; }
 
     /// <summary>
-    /// U, with one column for each value: A * RightVectors.Column(k) is Values[k] * LeftVectors.Column(k). The columns
-    /// are orthonormal: each has length 1, and any two are orthogonal (at right angles).
+    /// $U$, with one column for each value: $Av_k = s_k u_k$, where $u_k$ is column $k$ here, $v_k$ that of
+    /// RightVectors and $s_k$ is <c>Values[k]</c>. The columns are orthonormal: each has length 1, and any two are
+    /// orthogonal (at right angles).
     /// </summary>
     public Matrix<T> LeftVectors { get; }
 
     /// <summary>
-    /// V, and not V^T, with one column for each value: RightVectors.Column(k) is the direction that A stretches by
-    /// Values[k]. The columns are orthonormal.
+    /// $V$, and not $V^T$, with one column for each value: <c>RightVectors.Column(k)</c> is the direction that $A$
+    /// stretches by <c>Values[k]</c>. The columns are orthonormal.
     /// </summary>
     /// <remarks>
-    /// If A has more columns than rows, some directions that it sends to 0 are missing: [1, 1] gives only
-    /// [1, 1] / root(2). Reversing a column here and in LeftVectors changes nothing, so the sign is chosen to make the
-    /// largest entry here positive, or the first of them if several are within 1%. If two values are equal, their
-    /// columns are one pair of many.
+    /// If $A$ has more columns than rows, some directions that it sends to 0 are missing:
+    /// $\begin{pmatrix} 1 &amp; 1 \end{pmatrix}$ gives only $(1, 1) / \sqrt{2}$. Reversing a column here and in
+    /// LeftVectors changes nothing, so the sign is chosen to make the largest entry here positive, or the first of them
+    /// if several are within 1%. If two values are equal, their columns are one pair of many.
     /// </remarks>
     public Matrix<T> RightVectors { get; }
 
     /// <summary>
-    /// How many linearly independent columns A has, to within rounding, which is the number of singular values above 0.
-    /// Rows give the same number.
+    /// How many linearly independent columns $A$ has, to within rounding, which is the number of singular values above
+    /// 0. Rows give the same number.
     /// </summary>
     public int Rank { get; }
 
     /// <summary>
-    /// The largest singular value divided by the smallest: how many times larger the relative error of x can be than
-    /// that of b, when A * x = b. With 1e6, x can lose 6 digits. This is the condition number for the 2-norm.
+    /// The largest singular value divided by the smallest: how many times larger the relative error of $x$ can be than
+    /// that of $b$, when $Ax = b$. With $10^6$, $x$ can lose 6 digits. This is the condition number for the 2-norm.
     /// </summary>
     /// <remarks>
-    /// It is infinite if a value is 0, so also if A is so nearly singular that rounding could be all of the smallest
-    /// value. The unit of A makes no difference, but the units of single rows and columns do.
+    /// It is infinite if a value is 0, so also if $A$ is so nearly singular that rounding could be all of the smallest
+    /// value. The unit of $A$ makes no difference, but the units of single rows and columns do.
     /// </remarks>
     public T ConditionNumber { get; }
 
-    /// <summary>Splits a into U * S * V^T. It can have any shape, and its columns can be linearly dependent.</summary>
+    /// <summary>Splits $A$ into $USV^T$. It can have any shape, and its columns can be linearly dependent.</summary>
     /// <exception cref="CalculationException">The rotations do not converge.</exception>
     public static Svd<T> Factorize(Matrix<T> a)
     {

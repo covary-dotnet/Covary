@@ -38,7 +38,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         _scales = scales;
     }
 
-    /// <summary>Splits a into Q * R. It needs at least as many rows as columns.</summary>
+    /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
     /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close.
     /// </exception>
@@ -118,7 +118,7 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the x that makes the length of A * x - b as small as possible. A * x equals b only if an
+    /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
     /// </summary>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
@@ -138,8 +138,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the X that makes each column of A * X - B as short as possible, with one right-hand side in
-    /// each column of b.
+    /// Least squares: finds the $X$ that makes each column of $AX - B$ as short as possible, with one right-hand side
+    /// in each column of $B$.
     /// </summary>
     public Matrix<T> SolveClosest(Matrix<T> b)
     {

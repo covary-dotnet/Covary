@@ -13,11 +13,11 @@ public static partial class Root
     private const double LargestLeftover = 1e-3;
 
     /// <summary>
-    /// Finds an x between from and to where f crosses 0, as closely as a double and the rounding inside f allow.
-    /// f must be above 0 at one end and below 0 at the other. If it crosses 0 several times, this finds one of them.
+    /// Finds an $x$ between from and to where $f$ crosses 0, as closely as a double and the rounding inside $f$ allow.
+    /// $f$ must be above 0 at one end and below 0 at the other. If it crosses 0 several times, this finds one of them.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// f is not finite at a point it uses, or jumps over 0, as tan(x) does at pi / 2.
+    /// $f$ is not finite at a point it uses, or jumps over 0, as $\tan(x)$ does at $\pi / 2$.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {

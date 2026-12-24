@@ -20,13 +20,16 @@ public sealed partial class Plot
     /// <summary>The names of the places 0, 1, 2 and so on along the x axis, if its bars or boxes have them.</summary>
     internal string[]? PlaceNames { get; private set; }
 
+    /// <summary>The title above the plot, or null for none.</summary>
     public string? Title { get; set; }
 
+    /// <summary>What the x axis shows, such as "Time (s)", or null for no label.</summary>
     public string? XLabel { get; set; }
 
+    /// <summary>What the y axis shows, such as "Height (m)", or null for no label.</summary>
     public string? YLabel { get; set; }
 
-    /// <summary>Joins the points in the order given. NaN in y leaves a gap.</summary>
+    /// <summary>Joins the points in the order given. NaN in $y$ leaves a gap.</summary>
     public void Line(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -53,7 +56,7 @@ public sealed partial class Plot
         Add(SeriesKind.Line, [double.NegativeInfinity, double.PositiveInfinity], [y, y], [y, y], label, color);
     }
 
-    /// <summary>Draws a dot at each point. A point with NaN in y is skipped.</summary>
+    /// <summary>Draws a dot at each point. A point with NaN in $y$ is skipped.</summary>
     public void Scatter(ReadOnlySpan<double> x, ReadOnlySpan<double> y, string? label = null, PlotColor? color = null)
     {
         CheckX(x, XScale);
@@ -63,8 +66,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Shades between two curves. Needs increasing x. NaN in either curve leaves a gap.
-    /// Later series are drawn on top, so add a band before the line it surrounds.
+    /// Shades between two curves. Needs increasing $x$. NaN in either curve leaves a gap. Later series are drawn on
+    /// top, so add a band before the line it surrounds.
     /// </summary>
     public void FillBetween(
         ReadOnlySpan<double> x,
@@ -89,8 +92,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die.
-    /// Needs increasing x. A bar with NaN for its height is skipped.
+    /// Draws a separate bar from 0 to each height, such as the probability of each outcome of a die. Needs increasing
+    /// $x$. A bar with NaN for its height is skipped.
     /// </summary>
     public void Bars(
         ReadOnlySpan<double> x,
@@ -108,7 +111,7 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at x = 0, 1, 2 and
+    /// Draws a named bar for each height, such as the probabilities of tails and heads. They stand at $x = 0, 1, 2$ and
     /// so on. Names that do not fit are left out.
     /// </summary>
     public void Bars(
@@ -207,8 +210,8 @@ public sealed partial class Plot
     }
 
     /// <summary>
-    /// Draws the figure as an SVG document, with its size in pixels. The plot is not changed.
-    /// To save it, call File.WriteAllText("plot.svg", plot.ToSvg()).
+    /// Draws the figure as an SVG document, with its size in pixels. The plot is not changed. To save it, call
+    /// <c>File.WriteAllText("plot.svg", plot.ToSvg())</c>.
     /// </summary>
     public string ToSvg(int width = 800, int height = 450) => PlotRenderer.Render(this, width, height);
 

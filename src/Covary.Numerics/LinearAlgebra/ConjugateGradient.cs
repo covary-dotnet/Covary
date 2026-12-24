@@ -24,8 +24,9 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
     private readonly int _maxIterations;
 
     /// <param name="tolerance">
-    /// How large |b - A * x| may be at the end, as a fraction of |b|. Start with 1e-8. Rounding limits it to about the
-    /// condition number of A times 1e-16 for a double, and 1e-7 for a float.
+    /// How large $\lVert b - Ax \rVert$ may be at the end, as a fraction of $\lVert b \rVert$. Start with $10^{-8}$.
+    /// Rounding limits it to about the condition number of $A$ times $10^{-16}$ for a double, and $10^{-7}$ for a
+    /// float.
     /// </param>
     /// <param name="maxIterations">
     /// The most steps to take, with one product each. Start with the number of rows, which would be enough without
@@ -41,15 +42,15 @@ public sealed class ConjugateGradient<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Finds x where A * x = b. Running out of steps does not throw, so check Converged in the result.
+    /// Finds $x$ where $Ax = b$. Running out of steps does not throw, so check Converged in the result.
     /// </summary>
-    /// <param name="multiply">Gives A * x for any x, such as x => a * x.</param>
-    /// <param name="b">The right-hand side, with one value for each row of A.</param>
+    /// <param name="multiply">Gives $Ax$ for any $x$, such as <c>x => a * x</c>.</param>
+    /// <param name="b">The right-hand side, with one value for each row of $A$.</param>
     /// <param name="precondition">
-    /// Roughly solves A * z = r for any r, to need fewer steps. If the diagonal of A varies a lot, divide each r[i] by
-    /// A[i, i]. It has to act as a symmetric, positive definite matrix too.
+    /// Roughly solves $Az = r$ for any $r$, to need fewer steps. If the diagonal of $A$ varies a lot, divide each $r_i$
+    /// by $a_{ii}$. It has to act as a symmetric, positive definite matrix too.
     /// </param>
-    /// <exception cref="CalculationException">A or precondition is not positive definite, or gives NaN.</exception>
+    /// <exception cref="CalculationException">$A$ or precondition is not positive definite, or gives NaN.</exception>
     public LinearSolution<T> Solve(
         Func<Vector<T>, Vector<T>> multiply, ReadOnlySpan<T> b, Func<Vector<T>, Vector<T>>? precondition = null)
     {

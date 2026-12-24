@@ -39,10 +39,11 @@ public readonly struct CsvRow
     public string String(string column) =>
         StringOrNull(column) ?? throw Error(column, "is a missing value. Only the OrNull methods allow one");
 
+    /// <summary>The same as <see cref="String"/>, but a missing value gives null.</summary>
     public string? StringOrNull(string column) =>
         Field(column) is { } text && !_missing.Contains(text) ? text : null;
 
-    /// <summary>Reads a finite number such as -1.5 or 2e-3. Thousands separators are an error.</summary>
+    /// <summary>Reads a finite number such as -1.5 or $2 \times 10^{-3}$. Thousands separators are an error.</summary>
     public double Double(string column)
     {
         // Float allows a sign, a decimal point, an exponent and spaces around the number, but no thousands separators.
@@ -53,6 +54,7 @@ public readonly struct CsvRow
         return value;
     }
 
+    /// <summary>The same as <see cref="Double"/>, but a missing value gives null.</summary>
     public double? DoubleOrNull(string column) => StringOrNull(column) is null ? null : Double(column);
 
     /// <summary>
@@ -71,6 +73,7 @@ public readonly struct CsvRow
         return value;
     }
 
+    /// <summary>The same as <see cref="GroupedDouble"/>, but a missing value gives null.</summary>
     public double? GroupedDoubleOrNull(string column) => StringOrNull(column) is null ? null : GroupedDouble(column);
 
     /// <summary>Reads a whole number such as -3. A decimal point is an error, even in 3.0.</summary>
@@ -82,6 +85,7 @@ public readonly struct CsvRow
         return value;
     }
 
+    /// <summary>The same as <see cref="Int"/>, but a missing value gives null.</summary>
     public int? IntOrNull(string column) => StringOrNull(column) is null ? null : Int(column);
 
     /// <summary>Reads an ISO 8601 date such as 2026-03-31. Use Convert for a date in another format.</summary>
@@ -101,6 +105,7 @@ public readonly struct CsvRow
         return value;
     }
 
+    /// <summary>The same as <see cref="Date"/>, but a missing value gives null.</summary>
     public DateOnly? DateOrNull(string column) => StringOrNull(column) is null ? null : Date(column);
 
     /// <summary>
@@ -128,6 +133,7 @@ public readonly struct CsvRow
         return value;
     }
 
+    /// <summary>The same as <see cref="Timestamp"/>, but a missing value gives null.</summary>
     public DateTimeOffset? TimestampOrNull(string column) => StringOrNull(column) is null ? null : Timestamp(column);
 
     /// <summary>

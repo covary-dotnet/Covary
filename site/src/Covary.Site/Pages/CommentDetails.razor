@@ -1,23 +1,19 @@
 @* What an XML comment says below its summary. *@
-@foreach (var (name, text) in Comment.Parameters)
+@if (IsProse)
 {
-    <p><code>@name</code>: @((MarkupString)Setup.WriteMaths(text))</p>
+    @Notes
+    @Facts
 }
-@if (Comment.Returns != "")
+else if (InColumns && HasFacts && HasNotes)
 {
-    <p>Returns: @((MarkupString)Setup.WriteMaths(Comment.Returns))</p>
+    <div class="grid grid-cols-1 gap-x-gutter gap-y-4 lg:grid-cols-2">
+        <div class="space-y-2">@Facts</div>
+        <div>@Notes</div>
+    </div>
 }
-@if (Comment.Remarks != "")
+else if (HasFacts || HasNotes)
 {
-    <div class="*:my-2">@((MarkupString)Setup.WriteMaths(Comment.Remarks))</div>
-}
-@if (Comment.Example != "")
-{
-    <div class="*:my-2">@((MarkupString)Comment.Example)</div>
-}
-@foreach (var (type, text) in Comment.Exceptions)
-{
-    <p>Throws @((MarkupString)type): @((MarkupString)Setup.WriteMaths(text))</p>
+    <div class="max-w-reading space-y-2">@Facts @Notes</div>
 }
 
 @code {
@@ -26,4 +22,42 @@
 
     [Parameter, EditorRequired]
     public required LibraryComment Comment { get; set; }
+
+    /// <summary>Whether what goes in and out is beside the remarks, where there is room.</summary>
+    [Parameter]
+    public bool InColumns { get; set; }
+
+    /// <summary>Whether it goes on from the text above it, as on the page of a type, with the gaps of paragraphs.</summary>
+    [Parameter]
+    public bool IsProse { get; set; }
+
+    private bool HasFacts => Comment.Parameters.Count + Comment.Exceptions.Count > 0 || Comment.Returns != "";
+
+    private bool HasNotes => Comment.Remarks != "" || Comment.Example != "";
+
+    private RenderFragment Facts => @<text>
+        @foreach (var (name, text) in Comment.Parameters)
+        {
+            <p><code class="text-ink">@name</code>: @((MarkupString)Setup.WriteMaths(text))</p>
+        }
+        @if (Comment.Returns != "")
+        {
+            <p>Returns: @((MarkupString)Setup.WriteMaths(Comment.Returns))</p>
+        }
+        @foreach (var (type, text) in Comment.Exceptions)
+        {
+            <p>Throws @((MarkupString)type): @((MarkupString)Setup.WriteMaths(text))</p>
+        }
+    </text>;
+
+    private RenderFragment Notes => @<text>
+        @if (Comment.Remarks != "")
+        {
+            <div class="@(IsProse ? "[&>p]:mt-4" : "[&>p]:mt-2.5")">@((MarkupString)Setup.WriteMaths(Comment.Remarks))</div>
+        }
+        @if (Comment.Example != "")
+        {
+            <div class="[&>pre]:my-2.5">@((MarkupString)Setup.WriteMaths(Comment.Example))</div>
+        }
+    </text>;
 }

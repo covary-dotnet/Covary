@@ -27,8 +27,8 @@ public sealed record Beta : IContinuousDistribution
     // from here on, the first term that DigammaChange leaves out, 1 / (120 * x^4), is below 1e-14
     private const double LargeParameter = 1_000;
 
-    /// <param name="a">Above 0. Often called alpha. A larger a moves the share towards 1.</param>
-    /// <param name="b">Above 0. Often called beta. A larger b moves the share towards 0.</param>
+    /// <param name="a">Above 0. Often called alpha. A larger a moves $x$ towards 1.</param>
+    /// <param name="b">Above 0. Often called beta. A larger $b$ moves $x$ towards 0.</param>
     public Beta(double a, double b)
     {
         CheckPositive(a, nameof(a));
@@ -38,17 +38,18 @@ public sealed record Beta : IContinuousDistribution
         B = b;
     }
 
-    /// <summary>Fits by maximum likelihood: no other a and b make the values more likely.</summary>
+    /// <summary>Fits by maximum likelihood: no other $a$ and $b$ make the values more likely.</summary>
     /// <param name="values">
     /// Independent shares above 0 and below 1, at least two that differ. Shares of exactly 0 or 1 are refused, because
     /// their density is 0 or infinite for almost every beta.
     /// </param>
     /// <remarks>
-    /// Few values give an a and b that are too large: typically twice the true ones for 3 values, and 1.2 times for 10.
+    /// Few values give an $a$ and $b$ that are too large: typically twice the true ones for 3 values, and 1.2 times for
+    /// 10.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The values do not vary, or by so little that a and b would both be above about 1e8. Such values suit a normal
-    /// distribution.
+    /// The values do not vary, or by so little that $a$ and $b$ would both be above about $10^8$. Such values suit a
+    /// normal distribution.
     /// </exception>
     public static Beta Fit(ReadOnlySpan<double> values)
     {
@@ -94,11 +95,16 @@ public sealed record Beta : IContinuousDistribution
         return new Beta(Math.Exp(solution[0]), Math.Exp(solution[1]));
     }
 
+    /// <summary>The parameter $a$. From a uniform prior, it is the number of successes plus 1.</summary>
     public double A { get; }
+
+    /// <summary>The parameter $b$. From a uniform prior, it is the number of failures plus 1.</summary>
     public double B { get; }
 
+    /// <summary>The mean, $a / (a + b)$.</summary>
     public double Mean => A / (A + B);
 
+    /// <summary>The variance, $ab / ((a + b)^2 (a + b + 1))$.</summary>
     // the more there is behind the share, in a + b, the more certain it is. Beta(8, 4) has a mean of 2/3 and a
     // variance of 2/3 * 1/3 / 13 = 0.017. Beta(80, 40) has the same mean, and a variance of 0.0018
     public double Variance => Mean * (B / (A + B)) / (A + B + 1);
@@ -106,8 +112,8 @@ public sealed record Beta : IContinuousDistribution
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>
-    /// The probability density function: probability per unit of x, so it can be above 1. It is infinite
-    /// at 0 for an a below 1, and at 1 for a b below 1.
+    /// The probability density function: probability per unit of $x$, so it can be above 1. It is infinite at 0 for $a$
+    /// below 1, and at 1 for $b$ below 1.
     /// </summary>
     public double Density(double x)
     {
@@ -136,7 +142,7 @@ public sealed record Beta : IContinuousDistribution
         return WithSlope(x, LogDensity(x.Value), slope);
     }
 
-    /// <summary>The cumulative distribution function: the probability of x or less.</summary>
+    /// <summary>The cumulative distribution function: the probability of $x$ or less.</summary>
     public double CumulativeProbability(double x)
     {
         if (x <= 0) return 0;
@@ -146,7 +152,7 @@ public sealed record Beta : IContinuousDistribution
         return BetaFunction.Regularized(A, B, x);
     }
 
-    /// <summary>The probability of more than x.</summary>
+    /// <summary>The probability of more than $x$.</summary>
     public double ProbabilityAbove(double x)
     {
         if (x <= 0) return 1;
@@ -157,8 +163,8 @@ public sealed record Beta : IContinuousDistribution
     }
 
     /// <summary>
-    /// The inverse of the cumulative distribution function: the x with this probability below it. For Beta(8, 4),
-    /// Quantile(0.05) is 0.436: the share is above 0.436 with a probability of 95%.
+    /// The inverse of the cumulative distribution function: the $x$ with this probability below it. For
+    /// <c>Beta(8, 4)</c>, <c>Quantile(0.05)</c> is 0.436: the share is above 0.436 with a probability of 95%.
     /// </summary>
     /// <param name="probability">From 0 to 1. 0 gives 0 and 1 gives 1.</param>
     public double Quantile(double probability)

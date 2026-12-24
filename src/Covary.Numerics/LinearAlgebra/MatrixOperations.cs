@@ -17,24 +17,27 @@ public static class MatrixOperations
     extension<T>(Matrix<T> matrix) where T : IFloatingPointIeee754<T>
     {
         /// <summary>
-        /// The size of a matrix, root(sum_{i,j}(a_{i,j}^2)), so the norm of a - b is the distance between a and b.
+        /// The size of a matrix, $\sqrt{\sum_{i,j} a_{ij}^2}$, so the norm of $a - b$ is the distance between $a$ and
+        /// $b$.
         /// </summary>
         /// <remarks>
-        /// It is at least the spectral norm, the most that the matrix can stretch a vector, which is Svd.Values[0].
+        /// It is at least the spectral norm, the most that the matrix can stretch a vector, which is
+        /// <c>Svd.Values[0]</c>.
         /// </remarks>
         public T FrobeniusNorm =>
             // row by row, because in one long sum of floats the rounding becomes larger than what each entry adds
             Vector<T>.Create(matrix.Rows, i => Vector<T>.From(matrix.Row(i)).Norm).Norm;
 
         /// <summary>
-        /// The Moore-Penrose pseudo-inverse P, which every matrix has: P * b is the x that brings A * x closest to b,
-        /// and the shortest such x if there are several. If A has an inverse, that is P.
+        /// The Moore-Penrose pseudo-inverse $P$, which every matrix has: $Pb$ is the $x$ that brings $Ax$ closest to
+        /// $b$, and the shortest such $x$ if there are several. If $A$ has an inverse, that is $P$.
         /// </summary>
         /// <remarks>
-        /// [1, 1] has no inverse, because x + y = 2 has many solutions. P is [0.5; 0.5], and P * [2] is the shortest,
-        /// [1, 1]. Singular values that <see cref="Svd{T}.Values"/> gives as 0 count as 0 here too.
+        /// $A = \begin{pmatrix} 1 &amp; 1 \end{pmatrix}$ has no inverse, because $x + y = 2$ has many solutions. $P$ is
+        /// $\begin{pmatrix} 0.5 \\ 0.5 \end{pmatrix}$, and $P \cdot 2$ is the shortest, $(1, 1)$. Singular values that
+        /// <see cref="Svd{T}.Values"/> gives as 0 count as 0 here too.
         /// <para>
-        /// To solve A * x = b, <see cref="Qr{T}"/> is more accurate if A is nearly singular.
+        /// To solve $Ax = b$, <see cref="Qr{T}"/> is more accurate if $A$ is nearly singular.
         /// </para>
         /// </remarks>
         public Matrix<T> PseudoInverse()
@@ -54,12 +57,14 @@ public static class MatrixOperations
     extension<T>(Matrix<T> matrix) where T : INumberBase<T>
     {
         /// <summary>
-        /// The matrix exponential e^A = I + A + A^2 / 2! + A^3 / 3! + ..., which says how a linear system moves. If x
-        /// changes at the rate A * x, it is (A * t).Exponential() * x after a time t. It is not e^a of each entry.
+        /// The matrix exponential $e^A = I + A + A^2 / 2! + A^3 / 3! + \dots$, which says how a linear system moves. If
+        /// $x$ changes at the rate $Ax$, it is $e^{At} x$ after a time $t$, or <c>(A * t).Exponential() * x</c>. It is
+        /// not $e^a$ of each entry $a$.
         /// </summary>
         /// <remarks>
-        /// For A = [0, -1; 1, 0], every x moves at a right angle to itself, so (A * t).Exponential() is the rotation by
-        /// t radians, [cos(t), -sin(t); sin(t), cos(t)].
+        /// For $A = \begin{pmatrix} 0 &amp; -1 \\ 1 &amp; 0 \end{pmatrix}$, every $x$ moves at a right angle to itself,
+        /// so $e^{At}$ is the rotation by $t$ radians,
+        /// $\begin{pmatrix} \cos t &amp; -\sin t \\ \sin t &amp; \cos t \end{pmatrix}$.
         /// <para>
         /// The error is compared with the largest entries. A small one beside them can be all rounding error, and so
         /// can a product with a vector in which they cancel. This does not say so.

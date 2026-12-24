@@ -33,7 +33,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
 
     private int Size => _lower.Rows;
 
-    /// <summary>L, with 0s above the diagonal.</summary>
+    /// <summary>$L$, with zeros above the diagonal.</summary>
     /// <remarks>
     /// Every read gives the same copy, made by the first one. If you change it, the solutions stay right, but the next
     /// read gives the changed matrix.
@@ -41,19 +41,20 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
     public Matrix<T> Lower => _lowerCopy ??= _lower.Copy();
 
     /// <summary>
-    /// log(det(A)). The determinant itself can be too small or too large to store: for 400 rows of 0.1 * I it is
-    /// 1e-400, which a double rounds to 0.
+    /// $\log \det A$. The determinant itself can be too small or too large to store: for 400 rows of $0.1 I$ it is
+    /// $10^{-400}$, which a double rounds to 0.
     /// </summary>
     public T LogDeterminant { get; }
 
-    /// <summary>Factorises a into L * L^T.</summary>
+    /// <summary>Factorises $A$ into $LL^T$.</summary>
     /// <remarks>
-    /// The limit is a condition number of 4.5e14 for a double, 8e5 for a float and 100 for a Half. It is that of the
-    /// correlations, so units do not count, but the size does: among 1000 values that are almost the same, each needs a
-    /// variance of its own, such as noise, of about 1e-11 of the total for a double, and 0.4% for a float.
+    /// The limit is a condition number of $4.5 \times 10^{14}$ for a double, $8 \times 10^5$ for a float and 100 for a
+    /// Half. It is that of the correlations, so units do not count, but the size does: among 1000 values that are
+    /// almost the same, each needs a variance of its own, such as noise, of about $10^{-11}$ of the total for a double,
+    /// and 0.4% for a float.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// a is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
+    /// $A$ is not positive definite, or so close to singular that rounding can change an answer by a tenth or more.
     /// </exception>
     public static Cholesky<T> Factorize(Matrix<T> a) => Factorize(a, nameof(a));
 
@@ -210,7 +211,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         }
     }
 
-    /// <summary>Finds z where Lz = b.</summary>
+    /// <summary>Finds $z$ where $Lz = b$.</summary>
     public Vector<T> SolveLower(ReadOnlySpan<T> b)
     {
         if (b.Length != Size) throw new ArgumentException($"Expected {Size} values, but got {b.Length}", nameof(b));
@@ -229,7 +230,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds Z where LZ = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $Z$ where $LZ = B$, with one right-hand side in each column of $B$.</summary>
     public Matrix<T> SolveLower(Matrix<T> b)
     {
         CheckRightHandSides(b, Size, nameof(b));
@@ -254,7 +255,7 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds x where Ax = b, for the matrix A that was factorised.</summary>
+    /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
         // A = L * L^T, so solve Lz = b, then L^T x = z
@@ -275,10 +276,10 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return z;
     }
 
-    /// <summary>Finds X where AX = B, with one right-hand side in each column of b.</summary>
+    /// <summary>Finds $X$ where $AX = B$, with one right-hand side in each column of $B$.</summary>
     /// <remarks>
-    /// It takes as long as one call for each column. For b = I it gives the inverse of A, but <see cref="Inverse"/> is
-    /// faster.
+    /// It takes as long as one call for each column. For $B = I$ it gives the inverse of $A$, but <see cref="Inverse"/>
+    /// is faster.
     /// </remarks>
     public Matrix<T> Solve(Matrix<T> b)
     {
@@ -289,8 +290,8 @@ public sealed class Cholesky<T> where T : IFloatingPointIeee754<T>
         return b.MapColumns(Size, column => Solve(column));
     }
 
-    /// <summary>Finds the inverse of A, for the matrix A that was factorised.</summary>
-    /// <remarks>It is rarely needed: to find x where Ax = b, Solve(b) is faster and more accurate.</remarks>
+    /// <summary>Finds the inverse of $A$, for the matrix $A$ that was factorised.</summary>
+    /// <remarks>It is rarely needed: to find $x$ where $Ax = b$, <c>Solve(b)</c> is faster and more accurate.</remarks>
     public Matrix<T> Inverse()
     {
         // A = L * L^T, so A^-1 = W^T * W, where W = L^-1

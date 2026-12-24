@@ -22,7 +22,7 @@ public sealed class LinearInterpolation
         _y = y;
     }
 
-    /// <summary>Joins (x[0], y[0]), (x[1], y[1]) and so on. Needs increasing x.</summary>
+    /// <summary>Joins $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$.</summary>
     public static LinearInterpolation Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckPoints(x, y);
@@ -30,8 +30,8 @@ public sealed class LinearInterpolation
         return new LinearInterpolation(x.ToArray(), y.ToArray());
     }
 
-    /// <summary>The height of the line at x.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
+    /// <summary>The height of the line at $x$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
     public double At(double x)
     {
         var i = Gaps.IndexAt(_x, x, nameof(x));
@@ -41,7 +41,7 @@ public sealed class LinearInterpolation
         return double.Lerp(_y[i], _y[i + 1], share);
     }
 
-    /// <summary>The exact area between the lines and the x axis. Area below the axis counts as negative.</summary>
+    /// <summary>The exact area between the lines and the $x$ axis. Area below the axis counts as negative.</summary>
     /// <exception cref="ArgumentOutOfRangeException">An end is outside the points.</exception>
     public double Integral(double from, double to) => Gaps.Area(At, _x, from, to);
 }

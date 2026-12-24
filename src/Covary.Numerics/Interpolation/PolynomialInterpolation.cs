@@ -24,7 +24,7 @@ public sealed class PolynomialInterpolation
         _y = y;
     }
 
-    /// <summary>Finds the curve through (x[0], y[0]), (x[1], y[1]) and so on. Needs increasing x.</summary>
+    /// <summary>Finds the curve through $(x_0, y_0)$, $(x_1, y_1)$ and so on. Needs increasing $x$.</summary>
     public static PolynomialInterpolation Through(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckPoints(x, y);
@@ -32,9 +32,9 @@ public sealed class PolynomialInterpolation
         return new PolynomialInterpolation(x.ToArray(), y.ToArray());
     }
 
-    /// <summary>The height of the curve at x.</summary>
-    /// <exception cref="ArgumentOutOfRangeException">x is outside the points.</exception>
-    /// <exception cref="CalculationException">The curve swings so far near x that rounding spoils it.</exception>
+    /// <summary>The height of the curve at $x$.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
+    /// <exception cref="CalculationException">The curve swings so far near $x$ that rounding spoils it.</exception>
     public double At(double x)
     {
         Gaps.CheckInside(_x, x, nameof(x));

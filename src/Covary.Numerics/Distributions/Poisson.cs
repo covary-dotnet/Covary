@@ -20,7 +20,7 @@ public sealed record Poisson
     // Sample counts the events one by one, which takes about 0.04 s for this many
     private const double LargestMeanToSample = 1_000_000;
 
-    /// <param name="mean">The average number of events in the interval, from 0 to a billion (1e9).</param>
+    /// <param name="mean">The average number of events in the interval, from 0 to a billion.</param>
     public Poisson(double mean)
     {
         if (mean is not (>= 0 and <= LargestMean))
@@ -31,7 +31,7 @@ public sealed record Poisson
 
     /// <summary>Fits by maximum likelihood: no other mean makes the counts more likely.</summary>
     /// <param name="counts">Independent counts of at least 0, all from intervals of the same length.</param>
-    /// <exception cref="CalculationException">The counts are more than a billion (1e9) on average.</exception>
+    /// <exception cref="CalculationException">The counts are more than a billion on average.</exception>
     public static Poisson Fit(ReadOnlySpan<int> counts)
     {
         CheckValues(counts, nameof(counts));
@@ -46,12 +46,15 @@ public sealed record Poisson
         return new Poisson(mean);
     }
 
+    /// <summary>The mean $\lambda$, the average number of events in the interval.</summary>
     public double Mean { get; }
 
+    /// <summary>The variance, $\lambda$, which is the same as the mean.</summary>
     // cut the interval into n tiny pieces, each with an event with probability p = mean / n
     // that is a Binomial, with a variance of n * p * (1 - p) = mean * (1 - p), and p shrinks to 0 as n grows
     public double Variance => Mean;
 
+    /// <summary>The square root of the variance.</summary>
     public double StandardDeviation => Math.Sqrt(Variance);
 
     /// <summary>The probability mass function: the probability of exactly this value.</summary>
@@ -85,7 +88,7 @@ public sealed record Poisson
 
     /// <summary>
     /// The probability of more than this value. The value itself does not count, so for 5 events or more, ask for
-    /// ProbabilityAbove(4).
+    /// <c>ProbabilityAbove(4)</c>.
     /// </summary>
     public double ProbabilityAbove(int value)
     {
@@ -95,7 +98,7 @@ public sealed record Poisson
 
     /// <summary>
     /// The inverse of the cumulative distribution function: the smallest value whose
-    /// <see cref="CumulativeProbability"/> is at least this probability. For a mean of 3, Quantile(0.95) is 6.
+    /// <see cref="CumulativeProbability"/> is at least this probability. For a mean of 3, <c>Quantile(0.95)</c> is 6.
     /// </summary>
     /// <param name="probability">At least 0 and below 1, because there is no largest value.</param>
     public int Quantile(double probability)
@@ -105,6 +108,7 @@ public sealed record Poisson
         return Quantiles.FindWhole(probability, smallest: 0, CumulativeProbability);
     }
 
+    /// <summary>Draws one value.</summary>
     /// <exception cref="CalculationException">The mean is above a million, and a draw would take too long.</exception>
     public int Sample(Random random)
     {
@@ -115,6 +119,7 @@ public sealed record Poisson
         return CountEvents(random, Mean);
     }
 
+    /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 
     /// <summary>A draw for any mean, which takes a time that grows with it.</summary>
