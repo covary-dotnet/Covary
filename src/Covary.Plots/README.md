@@ -1,6 +1,6 @@
 # Covary.Plots
 
-Charts as SVG for .NET 10.
+Charts as SVG for .NET 10 and 11.
 
 ```csharp
 using Covary.Plots;
