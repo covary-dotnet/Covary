@@ -43,11 +43,12 @@ public class DifferentialEquationRules
                 return system.Slope(y);
             }
 
-            // a step solves equations with a condition number of up to Fastest, which magnifies rounding by as much
-            var rounding = 2e-14 * (10 + system.Fastest);
+            // a step solves equations with a condition number of up to Fastest, which magnifies rounding by as much. Even
+            // without that, the rounding of some hundred steps adds up to about 1e-11 of y
+            var rounding = 2e-14 * (2000 + system.Fastest);
             var stiff = DifferentialEquation.SolveStiff(Slope, system.Start, (0, system.Length), tolerance);
             AssertFollows(stiff, tolerances: 8 + 2 * turns);
-            if (rounding < system.Tolerance)
+            if (2e-14 * system.Fastest < system.Tolerance)
             {
                 Assert.InRange(calls, 0, 100 * (200 + (5 + turns) * Math.Pow(system.Tolerance, -1 / 6.0)));
             }
