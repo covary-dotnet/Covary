@@ -76,6 +76,32 @@ public class BesselFunctionTests
         Assert.Equal(1, BesselFunction.LogK(order, x) / logK, 1e-14);
     }
 
+    [Theory]
+    [InlineData(1e-150, 2.50000000000000003e-301)]
+    [InlineData(1e-20, 2.49999999999999973e-41)]
+    [InlineData(1e-9, 2.50000000000000031e-19)]
+    [InlineData(1e-8, 2.50000000000000009e-17)]
+    [InlineData(1e-5, 2.49999999998437541e-11)]
+    [InlineData(0.011983, 3.58977500872421836e-5)]
+    [InlineData(0.2, 9.97511054134297129e-3)]
+    [InlineData(0.99999, 0.235909894625237043)]
+    [InlineData(1, 0.235914358507178649)]
+    [InlineData(1.00001, 0.235918822424554908)]
+    public void LogI_WhenTheOrderIsZeroAndXIsSmall_KeepsItsDigits(double x, double expected)
+    {
+        // Expected values from the power series for I(0, x), evaluated with Python Decimal
+        // at 400-digit precision using the same binary64 inputs as this test.
+        Assert.Equal(1, BesselFunction.LogI(0, x) / expected, 2e-14);
+    }
+
+    [Fact]
+    public void LogI_WhenTheValueIsSubnormal_ReturnsTheRoundedValue()
+    {
+        Assert.Equal(double.Epsilon, BesselFunction.LogI(0, 2 * Math.Sqrt(double.Epsilon)));
+        Assert.Equal(0, BesselFunction.LogI(0, 0));
+        Assert.Equal(0, BesselFunction.LogI(0, double.Epsilon));
+    }
+
     [Fact]
     public void JAndI_WhenComparedWithTheirIntegrals_Agree()
     {
