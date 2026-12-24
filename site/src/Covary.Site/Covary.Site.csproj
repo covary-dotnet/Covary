@@ -18,7 +18,8 @@
 
   <!--
     Three files are not for a browser: site.css is for Tailwind, which writes the one that a browser gets, the script of
-    KaTeX runs here, and tree.js goes inside the pages. The katex folder is KaTeX 0.19.1, without its woff and ttf fonts for old browsers.
+    KaTeX runs here, and tree.js goes inside the pages. The katex folder is KaTeX 0.19.1, without its woff and ttf fonts
+    for old browsers.
   -->
   <ItemGroup>
     <Content
