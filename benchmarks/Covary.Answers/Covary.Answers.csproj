@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- a fault that takes all the memory becomes an error at 2 GB -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.HeapHardLimit" Value="2000000000" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Covary.Numerics/Covary.Numerics.csproj" />
+  </ItemGroup>
+
+</Project>

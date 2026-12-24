@@ -19,6 +19,7 @@ var folder = Path.GetFullPath(args[0]);
 // ----- the site, on a server that can lose the runtime -----
 
 var isCut = false;
+var isSlow = false;
 var builder = WebApplication.CreateSlimBuilder();
 builder.Logging.ClearProviders();
 await using var server = builder.Build();
@@ -28,6 +29,11 @@ server.Use((context, next) =>
     if (!isCut || !context.Request.Path.StartsWithSegments("/_framework")) return next(context);
     context.Abort();
     return Task.CompletedTask;
+});
+server.Use(async (context, next) =>
+{
+    if (isSlow && Path.GetExtension(context.Request.Path) is ".js" or ".woff2") await Task.Delay(300);
+    await next(context);
 });
 server.UseFileServer(new FileServerOptions
 {
@@ -49,6 +55,8 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
+    ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
+    ("The examples switch to F#, and the next page starts with it", ExamplesSwitch),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
@@ -202,6 +210,79 @@ async Task TreeStaysStill()
             """))!;
         if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
     }
+}
+
+async Task TreeIsReadyAtOnce()
+{
+    await chrome.Send("Emulation.setDeviceMetricsOverride",
+        new() { ["width"] = 1280, ["height"] = 700, ["deviceScaleFactor"] = 1, ["mobile"] = false });
+    await chrome.Open("/library/");
+    await chrome.Run("document.querySelectorAll('details[data-list]').forEach(list => list.open = true)");
+
+    // looks at the tree each time that the browser is about to draw, from the start of the page
+    var watcher = await chrome.Send("Page.addScriptToEvaluateOnNewDocument", new()
+    {
+        ["source"] = """
+            const drawn = [];
+            const look = () => {
+                const lists = [...document.querySelectorAll("details[data-list]")];
+                const top = document.querySelector("nav[aria-label=Library]")?.getBoundingClientRect().top;
+                if (lists.length > 0) drawn.push(`${lists.filter(list => list.open).length} open, at ${top}`);
+                requestAnimationFrame(look);
+            };
+            requestAnimationFrame(look);
+            """,
+    });
+    isSlow = true;
+    await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = true });
+    foreach (var page in new[] { "/library/numerics/time-series/", "/library/gaussian-processes/", "/library/data/" })
+    {
+        await chrome.Open(page);
+        await chrome.Run("document.fonts.ready.then(() => new Promise(done => setTimeout(done, 100)))");
+        var drawn = (string)(await chrome.Run("[...new Set(drawn)].join('; then ')"))!;
+        if (drawn == "" || drawn.Contains("then")) chrome.Errors.Add($"{page} drew the tree with {drawn}");
+    }
+
+    isSlow = false;
+    await chrome.Send("Network.setCacheDisabled", new() { ["cacheDisabled"] = false });
+    await chrome.Send("Page.removeScriptToEvaluateOnNewDocument",
+        new() { ["identifier"] = (string)watcher["identifier"]! });
+}
+
+async Task ExamplesSwitch()
+{
+    const string Shown = """
+        [...document.querySelectorAll('.code-block pre')].filter(code => code.offsetParent)
+            .map(code => code.dataset.language).join()
+        """;
+    await chrome.Open("/library/plots/");
+    await chrome.Expect($"{Shown} === 'csharp'");
+    await chrome.Run("document.querySelector('[data-show=fsharp]').click()");
+    await chrome.Expect($"{Shown} === 'fsharp'");
+
+    await chrome.Open("/library/data/");
+    await chrome.Expect($"{Shown} === 'fsharp' && document.querySelector('[data-show=fsharp]').ariaPressed === 'true'");
+    await chrome.Run("document.querySelector('[data-show=csharp]').click()");
+    await chrome.Expect($"{Shown} === 'csharp'");
+
+    // the switch of the page changes the commands too, and Copy takes all that are shown
+    const string KeepCopies = "navigator.clipboard.writeText = async text => { window.copied = text; };";
+    await chrome.Open("/getting-started/");
+    await chrome.Run(
+        $"{KeepCopies} document.querySelector('[data-show=fsharp]').click();" +
+        "document.querySelector('[data-copy-code]').click()");
+    await chrome.Expect(
+        "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 4");
+    await chrome.Run("document.querySelector('[data-copy^=git] button').click()");
+    await chrome.Expect("window.copied === 'git clone https://github.com/covary-dotnet/Covary ../Covary'");
+
+    // each of several examples follows, and Copy takes its own
+    await chrome.Open("/guide/fit-data/");
+    await chrome.Expect($"{Shown} === 'fsharp,fsharp,fsharp'");
+    await chrome.Run($"{KeepCopies} document.querySelectorAll('[data-copy-code]')[1].click()");
+    await chrome.Expect(
+        "window.copied === document.querySelectorAll('.code-block')[1]" +
+        ".querySelector('[data-language=fsharp]').textContent");
 }
 
 async Task OpenLesson()

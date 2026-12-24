@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.RegularExpressions;
 
 namespace Covary.Site.Tests;
@@ -79,7 +80,12 @@ public class LibraryPagesTests
         var files = new[] { ("Index.md", "# Learn maths"), ("Learn/Dice.md", "# Dice\n\nPLACEHOLDER") };
         var content = new ContentFolder(files.Select(file => new MarkdownFile(file.Item1, file.Item2)));
         var site = SiteBuilder.Build(
-            content, TestSite.Compile(files), TestSite.Library, withDrafts: false, withLessons: false);
+            content,
+            TestSite.Compile(files),
+            TestSite.Library,
+            TestSite.Accuracy,
+            withDrafts: false,
+            withLessons: false);
 
         Assert.Empty(site.Mistakes);
         Assert.DoesNotContain(site.Pages.Keys, address => address is "/learn/" or "/dice/");
@@ -195,6 +201,29 @@ public class LibraryPagesTests
         Assert.Contains("/katex/katex.min.css", page);
         Assert.Contains("<code class=\"whole\">Area(\"$r$\")</code>", page);
         Assert.Contains("content=\"The area is pi r^2, which", page);
+    }
+
+    [Fact]
+    public void Build_WhenAnExampleHasSeveralLines_StartsThemAllAtTheLeft()
+    {
+        var site = BuildLibrary("""
+            namespace Covary.Shapes;
+
+            /// <summary>A disc.</summary>
+            /// <example>
+            /// <code>
+            /// // two of them
+            /// if (one)
+            /// {
+            ///     Add();
+            /// }
+            /// </code>
+            /// </example>
+            public class Disc { }
+            """);
+
+        var text = WebUtility.HtmlDecode(Regex.Replace(site.Pages["/library/shapes/disc/"], "<[^>]*>", ""));
+        Assert.Contains("// two of them\nif (one)\n{\n    Add();\n}", text);
     }
 
     private static SiteResult BuildLibrary(string code) => TestSite.Build(

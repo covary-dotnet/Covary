@@ -18,10 +18,31 @@ internal static class Rounding
         _ => MachineEpsilon<double>()
     };
 
+    /// <summary>The distance from x to the next double, further from 0.</summary>
+    public static double GapAt(double x) => Math.BitIncrement(Math.Abs(x)) - Math.Abs(x);
+
+    /// <summary>
+    /// Adds x * y to a sum, and what rounding loses in the two steps to lost. Together, sum + lost has about twice the
+    /// digits of T.
+    /// </summary>
+    public static (T Sum, T Lost) AddProduct<T>(T sum, T lost, T x, T y) where T : IFloatingPointIeee754<T>
+    {
+        // FusedMultiplyAdd rounds only once, at its end, so this is exactly what the product loses
+        var product = x * y;
+        var ofProduct = T.FusedMultiplyAdd(x, y, -product);
+
+        // with 3 digits, 100 + 0.234 is 100. Then added is 0, so 0.234 of the product was lost, and nothing of the sum
+        var next = sum + product;
+        var added = next - sum;
+        var ofSum = sum - (next - added) + (product - added);
+
+        return (next, lost + (ofProduct + ofSum));
+    }
+
     /// <summary>
     /// 16 gaps between doubles at x. In a shorter step, points that should be apart may round to the same double.
     /// </summary>
-    public static double ShortestStep(double x) => 16 * (Math.BitIncrement(Math.Abs(x)) - Math.Abs(x));
+    public static double ShortestStep(double x) => 16 * GapAt(x);
 
     /// <summary>
     /// Whether a standard deviation is so small that rounding values of this size could have caused it.

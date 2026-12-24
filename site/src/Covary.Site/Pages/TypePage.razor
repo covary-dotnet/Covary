@@ -1,6 +1,6 @@
 @* One type of the library, from its source. *@
-<PageFrame Address="@Type.Address" Title="@Type.Name" Description="@Type.Comment.Description"
-           Section="@LibraryPage.Address" HasEquations="HasMaths">
+<PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
+           Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
     <DocsPage Page="@Type.Address" Area="Area">
         <Top>
             @* the name and the code on the left, and all of the text on the right, where the words of the properties start
@@ -17,12 +17,19 @@
                 </div>
                 <div class="max-w-[37rem] space-y-4 text-base leading-body lg:pt-2">
                     <p>@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
-                    <CommentDetails Comment="Type.Comment" IsProse="true" />
+                    <CommentDetails Comment="@(Type.Comment with { Example = "" })" Name="" IsProse="true" />
                 </div>
             </div>
         </Top>
         <ChildContent>
             <div class="space-y-12 pt-4 lg:pt-8">
+                @if (Type.Comment.Example != "")
+                {
+                    <section>
+                        <h2 class="mb-5">Example</h2>
+                        <CommentDetails Comment="Example" Name="@Type.Name.Split('<')[0]" IsProse="true" />
+                    </section>
+                }
                 @foreach (var group in Type.Groups)
                 {
                     foreach (var kind in group.Members.GroupBy(KindOf))
@@ -43,7 +50,9 @@
                                         @* the code has the whole width, as some of it is long, and the words are below it *@
                                         <div class="overflow-hidden rounded-box border border-line">
                                             <dt class="bg-cream/50 px-6 py-3.5 leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
-                                            <dd class="space-y-4 px-6 py-5 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" InColumns="true" /></dd>
+                                            <dd class="space-y-4 px-6 py-5 text-small text-quiet empty:hidden">
+                                                @Summary(member)<CommentDetails Name="@NameOf(member)" Comment="member.Comment" InColumns="true" />
+                                            </dd>
                                         </div>
                                     }
                                 </dl>
@@ -55,7 +64,9 @@
                                     {
                                         <div class="grid grid-cols-1 items-baseline gap-x-6 gap-y-2 px-6 py-4 lg:grid-cols-[26rem_minmax(0,1fr)]">
                                             <dt class="leading-snug" id="@member.Id"><MemberName Member="member" /></dt>
-                                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">@Summary(member)<CommentDetails Comment="member.Comment" /></dd>
+                                            <dd class="max-w-reading space-y-2 text-small text-quiet empty:hidden">
+                                                @Summary(member)<CommentDetails Name="@NameOf(member)" Comment="member.Comment" />
+                                            </dd>
                                         </div>
                                     }
                                 </dl>
@@ -105,6 +116,11 @@
         if (member.Signature.All(part => part.Text != "(")) return "Properties";
         return member.NameAt == 0 ? Constructors : Methods;
     }
+
+    private string NameOf(LibraryMember member) => FSharpExamples.NameOf(Type.Name, member);
+
+    // on its own below the text, where a line of code has the whole width
+    private LibraryComment Example => new("", "", "", Type.Comment.Example, "", [], []);
 
     private bool HasMaths => new[] { Type.Comment }
         .Concat(Type.Groups.SelectMany(group => group.Members).Select(member => member.Comment))

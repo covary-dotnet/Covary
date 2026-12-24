@@ -1,6 +1,6 @@
 @* The types of one area of a package. *@
 <PageFrame Address="@Area.Address" Title="@($"{Area.Title} in {Area.Package.Name}")"
-           Description="@($"The types in {Area.Types[0].Namespace}.")" Section="@LibraryPage.Address" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
+           Description="@LibraryWords.Sentence(Area.Types[0].Namespace)" Section="@LibraryPage.Address" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
     <DocsPage Page="@Area.Address" Area="Area">
         <Top>
             <div class="space-y-4">

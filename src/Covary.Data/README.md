@@ -1,6 +1,6 @@
 # Covary.Data
 
-Reads CSV files into your own types, for .NET 10.
+Reads CSV files into your own types, for .NET 10 and 11.
 
 ```csharp
 using Covary.Data;

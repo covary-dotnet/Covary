@@ -38,6 +38,9 @@ public sealed class Contents
     /// <summary>The subjects that have a lesson.</summary>
     public IEnumerable<Subject> Subjects => _subjects.Where(subject => subject.Lessons.Count > 0);
 
+    /// <summary>The headings of Index.md with no lesson under them, which the site does not show.</summary>
+    public IEnumerable<Subject> EmptySubjects => _subjects.Where(subject => subject.Lessons.Count == 0);
+
     public IReadOnlyList<Mistake> Mistakes => _mistakes;
 
     private IEnumerable<ContentsEntry> Entries => _subjects.SelectMany(subject => subject.Lessons);
@@ -86,7 +89,8 @@ public sealed class Contents
         // the address is also a folder on the disk, and ../ would lead out of the site
         if (!Regex.IsMatch(id, "^[A-Za-z0-9-]+$"))
             Report(heading, $"{address} cannot be an address. Use letters, digits and -, as in {{#linear-algebra}}");
-        if (address is LearnPage.Address or LibraryPage.Address or SearchPage.Address)
+        if (address is LearnPage.Address or LibraryPage.Address or SearchPage.Address
+            or GettingStartedPage.Address or GuidesPage.Address or PrivacyPage.Address)
             Report(heading, $"a page of the site already has the address {address}");
 
         _subjects.Add(new Subject(MarkdownFile.TextOf(heading.Inline!), address));
