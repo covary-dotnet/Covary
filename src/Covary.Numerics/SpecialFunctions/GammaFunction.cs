@@ -130,7 +130,7 @@ public static class GammaFunction
     }
 
     /// <summary>log(gamma(1 + u)) from the series around 0, where it is close to its tangent, -0.5772 * u.</summary>
-    private static double LogNearOne(double u) => u * (u * LogAboveTangent(u) - EulersConstant);
+    internal static double LogNearOne(double u) => u * (u * LogAboveTangent(u) - EulersConstant);
 
     /// <summary>
     /// log(gamma(1 + 2u) / gamma(1 + u)^2) / u^2, for the variance of t^u. Near 0 the ratio is close to 1.
