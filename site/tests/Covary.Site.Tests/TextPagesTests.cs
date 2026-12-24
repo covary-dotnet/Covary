@@ -1,0 +1,88 @@
+using System.Text.RegularExpressions;
+
+namespace Covary.Site.Tests;
+
+public class TextPagesTests
+{
+    private static readonly IReadOnlyDictionary<string, string> Pages = TextPages.Write(TestSite.Library);
+
+    [Fact]
+    public void Write_ForTheLibrary_ListsEveryTypeInTheContents()
+    {
+        var contents = Pages["/llms.txt"];
+
+        Assert.StartsWith("# Covary\n\n> Maths for .NET", contents.ReplaceLineEndings("\n"));
+        Assert.Contains("dotnet add reference ../Covary/src/Covary.Numerics\n", contents.ReplaceLineEndings("\n"));
+        Assert.All(
+            Pages.Keys.Where(address => address != "/llms.txt"),
+            address => Assert.Contains($"(https://covary.org{address})", contents));
+    }
+
+    [Fact]
+    public void Write_ForAPackage_HasItsExample() =>
+        Assert.Contains(TestSite.Library[0].Example, Pages["/library/numerics/index.md"]);
+
+    [Fact]
+    public void Write_ForAType_HasItsMembersAsMarkdown()
+    {
+        var type = TestSite.Library[0].Types[0] with
+        {
+            Name = "Disc<T>",
+            Address = "/library/shapes/disc/",
+            Declaration = [new("class ", ""), new("Disc<T>", "")],
+            Comment = Comment("Area $r < 2$, or\n    <a href=\"/library/shapes/row/#Of\"><code>Row</code></a>.")
+                with { Remarks = "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>" },
+            Groups = [new(null, [new("Grow", [new("void Grow()", "")], 5, Comment("Grows."))])],
+        };
+        var pages = TextPages.Write([TestSite.Package with { Types = [type] }]);
+
+        var expected = $"""
+            # Disc<T>
+
+            ```csharp
+            using {type.Namespace};
+
+            class Disc<T>
+            ```
+
+            Area $r < 2$, or
+            [`Row`](https://covary.org/library/shapes/row/index.md).
+
+            One.
+
+            Two < 3.
+
+            ```csharp
+            if (a)
+                b();
+            ```
+
+            ## Grow
+
+            ```csharp
+            void Grow()
+            ```
+
+            Grows.
+
+            """;
+        Assert.Equal(expected.ReplaceLineEndings("\n"), pages["/library/shapes/disc/index.md"]);
+    }
+
+    [Fact]
+    public void Write_ForEveryType_LeavesNoHtmlAndNoBrokenLink()
+    {
+        Assert.All(Pages, page =>
+        {
+            var text = Regex.Replace(page.Value, "```.*?```|`[^`\n]*`", "`", RegexOptions.Singleline);
+            Assert.DoesNotMatch("</?(p|a|code|pre)\\b|&(lt|gt|amp|quot);", text);
+
+            foreach (Match link in Regex.Matches(page.Value, @"\]\(https://covary\.org([^)]*)\)"))
+            {
+                Assert.Contains(link.Groups[1].Value, Pages.Keys);
+            }
+        });
+    }
+
+    private static LibraryComment Comment(string summary) => new(summary, summary, "", "", "", [], []);
+}

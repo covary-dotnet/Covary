@@ -45,8 +45,8 @@
         </nav>
     </details>
 </div>
-@* not deferred: the tree is as the reader left it before the page is first drawn *@
-<script src="/tree.js"></script>
+@* in the page itself, as a browser can draw the closed tree while it waits for a file, and then the tree jumps *@
+@((MarkupString)$"<script>{SiteAssets.TreeScript}</script>")
 
 @code {
     private const string Tree =

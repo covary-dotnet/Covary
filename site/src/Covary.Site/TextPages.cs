@@ -1,0 +1,120 @@
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+using Covary.Site.Pages;
+
+namespace Covary.Site;
+
+/// <summary>
+/// The library as Markdown, for a program that reads it, such as a coding assistant. /llms.txt lists the pages. The
+/// format is from llmstxt.org.
+/// </summary>
+public static class TextPages
+{
+    /// <summary>Such as /library/data/index.md for /library/data/, beside the page itself.</summary>
+    public static string AddressOf(string page) => $"{page}index.md";
+
+    /// <summary>The text of each page, by its address.</summary>
+    public static IReadOnlyDictionary<string, string> Write(IReadOnlyList<LibraryPackage> library)
+    {
+        var pages = new Dictionary<string, string> { ["/llms.txt"] = WriteContents(library) };
+        foreach (var package in library)
+        {
+            pages.Add(AddressOf(package.Address), WritePackage(package));
+            foreach (var type in package.Types)
+            {
+                pages.Add(AddressOf(type.Address), WriteType(type));
+            }
+        }
+
+        return pages;
+    }
+
+    private static string WriteContents(IReadOnlyList<LibraryPackage> library)
+    {
+        var text = new StringBuilder($"""
+            # Covary
+
+            > {LibraryWords.Opening}
+
+            Covary is free to use, with the MIT licence, and needs .NET 10. It is not on NuGet yet, so add it from source,
+            with the name of the package that you need at the end:
+
+            ```
+            git clone https://github.com/covary-dotnet/Covary ../Covary
+            dotnet add reference ../Covary/src/{library[0].Name}
+            ```
+
+            The page of a package has a program to start from. The page of a type has all of its members.
+
+            """);
+        foreach (var package in library)
+        {
+            text.Append($"\n## {package.Name}\n\n{package.Description}\n\n");
+            text.Append($"- [{package.Name}]({LinkTo(package.Address)}): an example, and every type\n");
+            text.Append(ListTypes(package));
+        }
+
+        return text.ToString();
+    }
+
+    private static string WritePackage(LibraryPackage package) =>
+        $"# {package.Name}\n\n{package.Description}\n\n{Code(package.Example)}\n\n## Types\n\n{ListTypes(package)}";
+
+    private static string ListTypes(LibraryPackage package) => string.Concat(package.Areas
+        .SelectMany(area => area.Types)
+        .Select(type => $"- [{type.Name}]({LinkTo(type.Address)}): {type.Comment.Description}\n"));
+
+    private static string WriteType(LibraryType type)
+    {
+        var text = new StringBuilder($"# {type.Name}\n\n");
+        text.Append(Code($"using {type.Namespace};\n\n{Join(type.Declaration)}"));
+        text.Append(WriteComment(type.Comment));
+        foreach (var group in type.Groups)
+        {
+            foreach (var member in group.Members)
+            {
+                text.Append($"\n\n## {member.Id}\n\n");
+                if (group.Receiver is not null) text.Append($"Called on `{Join(group.Receiver)}`.\n\n");
+                text.Append(Code(Join(member.Signature)));
+                text.Append(WriteComment(member.Comment));
+            }
+        }
+
+        return text.Append('\n').ToString();
+    }
+
+    private static string WriteComment(LibraryComment comment)
+    {
+        var parts = new[] { comment.Summary, comment.Remarks }
+            .Append(comment.Example)
+            .Append(comment.Returns == "" ? "" : $"Returns: {comment.Returns}")
+            .Append(string.Join("\n", comment.Parameters.Select(part => $"- `{part.Name}`: {part.Text}")))
+            .Append(string.Join("\n", comment.Exceptions.Select(part => $"- Throws {part.Type}: {part.Text}")));
+
+        return string.Concat(parts.Where(part => part != "").Select(part => $"\n\n{ToMarkdown(part)}"));
+    }
+
+    /// <summary>CommentReader writes only these elements. The equations stay TeX between dollars.</summary>
+    private static string ToMarkdown(string html)
+    {
+        html = Regex.Replace(
+            html, "<pre><code>(.*?)</code></pre>", "\n\n```csharp\n$1\n```\n\n", RegexOptions.Singleline);
+        html = Regex.Replace(html, "</?code[^>]*>", "`");
+        html = Regex.Replace(html, "<a href=\"([^\"#]*)(#[^\"]*)?\">(.*?)</a>", link =>
+            $"[{link.Groups[3].Value}]({LinkTo(link.Groups[1].Value)})");
+        html = Regex.Replace(html, "\\s*</?p>\\s*", "\n\n");
+
+        // a line of a comment starts where the code around it does, and in Markdown that would mean something
+        html = string.Concat(Regex.Split(html, "(```csharp.*?```)", RegexOptions.Singleline)
+            .Select((part, i) => i % 2 == 0 ? Regex.Replace(part, "\n +", "\n") : part));
+
+        return Regex.Replace(WebUtility.HtmlDecode(html), "\n{3,}", "\n\n").Trim();
+    }
+
+    private static string LinkTo(string page) => SiteSetup.Home + AddressOf(page);
+
+    private static string Code(string code) => $"```csharp\n{code}\n```";
+
+    private static string Join(IEnumerable<CodePart> parts) => string.Concat(parts.Select(part => part.Text));
+}

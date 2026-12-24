@@ -1,6 +1,6 @@
 @* One package: how to add it, the way to the other packages, and every type with a sentence. *@
 <PageFrame Address="@Package.Address" Title="@Package.Name" Description="@Package.Description"
-           Section="@LibraryPage.Address" HasEquations="@Package.Types.Any(type => type.Comment.Summary.Contains('$'))">
+           Section="@LibraryPage.Address" HasText="true" HasEquations="@Package.Types.Any(type => type.Comment.Summary.Contains('$'))">
     <DocsPage Page="@Package.Address" Area="Package.Root">
         <Top>
             @* the text and the commands, with the other packages beside them where there is room *@
