@@ -1,4 +1,4 @@
-/// Fails when F# does not call something that is public, so that nobody has to remember these tests.
+/// Reports what is public and has no F# test yet, so that nobody has to remember these tests.
 module Covary.FromFSharp.Tests.EveryMember
 
 open System
@@ -11,7 +11,7 @@ open System.Reflection.PortableExecutable
 open System.Runtime.CompilerServices
 open Xunit
 
-/// What F# does not have to call, written as in the message below, and the reason. Empty is best.
+/// What F# does not have to call, written as in the report below, and the reason. Empty is best.
 let exceptions: (string * string) list = []
 
 let tests = Assembly.GetExecutingAssembly()
@@ -31,12 +31,12 @@ let usedMembers, usedTypes =
     // the number of the table, and then that of the row
     let tokens (table: TableIndex) = [ for row in 1 .. tables.GetTableRowCount table -> (int table <<< 24) + row ]
 
-    // in a generic function of the tests a token can stand for Vector<'T>, where any 'T will do to look it up. Only a
-    // type that the tests made for themselves can need another 'T
-    let any = Array.create 9 typeof<float>
+    // inside a generic function a token can stand for Vector<'T>. To look it up, .NET wants a type for every 'T, and
+    // float suits all of Covary. Where it does not suit, the member is one of the tests' own, and is left out
+    let floats = Array.create 9 typeof<float>
     let resolve (token: int) =
         try
-            [ tests.ManifestModule.ResolveMember(token, any, any) ]
+            [ tests.ManifestModule.ResolveMember(token, floats, floats) ]
         with :? TypeLoadException ->
             []
 
@@ -56,6 +56,10 @@ let membersOf (publicType: Type) =
 
     // = of F# calls Equals, for every type
     let isEquality (m: MethodBase) = List.contains m.Name [ "Equals"; "op_Equality"; "op_Inequality" ]
+
+    // .NET gives them to every delegate, and nobody calls them
+    let isOldAsync (m: MethodBase) =
+        m.DeclaringType.IsSubclassOf typeof<Delegate> && List.contains m.Name [ "BeginInvoke"; "EndInvoke" ]
 
     // an indexer has parameters, and an extension property is a static method that is not special, so both count
     let isPlainProperty (m: MethodBase) =
@@ -78,7 +82,7 @@ let membersOf (publicType: Type) =
         BindingFlags.Public ||| BindingFlags.Instance ||| BindingFlags.Static ||| BindingFlags.DeclaredOnly
     let constructors = [ for constructor in publicType.GetConstructors() -> constructor :> MethodBase ]
     let methods = [ for m in publicType.GetMethods declared do if not (isInherited m) then m :> MethodBase ]
-    let leftOut = [ isWrittenByTheCompiler; isHiddenFromEditors; isEquality; isPlainProperty ]
+    let leftOut = [ isWrittenByTheCompiler; isHiddenFromEditors; isEquality; isOldAsync; isPlainProperty ]
     constructors @ methods |> List.filter (fun m -> not (leftOut |> List.exists (fun rule -> rule m)))
 
 // the compiler nests types of its own, with a < in the name, in a class with extensions
@@ -103,58 +107,32 @@ let fileFor (publicType: Type) =
     | [| _; "Numerics"; subject |] -> $"Numerics/{subject}.fs"
     | parts -> $"{parts[1]}.fs"
 
-let howTo = """
+/// What a report says of a member, or of an enum or a type with nothing but properties, and whether F# uses it.
+let namesOf (publicType: Type) =
+    match membersOf publicType with
+    | [] -> [ $"{publicType.Namespace}.{nameOf publicType}", List.contains publicType usedTypes ]
+    | members -> [ for m in members -> describe m, List.exists m.HasSameMetadataDefinitionAs usedMembers ]
 
-Call each of them once, in a test in the file that is named below it, in tests/Covary.FromFSharp.Tests. If that
-compiles, F# can call it. A test looks like this:
-
-    [<Fact>]
-    let RootBetween_ForXSquaredMinus2_IsTheSquareRootOf2 () =
-        let root = Root.Between((fun x -> x * x - 2.0), 0.0, 2.0)
-        Assert.Equal(1.414, root, 1e-3)
-
-There is no new and no semicolon, and indentation takes the place of braces. The arguments are written like this:
-
-    double, int and long         1.0 and 1 and 1L, as 1 is never a double
-    array or span                x, after let x = [| 1.0; 2.0 |] on a line before
-    params                       the same, also for one value or none
-    function                     fun x y -> x + y, or fun (x: float) (y: float) -> x + y if F# asks for the types
-    tuple                        struct (0.0, 1.0)
-    name of an argument          tolerance = 1e-9
-    type argument                SampleStatistics.Mean<float> x
-    number beside a Dual         Dual.op_Implicit 2.0
-    extension property v.Norm    VectorOperations.get_Norm v
-
-A new file also goes into the .fsproj. Then run
-
-    dotnet test --project tests/Covary.FromFSharp.Tests
-
-If F# cannot call one at all, add its line to exceptions in EveryMember.fs, with the reason."""
-
-[<Fact>]
+// both tests are explicit, so a pull request does not run them. The workflow fsharp.yml does, once a week
+[<Fact(Explicit = true)>]
 let PublicMembers_AreAllCalledFromFSharp () =
-    let missing =
-        [ for publicType in publicTypes do
-              match membersOf publicType with
-              | [] ->
-                  // an enum, or a type with nothing but properties
-                  if not (List.contains publicType usedTypes) then
-                      publicType, $"{publicType.Namespace}.{nameOf publicType}"
-              | members ->
-                  for m in members do
-                      if not (List.exists m.HasSameMetadataDefinitionAs usedMembers) then
-                          publicType, describe m ]
-
+    let names = [ for publicType in publicTypes do for name, isUsed in namesOf publicType -> publicType, name, isUsed ]
+    let unused = [ for publicType, name, isUsed in names do if not isUsed then publicType, name ]
     let known = List.map fst exceptions
-    let toDo = missing |> List.filter (fun (_, name) -> not (List.contains name known))
-    let lines = toDo |> List.map (fun (publicType, name) -> $"\n\n    {name}\n    {fileFor publicType}")
-    Assert.True(toDo.IsEmpty, "The tests in F# do not call:" + String.concat "" lines + howTo)
+    let missing = unused |> List.filter (fun (_, name) -> not (List.contains name known))
+    let lines = missing |> List.map (fun (publicType, name) -> $"{name}\n    {fileFor publicType}\n")
+
+    let report =
+        $"{missing.Length} of {names.Length} public members have no F# test.\n\n"
+        + String.concat "\n" lines
+        + "\nIf F# cannot call one, add its line to exceptions in EveryMember.fs, with the reason."
+    Assert.True(missing.IsEmpty, report)
 
     // an exception that F# calls by now, or that is gone or has another name
-    let old = known |> List.except (List.map snd missing)
+    let old = known |> List.except (List.map snd unused)
     Assert.True(old.IsEmpty, "Remove from exceptions in EveryMember.fs: " + String.concat ", " old)
 
-[<Fact>]
+[<Fact(Explicit = true)>]
 let Packages_AreAllBesideTheTests () =
     // without them, the test above would have nothing to look for
     Assert.InRange(packages.Length, 5, 100)
