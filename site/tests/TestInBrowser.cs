@@ -55,7 +55,7 @@ var tests = new (string Name, Func<Task> Run)[]
     ("A lost connection leaves the figure, and the next move tries again", LostConnection),
     ("The search finds a type, and Back returns to the results", Search),
     ("The tree stays still between the pages of a package, and shows the link to each", TreeStaysStill),
-    ("The tree is never drawn before its lists are open, and does not move when a script or a font comes late", TreeIsReadyAtOnce),
+    ("The tree is drawn once and does not move, even if a script or a font comes late", TreeIsReadyAtOnce),
 };
 
 // the site as it is published has no lessons for now, and so no sliders
