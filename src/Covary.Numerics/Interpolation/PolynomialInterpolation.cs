@@ -34,7 +34,10 @@ public sealed class PolynomialInterpolation
 
     /// <summary>The height of the curve at $x$.</summary>
     /// <exception cref="ArgumentOutOfRangeException">$x$ is outside the points.</exception>
-    /// <exception cref="CalculationException">The curve swings so far near $x$ that rounding spoils it.</exception>
+    /// <exception cref="CalculationException">
+    /// The weights of the points are so large near $x$ that their rounding could reach $10^{-8}$ of the largest height.
+    /// Or there are hundreds of points, and a weight gets too small or too large for a double.
+    /// </exception>
     public double At(double x)
     {
         Gaps.CheckInside(_x, x, nameof(x));
@@ -61,8 +64,8 @@ public sealed class PolynomialInterpolation
         // their rounding. Allow one epsilon for each factor of a weight, and ask for 8 of the 16 digits
         var rounding = _x.Length * Rounding.MachineEpsilon<double>() * size;
 
-        // the weights add up to 1, because equal heights give a level line. With hundreds of points some weights are
-        // too small for a double, and then they do not
+        // the weights add up to 1, because equal heights give a level line. With hundreds of points, some get too small
+        // or too large for a double as they are multiplied up, and then they do not
         if (!(rounding <= 1e-8 * _y.Max(Math.Abs) && Math.Abs(total - 1) <= 1e-8))
             throw new CalculationException(
                 $"The polynomial through these {_x.Length} points swings so far near {x} that rounding spoils it. " +

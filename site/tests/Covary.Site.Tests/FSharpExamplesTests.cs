@@ -53,7 +53,7 @@ public class FSharpExamplesTests
     [Fact]
     public void Write_ForAProgram_HasTheExampleInFSharpToo()
     {
-        var pages = TextPages.Write(TestSite.Library);
+        var pages = TextPages.Write(TestSite.Library, TestSite.Accuracy);
 
         Assert.Contains($"```fsharp\n{FSharpExamples.Find("Covary.Data")}\n```", pages["/library/data/index.md"]);
         Assert.Contains(

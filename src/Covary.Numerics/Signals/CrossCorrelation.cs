@@ -43,7 +43,9 @@ public sealed class CrossCorrelation
     /// <summary>Compares the signal with the reference at every lag where they overlap.</summary>
     /// <param name="signal">Such as what a microphone heard. The lengths can differ.</param>
     /// <param name="reference">Such as the sound that was played, at the same sample rate.</param>
-    /// <exception cref="CalculationException">One of them does not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The standard deviation of one of them is at most $10^{-15}$ of its mean, as where all its values are equal.
+    /// </exception>
     public static CrossCorrelation Between(ReadOnlySpan<double> signal, ReadOnlySpan<double> reference)
     {
         // value(lag) = sum_t(signal[t + lag] * reference[t]), once both have a mean of 0 and are unit vectors

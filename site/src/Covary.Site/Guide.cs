@@ -10,7 +10,8 @@ public sealed record Guide(string Name, string Text)
     [
         .. new[] { "SolveEquations", "FitData", "CompareGroups", "Probability", "Calculus", "DrawCharts", "UseFsharp" }
             .Select(name => new Guide(
-                name, System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "guide", $"{name}.md")))),
+                name, System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "guide", $"{name}.md"))
+                    .ReplaceLineEndings("\n"))), // git on Windows writes \r\n
     ];
 
     /// <summary>To read its title and words. A page opens it again, as writing the equations changes it.</summary>

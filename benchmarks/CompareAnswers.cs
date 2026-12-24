@@ -66,9 +66,11 @@ var counts = new[]
 {
     (refused, "right answers are now errors"), (lost.Length - refused, "right answers are now wrong"),
     (gained, "wrong answers are now right"),
-    (changes.Count - lost.Length - gained, "others changed"),
+    (changes.Count - lost.Length - gained, lost.Length + gained > 0 ? "other answers changed"
+        : "answers changed, and no right answer became wrong"),
 }.Where(count => count.Item1 > 0).Select(count => count.Item1 > 1 ? $"{count.Item1:N0} {count.Item2}"
-    : $"1 {count.Item2.Replace("s are", " is").Replace(" errors", " an error").Replace("others", "other")}").ToArray();
+    : $"1 {count.Item2.Replace("s are", " is").Replace(" errors", " an error")
+        .Replace("answers changed", "answer changed")}").ToArray();
 var nothing = missing.Count > 0 ? "No other answers changed" : "No answers changed";
 var comment = new StringBuilder("## Does this change any answers?\n\n");
 comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : nothing)}.**");

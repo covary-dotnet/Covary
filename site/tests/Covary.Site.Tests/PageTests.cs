@@ -232,7 +232,8 @@ public class PageTests
     {
         var content = ContentFolder.Read(TestSite.FindFolder("content"));
 
-        var site = SiteBuilder.Build(content, Content.Create, [TestSite.Package], withDrafts: true);
+        var site = SiteBuilder.Build(
+            content, Content.Create, [TestSite.Package], TestSite.Accuracy, withDrafts: true);
 
         Assert.Empty(site.Mistakes);
         Assert.Contains("/probability/binomial-distribution/", site.Pages.Keys);
@@ -309,13 +310,13 @@ public class PageTests
         var content = ContentFolder.Read(TestSite.FindFolder("content"));
         var library = TestSite.Library;
 
-        var pages = SiteBuilder.Build(content, Content.Create, library, withDrafts: true).Pages;
+        var pages = SiteBuilder.Build(content, Content.Create, library, TestSite.Accuracy, withDrafts: true).Pages;
 
         var places = pages
             .SelectMany(page => Regex.Matches(page.Value, " id=\"([^\"]+)\"")
                 .Select(id => $"{page.Key}#{id.Groups[1].Value}"))
             .Concat(pages.Keys)
-            .Concat(TextPages.Write(library).Keys)
+            .Concat(TextPages.Write(library, TestSite.Accuracy).Keys)
             .ToHashSet();
         var links = pages
             .SelectMany(page => Regex.Matches(page.Value, "(?:href|src)=\"([^\"]*)\"")
@@ -345,10 +346,13 @@ public class PageTests
         Assert.All(LibraryWords.Tasks, task => Assert.Contains(task.Task, home));
     }
 
-    /// <summary>Whether a link leads to an asset, or to a file on GitHub that is here too.</summary>
+    /// <summary>
+    /// Whether a link leads to an asset, to a file on GitHub that is here too, or to the commit that is measured.
+    /// </summary>
     private static bool IsFile(string link)
     {
         const string gitHub = "https://github.com/covary-dotnet/";
+        if (link == $"{gitHub}Covary/commit/{TestSite.Accuracy.Version.Commit}") return true;
         if (link.StartsWith(gitHub))
         {
             var path = Regex.Replace(link, $"^{gitHub}Covary($|/(blob|tree)/main)", "");

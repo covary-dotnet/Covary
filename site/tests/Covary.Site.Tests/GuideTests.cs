@@ -47,7 +47,7 @@ public class GuideTests
     [Fact]
     public void Write_ForAGuide_HasItsTextWithWholeAddresses()
     {
-        var pages = TextPages.Write(TestSite.Library);
+        var pages = TextPages.Write(TestSite.Library, TestSite.Accuracy);
 
         Assert.Contains("](https://covary.org/guide/line.svg)", pages["/guide/fit-data/index.md"]);
         Assert.Contains("](https://covary.org/guide/fit-data/index.md)", pages["/guide/solve-equations/index.md"]);

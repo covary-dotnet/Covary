@@ -119,7 +119,8 @@ public sealed class Butterworth
     /// </para>
     /// </remarks>
     /// <param name="samples">
-    /// Taken at equal intervals, for at least a period of the cutoff. A high order needs more.
+    /// Taken at equal intervals, for at least a period of the cutoff. A high order needs more, and so does a cutoff
+    /// just below half the sample rate.
     /// </param>
     public double[] FilterBothWays(ReadOnlySpan<double> samples)
     {

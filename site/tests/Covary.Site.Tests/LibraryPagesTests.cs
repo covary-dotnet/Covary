@@ -80,7 +80,12 @@ public class LibraryPagesTests
         var files = new[] { ("Index.md", "# Learn maths"), ("Learn/Dice.md", "# Dice\n\nPLACEHOLDER") };
         var content = new ContentFolder(files.Select(file => new MarkdownFile(file.Item1, file.Item2)));
         var site = SiteBuilder.Build(
-            content, TestSite.Compile(files), TestSite.Library, withDrafts: false, withLessons: false);
+            content,
+            TestSite.Compile(files),
+            TestSite.Library,
+            TestSite.Accuracy,
+            withDrafts: false,
+            withLessons: false);
 
         Assert.Empty(site.Mistakes);
         Assert.DoesNotContain(site.Pages.Keys, address => address is "/learn/" or "/dice/");

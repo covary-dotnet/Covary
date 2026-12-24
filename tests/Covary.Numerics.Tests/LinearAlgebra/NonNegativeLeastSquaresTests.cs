@@ -21,6 +21,19 @@ public class NonNegativeLeastSquaresTests
         Assert.Equal(0, x[1]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2000)] // years
+    [InlineData(1.7e9)] // seconds since 1970
+    public void SolveClosest_ForALineFarFromZero_FindsItsIntercept(double start)
+    {
+        // y = 5 + x, in whole numbers, so nothing is rounded before. The 5 is a tiny part of y
+        var a = Matrix<double>.Create(20, 2, (i, j) => j == 0 ? 1 : start + i);
+        double[] y = [.. Enumerable.Range(0, 20).Select(i => start + i + 5)];
+
+        AssertClose([5, 1], NonNegativeLeastSquares.SolveClosest(a, y), 1e-6);
+    }
+
     [Fact]
     public void SolveClosest_OfAMixture_FindsHowMuchOfEachDye()
     {
@@ -212,44 +225,22 @@ public class NonNegativeLeastSquaresTests
 
     /// <summary>
     /// Tries every set of columns that may be above 0, in exact fractions, and gives the one that meets the conditions
-    /// for the lowest point. Null if some columns are dependent. The entries have to be whole.
+    /// for the lowest point. Null if some columns are dependent.
     /// </summary>
     private static double[]? ExactAnswer(Matrix<double> a, Vector<double> b)
     {
-        // the normal equations are A^T * A * x = A^T * b. In fractions nothing is lost by squaring A
         int[] all = [.. Enumerable.Range(0, a.Columns)];
-        Fraction Product(Vector<double> v, Vector<double> w) =>
-            Enumerable.Range(0, v.Length).Aggregate((Fraction)0, (sum, i) => sum + (Fraction)(long)v[i] * (long)w[i]);
-        Fraction[][] square = [.. all.Select(i => all.Select(j => Product(a.Column(i), a.Column(j))).ToArray())];
-        Fraction[] target = [.. all.Select(i => Product(a.Column(i), b))];
-        if (Solve(all) is null) return null;
+        var equations = new NormalEquations(a, b);
+        if (equations.Solve() is null) return null;
 
         for (var set = 0; ; set++)
         {
             int[] free = [.. all.Where(j => (set >> j & 1) == 1)];
-            var x = Solve(free)!;
-            Fraction Slope(int i) => all.Aggregate(target[i], (rest, j) => rest - square[i][j] * x[j]);
+            var x = equations.Solve(free)!;
+            Fraction Slope(int i) =>
+                all.Aggregate(equations.Target[i], (rest, j) => rest - equations.Square[i][j] * x[j]);
             if (all.All(j => free.Contains(j) ? x[j] > 0 : Slope(j) <= 0))
                 return [.. x.Select(value => value.ToDouble())];
-        }
-
-        // Gauss-Jordan elimination, on the rows and columns of the free ones
-        Fraction[]? Solve(int[] free)
-        {
-            Fraction[][] rows = [.. square.Select(row => row.ToArray())];
-            Fraction[] right = [.. target];
-            foreach (var p in free)
-            {
-                if (rows[p][p] == 0) return null;
-                foreach (var i in free.Where(i => i != p))
-                {
-                    var factor = rows[i][p] / rows[p][p];
-                    foreach (var j in free) rows[i][j] -= factor * rows[p][j];
-                    right[i] -= factor * right[p];
-                }
-            }
-
-            return [.. all.Select(j => free.Contains(j) ? right[j] / rows[j][j] : 0)];
         }
     }
 }

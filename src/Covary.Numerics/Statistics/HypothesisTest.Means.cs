@@ -19,7 +19,9 @@ public static partial class HypothesisTest
     /// <c>NullDistribution.ProbabilityAbove(Statistic)</c> if you predicted a positive $t$, or
     /// <c>NullDistribution.CumulativeProbability(Statistic)</c> for a negative one.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult<StudentT> OneSampleT(ReadOnlySpan<double> values, double mean)
     {
         CheckFinite(mean, nameof(mean));
@@ -45,7 +47,10 @@ public static partial class HypothesisTest
     /// Assumes that the differences have a normal distribution. The values themselves can have any. For how large the
     /// mean difference is, give the differences to <see cref="ConfidenceInterval.ForMean"/>.
     /// </remarks>
-    /// <exception cref="CalculationException">Every pair has the same difference.</exception>
+    /// <exception cref="CalculationException">
+    /// Every pair has the same difference: the differences have a standard deviation of at most 1e-15 of the largest
+    /// value, or of the mean difference.
+    /// </exception>
     public static HypothesisTestResult<StudentT> PairedT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckPairs(first, second);
@@ -70,7 +75,9 @@ public static partial class HypothesisTest
     /// </summary>
     /// <returns>$t$, which is the first mean minus the second in standard errors, and a two-sided p-value.</returns>
     /// <remarks>For how large the difference is, see <see cref="ConfidenceInterval.ForDifferenceOfMeans"/>.</remarks>
-    /// <exception cref="CalculationException">Neither group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group.
+    /// </exception>
     public static HypothesisTestResult<StudentT> WelchT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckGroups(first, second);
@@ -89,7 +96,9 @@ public static partial class HypothesisTest
     /// If the smaller group varies more, the p-value is small too often: for 20 values of standard deviation 1 and 10
     /// of 3, it is 0.05 or less in about 15% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">Neither group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group.
+    /// </exception>
     public static HypothesisTestResult<StudentT> PooledT(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
     {
         CheckGroups(first, second);
@@ -117,7 +126,9 @@ public static partial class HypothesisTest
     /// for small groups of very different sizes. With many small groups the p-value is small a little too often: for 10
     /// groups of 5 it is 0.05 or less in about 8% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">A group does not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// A group does not vary: its standard deviation is at most 1e-15 of its mean.
+    /// </exception>
     public static HypothesisTestResult<FisherF> WelchAnova(ReadOnlySpan<double[]> groups)
     {
         CheckSeveralGroups(groups, fewest: 2);
@@ -165,7 +176,9 @@ public static partial class HypothesisTest
     /// often: for groups of 20, 20 and 10 with standard deviations of 1, 1 and 3, it is 0.05 or less in about 17% of
     /// samples. Assumes normal distributions, but other shapes matter little.
     /// </remarks>
-    /// <exception cref="CalculationException">No group varies.</exception>
+    /// <exception cref="CalculationException">
+    /// No group varies: the standard deviation within them is at most 1e-15 of the largest value.
+    /// </exception>
     public static HypothesisTestResult<FisherF> OneWayAnova(ReadOnlySpan<double[]> groups)
     {
         CheckSeveralGroups(groups, fewest: 2);
@@ -205,7 +218,9 @@ public static partial class HypothesisTest
     /// </returns>
     /// <remarks>
     /// To compare only the means, use <see cref="WelchT"/>. If the means are equal but the variances are not, this
-    /// p-value can be small too often, as for <see cref="PooledT"/>.
+    /// p-value can be small too often, as for <see cref="PooledT"/>. If all values are whole numbers up to $2^{53}$,
+    /// such as microseconds since 1970, differences are compared exactly. If not, they count as equal within 1e-14 of
+    /// the largest value. For seconds since 1970 that is 2e-5, so give microseconds as whole numbers.
     /// </remarks>
     public static HypothesisTestResult Permutation(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, Random random, int shuffles = 9_999)
@@ -214,24 +229,45 @@ public static partial class HypothesisTest
         CheckValues(second, nameof(second));
         ArgumentOutOfRangeException.ThrowIfLessThan(shuffles, 1);
 
-        var observed = first.Mean() - second.Mean();
-
-        // 0.1 + 0.2 + 0.3 and 0.3 + 0.2 + 0.1 differ in the last digit, so equal differences may not look equal
-        // each value is rounded by about 1e-16 of its size, and 1e-14 leaves room for many of them to add up
+        // 0.1 + 0.2 + 0.3 and 0.3 + 0.2 + 0.1 differ in the last digit, so count in whole units, which add up exactly
+        // the largest value is 2^60 to 2^61 of them. If every value is 0, any exponent leaves them 0
         double[] pooled = [.. first, .. second];
-        var rounding = 1e-14 * pooled.Max(value => Math.Abs(value));
+        var largest = pooled.Max(value => Math.Abs(value));
+        var exponent = 60 - Math.ILogB(largest);
+        long[] units = [.. pooled.Select(value => (long)Math.Round(Math.ScaleB(value, exponent)))];
+
+        // 0.1 + 0.2 is not quite 0.3, and 72.3 - 70.1 is off by more than 2.2 is, as the larger numbers round more
+        // 1e-14 of the largest value leaves room for both. Whole numbers up to 2^53 do not round
+        var isExact = pooled.All(value => double.IsInteger(value) && Math.Abs(value) <= 1L << 53);
+        var rounding = isExact ? 0 : 1e-14 * Math.ScaleB(largest, exponent);
+
+        // mean1 - mean2 = sum1 / n1 - (total - sum1) / n2 = (n * sum1 - n1 * total) / (n1 * n2)
+        // the last division is the same for every split, so leave it out until the end
+        var split = first.Length;
+        var divisor = (double)split * second.Length;
+        var total = Sum(units);
+        Int128 Difference() => units.Length * Sum(units.AsSpan(0, split)) - split * total;
+
+        var observed = Difference();
+        var smallestTie = Int128.Abs(observed) - (Int128)(rounding * divisor);
 
         // under the null hypothesis, every way to split the values between the groups was equally likely
-        var split = first.Length;
         var pValue = ShareAsExtreme(shuffles, () =>
         {
-            random.Shuffle(pooled);
-            var difference = pooled.AsSpan(0, split).Mean() - pooled.AsSpan(split).Mean();
+            random.Shuffle(units);
 
-            return Math.Abs(difference) >= Math.Abs(observed) - rounding;
+            return Int128.Abs(Difference()) >= smallestTie;
         });
 
-        return new HypothesisTestResult(observed, pValue);
+        return new HypothesisTestResult(Math.ScaleB((double)observed / divisor, -exponent), pValue);
+    }
+
+    private static Int128 Sum(ReadOnlySpan<long> values)
+    {
+        Int128 sum = 0;
+        foreach (var value in values) sum += value;
+
+        return sum;
     }
 
     /// <summary>The mean of the first group minus that of the second, right also where both are large.</summary>
@@ -245,12 +281,16 @@ public static partial class HypothesisTest
     }
 
     /// <summary>How far the mean of the values is above the origin, to the last digit if it is close.</summary>
-    private static double MeanFrom(double origin, ReadOnlySpan<double> values)
-    {
-        var moved = new double[values.Length];
-        for (var i = 0; i < moved.Length; i++) moved[i] = values[i] - origin;
+    private static double MeanFrom(double origin, ReadOnlySpan<double> values) =>
+        DistancesFrom(origin, values).Mean();
 
-        return moved.Mean();
+    /// <summary>How far each value is above the origin, which is exact if they are close.</summary>
+    private static double[] DistancesFrom(double origin, ReadOnlySpan<double> values)
+    {
+        var distances = new double[values.Length];
+        for (var i = 0; i < distances.Length; i++) distances[i] = values[i] - origin;
+
+        return distances;
     }
 
     /// <summary>The standard error of the difference between two means, and its degrees of freedom.</summary>
