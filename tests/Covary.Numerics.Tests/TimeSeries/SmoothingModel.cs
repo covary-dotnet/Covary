@@ -113,8 +113,8 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
         var seasons = period > 1 ? shares : [0];
         var grid = new Dictionary<(int, int, int), double>();
         for (var i = 0; i < levels.Length; i++)
-        for (var j = 0; j < trends.Length; j++)
-        for (var k = 0; k < seasons.Length; k++) grid[(i, j, k)] = CostAt([levels[i], trends[j], seasons[k]]);
+            for (var j = 0; j < trends.Length; j++)
+                for (var k = 0; k < seasons.Length; k++) grid[(i, j, k)] = CostAt([levels[i], trends[j], seasons[k]]);
 
         var lowest = grid.Where(point =>
         {
