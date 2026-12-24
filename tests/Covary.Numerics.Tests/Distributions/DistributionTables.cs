@@ -4,7 +4,7 @@ namespace Covary.Numerics.Tests.Distributions;
 
 /// <summary>What a distribution should say at some points, and its quantiles for some probabilities.</summary>
 /// <param name="Distribution">One from the library.</param>
-/// <param name="Accuracy">The relative error that its remarks allow, or more if a line above it says why.</param>
+/// <param name="Accuracy">The relative error that is allowed, from its remarks unless a line above says more.</param>
 /// <param name="Points">At x, the log of the density, or of the probability of a whole number.</param>
 /// <param name="Quantiles">The x with this probability below it.</param>
 internal record DistributionTable(
@@ -25,6 +25,9 @@ internal static class DistributionTables
 {
     // most of the remarks say that about 12 digits are right
     private const double Usual = 2e-12;
+
+    // and those of Cauchy and Triangular about 15, as their formulas are short
+    private const double Exact = 1e-14;
 
     private const double LastBelowOne = 1 - 1.1102230246251565e-16;
 
@@ -88,7 +91,7 @@ internal static class DistributionTables
                 (6.999999999, -2.1972245773362196, 0.9999999998888889, 1.1111112030448567e-10)
             ],
             [(1e-300, -2), (1e-20, -2), (0.3, 0.7), (1 - 1e-10, 6.9999999991), (LastBelowOne, 6.999999999999999)]),
-        new(new Triangular(2, 3, 8), Usual,
+        new(new Triangular(2, 3, 8), Exact,
             [
                 (2.00002, -11.918390573071841, 6.666666666754016e-11, 0.9999999999333333),
                 (3.4, -1.1819938976071607, 0.29466666666666663, 0.7053333333333334),
@@ -96,7 +99,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 2), (1e-20, 2.000000000244949), (0.3, 3.41742430504416), (1 - 1e-10, 7.999945227741984),
              (LastBelowOne, 7.999999942288051)]),
-        new(new Triangular(0, 0, 1), Usual,
+        new(new Triangular(0, 0, 1), Exact,
             [
                 (5e-301, 0.6931471805599453, 1e-300, 1),
                 (1e-300, 0.6931471805599453, 2e-300, 1),
@@ -227,8 +230,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 0.06802909367983954), (1e-20, 0.666154671284579), (0.3, 0.873756624453199),
              (1 - 1e-10, 0.9636672171068529), (LastBelowOne, 0.9765792096645228)]),
-        // its remarks promise 11 digits for a million
-        new(new Beta(1e6, 10), 1e-11,
+        new(new Beta(1e6, 10), Usual,
             [
                 (0.999263, -676.8339616331448, 1.1474926370971224e-300, 1),
                 (0.999955, -9.7272770436597, 7.405670612763563e-11, 0.9999999999259432),
@@ -237,7 +239,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 0.9992628608263555), (1e-20, 0.9999281497884177), (0.3, 0.9999886128435397),
              (1 - 1e-10, 0.9999995272801423), (LastBelowOne, 0.9999998838284064)]),
-        // its remarks promise 9 digits here, because x is rounded
+        // its remarks promise 11 digits for a million and 7 for 1e16, because x is rounded. This is halfway
         new(new Beta(1e10, 1e10), 1e-9,
             [
                 (0.499869, -674.8063157886764, 8.21606039055084e-301, 1),
@@ -276,8 +278,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 7.821701132771986e-201), (1e-20, 3.630512063773181e-14), (0.3, 0.48109953156661533),
              (1 - 1e-10, 104.6294710345902), (LastBelowOne, 606.3895268443613)]),
-        // its remarks promise 11 digits for a million
-        new(new FisherF(1e6, 1e6), 1e-11,
+        new(new FisherF(1e6, 1e6), Usual,
             [
                 (0.9286, -680.4024858409258, 1.6033993286413008e-300, 1),
                 (0.987, -16.094029507455065, 3.023024228001656e-11, 0.9999999999697697),
@@ -441,7 +442,7 @@ internal static class DistributionTables
             ],
             [(1e-300, 930.9224472101786), (1e-20, 995.3948298140119), (0.3, 999.9152702139613),
              (1 - 1e-10, 1002.30258508471), (LastBelowOne, 1003.6736800569677)]),
-        new(new Cauchy(0, 1), Usual,
+        new(new Cauchy(0, 1), Exact,
             [
                 (-3e299, -1380.287840073625, 1.0610329539459688e-300, 1),
                 (-3e9, -44.78848613707844, 1.0610329539459689e-10, 0.9999999998938967),
@@ -550,8 +551,7 @@ internal static class DistributionTables
                 (317066, -693.2703725002178, 1, 9.897844919845517e-301)
             ],
             [(1e-300, 283117), (1e-20, 295761), (0.3, 299760), (1 - 1e-10, 302918)]),
-        // its remarks promise 10 digits for a billion trials
-        new(new Binomial(2_000_000_000, 0.5), 1e-10,
+        new(new Binomial(2_000_000_000, 0.5), Usual,
             [
                 (999171602, -697.1773224107216, 1.0011772176093923e-300, 1),
                 (999857756, -31.167353455637674, 1.0001184187319479e-10, 0.9999999998999881),
@@ -611,7 +611,8 @@ internal static class DistributionTables
                 (941, -691.3346313484105, 1, 5.70510131265178e-301)
             ],
             [(1e-300, 0), (1e-20, 0), (0.3, 0), (1 - 1e-10, 0)]),
-        new(NegativeBinomial.CountingFailures(1e6, 0.999), Usual,
+        // its far end multiplies a log of 7 by 2384, and the last digit of that log is 9e-16
+        new(NegativeBinomial.CountingFailures(1e6, 0.999), 5e-12,
             [
                 (93, -689.7927019670229, 2.9456119593232234e-300, 1),
                 (806, -24.609831050321468, 1.0330989045907876e-10, 0.9999999998966901),
@@ -659,7 +660,8 @@ internal static class DistributionTables
                 (210, -688.7768899540257, 1, 1.0642052197462463e-301)
             ],
             [(1e-300, 0), (1e-20, 0), (0.3, 2), (1 - 1e-10, 19)]),
-        new(new Poisson(1000), Usual,
+        // its far end multiplies a log of 7 by 2384, and the last digit of that log is 9e-16
+        new(new Poisson(1000), 5e-12,
             [
                 (93, -689.2966462515898, 4.8374208971118765e-300, 1),
                 (806, -24.433825396425043, 1.2358159706624162e-10, 0.9999999998764184),
