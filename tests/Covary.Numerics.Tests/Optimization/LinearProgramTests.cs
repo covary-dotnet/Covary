@@ -232,11 +232,14 @@ public class LinearProgramTests
             Assert.StartsWith(message, Assert.ThrowsAny<ArgumentException>(solve).Message);
     }
 
-    [Fact]
-    public void Minimize_WhenProgramsAreRandom_AgreesWithTryingEveryCornerInFractions()
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e4)]
+    [InlineData(1e8)]
+    public void Minimize_WhenProgramsAreRandom_AgreesWithTryingEveryCornerInFractions(double large)
     {
         var random = new Random(1);
-        for (var trial = 0; trial < 1000; trial++)
+        for (var trial = 0; trial < 400; trial++)
         {
             // small whole numbers, so that many limits meet in one corner and many programs have no answer
             var costs = Row();
@@ -250,32 +253,76 @@ public class LinearProgramTests
                 })
                 .ToArray();
 
-            var expected = LowestAtACorner(costs, constraints);
+            var expected = LowestAtACorner(costs, constraints, upper: 5);
+            AssertSolves(expected, costs, constraints, upper: 5);
 
-            if (expected is null)
-            {
-                var error = Assert.Throws<CalculationException>(
-                    () => LinearProgram.Minimize(costs, constraints, lower: [0, 0], upper: [5, 5]));
-                Assert.StartsWith("These cannot all be true", error.Message);
-                continue;
-            }
-
-            var result = LinearProgram.Minimize(costs, constraints, lower: [0, 0], upper: [5, 5]);
-            Assert.Equal(expected.Value.ToDouble(), result.Value, 1e-12);
-            Assert.All(result.Position.AsSpan().ToArray(), x => Assert.InRange(x, 0, 5));
+            // without upper limits, the value has no end if it is lower with more room. No corner is as far as 1e14
+            expected = LowestAtACorner(costs, constraints, upper: 100_000_000_000_000);
+            var isEndless = expected != LowestAtACorner(costs, constraints, upper: 200_000_000_000_000);
+            if (isEndless) AssertFails("The value can fall without end", costs, constraints, upper: Infinity);
+            else AssertSolves(expected, costs, constraints, upper: Infinity);
         }
 
-        double[] Row() => [random.Next(-3, 4), random.Next(-3, 4)];
+        double[] Row() => [Factor(), Factor()];
+        double Factor() => random.Next(-3, 4) * (large > 1 && random.Next(2) == 0 ? large : 1);
+    }
+
+    [Fact]
+    public void Minimize_WhenConstraintsAreNearlyParallel_AgreesWithTryingEveryCornerInFractions()
+    {
+        // each row is a few times the first, and then up to 1 beside it. Every limit is met at x, or missed by 1
+        var random = new Random(1);
+        for (var trial = 0; trial < 400; trial++)
+        {
+            double[] first = [random.Next(-999, 1000), random.Next(-999, 1000)];
+            double[] x = [random.Next(0, 6), random.Next(0, 6)];
+            var constraints = Enumerable.Range(0, random.Next(2, 6))
+                .Select(_ => random.Next(-3, 4))
+                .Select(times => (double[])[.. first.Select(factor => times * factor + random.Next(-1, 2))])
+                .Select(row => (Row: row, Limit: row[0] * x[0] + row[1] * x[1] + random.Next(-1, 2)))
+                .Select(c => random.Next(3) switch
+                {
+                    0 => AtMost(c.Row, c.Limit),
+                    1 => AtLeast(c.Row, c.Limit),
+                    _ => Exactly(c.Row, c.Limit)
+                })
+                .ToArray();
+            double[] costs = [random.Next(-3, 4), random.Next(-3, 4)];
+
+            AssertSolves(LowestAtACorner(costs, constraints, upper: 5), costs, constraints, upper: 5);
+        }
+    }
+
+    private static void AssertSolves(
+        Fraction? expected, double[] costs, LinearConstraint[] constraints, double upper)
+    {
+        if (expected is null)
+        {
+            AssertFails("These cannot all be true", costs, constraints, upper);
+            return;
+        }
+
+        var result = LinearProgram.Minimize(costs, constraints, lower: [0, 0], [upper, upper]);
+        var value = expected.Value.ToDouble();
+        Assert.Equal(value, result.Value, 1e-12 * (1 + Math.Abs(value)));
+        Assert.All(result.Position.AsSpan().ToArray(), x => Assert.InRange(x, 0, upper));
+    }
+
+    private static void AssertFails(string reason, double[] costs, LinearConstraint[] constraints, double upper)
+    {
+        var error = Assert.Throws<CalculationException>(
+            () => LinearProgram.Minimize(costs, constraints, lower: [0, 0], [upper, upper]));
+        Assert.StartsWith(reason, error.Message);
     }
 
     /// <summary>
-    /// The lowest value of two inputs from 0 to 5, or null if no point keeps every limit. The lowest value is always at
-    /// a corner, where two limits meet.
+    /// The lowest value of two inputs from 0 to upper, or null if no point keeps every limit. The lowest value is
+    /// always at a corner, where two limits meet.
     /// </summary>
-    private static Fraction? LowestAtACorner(double[] costs, LinearConstraint[] constraints)
+    private static Fraction? LowestAtACorner(double[] costs, LinearConstraint[] constraints, long upper)
     {
         // each limit is a * x + b * y <= c
-        List<(long A, long B, long C)> limits = [(-1, 0, 0), (0, -1, 0), (1, 0, 5), (0, 1, 5)];
+        List<(long A, long B, long C)> limits = [(-1, 0, 0), (0, -1, 0), (1, 0, upper), (0, 1, upper)];
         foreach (var constraint in constraints)
         {
             var (a, b) = ((long)constraint.Factors[0], (long)constraint.Factors[1]);
@@ -288,11 +335,11 @@ public class LinearProgramTests
         {
             foreach (var q in limits)
             {
-                var determinant = p.A * q.B - p.B * q.A;
+                var determinant = (Fraction)p.A * q.B - (Fraction)p.B * q.A;
                 if (determinant == 0) continue;
 
-                var x = new Fraction(p.C * q.B - p.B * q.C, determinant);
-                var y = new Fraction(p.A * q.C - p.C * q.A, determinant);
+                var x = ((Fraction)p.C * q.B - (Fraction)p.B * q.C) / determinant;
+                var y = ((Fraction)p.A * q.C - (Fraction)p.C * q.A) / determinant;
                 if (limits.Any(limit => (Fraction)limit.A * x + (Fraction)limit.B * y > limit.C)) continue;
 
                 var value = (Fraction)(long)costs[0] * x + (Fraction)(long)costs[1] * y;
