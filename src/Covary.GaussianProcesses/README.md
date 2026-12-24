@@ -2,6 +2,8 @@
 
 Gaussian process regression for .NET 10 and 11.
 
+See [how accurate the answers are](https://covary.org/library/accuracy/), measured against calculations with many more digits.
+
 ```csharp
 using Covary.GaussianProcesses;
 using Covary.GaussianProcesses.Kernels;
