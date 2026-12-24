@@ -162,14 +162,14 @@ internal sealed record KnownProgram(
     public Matrix<double> HessianMatrix => Matrix<double>.From(Hessian);
 
     /// <summary>
-    /// Another point can be as low, so this compares the values, to 1e-9 of their terms. The last digits of a large
-    /// input can also move the others, and that costs up to their slopes.
+    /// Another point can be as low, so this compares the values, to 1e-11 of their terms. The last digits of a large
+    /// input can also move the others, and that costs up to their slopes c + H x, here or there.
     /// </summary>
     public bool IsLowest(double[] found)
     {
-        var steepest = Hessian
-            .Select((row, i) => Math.Abs(Costs[i]) + row.Zip(Lowest, (h, x) => Math.Abs(h * x)).Sum()).Max();
-        var allowed = 1e-9 * Math.Max(SizeAt(found), SizeAt(Lowest)) + 1e-14 * Lowest.Max(Math.Abs) * steepest;
+        var steepest = Hessian.SelectMany((row, i) =>
+            new[] { Math.Abs(Costs[i] + Dot(row, Lowest)), Math.Abs(Costs[i] + Dot(row, found)) }).Max();
+        var allowed = 1e-11 * Math.Max(SizeAt(found), SizeAt(Lowest)) + 1e-14 * Lowest.Max(Math.Abs) * steepest;
 
         return IsInside(found, within: 1e-12) && Above(found) <= allowed;
     }

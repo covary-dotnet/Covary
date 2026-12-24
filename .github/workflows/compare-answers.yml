@@ -1,16 +1,17 @@
-# Asks main and the branch the same questions, and keeps what changed in a file.
-#
-# This runs the code of the pull request, which can come from anybody, so it may only read. comment-on-answers.yml
-# writes the comment. It may write, so it runs none of that code. In one workflow, a stranger could write here too.
+# Asks main and the branch the same questions, and shows what changed on the page of the run and in a comment.
+# It informs, and never holds up a merge.
 name: Compare answers
 
 on:
   pull_request:
     branches: [main]
-    paths: ['src/**']
+    paths:
+      - 'src/Covary.Numerics/**'
+      - 'benchmarks/Covary.Answers/**'
+      - 'benchmarks/CompareAnswers.cs'
+      - '.github/workflows/compare-answers.yml'
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: compare-answers-${{ github.event.pull_request.number }}
@@ -19,7 +20,9 @@ concurrency:
 jobs:
   compare:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -28,12 +31,47 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '10.0.x'
-      - run: dotnet run benchmarks/CompareAnswers.cs
-        continue-on-error: true # it informs, and must not hold up a merge
-        timeout-minutes: 10
+      - run: |
+          mkdir -p benchmarks/bin/answers
+          timeout 600 dotnet run benchmarks/CompareAnswers.cs ||
+            echo 'The answers could not be compared. The log of the run says why.' > benchmarks/bin/answers/comment.md
+          cat benchmarks/bin/answers/comment.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: answers
           path: |
-            benchmarks/bin/answers/changes.json
+            benchmarks/bin/answers/comment.md
             benchmarks/bin/answers/changes.txt
+
+  # This may write, so it runs nothing from the branch. Only somebody who may push here gets this far: GitHub never lets
+  # a run from a fork or from Dependabot write, so those have the page of the run alone
+  comment:
+    needs: compare
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: answers
+      - name: Write the comment, or change the one from the last push
+        shell: bash # which fails if any part of a pipe does, so an unread list of comments is not an empty one
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL_REQUEST: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}
+          COMMENTS: repos/${{ github.repository }}/issues/comments
+          SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf '<!-- answers -->\n%s\n\nFor %s, from [this run](%s).\n' "$(cat comment.md)" "$SHA" "$RUN_URL" > body.md
+          id=$(gh api --paginate "$PULL_REQUEST/comments" --jq '.[]
+            | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- answers -->"))) | .id' | tail -n 1)
+          if [ -n "$id" ]; then
+            gh api --silent --method PATCH "$COMMENTS/$id" -F body=@body.md
+          else
+            gh api --silent --method POST "$PULL_REQUEST/comments" -F body=@body.md
+          fi

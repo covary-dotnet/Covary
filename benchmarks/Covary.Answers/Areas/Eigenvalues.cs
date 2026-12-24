@@ -27,9 +27,8 @@ internal sealed class Eigenvalues : IArea
             }
 
             // rounding moves two equal values by about its root
-            yield return Ask(
-                new { a = unit * a }, q => Sorted(Eigen.Factorize(q.a)),
-                known: values.Select(value => value * unit).ToArray(), within: 1e-4,
+            yield return Values(
+                unit * a, values.Select(value => value * unit).ToArray(),
                 isRight: found => found.Zip(values).All(pair => Math.Abs(pair.First / unit - pair.Second) < 1e-3));
         }
 
@@ -45,25 +44,26 @@ internal sealed class Eigenvalues : IArea
                 n, n, (i, j) => i == j || j == i + 1 ? unit : i == j + 1 ? below * unit : 0);
             double[] known = [.. Enumerable.Range(1, n)
                 .Select(k => unit * (1 + 2 * Math.Sqrt(below) * Math.Cos(k * Math.PI / (n + 1)))).Order()];
-            yield return Ask(new { a }, q => Sorted(Eigen.Factorize(q.a)), known);
-            if (below == 1) yield return Ask(new { a }, q => Sorted(SymmetricEigen<double>.Factorize(q.a)), known);
+            yield return Values(a, known);
+            if (below < 1) continue;
+            yield return Ask(
+                new { a }, q => SymmetricEigen<double>.Factorize(q.a).Values.ToArray().Order().ToArray(), known);
         }
 
         // a block that is tiny beside the others, and a column of 0 or of rounding
         foreach (var size in new[] { 1, 1e-5, 1e-10, 1e-20, 0 })
         {
-            yield return Ask(
-                new { a = Matrix<double>.From([[1, 0, 0], [0, size, size], [0, 0, 2 * size]]) },
-                q => Sorted(Eigen.Factorize(q.a)), known: new[] { size, 2 * size, 1 }.Order().ToArray());
-            yield return Ask(
-                new { a = Matrix<double>.From([[1, 2, 0], [3, 4, 0], [1, 1, size * (0.1 + 0.2 - 0.3)]]) },
-                q => Sorted(Eigen.Factorize(q.a)));
+            yield return Values(
+                Matrix<double>.From([[1, 0, 0], [0, size, size], [0, 0, 2 * size]]),
+                new[] { size, 2 * size, 1 }.Order().ToArray());
+            yield return Values(Matrix<double>.From([[1, 2, 0], [3, 4, 0], [1, 1, size * (0.1 + 0.2 - 0.3)]]));
         }
     }
 
     /// <summary>The real parts, because all of these values are real.</summary>
-    private static double[] Sorted(Eigen eigen) =>
-        [.. eigen.Values.ToArray().Select(value => value.Real).Order()];
-
-    private static double[] Sorted(SymmetricEigen<double> eigen) => [.. eigen.Values.ToArray().Order()];
+    private static Question Values(
+        Matrix<double> a, double[]? known = null, Func<double[], bool>? isRight = null) => Ask(
+            new { a },
+            q => Eigen.Factorize(q.a).Values.ToArray().Select(value => value.Real).Order().ToArray(),
+            known, isRight: isRight);
 }

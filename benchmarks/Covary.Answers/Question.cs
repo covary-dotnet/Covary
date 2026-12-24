@@ -1,6 +1,7 @@
 using Complex = System.Numerics.Complex;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Covary.Numerics;
 using Covary.Numerics.LinearAlgebra;
 
 namespace Covary.Answers;
@@ -12,7 +13,6 @@ internal sealed class Question
     public const string NoAnswer = "no answer";
 
     private readonly string _inputs;
-    private readonly string _code;
     private readonly Func<double[]> _call;
     private readonly Func<double[], bool>? _isRight;
     private readonly string _known;
@@ -21,12 +21,15 @@ internal sealed class Question
     private Question(
         string inputs, string code, Func<double[]> call, Func<double[], bool>? isRight, string known, double within)
     {
-        (_inputs, _code, _call, _isRight, _known, _within) = (inputs, code, call, isRight, known, within);
+        (_inputs, Code, _call, _isRight, _known, _within) = (inputs, code, call, isRight, known, within);
     }
+
+    /// <summary>The call with its inputs, on one line, which can be pasted into a test.</summary>
+    public string Code { get; }
 
     /// <summary>
     /// Asks <paramref name="call"/> with the given inputs, such as <c>Ask(new { x = 2.0 }, q => Math.Sqrt(q.x))</c>.
-    /// The table then shows <c>Math.Sqrt(2)</c>, which can be pasted into a test.
+    /// The table then shows <c>Math.Sqrt(2)</c>.
     /// </summary>
     /// <param name="known">The right answer, <see cref="NoAnswer"/>, or null if nobody knows it.</param>
     /// <param name="within">The error that is allowed, as a share of each number.</param>
@@ -57,20 +60,21 @@ internal sealed class Question
     public Answer Answer(string area)
     {
         double[] numbers = [];
-        string? error = null;
+        Exception? error = null;
         try
         {
             numbers = _call();
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not NotSupportedException) // which Numbers throws
         {
-            error = $"{exception.GetType().Name}: {exception.Message}";
+            error = exception;
         }
 
-        bool? isRight = _known == NoAnswer ? error is not null
+        bool? isRight = _known == NoAnswer ? error is CalculationException
             : _isRight is null ? null
             : error is null && _isRight(numbers);
-        return new Answer(area, _inputs, _code, numbers, error, isRight, _known, _within);
+        var message = error is null ? null : $"{error.GetType().Name}: {error.Message}";
+        return new Answer(area, _inputs, numbers, message, isRight, _known, _within);
     }
 
     /// <summary>Beside 1e10 a small number keeps only about six decimals, so a share alone is too strict.</summary>

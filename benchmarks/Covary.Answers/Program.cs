@@ -1,4 +1,4 @@
-// Asks this version of Covary every question of Areas/ and writes one answer on each line of a file.
+// Asks this version of Covary every question of Areas/ and writes each to a file, with its answer on the next line.
 // benchmarks/CompareAnswers.cs runs it once with main and once with the branch
 using System.Globalization;
 using System.Text.Json;
@@ -16,6 +16,7 @@ foreach (var type in areas.OrderBy(type => type.Name, StringComparer.Ordinal))
     var area = (IArea)Activator.CreateInstance(type)!;
     foreach (var question in area.Questions())
     {
+        file.WriteLine(question.Code);
         file.WriteLine(JsonSerializer.Serialize(question.Answer(area.Name), options));
     }
 }

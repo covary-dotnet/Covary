@@ -19,7 +19,10 @@ internal sealed class IntegerPrograms : IArea
             Row[] rows = [.. Enumerable.Range(0, random.Next(1, 5)).Select(_ => random.Next(2) == 0
                 ? new Row(Whole(random, n, 5), long.MinValue, random.Next(-5, 40))
                 : new Row(Whole(random, n, 5), random.Next(-5, 40), long.MaxValue))];
-            yield return Smallest(Whole(random, n, 5), rows, top: 6);
+
+            // whole costs, or costs in cents, where two answers can be 0.01 apart
+            yield return i % 2 == 0 ? Smallest(Whole(random, n, 5), rows, top: 6)
+                : Smallest(Whole(random, n, 500), rows, top: 6, unit: 0.01);
         }
 
         // factors up to 1e12, and a limit on or 1 below a position
@@ -71,7 +74,7 @@ internal sealed class IntegerPrograms : IArea
             }
     }
 
-    private static Question Smallest(long[] costs, Row[] rows, int top)
+    private static Question Smallest(long[] costs, Row[] rows, int top, double unit = 1)
     {
         long? best = null;
         var x = new long[costs.Length];
@@ -87,13 +90,13 @@ internal sealed class IntegerPrograms : IArea
         return Ask(
             new
             {
-                costs = costs.Select(cost => (double)cost).ToArray(),
+                costs = costs.Select(cost => cost * unit).ToArray(),
                 rows = constraints,
                 lower = new double[costs.Length],
                 upper = costs.Select(_ => (double)top).ToArray(),
             },
             q => IntegerProgram.Minimize(q.costs, q.rows, q.lower, q.upper).Value,
-            known: best is null ? NoAnswer : (double)best);
+            known: best is null ? NoAnswer : (double)best * unit);
 
         void Try(int i)
         {

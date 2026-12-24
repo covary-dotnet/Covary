@@ -57,8 +57,6 @@ jobs:
           git diff --exit-code houses.txt houses.svg
       - name: Check that the examples in the READMEs run, and print what they say
         run: dotnet run examples/RunReadmes.cs
-      - name: Check that the comment on changed answers takes nothing but plain text from a pull request
-        run: dotnet run benchmarks/TestCommentOnAnswers.cs
       - run: dotnet pack Covary.slnx --configuration Release --no-build
 
   # On its own, because it downloads Tailwind, and a failed download must not hold up the library

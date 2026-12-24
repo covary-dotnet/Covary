@@ -5,5 +5,4 @@ namespace Covary.Answers;
 /// <param name="IsRight">Null where nobody knows the answer.</param>
 /// <param name="Within">How far apart two answers can be and still count as the same.</param>
 internal sealed record Answer(
-    string Area, string Inputs, string Question, double[] Numbers, string? Error, bool? IsRight, string Known,
-    double Within);
+    string Area, string Inputs, double[] Numbers, string? Error, bool? IsRight, string Known, double Within);

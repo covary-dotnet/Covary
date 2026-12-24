@@ -27,8 +27,16 @@ internal static class Literal
         double.NegativeInfinity => "double.NegativeInfinity",
         double.NaN => "double.NaN",
         0 when double.IsNegative(number) => "-0.0",
-        _ => number.ToString("R", CultureInfo.InvariantCulture),
+        _ => Shortest(number),
     };
+
+    // the "R" of .NET 10 leaves out the last digit of 2^-25
+    private static string Shortest(double number)
+    {
+        var text = number.ToString("R", CultureInfo.InvariantCulture);
+        return double.Parse(text, CultureInfo.InvariantCulture) == number ? text
+            : number.ToString("G17", CultureInfo.InvariantCulture);
+    }
 
     private static string Of(LinearConstraint constraint)
     {

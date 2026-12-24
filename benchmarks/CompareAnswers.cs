@@ -12,7 +12,6 @@ using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
 const string questions = "benchmarks/Covary.Answers";
-const int mostRows = 20;
 CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 var branch = Directory.GetCurrentDirectory();
 var work = Path.Combine(branch, "benchmarks/bin/answers");
@@ -21,108 +20,99 @@ Directory.CreateDirectory(work);
 
 var start = args.Length > 0 ? args[0] : Run("git", "merge-base", "origin/main", "HEAD").Trim();
 var end = args.Length > 1 ? args[1] : "HEAD";
-var notes = new List<string>();
-var before = Ask("main", start);
-var after = Ask("the branch", end);
+var missing = new List<string>();
+var main = Ask("main", start);
+var here = Ask("the branch", end);
 
-// matched by what went in, as the member can have another name
-var asked = before.Keys.Where(after.ContainsKey).ToArray();
-if (asked.Length < Math.Max(before.Count, after.Count))
+// a member with a new name makes another question of the same inputs. Match those by the inputs, if only one has them
+var pairs = main.Keys.Where(here.ContainsKey).Select(key => (Old: main[key], Now: here[key])).ToList();
+pairs.AddRange(OnlyIn(main, here).Join(
+    OnlyIn(here, main), old => (old.Area, old.Inputs), now => (now.Area, now.Inputs), (old, now) => (old, now)));
+var compared = pairs.SelectMany(pair => new[] { pair.Old, pair.Now }).ToHashSet();
+foreach (var (name, answers) in new[] { ("main", main), ("the branch", here) })
 {
-    notes.Add(
-        $"Asked on one side only: {before.Count - asked.Length} on main, {after.Count - asked.Length} on the branch");
+    var alone = answers.Values.Where(answer => !compared.Contains(answer)).GroupBy(answer => answer.Area)
+        .Select(area => $"{area.Count():N0} about {area.Key}").ToArray();
+    if (alone.Length > 0) missing.Add($"Only {name} answered {string.Join(", ", alone)}.");
 }
 
 var changes = new List<Change>();
-var (rounding, otherErrors) = (0, 0);
-foreach (var key in asked)
+var (rounding, messages) = (0, 0);
+foreach (var (old, now) in pairs)
 {
-    var (old, now) = (before[key], after[key]);
+    // another message is no change, but an IndexOutOfRangeException in place of a CalculationException is one
     if (old.Error is not null && now.Error is not null)
     {
-        if (old.Error != now.Error) otherErrors++;
-        continue;
+        if (old.Error != now.Error) messages++;
+        if (old.Error.Split(':')[0] == now.Error.Split(':')[0]) continue;
     }
 
     var size = old.Error is null && now.Error is null ? Distance(old.Numbers, now.Numbers) : double.PositiveInfinity;
-    if (size == 0) continue;
-    if (size <= now.Within || (old.IsRight == true && now.IsRight == true))
-    {
-        rounding++;
-        continue;
-    }
-
-    var kind = now.Error is not null ? Kind.Refused : old.Error is not null ? Kind.Answered : Kind.Changed;
-    var right = (old.IsRight, now.IsRight) switch
-    {
-        (null, _) or (_, null) => "not known",
-        (true, true) => "both",
-        (true, _) => "main",
-        (_, true) => "branch",
-        _ => "neither",
-    };
-    double? shown = kind == Kind.Changed ? size : null;
-    changes.Add(new(kind, now.Area, now.Question, Show(old), Show(now), right, shown, now.Known));
+    if (size > now.Within) changes.Add(new(Kind(old, now), old, now, size));
+    else if (size > 0) rounding++;
 }
 
-// what got worse comes first, and one of each area before the second of any
-string[] worstFirst = ["main", "neither", "not known", "both", "branch"];
-var ranked = changes
-    .GroupBy(change => (change.Kind, change.Right, change.Area))
-    .SelectMany(group => group.OrderByDescending(change => change.Size).Select((change, place) => (change, place)))
-    .OrderBy(pair => Array.IndexOf(worstFirst, pair.change.Right))
-    .ThenBy(pair => pair.place)
-    .Select(pair => pair.change).ToArray();
-
-// comment-on-answers.yml makes the comment from the first file, and the second has everything
-var report = new
+string[] kinds =
+[
+    "Was right, now an error", "Was right, now wrong", "Was an error, now wrong", "Another error", "Now an error",
+    "Was an error", "Another number", "Wrong before and now", "Right before and now", "Now right",
+];
+var groups = changes.OrderByDescending(change => change.Size).GroupBy(change => (change.Kind, change.Now.Area))
+    .OrderBy(group => Array.IndexOf(kinds, group.Key.Kind)).ToArray();
+var lost = changes.Where(change => change.Old.IsRight == true && change.Now.IsRight == false).ToArray();
+var refused = lost.Count(change => change.Old.Error is null && change.Now.Error is not null);
+var gained = changes.Count(change => change.Old.IsRight == false && change.Now.IsRight == true);
+var counts = new[]
 {
-    asked = asked.Length,
-    refused = changes.Count(change => change.Kind == Kind.Refused),
-    answered = changes.Count(change => change.Kind == Kind.Answered),
-    changed = changes.Count(change => change.Kind == Kind.Changed),
-    rightOnMain = changes.Count(change => change.Right == "main"),
-    rightOnBranch = changes.Count(change => change.Right == "branch"),
-    rounding,
-    notes,
-    rows = ranked.Take(mostRows).OrderBy(change => change.Kind).Select(change => new
-    {
-        kind = change.Kind.ToString(), area = change.Area, input = change.Input, main = change.Main,
-        branch = change.Branch, right = change.Right, size = change.Size is null ? "" : Percent(change.Size.Value),
-    }),
-};
-var options = new JsonSerializerOptions { WriteIndented = true };
-File.WriteAllText(Path.Combine(work, "changes.json"), JsonSerializer.Serialize(report, options));
-
-var text = new StringBuilder($"{changes.Count} answers changed out of {asked.Length:N0}. "
-    + $"main was right in {report.rightOnMain:N0} and the branch in {report.rightOnBranch:N0}. ");
-text.AppendLine($"{rounding:N0} more differ by rounding or are as right as before. "
-    + $"{otherErrors:N0} errors have another message.");
-foreach (var note in notes) text.AppendLine(note);
-foreach (var group in ranked.GroupBy(change => change.Kind).OrderBy(group => group.Key))
+    (refused, "right answers are now errors"), (lost.Length - refused, "right answers are now wrong"),
+    (gained, "wrong answers are now right"),
+    (changes.Count - lost.Length - gained, "others changed"),
+}.Where(count => count.Item1 > 0).Select(count => count.Item1 > 1 ? $"{count.Item1:N0} {count.Item2}"
+    : $"1 {count.Item2.Replace("s are", " is").Replace(" errors", " an error").Replace("others", "other")}").ToArray();
+var comment = new StringBuilder("The code of this branch made these numbers, and nobody has checked them.\n\n");
+if (missing.Count > 0) comment.AppendLine($"**Some questions were not compared.** {string.Join(' ', missing)}\n");
+if (Run("git", "diff", "--name-only", start, "--", questions) != "")
 {
-    var title = group.Key switch
+    comment.AppendLine("The branch also changes the questions, which are those of the branch for both.\n");
+}
+
+var areas = string.Join(", ", pairs.Select(pair => pair.Now.Area).Distinct());
+comment.AppendLine($"**{(counts.Length > 0 ? string.Join(", ", counts) : "No answer changed")}**, "
+    + $"of {pairs.Count:N0} about {areas}. Rounding alone changed {rounding:N0} more.");
+if (changes.Count > 0)
+{
+    // the first of each group before the second of any, so that one fault cannot hide another
+    var rows = groups.SelectMany(group => group.Take(3).Select((change, place) => (change, place, group)))
+        .OrderBy(row => row.place).Take(20).OrderBy(row => Array.IndexOf(groups, row.group));
+    comment.AppendLine("\n| | Input | main | This branch |\n| --- | --- | --- | --- |");
+    foreach (var (change, _, group) in rows)
     {
-        Kind.Refused => "Solved on main, an error on the branch",
-        Kind.Answered => "An error on main, a number on the branch",
-        _ => "Another number",
-    };
-    text.AppendLine($"\n{title}: {group.Count():N0}");
+        comment.AppendLine($"| {change.Kind}{Apart(change)}. One of {group.Count():N0} in {change.Now.Area} "
+            + $"| {Code(change.Now.Question, 500)} | {Code(Show(change.Old), 120)} | {Code(Show(change.Now), 120)} |");
+    }
+
+    comment.AppendLine("\nchanges.txt, which is attached to the run, has all of them, and each input whole.");
+}
+
+var all = new StringBuilder();
+foreach (var group in groups)
+{
+    all.AppendLine($"\n{group.Key.Kind}: {group.Count():N0} in {group.Key.Area}");
     foreach (var change in group)
     {
-        text.AppendLine($"\n{change.Area}. Right: {change.Right}{(change.Known == "" ? "" : $", {change.Known}")}");
-        text.AppendLine($"    {change.Input}");
-        text.AppendLine($"    main:   {change.Main}");
-        text.AppendLine($"    branch: {change.Branch}" + (change.Size is { } size ? $"  ({Percent(size)} apart)" : ""));
+        var known = change.Now.Known == "" ? "" : $"\n    right:  {change.Now.Known}";
+        all.AppendLine($"\n    {change.Now.Question}{known}");
+        all.AppendLine($"    main:   {Show(change.Old)}\n    branch: {Show(change.Now)}{Apart(change)}");
     }
 }
 
-File.WriteAllText(Path.Combine(work, "changes.txt"), text.ToString());
-Console.WriteLine(string.Join('\n', text.ToString().Split('\n').Take(120)));
-Console.WriteLine($"\nAll of it is in {Path.Combine(work, "changes.txt")}");
+all.AppendLine($"\n{messages:N0} errors have another message.");
+File.WriteAllText(Path.Combine(work, "comment.md"), comment.ToString());
+File.WriteAllText(Path.Combine(work, "changes.txt"), all.ToString());
+Console.WriteLine($"{comment}\nAll of it is in {work}");
 
-// the answers of one version of the library, by area and input
-Dictionary<(string Area, string Inputs, int Time), Answer> Ask(string name, string commit)
+// the answers of one version of the library. A question that is asked twice has two
+Dictionary<(string Area, string Question, int Time), Answer> Ask(string name, string commit)
 {
     var folder = Path.Combine(work, name.Split(' ')[^1]);
     Run("git", "clone", "--quiet", "--no-checkout", branch, folder);
@@ -131,33 +121,25 @@ Dictionary<(string Area, string Inputs, int Time), Answer> Ask(string name, stri
     // the same questions for both
     var project = Path.Combine(folder, questions);
     if (Directory.Exists(project)) Directory.Delete(project, recursive: true);
-    foreach (var file in Directory.GetFiles(questions, "*.cs*", SearchOption.AllDirectories))
+    Directory.CreateDirectory(Path.Combine(project, "Areas"));
+    foreach (var file in Directory.GetFiles(questions, "*.cs*").Concat(Directory.GetFiles(questions + "/Areas")))
     {
-        var path = Path.GetRelativePath(questions, file);
-        if (path.StartsWith("bin") || path.StartsWith("obj")) continue;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(project, path))!);
-        File.Copy(file, Path.Combine(project, path));
+        File.Copy(file, Path.Combine(folder, file));
     }
 
     Build(name, project);
-    var output = folder + ".json";
     var program = Path.Combine(project, "bin/Release/net10.0/Covary.Answers.dll");
-    var hasEnded = TryRun(120, out var error, "dotnet", program, output);
+    var hasEnded = TryRun(120, out var error, "dotnet", program, folder + ".txt");
 
-    var numbers = new JsonSerializerOptions { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
-    var answers = new Dictionary<(string, string, int), Answer>();
-    var times = new Dictionary<(string, string), int>();
-    foreach (var line in File.ReadLines(output).Where(line => line.EndsWith('}')))
-    {
-        var answer = JsonSerializer.Deserialize<Answer>(line, numbers)!;
-        var time = times[(answer.Area, answer.Inputs)] = times.GetValueOrDefault((answer.Area, answer.Inputs)) + 1;
-        answers.Add((answer.Area, answer.Inputs, time), answer);
-    }
-
-    // a crash or a loop without end, which leaves out all the questions after it
-    if (!hasEnded) notes.Add($"{name} stopped after {answers.LastOrDefault().Value?.Question}: {FirstLine(error)}");
-
-    return answers;
+    // the question is on one line, and its answer on the next. After a crash or an endless loop, the last has none
+    var options = new JsonSerializerOptions { NumberHandling = JsonNumberHandling.AllowNamedFloatingPointLiterals };
+    var lines = File.ReadAllLines(folder + ".txt").Chunk(2).ToArray();
+    if (!hasEnded) missing.Add($"On {name} it stopped at {Code(lines[^1][0], 300)} ({Code(FirstLine(error), 200)}).");
+    return lines.Where(line => line.Length == 2)
+        .Select(line => JsonSerializer.Deserialize<Answer>(line[1], options)! with { Question = line[0] })
+        .GroupBy(answer => (answer.Area, answer.Question))
+        .SelectMany(same => same.Select((answer, time) => (Key: (same.Key.Area, same.Key.Question, time), answer)))
+        .ToDictionary(pair => pair.Key, pair => pair.answer);
 }
 
 // an area that calls what this version does not have is asked as main had it, or is left out
@@ -180,11 +162,25 @@ void Build(string name, string project)
             }
 
             File.Delete(path);
-            var reason = file.First().Groups[2].Value.Trim();
-            notes.Add($"{file.Key} was left out, because {name} cannot build it: {reason}");
+            missing.Add($"On {name}, {file.Key} does not build ({Code(file.First().Groups[2].Value.Trim(), 200)}).");
         }
     }
 }
+
+static IEnumerable<Answer> OnlyIn(
+    Dictionary<(string, string, int), Answer> these, Dictionary<(string, string, int), Answer> those) =>
+    these.Where(pair => !those.ContainsKey(pair.Key)).Select(pair => pair.Value)
+        .GroupBy(answer => (answer.Area, answer.Inputs)).Where(same => same.Count() == 1).Select(same => same.First());
+
+static string Kind(Answer old, Answer now) => (old.Error, now.Error) switch
+{
+    (not null, not null) => "Another error",
+    _ when now.IsRight == true => old.IsRight == true ? "Right before and now" : "Now right",
+    (_, not null) => old.IsRight == true ? "Was right, now an error" : "Now an error",
+    _ when old.IsRight == true => "Was right, now wrong",
+    (not null, _) => now.IsRight == false ? "Was an error, now wrong" : "Was an error",
+    _ => now.IsRight == false ? "Wrong before and now" : "Another number",
+};
 
 // the largest change of a number, as a share of that number. Next to 1e10, only 1e-4 or more is a change
 static double Distance(double[] old, double[] now)
@@ -198,18 +194,18 @@ static double Distance(double[] old, double[] now)
         : double.PositiveInfinity).DefaultIfEmpty().Max();
 }
 
-static string Percent(double size) =>
-    !double.IsFinite(size) ? "" : size >= 0.01 ? $"{100 * size:F0}%" : $"{100 * size:G2}%";
+static string Apart(Change change) => !double.IsFinite(change.Size) ? ""
+    : change.Size >= 0.01 ? $", {100 * change.Size:F0}% apart" : $", {100 * change.Size:G2}% apart";
 
 static string Show(Answer answer) => answer.Error is not null ? FirstLine(answer.Error)
-    : answer.Numbers.Length == 1 ? $"{answer.Numbers[0]}"
-    : $"[{string.Join(", ", answer.Numbers)}]";
+    : answer.Numbers.Length == 1 ? $"{answer.Numbers[0]}" : $"[{string.Join(", ", answer.Numbers)}]";
 
-static string FirstLine(string text)
-{
-    var line = text.Split('\n')[0].Trim();
-    return line.Length > 200 ? line[..200] + "..." : line;
-}
+static string FirstLine(string text) => text.Trim().Split('\n')[0].Trim();
+
+// between backticks nothing is a link or a mention. A | would end the cell of the table
+static string Code(string text, int most) =>
+    $"`{Regex.Replace(text.Length > most ? text[..most] : text, @"[`\\\s]+", " ").Replace("|", "\\|")}`"
+    + (text.Length > most ? " and so on" : "");
 
 static string Run(string program, params string[] arguments) =>
     TryRun(120, out var output, program, arguments) ? output
@@ -217,43 +213,21 @@ static string Run(string program, params string[] arguments) =>
 
 static bool TryRun(int seconds, out string output, string program, params string[] arguments)
 {
-    var text = new StringBuilder();
     using var process = Process.Start(new ProcessStartInfo(program, arguments)
     {
         RedirectStandardOutput = true, RedirectStandardError = true,
     })!;
-    process.OutputDataReceived += (_, line) => Add(line.Data);
-    process.ErrorDataReceived += (_, line) => Add(line.Data);
-    process.BeginOutputReadLine();
-    process.BeginErrorReadLine();
-    var ended = process.WaitForExit(TimeSpan.FromSeconds(seconds));
-    if (ended) process.WaitForExit(); // for the last lines of the output
-    else process.Kill(entireProcessTree: true);
+    var text = Task.WhenAll(process.StandardOutput.ReadToEndAsync(), process.StandardError.ReadToEndAsync());
+    var hasEnded = process.WaitForExit(TimeSpan.FromSeconds(seconds));
+    if (!hasEnded) process.Kill(entireProcessTree: true);
 
-    lock (text) output = ended ? text.ToString() : $"it took over {seconds} seconds\n{text}";
-    return ended && process.ExitCode == 0;
-
-    // both streams end with a null
-    void Add(string? line)
-    {
-        lock (text)
-        {
-            if (line is not null) text.AppendLine(line);
-        }
-    }
+    output = hasEnded ? string.Concat(text.Result) : $"it took over {seconds} seconds";
+    return hasEnded && process.ExitCode == 0;
 }
 
-internal enum Kind
-{
-    Refused,
-    Answered,
-    Changed,
-}
+internal sealed record Change(string Kind, Answer Old, Answer Now, double Size);
 
-internal sealed record Change(
-    Kind Kind, string Area, string Input, string Main, string Branch, string Right, double? Size, string Known);
-
-// as Covary.Answers writes it
+// as Covary.Answers writes it, with the question from the line before
 internal sealed record Answer(
-    string Area, string Inputs, string Question, double[] Numbers, string? Error, bool? IsRight, string Known,
-    double Within);
+    string Area, string Inputs, double[] Numbers, string? Error, bool? IsRight, string Known, double Within,
+    string Question = "");
