@@ -1,4 +1,5 @@
 using Covary.Numerics.LinearAlgebra;
+using Covary.Numerics.Regression;
 using static Covary.Answers.Question;
 
 namespace Covary.Answers.Areas;
@@ -61,6 +62,32 @@ internal sealed class LinearSystems : IArea
             yield return Ask(new { a }, q => Svd<double>.Factorize(q.a).Rank);
         }
 
+        // y = intercept + slope * x and 1 + x + x^2 + x^3, in whole numbers. Far from 0, the first number is a tiny
+        // part of y, and easily lost
+        foreach (var start in new[] { 0, 2000, 45_000, 1e6, 1e8, 1.7e9 })
+            foreach (var n in new[] { 4, 25 })
+            {
+                double[] x = [.. Enumerable.Range(0, n).Select(i => start + i)];
+                foreach (var (intercept, slope) in new[] { (5.0, 1.0), (-3, 7), (2, 0), (0, -4) })
+                {
+                    double[] line = [intercept, slope];
+                    var a = Matrix<double>.Create(n, 2, (i, j) => j == 0 ? 1 : x[i]);
+                    double[] y = [.. x.Select(v => intercept + slope * v)];
+                    yield return Ask(
+                        new { a, b = y }, q => Qr<double>.Factorize(q.a).SolveClosest(q.b), line,
+                        isRight: found => IsEachNear(found, line));
+                    yield return Ask(new { x, y }, q => LinearRegression.Fit(q.x, q.y).Intercept, intercept,
+                        isRight: found => IsEachNear(found, [intercept]));
+                }
+
+                if (start > 45_000) continue; // where x^3 is no longer exact
+                double[] ones = [1, 1, 1, 1];
+                var powers = Matrix<double>.Create(n, 4, (i, j) => Math.Pow(x[i], j));
+                yield return Ask(
+                    new { a = powers, b = x.Select(v => 1 + v * (1 + v * (1 + v))).ToArray() },
+                    q => Qr<double>.Factorize(q.a).SolveClosest(q.b), ones, isRight: found => IsEachNear(found, ones));
+            }
+
         // a covariance whose halves differ by a little. A small difference is rounding, and a large one is a mistake
         foreach (var unit in new[] { 1e-6, 1, 1e6 })
             for (var power = -16; power <= -1; power++)
@@ -71,6 +98,9 @@ internal sealed class LinearSystems : IArea
                 yield return Ask(new { a }, q => SymmetricEigen<double>.Factorize(q.a).Values);
             }
     }
+
+    private static bool IsEachNear(double[] found, double[] x) =>
+        found.Zip(x).All(pair => Math.Abs(pair.First - pair.Second) <= 1e-6 * Math.Max(1, Math.Abs(pair.Second)));
 
     /// <summary>The solvers throw if rounding can move x by a tenth.</summary>
     private static bool IsNear(double[] found, double[] x) =>

@@ -31,7 +31,9 @@ public static partial class HypothesisTest
     /// coefficients.
     /// </para>
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their population standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult<ChiSquared> LjungBox(ReadOnlySpan<double> values, int lags)
     {
         CheckValues(values, nameof(values));

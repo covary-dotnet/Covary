@@ -121,5 +121,5 @@ public sealed record BetaBinomial
     /// <summary>Draws this many independent values.</summary>
     public int[] Sample(Random random, int count) => RandomValues.Take(random, count, Sample);
 
-    private IEnumerable<double> Probabilities() => Enumerable.Range(0, Trials + 1).Select(Probability);
+    private IEnumerable<double> Probabilities() => Enumerable.Sequence(0, Trials, step: 1).Select(Probability);
 }

@@ -4,4 +4,9 @@
     <ProjectReference Include="../../src/Covary.Numerics/Covary.Numerics.csproj" />
   </ItemGroup>
 
+  <!-- The certified regressions of NIST, which NistRegression reads. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Regression/Nist/*.dat" LogicalName="Nist.%(Filename).dat" />
+  </ItemGroup>
+
 </Project>

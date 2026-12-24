@@ -65,9 +65,19 @@ internal static class Quantiles
     }
 
     /// <summary>The first whole number, from smallest on, whose cumulative probability is at least this one.</summary>
-    public static int FindWhole(double probability, int smallest, Func<int, double> cumulativeProbability)
+    public static int FindWhole(
+        double probability,
+        int smallest,
+        Func<int, double> cumulativeProbability,
+        Func<int, double> probabilityAbove,
+        Func<int, double> probabilityOf)
     {
-        if (Reaches(cumulativeProbability(smallest), probability)) return smallest;
+        // as for the continuous ones, ask for the smaller side
+        bool IsEnough(int value) => probability < 0.5
+            ? Reaches(cumulativeProbability(value), probability)
+            : ReachesFromAbove(probabilityAbove(value), probabilityOf(value + 1), probability);
+
+        if (IsEnough(smallest)) return smallest;
 
         // keep one number with too little below it and one with enough, and halve the gap until they are neighbours
         var tooSmall = smallest;
@@ -75,7 +85,7 @@ internal static class Quantiles
         while (enough - tooSmall > 1)
         {
             var middle = tooSmall + (enough - tooSmall) / 2;
-            if (Reaches(cumulativeProbability(middle), probability)) enough = middle;
+            if (IsEnough(middle)) enough = middle;
             else tooSmall = middle;
         }
 
@@ -89,5 +99,19 @@ internal static class Quantiles
         // out as 0.4999999999999991, and a plain >= would go on to 1. So allow a small share of the smaller side, which
         // is still small next to a tail
         return cumulativeProbability >= probability - Room * Math.Min(probability, 1 - probability);
+    }
+
+    /// <summary>The same, from the probability above a whole number k, and that of k + 1.</summary>
+    public static bool ReachesFromAbove(double above, double next, double probability)
+    {
+        // a cumulative probability close to 1 has lost digits, and the probability above has not. 1 - p is exact for a
+        // p of 1/2 or more, so ask for P(X > k) <= 1 - p
+        var missing = above - (1 - probability);
+        if (missing <= Room * Math.Min(probability, 1 - probability)) return true;
+
+        // as a double, 0.9999999 is a little larger, so a k with 1e-7 above it just misses. It is still the one that is
+        // meant, because 1 - 1e-7 rounds to p. Closer to 1 the same can hold for many k, so the next step has to be
+        // much larger than the rounding
+        return 1 - above >= probability && missing < 0.001 * next;
     }
 }
