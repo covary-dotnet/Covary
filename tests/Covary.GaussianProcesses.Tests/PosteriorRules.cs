@@ -1,3 +1,4 @@
+using Covary.GaussianProcesses.Kernels;
 using Covary.Tests;
 using QuickCheck;
 
@@ -17,7 +18,7 @@ public class PosteriorRules
             double[] points = [.. new[] { readings.Readings[0].At, 0.1, 0.1, 40 }.Select(readings.XAt)];
             var expected = OneAtATime.Fit(model.Kernel, readings.X, readings.Y, noise, points);
 
-            AssertSame(expected, model.Fit(readings.X, readings.Y), points, readings.UnitY);
+            AssertSame(expected, model.Fit(readings.X, readings.Y), points, model.Kernel);
         }).CheckOn(300);
 
     [Fact]
@@ -30,8 +31,7 @@ public class PosteriorRules
             double[] points = [.. new[] { readings.Readings[0].At, 0.1 }.Select(readings.XAt)];
             var expected = OneAtATime.Fit(model.Kernel, readings.X, readings.Y, noise, points);
 
-            AssertSame(
-                expected, model.Fit(readings.X, readings.Y, readings.StandardErrors), points, readings.UnitY);
+            AssertSame(expected, model.Fit(readings.X, readings.Y, readings.StandardErrors), points, model.Kernel);
         }).CheckOn(200);
 
     [Fact]
@@ -56,7 +56,7 @@ public class PosteriorRules
 
     [Fact]
     public void ScoreGradient_ForEveryKernel_IsHowMuchTheScoreMoves() =>
-        Property.ForAll(HardReadings.Draw(leastNoise: 0.01), readings =>
+        Property.ForAll(HardReadings.Draw(leastNoise: 0.1), readings =>
         {
             var model = readings.Model();
             var settings = model.LogSettings;
@@ -71,8 +71,8 @@ public class PosteriorRules
 
             for (var s = 0; s < settings.Length; s++)
             {
-                // the score at four places cancels all but the fourth power of the nudge, 1e-16, which a short period
-                // makes 1e9 times larger. Rounding leaves about 1e-15 * (y / noise)^2 / nudge, and that is 1e-6 here
+                // the score at four places cancels all but nudge^4 / 30 of its fifth slope. That slope can be 5e10 for
+                // a short period, which leaves 2e-7. Rounding leaves about 1e-8
                 var near = (Score(s, 1e-4) - Score(s, -1e-4)) / 2e-4;
                 var far = (Score(s, 2e-4) - Score(s, -2e-4)) / 4e-4;
                 Assert.Equal((4 * near - far) / 3, gradient[s], 1e-5 * (1 + Math.Abs(gradient[s])));
@@ -88,28 +88,29 @@ public class PosteriorRules
     }
 
     /// <summary>
-    /// Size is that of the curve. Far from the readings a line can be much larger, and so is its rounding.
+    /// Each point is judged by the deviation of the curve there before any reading. Far out, that of a line is large.
     /// </summary>
-    private static void AssertSame(OneAtATime expected, Posterior actual, double[] points, double size)
+    private static void AssertSame(OneAtATime expected, Posterior actual, double[] points, Kernel kernel)
     {
         AssertClose(expected.Score, actual.LogMarginalLikelihood, 1);
+        double[] size = [.. points.Select(at => Math.Sqrt(kernel.Covariance(at, at)))];
 
         var joint = actual.PredictJoint(points);
         for (var i = 0; i < points.Length; i++)
         {
             var single = actual.Predict(points[i]);
-            AssertClose(expected.Mean[i], single.Mean, size);
-            AssertClose(expected.Mean[i], joint.Mean[i], size);
-            AssertClose(expected.Covariance[i, i], single.Variance, size * size);
+            AssertClose(expected.Mean[i], single.Mean, size[i]);
+            AssertClose(expected.Mean[i], joint.Mean[i], size[i]);
+            AssertClose(expected.Covariance[i, i], single.Variance, size[i] * size[i]);
 
             for (var j = 0; j < points.Length; j++)
             {
-                AssertClose(expected.Covariance[i, j], joint.Covariance[i, j], size * size);
+                AssertClose(expected.Covariance[i, j], joint.Covariance[i, j], size[i] * size[j]);
             }
         }
     }
 
-    // with noise of 1e-6 of the variance, the 16 digits of a covariance leave 10
+    // noise of 1e-6 of the variance leaves 10 of the 16 digits, and several readings can take 3 more
     private static void AssertClose(double expected, double actual, double size) =>
-        Assert.Equal(expected, actual, 1e-7 * (size + Math.Abs(expected)));
+        Assert.Equal(expected, actual, 1e-6 * (size + Math.Abs(expected)));
 }

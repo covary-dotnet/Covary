@@ -4,8 +4,8 @@ using Covary.GaussianProcesses.Kernels;
 namespace Covary.GaussianProcesses.Tests;
 
 /// <summary>
-/// The posterior worked out slowly, to 90 decimal places: it learns from one reading at a time. It needs no matrix to
-/// be factorised and no curve to be followed, so it shares no step with Fit.
+/// The posterior worked out slowly, to 90 decimal places, learning from one reading at a time. It shares only the
+/// kernel with Fit.
 /// </summary>
 /// <remarks>
 /// Mean and Covariance are those of the curve at the points, after all the readings. Score is the log marginal
