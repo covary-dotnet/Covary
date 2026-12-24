@@ -22,6 +22,14 @@ public class NonlinearRegressionRules
         // y is rounded to about 1e-16 of itself, and with these shapes that moves a parameter by up to 30 times as much
         var room = 3e-14 * (Math.Abs(curve.Height) + Math.Abs(curve.Constant));
         var (truth, units) = (curve.Truth(), curve.Units());
+        if (curve.Shape == "wave")
+        {
+            // half a turn further on, with the height the other way up, it is the same wave
+            var halfTurns = Math.Round((fit.Parameters[2] - truth[2]) / Math.PI);
+            truth[2] += halfTurns * Math.PI;
+            if (halfTurns % 2 != 0) truth[0] = -truth[0];
+        }
+
         for (var j = 0; j < truth.Length; j++) Assert.Equal(truth[j], fit.Parameters[j], room * units[j]);
     }
 
