@@ -129,7 +129,16 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
             if (known.Length == 0) direction *= T.Min(T.One, T.One / direction.Norm);
 
             if (QuasiNewton.Search(objective, position, evaluation, direction, limits) is not { } next)
-                return Stop(TerminationReason.NoFurtherProgress);
+            {
+                // a limit can cut a step short in one input, and the rest of it can go uphill. -g cut short never does,
+                // so forget the steps and go on from there
+                var end = position + direction;
+                var isCutShort = (limits.Clamp(end) - end).Norm > T.Zero;
+                if (known.Length == 0 || !isCutShort) return Stop(TerminationReason.NoFurtherProgress);
+
+                steps = [];
+                continue;
+            }
 
             var s = next.Position - position;
             var y = next.Evaluation.Gradient - evaluation.Gradient;
