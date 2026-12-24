@@ -11,14 +11,14 @@ internal sealed record Limit(string Kind, double[] Factors, double Value);
 /// <remarks>
 /// The numbers are small whole ones, so that many limits meet in one point, many points are as low, and about a third
 /// of the programs have no answer. Some limits have a factor that is small beside the others, or are nearly parallel to
-/// the one before. Every number is a whole one times a power of 2, so a double holds it exactly.
+/// the one before, and some inputs hardly bend the value. Every number is a whole one times a power of 2, so a double
+/// holds it exactly.
 /// </remarks>
 internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] Limits)
 {
-    // Left out until they are mended, as LinearProgram and QuadraticProgram are known to go wrong there: factors 1e7
-    // apart, limits that are almost the same, and an input that hardly bends the value. Then take 40 halvings for both,
-    // and let the rule accept an answer that misses a limit by 1e-9 of its terms, as the remarks on Position do
-    private const int SmallestFactor = 10;
+    // 2^-20 is about 1e-6. Limits that differ by less than 2^-10 are left out, as QuadraticProgram can still refuse
+    // those, or miss the lowest value a little
+    private const int SmallestFactor = 20;
     private const int ClosestToParallel = 10;
 
     public const double Most = 5;
@@ -32,6 +32,7 @@ internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] 
     private static Generator<SmallProgram> Draw(int mostCurves)
     {
         var row = Generate.Between(-3, 3).Array(3, 3).Select(whole => whole.Select(x => (double)x).ToArray());
+        var curve = Generate.Build(row, OftenOr(1, SmallestFactor), (g, small) => new[] { small * g[0], g[1], g[2] });
         var limit = Generate.Build(
             Generate.Elements("AtMost", "AtLeast", "Exactly"),
             row,
@@ -42,7 +43,7 @@ internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] 
         return Generate.Build(
             Generate.Between(2, 3),
             row,
-            row.Array(0, mostCurves),
+            curve.Array(0, mostCurves),
             Generate.Tuple(limit, OftenOr(0, ClosestToParallel)).Array(0, 4),
             (inputs, costs, curves, drawn) =>
             {

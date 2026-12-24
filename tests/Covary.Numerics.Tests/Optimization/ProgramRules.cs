@@ -15,7 +15,7 @@ public class ProgramRules
         {
             var result = LinearProgram.Minimize(program.Costs, constraints, lower, upper);
             return (result.Position, result.Value);
-        })).CheckOn(100);
+        })).CheckOn(100, turns: 3);
 
     [Fact]
     public void QuadraticProgram_WhenSmall_FindsTheLowestPoint() =>
@@ -24,7 +24,7 @@ public class ProgramRules
             var hessian = Matrix<double>.From(program.Hessian);
             var result = QuadraticProgram.Minimize(hessian, program.Costs, constraints, lower, upper);
             return (result.Position, result.Value);
-        })).CheckOn(100);
+        })).CheckOn(100, turns: 6);
 
     private static void AssertIsLowest(
         SmallProgram program, Func<LinearConstraint[], double[], double[], (Vector<double>, double)> minimize)
@@ -50,7 +50,8 @@ public class ProgramRules
         }
 
         var (position, value) = minimize(constraints, lower, upper);
-        Assert.Equal(expected.Value.ToDouble(), value, 1e-8); // almost parallel limits make rounding 1000 times larger
+        // a limit may be missed by 1e-9, and where two are almost parallel that can move the value 100 times as far
+        Assert.Equal(expected.Value.ToDouble(), value, 1e-7);
         for (var i = 0; i < position.Length; i++) Assert.InRange(position[i], lower[i], upper[i]);
         foreach (var constraint in constraints)
         {

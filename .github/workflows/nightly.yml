@@ -1,4 +1,5 @@
-# Checks each rule on new random problems for 20 seconds. The rules are the test classes whose names end in Rules
+# Checks each rule on new random problems, for 20 seconds or a few times that. The rules are in the test classes whose
+# names end in Rules
 name: Nightly
 
 on:
@@ -24,7 +25,9 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build Covary.slnx --configuration Release
       - name: Check the rules
-        # most test projects have none, which is exit code 8. Fewer than 6 in all is a failure
+        timeout-minutes: 15 # before the job runs out of time, as GitHub calls that cancelled and not failed
+        # most test projects have none, which is exit code 8. The 6 only shows that the filter still finds rules, so it
+        # need not grow with them
         run: >
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*Rules'
           --ignore-exit-code 8 --minimum-expected-tests 6 --output Detailed --show-stdout All
