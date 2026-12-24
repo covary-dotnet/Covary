@@ -290,12 +290,16 @@ public static partial class HypothesisTest
     }
 
     /// <summary>How far the mean of the values is above the origin, to the last digit if it is close.</summary>
-    private static double MeanFrom(double origin, ReadOnlySpan<double> values)
-    {
-        var moved = new double[values.Length];
-        for (var i = 0; i < moved.Length; i++) moved[i] = values[i] - origin;
+    private static double MeanFrom(double origin, ReadOnlySpan<double> values) =>
+        DistancesFrom(origin, values).Mean();
 
-        return moved.Mean();
+    /// <summary>How far each value is above the origin, which is exact if they are close.</summary>
+    private static double[] DistancesFrom(double origin, ReadOnlySpan<double> values)
+    {
+        var distances = new double[values.Length];
+        for (var i = 0; i < distances.Length; i++) distances[i] = values[i] - origin;
+
+        return distances;
     }
 
     /// <summary>The standard error of the difference between two means, and its degrees of freedom.</summary>
