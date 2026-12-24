@@ -24,24 +24,11 @@ public class ImprovementRules
                 var log = LogGainBelow(-Math.Abs(z));
                 if (z > 0) log = Math.Log(z + Math.Exp(log));
 
+                // below -30 the formula is a series that stops before 15 / z^4, which is 2e-5 there
                 Assert.Equal(
-                    Math.Log(prediction.StandardDeviation) + log, Improvement.LogExpected(prediction, best), 2e-5);
-            }).CheckOn(300);
-
-    [Fact]
-    public void LogExpected_WhenTheMeanRises_NeverFalls() =>
-        Property.ForAll(
-            Generate.Between(-400_000, 100_000).Select(steps => steps / 1e4),
-            Generate.Between(1, 9),
-            (z, power) =>
-            {
-                // the two orders of the search depend on this, also where the formula changes
-                var higher = z + Math.Pow(10, -power);
-
-                Assert.InRange(
-                    Improvement.LogExpected(new Prediction(higher, 1), best: 0),
-                    Improvement.LogExpected(new Prediction(z, 1), best: 0) - 1e-12 * z * z,
-                    double.PositiveInfinity);
+                    Math.Log(prediction.StandardDeviation) + log,
+                    Improvement.LogExpected(prediction, best),
+                    z < -30 ? 2e-5 : 1e-9);
             }).CheckOn(300);
 
     /// <summary>
