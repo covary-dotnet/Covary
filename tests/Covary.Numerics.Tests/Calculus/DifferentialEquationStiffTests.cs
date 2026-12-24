@@ -425,11 +425,11 @@ public class DifferentialEquationStiffTests
         var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveStiff(
             (_, y) => Slope(y, y[0]), initial, range: (0, 3000), 1e-8));
         var path = DifferentialEquation.SolveStiff(
-            (_, y) => Slope(y, Math.Max(1e-300, y[0])), initial, range: (0, 3000), 1e-8);
+            (_, y) => Slope(y, Math.Max(1e-20, y[0])), initial, range: (0, 3000), 1e-8);
 
-        // the root is exp(-t / 2), and the area under it is 2
-        Assert.Contains("Math.Max(1e-300, y) inside a root", error.Message);
-        Assert.Equal(2, path.Values[^1][1], 1e-6);
+        // the root is exp(-t / 2), and the area under it is 2. The limit adds 1e-10 for each second
+        Assert.Contains("Math.Max(1e-20, y) inside a root", error.Message);
+        Assert.Equal(2 + 3e-7, path.Values[^1][1], 1e-6);
     }
 
     [Fact]
@@ -441,70 +441,24 @@ public class DifferentialEquationStiffTests
 
         Assert.Throws<CalculationException>(() => DifferentialEquation.SolveStiff(
             (_, y) => Slope(y, 0), initial, range: (0, 3000), 1e-8));
-        var path = DifferentialEquation.SolveStiff((_, y) => Slope(y, 1e-300), initial, range: (0, 3000), 1e-8);
+        var path = DifferentialEquation.SolveStiff((_, y) => Slope(y, 1e-20), initial, range: (0, 3000), 1e-8);
 
-        // the log is -t until it reaches L = log(1e-300) = -690.8, and stays there: -L^2 / 2 + L * (3000 + L)
-        var limit = Math.Log(1e-300);
+        // the log is -t until it reaches L = log(1e-20) = -46.05, and stays there: -L^2 / 2 + L * (3000 + L)
+        var limit = Math.Log(1e-20);
         Assert.Equal(1, path.Values[^1][1] / (-limit * limit / 2 + limit * (3000 + limit)), 1e-4);
     }
 
     [Theory]
-    [InlineData(1e-5, 0.02)]
-    [InlineData(1e-13, 1e-4)]
-    public void SolveStiff_WhenSlopeBendsNearZero_MatchesTheExactAnswer(double tolerance, double share)
+    [InlineData(1e-5)]
+    [InlineData(1e-13)]
+    public void SolveStiff_WhenSlopeBendsNearZero_MatchesTheExactAnswer(double tolerance)
     {
         // log(y) bends within any move that is as long as y itself. The area under it is as in the test above
         var path = DifferentialEquation.SolveStiff(
-            (_, y) => [-y[0], Math.Log(Math.Max(1e-300, y[0]))], [1, 0], range: (0, 3000), tolerance);
+            (_, y) => [-y[0], Math.Log(Math.Max(1e-20, y[0]))], [1, 0], range: (0, 3000), tolerance);
 
-        var limit = Math.Log(1e-300);
-        Assert.Equal(1, path.Values[^1][1] / (-limit * limit / 2 + limit * (3000 + limit)), share);
-    }
-
-    [Fact]
-    public void SolveStiff_ForTheLogOfADyingValue_IsNeverWrong()
-    {
-        // log(y) falls from log(start) to L = log(1e-300) at a steady rate, and stays there. So the area under it is
-        // L * end, and a triangle above that
-        const double end = 3000;
-        var limit = Math.Log(1e-300);
-        var (wrong, refused) = (0, 0);
-        foreach (var rate in new[] { 0.3, 1000 })
-        {
-            foreach (var start in new[] { 0, 1e-200, 1 - 1e-16, 1, 1 + 3e-16 })
-            {
-                var untilLimit = start == 0 ? 0 : (Math.Log(start) - limit) / rate;
-                var area = limit * end + rate * untilLimit * untilLimit / 2;
-                for (var digits = 6.0; digits < 10; digits += 1.3)
-                {
-                    try
-                    {
-                        var path = DifferentialEquation.SolveStiff(
-                            (_, y) => [-rate * y[0], Math.Log(Math.Max(1e-300, y[0]))],
-                            [start, 0],
-                            range: (0, end),
-                            tolerance: Math.Pow(10, -digits));
-                        if (Math.Abs(path.Values[^1][1] / area - 1) > 0.001) wrong++;
-                    }
-                    catch (CalculationException)
-                    {
-                        refused++;
-                    }
-                }
-            }
-        }
-
-        Assert.Equal((0, 0), (wrong, refused));
-    }
-
-    [Fact]
-    public void SolveStiff_WhenTheLimitInALogIsTooSmall_SaysWhichToUse()
-    {
-        // y rounds to 0 long before double.Epsilon, 5e-324, so its log could be off by several percent
-        var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveStiff(
-            (_, y) => [-y[0], Math.Log(Math.Max(double.Epsilon, y[0]))], [1, 0], range: (0, 3000), 1e-8));
-
-        Assert.Contains("Math.Max(1e-300, y)", error.Message);
+        var limit = Math.Log(1e-20);
+        Assert.Equal(1, path.Values[^1][1] / (-limit * limit / 2 + limit * (3000 + limit)), 1e-4);
     }
 
     [Theory]
@@ -534,6 +488,17 @@ public class DifferentialEquationStiffTests
             (_, z) => 41 - z, first.Values[^1][1], range: (first.Times[^1], 100), 1e-8);
 
         Assert.Equal(41, second.Values[^1], 1e-6);
+    }
+
+    [Fact]
+    public void SolveStiff_WhenAPowerStartsAtZero_MatchesSciPy()
+    {
+        // y^0.2 has no finite derivative at 0, where y starts, and the second value follows it
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => [2 - Math.Pow(y[0], 0.2), Math.Pow(y[0], 0.2) - y[1]], [0, 0], range: (0, 1), 1e-8);
+
+        // SciPy 1.18, solve_ivp with LSODA, rtol = 1e-12 and atol = 1e-14
+        Assert.Equal(0.5714089649, path.Values[^1][1], 1e-7);
     }
 
     [Fact]

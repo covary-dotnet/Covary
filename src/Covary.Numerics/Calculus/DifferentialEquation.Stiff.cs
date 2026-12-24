@@ -36,8 +36,13 @@ public static partial class DifferentialEquation
     /// <remarks>
     /// Where slope jumps as $y$ passes a value, end there with until and start again, because no tolerance notices that
     /// jump. If it jumps at 0 and $y$ dies away, end once $y$ is small, such as <c>y[0] &lt; 1e-12</c>, because after
-    /// that rounding decides the sign of $y$. A change of slope shorter than 1/100 of the range can be missed. The
-    /// errors of the steps add up, so solve again with a tolerance 100 times smaller to see how many digits are right.
+    /// that rounding decides the sign of $y$. In a log, keep such a $y$ above a limit, as with
+    /// <c>Math.Max(1e-20, y[0])</c>. It should be far below any $y$ that matters, but a limit much smaller than
+    /// $10^{-20}$ can give a wrong answer without an error.
+    /// <para>
+    /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
+    /// with a tolerance 100 times smaller to see how many digits are right.
+    /// </para>
     /// <para>
     /// Each step solves simultaneous equations, one for each value of $y$, so its time grows with the cube of their
     /// number. A few hundred is about the most that is practical. slope has to give a number a little beside $y$ too,
@@ -144,11 +149,7 @@ public static partial class DifferentialEquation
         Func<double, Vector<double>, Vector<double>> slope, Vector<double> y, double t, double next, double tolerance)
     {
         // take the step in 1 part, in 2, and so on up to 6. From those, estimate what infinitely many would give
-        //
-        // where y dies away to 1e-317, a move of 1e-8 * |y| is 0. One of 1e-8 would pass the bend of
-        // log(Math.Max(1e-300, y)) and give a derivative of 7e10, not 0. Solving with that rounds y to 1e-24, and then
-        // the log jumps from -691 to -55. So move by at least 1e-308, because doubles below that begin to lose digits
-        var jacobian = JacobianAt(slope, y, t, tolerance, size: 1e-300);
+        var jacobian = JacobianAt(slope, y, t, tolerance);
         var (yNext, lessExact) = Extrapolate(parts => ImplicitEuler(slope, jacobian, y, t, next, parts));
 
         // the check below fails at every length for a very fast part, such as a sensor that follows a switch, because
@@ -248,15 +249,9 @@ public static partial class DifferentialEquation
 
     private static Vector<double> NoValue(int length) => Vector<double>.Create(length, _ => double.NaN);
 
-    /// <summary>
-    /// Estimates how much each slope changes with each value, by changing one value a little, as in DerivativesAt.
-    /// </summary>
+    /// <summary>Estimates how much each slope changes with each value, by changing one value a little.</summary>
     private static Matrix<double> JacobianAt(
-        Func<double, Vector<double>, Vector<double>> slope,
-        Vector<double> y,
-        double t,
-        double tolerance,
-        double size = 0)
+        Func<double, Vector<double>, Vector<double>> slope, Vector<double> y, double t, double tolerance)
     {
         // half of the digits are enough, because the extrapolation makes up for a matrix that is a little wrong. So
         // slope can be an ordinary function, without Dual
@@ -264,40 +259,31 @@ public static partial class DifferentialEquation
         if (!TensorPrimitives.IsFiniteAll(atStart.AsSpan()))
             throw new CalculationException(
                 $"slope has no value where the solution got to, at t = {t}. The solution may grow without limit near " +
-                "there, or a value that settles at 0 ended up slightly below it: then use Math.Max(1e-300, y) inside " +
+                "there, or a value that settles at 0 ended up slightly below it: then use Math.Max(1e-20, y) inside " +
                 "a root or a log");
 
         Vector<double> Slope(Vector<double> value) => SlopeAt(slope, t, value);
-        var columns = DerivativesAt(Slope, y, atStart, size);
-
-        // if slope jumps at 0, as when a tank begins to drain, the jump divided by so tiny a move is infinite. Then
-        // move by 1e-8 * |y| after all, or by 1e-8 where that is 0
-        for (var j = 0; j < y.Length; j++)
-        {
-            if (!TensorPrimitives.IsFiniteAll(columns[j].AsSpan()))
-                columns[j] = DerivativeAt(Slope, y, atStart, j, size: 0);
-        }
-
+        var columns = DerivativesAt(Slope, y, atStart);
         var failed = Array.FindIndex(columns, column => !TensorPrimitives.IsFiniteAll(column.AsSpan()));
         if (failed >= 0)
             throw new CalculationException(
                 $"slope has no value, or changes without limit, at t = {t} if y[{failed}] changes a little, to " +
                 $"{MovedALittle(y, failed)[failed]}. Keep the inside of a root or a log above 0, as with " +
-                "Math.Max(1e-300, y)");
+                "Math.Max(1e-20, y)");
 
         // near 0 a move of 1e-8 * |y| can round away: for (1 + y)^2 - 1 at y = 1e-9 it is 1e-17, and 1 + y stays the
-        // same. One of 0.1 * tolerance, 1e-8 * longerSize, is longer, but wrong where slope bends, as log(y) does near
-        // 0. A bend shows twice as far too, so take the longer move only if that agrees to 1%, and the short one is off
-        // by over 10%, which the extrapolation does not make up for. Take the whole column, so that what one slope
-        // loses another still gains
-        var longerSize = 1e7 * tolerance;
+        // same. One of 0.1 * tolerance, 1e-8 * size, is longer, but wrong where slope bends, as log(y) does near 0. A
+        // bend shows twice as far too, so take the longer move only if that agrees to 1%, and the short one is off by
+        // over 10%, which the extrapolation does not make up for. Take the whole column, so that what one slope loses
+        // another still gains
+        var size = 1e7 * tolerance;
         for (var j = 0; j < y.Length; j++)
         {
-            if (Math.Abs(y[j]) >= longerSize) continue;
+            if (Math.Abs(y[j]) >= size) continue;
 
-            var longer = DerivativeAt(Slope, y, atStart, j, longerSize);
+            var longer = DerivativeAt(Slope, y, atStart, j, size);
             if (AreClose(columns[j], longer, share: 0.1)) continue;
-            if (AreClose(DerivativeAt(Slope, y, atStart, j, 2 * longerSize), longer, share: 0.01)) columns[j] = longer;
+            if (AreClose(DerivativeAt(Slope, y, atStart, j, 2 * size), longer, share: 0.01)) columns[j] = longer;
         }
 
         return Matrix<double>.Create(y.Length, y.Length, (i, j) => columns[j][i]);
