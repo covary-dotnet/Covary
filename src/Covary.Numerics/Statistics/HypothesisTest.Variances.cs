@@ -17,7 +17,9 @@ public static partial class HypothesisTest
     /// For 50 values from an exponential distribution that has this variance, the p-value is 0.05 or less in about 30%
     /// of samples. To compare the variances of groups, use <see cref="Levene"/>, which works for other shapes too.
     /// </remarks>
-    /// <exception cref="CalculationException">The values do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The values do not vary: their standard deviation is at most 1e-15 of their mean.
+    /// </exception>
     public static HypothesisTestResult<ChiSquared> OneSampleVariance(ReadOnlySpan<double> values, double variance)
     {
         CheckPositive(variance, nameof(variance));
@@ -51,7 +53,10 @@ public static partial class HypothesisTest
     /// The p-value is approximate, and close from about 10 values in each group. For two groups of 5 it is 0.05 or less
     /// in only about 0.5% of samples.
     /// </remarks>
-    /// <exception cref="CalculationException">The distances from the medians do not vary.</exception>
+    /// <exception cref="CalculationException">
+    /// The distances from the medians do not vary: their standard deviation within the groups is at most 1e-15 of the
+    /// largest value.
+    /// </exception>
     public static HypothesisTestResult<FisherF> Levene(ReadOnlySpan<double[]> groups)
     {
         CheckSeveralGroups(groups, fewest: 3);
@@ -61,8 +66,10 @@ public static partial class HypothesisTest
         var distances = new double[groups.Length][];
         for (var i = 0; i < groups.Length; i++)
         {
-            var median = groups[i].Median();
-            distances[i] = [.. groups[i].Select(value => Math.Abs(value - median))];
+            // halfway between two large values rounds, so the distances from it have a median of their own
+            var fromMedian = DistancesFrom(groups[i].Median(), groups[i]);
+            var rest = fromMedian.Median();
+            distances[i] = [.. fromMedian.Select(distance => Math.Abs(distance - rest))];
         }
 
         // the distances have the rounding error of the values, so compare with the values

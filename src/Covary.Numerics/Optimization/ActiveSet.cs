@@ -76,9 +76,16 @@ internal sealed class ActiveSet
             }
 
             // as in the simplex method, look again without the rounding of all the steps so far
-            if (isRebuilt) return outcome == SimplexOutcome.Optimal && !IsLowest() ? SimplexOutcome.NotFound : outcome;
-            if (!Rebuild()) return SimplexOutcome.NotFound;
-            isRebuilt = true;
+            if (!isRebuilt)
+            {
+                if (!Rebuild()) return SimplexOutcome.NotFound;
+                isRebuilt = true;
+                continue;
+            }
+
+            // that can show that an input is beyond its limit, and then this is not the end
+            if (IsInside()) return outcome == SimplexOutcome.Optimal && !IsLowest() ? SimplexOutcome.NotFound : outcome;
+            if (!GoBackInside()) return SimplexOutcome.NotFound;
         }
 
         return SimplexOutcome.NotFound;
@@ -368,6 +375,28 @@ internal sealed class ActiveSet
     }
 
     /// <summary>
+    /// If every input is within its limits. Two constraints that are nearly the same only give an input to a few
+    /// digits, and Refine mends that. So this is about an input that is further out.
+    /// </summary>
+    private bool IsInside()
+    {
+        var largest = Math.Abs(TensorPrimitives.MaxMagnitude<double>(_table.Values.AsSpan(0, _n)));
+        return Enumerable.Range(0, _n).All(v => Math.Abs(_table.Values[v] - WithinLimits(v)) <= 1e-6 * largest);
+    }
+
+    private double WithinLimits(int v) => Math.Clamp(_table.Values[v], _table.Low[v], _table.High[v]);
+
+    /// <summary>
+    /// Goes back to a position that keeps every limit, as at the start: the simplex method stops at the first, because
+    /// its table has no costs.
+    /// </summary>
+    private bool GoBackInside()
+    {
+        foreach (var v in _table.Held) _table.Values[v] = WithinLimits(v);
+        return _table.Rebuild([.. _table.Held]) && new Simplex(_table).Solve() == SimplexOutcome.Optimal;
+    }
+
+    /// <summary>
     /// Checks the answer without the table. At the lowest point, the slope of each input is what the held constraints
     /// explain, unless the input is on a limit and the value only gets lower beyond it. These are the conditions of
     /// Karush, Kuhn and Tucker. H has no direction where it bends down, so they are a proof.
@@ -382,23 +411,56 @@ internal sealed class ActiveSet
         // the inputs are only known to 1e-16 of the largest, so one that should be 0 can be 1e-17. This is what it does
         // to the slopes and the prices. Without it, a portfolio that is all in a deposit without risk was refused
         var known = 1e-15 * Math.Abs(TensorPrimitives.MaxMagnitude<double>(_table.Values.AsSpan(0, _n)));
-        var rounding = _hessianSizes * (Vector<double>.Create(_n, _ => known) + InputRounding());
+        var inputRounding = Vector<double>.Create(_n, _ => known) + InputRounding();
+        var rounding = _hessianSizes * inputRounding;
         var priceRounding = AlongColumns(rounding, Math.Abs);
 
+        // two constraints that are nearly the same can have prices of 1e11 that cancel, and 1e-9 of those would hide
+        // any slope. So beyond the largest slope of the inputs, only the last digits of the prices count
+        var largest = TensorPrimitives.Max(sizes.AsSpan());
+        var priced = new double[_n];
         for (var i = 0; i < _n; i++)
         {
-            var least = 1e-9 * sizes[i] + rounding[i];
+            var least = rounding[i];
             for (var j = 0; j < _n; j++)
             {
                 if (_table.Held[j] < _n) continue;
                 var factor = Math.Abs(_table.Rows[_table.Held[j] - _n, i]);
-                least += factor * (1e-9 * Math.Abs(_slopes[j]) + priceRounding[j]);
+                priced[i] += factor * Math.Abs(_slopes[j]);
+                least += factor * priceRounding[j];
             }
 
+            least += 1e-9 * sizes[i] + Math.Min(1e-9 * priced[i], 1e-8 * largest + 1e-14 * priced[i]);
             if (Math.Abs(rest[i]) <= least) continue;
             if (_table.Values[i] != (rest[i] > 0 ? _table.Low[i] : _table.High[i])) return false;
         }
 
-        return true;
+        return PricesFitTheLimits(gradient - rest, sizes, priced, inputRounding);
+    }
+
+    /// <summary>
+    /// A constraint only has a price on its limit (complementary slackness), so the prices times the sums are the
+    /// prices times the limits. A price on a sum that is a little off its limit shows here.
+    /// </summary>
+    private bool PricesFitTheLimits(
+        Vector<double> explained, Vector<double> sizes, double[] priced, Vector<double> inputRounding)
+    {
+        var limits = 0.0;
+        for (var j = 0; j < _n; j++)
+        {
+            if (_table.Held[j] >= _n) limits += _slopes[j] * _table.Values[_table.Held[j]];
+        }
+
+        // the rounding of each slope times its input, and of each input times its slope
+        var rounding = _hessianSizes * inputRounding;
+        var room = 0.0;
+        for (var i = 0; i < _n; i++)
+        {
+            room += (1e-9 * sizes[i] + 1e-14 * priced[i]) * Math.Abs(_table.Values[i])
+                + (sizes[i] + rounding[i] + priced[i]) * inputRounding[i];
+        }
+
+        var sums = explained.Dot(Vector<double>.From(_table.Values.AsSpan(0, _n)));
+        return Math.Abs(sums - limits) <= room;
     }
 }
