@@ -36,8 +36,10 @@ internal sealed class ChainStart
         CheckFinite(initialSpread, nameof(initialSpread));
         CheckPositive(initialSpread, nameof(initialSpread));
 
-        return new ChainStart(
-            Vector<double>.From(initial), Vector<double>.From(initialSpread), Limits.Checked(initial, lower, upper));
+        var limits = Limits.Checked(initial, lower, upper);
+        limits.CheckDistance(initial, initialSpread);
+
+        return new ChainStart(Vector<double>.From(initial), Vector<double>.From(initialSpread), limits);
     }
 
     /// <summary>A random position near the guess, without limits, where the density is not 0.</summary>

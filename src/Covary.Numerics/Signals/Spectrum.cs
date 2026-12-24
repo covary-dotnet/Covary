@@ -24,7 +24,8 @@ public sealed class Spectrum
 
     /// <summary>
     /// The highest peaks, with the highest first, and fewer than count if there are not so many. A peak is an amplitude
-    /// above both of its neighbours. The mean, at frequency 0, is not one.
+    /// above both of its neighbours, and above what can be rounding: 1e-14 of the largest wave and 2e-15 of the mean.
+    /// The mean, at frequency 0, is not one.
     /// </summary>
     /// <remarks>
     /// Noise makes low peaks everywhere, and without a window higher ones beside a wave, up to about a fifth of it. A
@@ -39,8 +40,10 @@ public sealed class Spectrum
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
 
-        // where there is no wave, rounding leaves at most about 1e-15 of the largest amplitude
-        var smallest = 1e-14 * _amplitudes.Max();
+        // where there is no wave, the transform leaves rounding of at most about 1e-15 of the largest wave
+        // the samples are rounded too, by about 1e-16 of the mean, or a few times that if they were worked out in steps
+        var largestWave = _amplitudes.Skip(1).DefaultIfEmpty().Max();
+        var smallest = Math.Max(1e-14 * largestWave, 2e-15 * _amplitudes[0]);
 
         // frequency 0 is the mean and not a wave, so begin at 1
         // a wave halfway between two frequencies can make both equal. Count the first of them, if what follows is lower

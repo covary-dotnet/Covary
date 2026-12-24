@@ -150,14 +150,19 @@ public sealed class Polynomial
     /// </exception>
     public double[] Roots()
     {
-        var scaled = ScaledForRoots();
+        var (zeros, rest) = ScaledForRoots().WithoutZeros();
 
-        // bisection towards 0 can stop at -5e-324, the double beside it. And -0 equals 0, but prints as "-0"
-        var found = scaled.UncheckedRoots().Select(root => Math.Abs(root) > double.Epsilon ? root : 0).ToArray();
-        foreach (var root in found) scaled.CheckDigits(root);
+        var found = rest.UncheckedRoots();
+        for (var i = 0; i < found.Length; i++)
+        {
+            rest.CheckDigits(found[i], i > 0 ? found[i - 1] : double.NegativeInfinity);
+            rest.CheckDigits(found[i], i < found.Length - 1 ? found[i + 1] : double.PositiveInfinity);
+        }
 
         // where rounding hides the curve all the way from one to the next, they are one root
-        return found.Where((root, i) => i == 0 || scaled.SignAt((found[i - 1] + root) / 2) != 0).ToArray();
+        var others = found.Where((root, i) => i == 0 || rest.SignAt((found[i - 1] + root) / 2) != 0);
+
+        return zeros == 0 ? [.. others] : [.. others.Append(0).Order()];
     }
 
     /// <summary>
@@ -175,11 +180,7 @@ public sealed class Polynomial
     /// </exception>
     public Complex[] ComplexRoots()
     {
-        var scaled = ScaledForRoots();
-
-        // x^2 * (x - 3) has the root 0 twice, and x - 3 has the others
-        var zeros = scaled._coefficients.TakeWhile(value => value == 0).Count();
-        var rest = new Polynomial(scaled._coefficients.AsSpan(zeros));
+        var (zeros, rest) = ScaledForRoots().WithoutZeros();
 
         Complex[] others = rest.Degree switch
         {
@@ -207,6 +208,16 @@ public sealed class Polynomial
         // a power of 2 only changes the exponent of a double, so this does not round
         var exponent = _coefficients.Max(Math.ILogB);
         return new Polynomial([.. _coefficients.Select(value => Math.ScaleB(value, -exponent))]);
+    }
+
+    /// <summary>How many times 0 is a root, and the polynomial divided by x that often.</summary>
+    private (int Zeros, Polynomial Quotient) WithoutZeros()
+    {
+        // -3x^2 + x^3 = x^2 * (x - 3) has the root 0 twice, and x - 3 has the others. Bisection can miss the 0 and
+        // stop beside it, where x is so small that the curve rounds to 0
+        var zeros = _coefficients.TakeWhile(value => value == 0).Count();
+
+        return (zeros, new Polynomial(_coefficients.AsSpan(zeros)));
     }
 
     /// <summary>
@@ -289,12 +300,17 @@ public sealed class Polynomial
         return 2 * r + 1;
     }
 
-    /// <summary>Throws if rounding could change a root by more than 1%.</summary>
-    private void CheckDigits(double root)
+    /// <summary>Throws if rounding could move a root by more than 1% towards its neighbour.</summary>
+    private void CheckDigits(double root, double neighbour)
     {
-        // 1% to each side the curve has to be clearly off the axis. If it is not, the root could be further away than
-        // that, and so could others that it hides. A root at 0 is exact, because it needs a constant of 0
-        if (root == 0 || (SignAt(0.99 * root) != 0 && SignAt(1.01 * root) != 0)) return;
+        // 1% to that side the curve has to be clearly off the axis. If it is not, the root could be further away than
+        // that, and so could others that it hides
+        var onePercent = 0.01 * Math.Abs(root);
+        if (SignAt(root + Math.CopySign(onePercent, neighbour - root)) != 0) return;
+
+        // from 100, 1% to the left is 99, which can be a root as well. Then halfway between them will do
+        var halfway = (root + neighbour) / 2;
+        if (Math.Abs(halfway - root) < onePercent && SignAt(halfway) != 0) return;
 
         throw new CalculationException(
             $"Rounding could change the root near {root:G2} by more than 1%, and hide others close to it. The degree " +

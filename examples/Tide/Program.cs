@@ -28,4 +28,4 @@ var plot = new Plot { Title = "Height of the tide", XLabel = "Hour", YLabel = "M
 plot.FillBetween(times, lower, upper, label: "95% interval at each point", color: PlotColor.Blue);
 plot.Function(t => tide.Predict(t).Mean, 0, 23, label: "Fitted curve", color: PlotColor.Blue);
 plot.Scatter(hours, heights, label: "Readings", color: PlotColor.Rust);
-File.WriteAllText("tide.svg", plot.ToSvg());
+plot.Save("tide.svg");

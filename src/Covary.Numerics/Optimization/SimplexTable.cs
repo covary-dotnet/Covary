@@ -166,7 +166,7 @@ internal sealed class SimplexTable
     }
 
     /// <summary>The limit of each input, or none for each if the caller gave no limits.</summary>
-    private static List<double> LimitsOr(double none, ReadOnlySpan<double> limits, int inputs, string name)
+    public static List<double> LimitsOr(double none, ReadOnlySpan<double> limits, int inputs, string name)
     {
         if (IsLeftOut(limits)) return [.. Enumerable.Repeat(none, inputs)];
         if (limits.Length != inputs)

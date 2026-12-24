@@ -81,8 +81,7 @@ public sealed partial class Plot
             intervals.Add(horizontal ? ((lower[i], y[i]), (upper[i], y[i])) : ((x[i], lower[i]), (x[i], upper[i])));
         }
 
-        var pointColor = color ?? LeastUsedColor();
-        Add(SeriesKind.ErrorBars, x, y, y, label, pointColor);
-        _marks.Add(new ErrorBars([.. intervals], pointColor, horizontal));
+        var points = Add(SeriesKind.ErrorBars, x, y, y, label, color);
+        _marks.Add(new ErrorBars([.. intervals], points.Color, horizontal));
     }
 }

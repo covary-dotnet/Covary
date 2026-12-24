@@ -96,6 +96,11 @@ Console.WriteLine($"{new Binomial(10, 0.5).Probability(5):F4}");            // 0
 double[] sample = normal.Sample(new PhiloxRandom(seed: 1), count: 1000);
 ```
 
+Consecutive seeds passed to `System.Random` can produce related first draws,
+which can make repeated simulations look less variable than they are. For
+reproducible repeats, keep one `PhiloxRandom` seed and give each repeat its own
+stream, for example `new PhiloxRandom(seed: 1, stream: runIndex)`.
+
 ## What is in it
 
 | Namespace | Contents |

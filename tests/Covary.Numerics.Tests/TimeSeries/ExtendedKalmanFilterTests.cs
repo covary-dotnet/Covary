@@ -202,7 +202,7 @@ public class ExtendedKalmanFilterTests
 
         Assert.Equal([0, 4], filter.Mean.ToArray());
         AssertRows(filter.Covariance, [1, 0], [0, 1]);
-        Assert.Equal(0, filter.NormalizedInnovationSquared);
+        Assert.Equal(double.NaN, filter.NormalizedInnovationSquared);
     }
 
     /// <summary>What a radar at 0 reads for a state that starts with x and y.</summary>

@@ -6,7 +6,7 @@ internal enum SeriesKind { Line, Scatter, ErrorBars, Band, Bars, Boxes }
 /// One set of points on a plot. It owns its arrays. All but bands, bars and boxes have equal lower and upper heights.
 /// ErrorBars are only the dots, as their bars are a mark of their own, and so are the whiskers of Boxes. Bars have a
 /// lower height of 0. They and Boxes are the only kinds with a width, and X is the middle of each one. A line across
-/// the whole plot runs from minus infinity to infinity.
+/// the whole plot runs from minus infinity to infinity. Dashed tells it from an earlier one of its kind and colour.
 /// </summary>
 internal sealed record Series(
     SeriesKind Kind,
@@ -15,7 +15,8 @@ internal sealed record Series(
     double[] Upper,
     string? Label,
     PlotColor Color,
-    double BarWidth) : IMark
+    double BarWidth,
+    bool Dashed) : IMark
 {
     /// <summary>The values the x axis must have room for. An infinite end needs none.</summary>
     public IEnumerable<double> DrawnX => Runs().SelectMany(run => X[run]).SelectMany(Sides).Where(double.IsFinite);

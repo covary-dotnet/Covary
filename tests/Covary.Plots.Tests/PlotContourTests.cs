@@ -46,6 +46,56 @@ public class PlotContourTests
         Assert.All(joints, joint => Assert.Equal(0, joint.Count() % 2));
     }
 
+    [Theory]
+    [InlineData(0.5, 0.6, new[] { "0.6", "0.7", "0.8", "0.9", "1.0" })]
+    [InlineData(0.6, 0.6, new[] { "0.7", "0.8", "0.9", "1.0", "1.1" })] // 6 * 0.1 is 0.6000000000000001 in doubles
+    [InlineData(-0.6, -0.6, new[] { "-1.1", "-1.0", "-0.9", "-0.8", "-0.7" })]
+    [InlineData(0.3 - 0.1 - 0.2, 1, new[] { "0.2", "0.4", "0.6", "0.8" })] // -2.8e-17 in doubles
+    public void Contours_WhenFlatGroundIsAtARoundHeight_HaveNoLineThere(double ground, double hill, string[] expected)
+    {
+        // a hill or a pit of radius 1, with flat ground around it
+        var lines = Contours((x, y) => ground + hill * Math.Max(0, 1 - x * x - y * y), (-2, 2), (-2, 2));
+
+        Assert.Equal(expected, lines.Select(line => line.Level.Label));
+    }
+
+    [Fact]
+    public void Contours_WhenFlatGroundIsAtAnyTenth_AreAtTheTenthsBetweenItAndTheTop()
+    {
+        for (var ground = -10; ground <= 10; ground++)
+        {
+            // a hill 4, 5 or 6 tenths high, on one side of the square
+            var top = ground + 4 + Math.Abs(ground) % 3;
+            var lines = Contours((x, y) => (x < 0.5 ? ground : top) / 10.0, (0, 1), (0, 1));
+
+            var levels = lines.Select(line => Math.Round(10 * line.Level.Value, 9));
+            Assert.Equal(Enumerable.Range(ground + 1, top - ground - 1).Select(tenths => (double)tenths), levels);
+        }
+    }
+
+    [Theory]
+    [InlineData(0.6 - 1e-9, "0.6")]
+    [InlineData(1e6 - 1e-6, "1000000.0")]
+    public void Contours_WhenGroundIsJustBelowARoundHeight_HaveALineThere(double ground, string expected)
+    {
+        var lines = Contours((x, y) => ground + 0.6 * x, (0, 1), (0, 1));
+
+        Assert.Equal(expected, lines[0].Level.Label);
+        Assert.NotEmpty(lines[0].Pieces);
+    }
+
+    [Theory]
+    [InlineData(1, 2)] // from -1 to 4.4e10
+    [InlineData(1, 1.001)] // from -0.001
+    [InlineData(-1, 2)]
+    public void Contours_WhenTheGroundIsVerySteep_KeepTheLineNearTheLowestOrHighestHeight(double sign, double level)
+    {
+        var lines = Contours((x, y) => sign * (Math.Exp(x * x + y * y) - level), (-3.5, 3.5), (-3.5, 3.5));
+
+        // exp(x^2 + y^2) reaches the level on a small circle around the middle
+        Assert.NotEmpty(Assert.Single(lines, line => line.Level.Value == 0).Pieces);
+    }
+
     [Fact]
     public void Contours_WhenACellIsASaddle_JoinTheCornersThatMatchItsMiddle()
     {

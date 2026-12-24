@@ -29,6 +29,8 @@ jobs:
       - run: dotnet format whitespace Covary.slnx --no-restore --verify-no-changes
       - run: dotnet build Covary.slnx --configuration Release --no-restore
       - run: dotnet test Covary.slnx --configuration Release --no-build
+      - name: Check that Covary, Math.NET and Tuna give the same answers
+        run: dotnet run --configuration Release --no-build --project benchmarks/Covary.Comparison -- check quick
       - name: Check that the tide example still prints its answer and draws its picture
         working-directory: examples/Tide
         run: |
@@ -79,11 +81,12 @@ jobs:
         run: dotnet run site/tests/TestInBrowser.cs out
 
   # Rounding, line endings and cultures differ between systems and processors
+  # macos-latest is out for now, as GitHub often has no Mac free, and every pull request waited for one
   other-systems:
     strategy:
       fail-fast: false
       matrix:
-        system: [windows-latest, macos-latest]
+        system: [windows-latest]
     runs-on: ${{ matrix.system }}
     timeout-minutes: 20
     steps:

@@ -9,8 +9,10 @@ internal static class MarchingSquares
     public static ContourLine[] Lines(HeightGrid grid)
     {
         // a line separates higher ground from lower, so there is none at the very lowest or highest height
+        // a level of 6 * 0.1 = 0.6000000000000001 is still the very lowest if the ground starts at 0.6
+        var rounding = grid.Range.Rounding;
         var levels = TickGenerator.Between(grid.Range)
-            .Where(level => level.Value > grid.Range.Min && level.Value < grid.Range.Max);
+            .Where(level => level.Value > grid.Range.Min + rounding && level.Value < grid.Range.Max - rounding);
 
         return [.. levels.Select(level => Line(level, grid))];
     }

@@ -12,6 +12,12 @@ namespace Covary.BayesianOptimization;
 /// <remarks>
 /// It suits 1 to about 6 inputs that can take any value in a range, and up to about 200 tries. The same Random seed and
 /// the same scores give the same suggestions.
+/// <para>
+/// The model is a Gaussian process with an Rbf kernel and a length scale for each input. Training starts from length
+/// scales of 1/8, 1/2 and 3/2 of each range, and a prior favours 1/2, with noise of a tenth of the spread of the
+/// scores. The first tries, two more than there are inputs, are spread evenly. After that Suggest looks at 1,000
+/// points, and climbs from the best three and from the best try to the largest expected improvement.
+/// </para>
 /// </remarks>
 public sealed class BayesianOptimizer
 {
@@ -32,7 +38,7 @@ public sealed class BayesianOptimizer
 
     // both are worked out when needed, and forgotten after each new result
     private ScoreModel? _model;
-    private Vector<double>? _suggestion;
+    private Suggestion? _suggestion;
 
     /// <summary>Each input i can be anything from lower[i] to upper[i], in its own units.</summary>
     public BayesianOptimizer(ReadOnlySpan<double> lower, ReadOnlySpan<double> upper, Goal goal, Random random)
@@ -51,15 +57,23 @@ public sealed class BayesianOptimizer
         _firstTries = HaltonSequence.Sample(random, count: lower.Length + 2, dimensions: lower.Length);
     }
 
-    /// <summary>What to try next. It stays the same until a result comes in.</summary>
-    public Vector<double> Suggest()
-    {
-        // a model needs something to learn from, so the first tries are spread over the whole box
-        var tries = _trials.Count + _failures.Count;
-        _suggestion ??= FromUnit(tries < _firstTries.Rows ? _firstTries.Row(tries) : MostPromising());
+    /// <summary>
+    /// What to try next. It stays the same until a result comes in. It can repeat a point, because the model allows for
+    /// noise. If your scores have none, try a point of your own instead, or stop once ExpectedImprovement is small.
+    /// </summary>
+    public Vector<double> Suggest() => Next.X[..];
 
-        return _suggestion[..];
-    }
+    /// <summary>
+    /// How much better than the best so far Suggest expects its point to be, in the units of the score. Stop when that
+    /// is too little for you. It is null for the first tries, which are spread evenly, and until two scores differ.
+    /// </summary>
+    /// <remarks>
+    /// This is the average gain, where a worse score counts as 0. The best so far is that of the model, so a noisy
+    /// score that was lucky does not count in full. A small gain does not prove that the best is found: the model can
+    /// miss a narrow peak between the tries, and the gain can grow again after the next score. With noisy scores it
+    /// falls slowly, so limit the number of tries too.
+    /// </remarks>
+    public double? ExpectedImprovement => Next.ExpectedImprovement;
 
     /// <summary>Records the score of a try, whether it was suggested or your own choice.</summary>
     public void Observe(ReadOnlySpan<double> x, double score)
@@ -103,7 +117,10 @@ public sealed class BayesianOptimizer
         }
     }
 
-    /// <summary>The score to expect at a point, and how unsure that is, not including the noise of a try.</summary>
+    /// <summary>
+    /// The score to expect at a point, and how unsure that is, not including the noise of a try. A failure counts as
+    /// the worst score so far, so near one this is no forecast.
+    /// </summary>
     /// <exception cref="InvalidOperationException">There are no two different scores yet.</exception>
     public Prediction Predict(ReadOnlySpan<double> x)
     {
@@ -118,8 +135,20 @@ public sealed class BayesianOptimizer
         return prediction with { Mean = HigherIsBetter(prediction.Mean) };
     }
 
+    private Suggestion Next => _suggestion ??= ChooseNext();
+
+    private Suggestion ChooseNext()
+    {
+        // a model needs something to learn from, so the first tries are spread over the whole box
+        var tries = _trials.Count + _failures.Count;
+
+        return tries < _firstTries.Rows
+            ? new Suggestion(FromUnit(_firstTries.Row(tries)), ExpectedImprovement: null)
+            : MostPromising();
+    }
+
     /// <summary>The point where the model expects the largest improvement on the best so far.</summary>
-    private Vector<double> MostPromising()
+    private Suggestion MostPromising()
     {
         // the model gives a mean and an uncertainty at every point. A point is worth trying if its mean is high, or if
         // it is so uncertain that it could be high. The expected improvement weighs the two against each other
@@ -131,7 +160,7 @@ public sealed class BayesianOptimizer
             .MaxBy(x => model.Predict(x).Mean)!;
         var best = model.Predict(bestPoint).Mean;
 
-        double LogImprovement(ReadOnlySpan<double> x) => ExpectedImprovement.Log(model.Predict(x), best);
+        double LogImprovement(ReadOnlySpan<double> x) => Improvement.LogExpected(model.Predict(x), best);
 
         // it can have many hills. Asking the model is cheap, so ask at many points and climb from the highest few
         var inputs = _lower.Length;
@@ -146,10 +175,11 @@ public sealed class BayesianOptimizer
         var (zeros, ones) = (new double[inputs], Enumerable.Repeat(1.0, inputs).ToArray());
         var climber = new LimitedMemoryBfgs<double>(tolerance: 1e-3, maxIterations: 50);
 
-        return starts
+        var highest = starts
             .Select(start => climber.Minimize(x => -LogImprovement(x), start, lower: zeros, upper: ones))
-            .MinBy(top => top.Value)!
-            .Position;
+            .MinBy(top => top.Value)!;
+
+        return new Suggestion(FromUnit(highest.Position), model.IsFlat ? null : Math.Exp(-highest.Value));
     }
 
     private ScoreModel Model => _model ??= TrainModel();
@@ -223,4 +253,6 @@ public sealed class BayesianOptimizer
                     $"x[{i}] is {x[i]}, but must be from {_lower[i]} to {_upper[i]}", nameof(x));
         }
     }
+
+    private sealed record Suggestion(Vector<double> X, double? ExpectedImprovement);
 }

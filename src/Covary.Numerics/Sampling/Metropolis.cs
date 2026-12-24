@@ -36,12 +36,16 @@ public static class Metropolis
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
     /// <param name="drawsPerChain">
-    /// How many to keep from each of the four chains, after a warm-up of half as many. More unknowns need more.
+    /// How many to keep from each of the four chains, at least 100. More unknowns need more.
     /// </param>
     /// <param name="lower">
     /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
+    /// <param name="warmUpPerChain">
+    /// How many draws each chain makes first and throws away, while it learns the shape of the density and how long its
+    /// steps should be. At least 100, and more unknowns need more.
+    /// </param>
     /// <remarks>
     /// Suits up to about 30 unknowns, and Nuts is faster from about 10. The density is never asked for a value on a
     /// limit, or beyond it.
@@ -73,18 +77,23 @@ public static class Metropolis
         Random random,
         int drawsPerChain = 50_000,
         ReadOnlySpan<double> lower = default,
-        ReadOnlySpan<double> upper = default)
+        ReadOnlySpan<double> upper = default,
+        int warmUpPerChain = 25_000)
     {
         ArgumentNullException.ThrowIfNull(logDensity);
         ArgumentNullException.ThrowIfNull(random);
         ArgumentOutOfRangeException.ThrowIfLessThan(drawsPerChain, 100);
+        ArgumentOutOfRangeException.ThrowIfLessThan(warmUpPerChain, 100);
         var start = ChainStart.Checked(initial, initialSpread, lower, upper);
 
         var chains = new Matrix<double>[ChainStart.Chains];
         for (var c = 0; c < chains.Length; c++)
         {
             // a generator for each chain, so that the draws would be the same if the chains ran side by side
-            chains[c] = RunChain(logDensity, start, new Random(random.Next()), drawsPerChain);
+            // not new Random(seed), where each number is the one 55 before minus the one 34 before. With 7 unknowns,
+            // the length of a step would then depend on what was accepted before, and the draws would be biased
+            var chainRandom = new PhiloxRandom(random.NextInt64());
+            chains[c] = RunChain(logDensity, start, chainRandom, drawsPerChain, warmUpPerChain);
         }
 
         return new Draws(chains);
@@ -92,7 +101,11 @@ public static class Metropolis
 
     /// <summary>One chain, with a row for each draw.</summary>
     private static Matrix<double> RunChain(
-        Func<Vector<double>, double> logDensity, ChainStart start, Random random, int drawsPerChain)
+        Func<Vector<double>, double> logDensity,
+        ChainStart start,
+        Random random,
+        int drawsPerChain,
+        int warmUpSteps)
     {
         // y is the position without limits: the log of a standard deviation, for example. The draws are x again
         var limits = start.Limits;
@@ -100,7 +113,6 @@ public static class Metropolis
         var logDensityAtY = limits.LogDensityAt(logDensity, y);
 
         var n = y.Length;
-        var warmUpSteps = WarmUp.StepsFor(drawsPerChain);
         var warmUp = new WarmUp(
             start.FirstSteps(y),
             warmUpSteps,

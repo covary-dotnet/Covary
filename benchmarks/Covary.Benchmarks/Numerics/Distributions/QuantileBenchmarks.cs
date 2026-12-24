@@ -3,6 +3,7 @@ using Covary.Numerics.Distributions;
 
 namespace Covary.Benchmarks.Numerics.Distributions;
 
+/// <summary>Quantiles that have to be searched for: far out in the lower tail, near the middle, and at 97.5%.</summary>
 public class QuantileBenchmarks
 {
     private readonly StudentT _studentT = new(10);

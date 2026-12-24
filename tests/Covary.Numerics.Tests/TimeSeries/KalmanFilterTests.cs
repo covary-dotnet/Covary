@@ -225,6 +225,45 @@ public class KalmanFilterTests
     }
 
     [Fact]
+    public void Filter_WhenTheHalvesOfACovarianceDifferALittle_AcceptsIt()
+    {
+        // more than an inverse loses to rounding, but it moves these answers by no more than 1e-6
+        var covariance = Matrix<double>.From([[1, 0.5 + 1e-6], [0.5, 1]]);
+        var filter = new KalmanFilter([0, 0], covariance);
+
+        filter.Predict(Matrix<double>.Identity(2), covariance);
+        filter.Update([1, 1], Matrix<double>.Identity(2), covariance);
+
+        // the state has twice the covariance of the error, so it takes over two thirds
+        AssertClose([2 / 3.0, 2 / 3.0], filter.Mean, 1e-6);
+    }
+
+    [Fact]
+    public void NormalizedInnovationSquared_WhenNothingWasRead_IsNaNAndNotAPerfectZero()
+    {
+        var level = new KalmanFilter([5], One);
+        Assert.Equal(double.NaN, level.NormalizedInnovationSquared);
+
+        level.Predict(One, One);
+        Assert.Equal(double.NaN, level.NormalizedInnovationSquared);
+
+        level.Update([5], One, One); // exactly what was expected
+        Assert.Equal(0, level.NormalizedInnovationSquared);
+    }
+
+    [Fact]
+    public void NormalizedInnovationSquared_WhenTimePasses_IsStillThatOfTheLastReading()
+    {
+        var level = new KalmanFilter([5], One);
+
+        level.Update([7], One, One);
+        level.Predict(One, One);
+
+        // 2 more than expected, with a variance of 1 + 1
+        Assert.Equal(2, level.NormalizedInnovationSquared, 1e-15);
+    }
+
+    [Fact]
     public void NormalizedInnovationSquared_WhenTheSquareOfTheErrorOverflows_IsStillRight()
     {
         var level = new KalmanFilter([0], 1e300 * One);

@@ -1,6 +1,7 @@
 using Covary.Numerics.Distributions;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Regression;
+using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
 
@@ -11,6 +12,7 @@ public class PoissonRegressionTests
     // the last step moves the line by less than 1e-5, and leaves about the square of that
     // the standard errors belong to the line before that step, so they have about 5 digits
     private const double Tolerance = 1e-8;
+    private const int Samples = 1_000;
 
     [Fact]
     public void Fit_WhenGivenTwoGroups_FindsTheirMeansAndTheRatio()
@@ -25,7 +27,7 @@ public class PoissonRegressionTests
     }
 
     [Fact]
-    public void StandardErrorOfSlope_WhenCountsVaryTwiceAsMuch_IsRootTwoTimesThatOfAPoisson()
+    public void AsQuasiPoisson_WhenCountsVaryTwiceAsMuch_GivesRootTwoTimesTheErrors()
     {
         // (2 - 4)^2 / 4 + (6 - 4)^2 / 4 + (12 - 16)^2 / 16 + (20 - 16)^2 / 16 = 4, with 4 - 2 degrees of freedom
         var fit = TwoGroups();
@@ -33,7 +35,16 @@ public class PoissonRegressionTests
         Assert.Equal(2, fit.Dispersion, Tolerance);
 
         // the log of a ratio of two Poisson totals, 8 and 32, has variance 1/8 + 1/32
-        Assert.Equal(Math.Sqrt(2 * (1.0 / 8 + 1.0 / 32)), fit.StandardErrorOfSlope(0), 1e-5);
+        var quasi = fit.AsQuasiPoisson();
+        Assert.Equal(Math.Sqrt(1.0 / 8 + 1.0 / 32), fit.StandardErrorOfSlope(0), 1e-5);
+        Assert.Equal(Math.Sqrt(2 * (1.0 / 8 + 1.0 / 32)), quasi.StandardErrorOfSlope(0), 1e-5);
+
+        // the fit itself does not change, and the curve is the same
+        Assert.False(fit.IsQuasiPoisson);
+        Assert.True(quasi.IsQuasiPoisson);
+        Assert.Equal(fit.Dispersion, quasi.Dispersion);
+        Assert.Equal(fit.Slopes[0], quasi.Slopes[0]);
+        Assert.Equal(fit.Predict(1), quasi.Predict(1));
     }
 
     [Fact]
@@ -45,27 +56,26 @@ public class PoissonRegressionTests
         Assert.Equal(0.11766776092917, fit.Intercept, Tolerance);
         Assert.Equal(0.33898446699258, fit.Slopes[0], Tolerance);
         Assert.Equal(1.4429362094034, fit.Dispersion, Tolerance);
-        Assert.Equal(0.0837208942563, fit.StandardErrorOfSlope(0), 1e-6);
-
-        var slope = fit.ConfidenceIntervalForSlope(0, 0.95);
-        Assert.Equal(0.134126818648, slope.Lower, 1e-5);
-        Assert.Equal(0.543842115337, slope.Upper, 1e-5);
-
-        var test = fit.TestSlope(0);
-        Assert.Equal(4.04898287344, test.Statistic, 1e-4);
-        Assert.Equal(0.00673387433155, test.PValue, 1e-6);
-        Assert.Equal(6, test.NullDistribution.DegreesOfFreedom);
-
-        var interval = fit.ConfidenceIntervalAt(9, 0.95);
         Assert.Equal(23.772464660563, fit.Predict(9), 1e-6);
-        Assert.Equal(11.6210880886, interval.Lower, 1e-3);
-        Assert.Equal(48.6297041833, interval.Upper, 1e-3);
+
+        // as a Poisson, with a normal distribution
+        Assert.Equal(0.06969639139851, fit.StandardErrorOfSlope(0), 1e-6);
+        AssertInterval(0.2023820499991, 0.4755868839861, fit.ConfidenceIntervalForSlope(0, 0.95), 1e-5);
+        AssertInterval(14.75059114036, 38.31236800345, fit.ConfidenceIntervalAt(9, 0.95), 1e-3);
+        AssertTest(4.863730534545, 1.151937146e-6, Normal.Standard, fit.TestSlope(0));
+
+        // with the dispersion, and Student's t for 8 points less 2
+        var quasi = fit.AsQuasiPoisson();
+        Assert.Equal(0.0837208942563, quasi.StandardErrorOfSlope(0), 1e-6);
+        AssertInterval(0.134126818648, 0.543842115337, quasi.ConfidenceIntervalForSlope(0, 0.95), 1e-5);
+        AssertInterval(11.6210880886, 48.6297041833, quasi.ConfidenceIntervalAt(9, 0.95), 1e-3);
+        AssertTest(4.04898287344, 0.00673387433155, new StudentT(6), quasi.TestSlope(0));
     }
 
     [Fact]
-    public void Results_WhenCountsVaryLessThanAPoisson_AreThoseOfAPoisson()
+    public void AsQuasiPoisson_WhenCountsVaryLessThanAPoisson_GivesSmallerErrors()
     {
-        // expected values from mpmath, as above, with a dispersion of 1 in the standard errors
+        // expected values from mpmath, as above
         var x = Matrix<double>.From(
             [[0, 0.5], [1, -0.2], [0, 1.1], [1, 0.3], [0, -0.7], [1, 1.5], [0, 0.1], [1, -1]]);
 
@@ -73,13 +83,14 @@ public class PoissonRegressionTests
 
         Assert.Equal(0.15667410953694, fit.Intercept, Tolerance);
         AssertClose([0.66899813280936, 0.92787317275857], fit.Slopes, Tolerance);
+        Assert.Equal(3.6313657919052, fit.Predict([1, 0.5]), Tolerance);
         Assert.Equal(0.51649894534376, fit.Dispersion, Tolerance);
         Assert.Equal(0.465411146222, fit.StandardErrorOfSlope(0), 1e-5);
+        AssertInterval(2.090218312206, 6.308823072507, fit.ConfidenceIntervalAt([1, 0.5], 0.95), 1e-4);
 
-        var interval = fit.ConfidenceIntervalAt([1, 0.5], 0.95);
-        Assert.Equal(3.6313657919052, fit.Predict([1, 0.5]), Tolerance);
-        Assert.Equal(1.75978106746, interval.Lower, 1e-4);
-        Assert.Equal(7.49344208689, interval.Upper, 1e-4);
+        var quasi = fit.AsQuasiPoisson();
+        Assert.Equal(0.3344810359278, quasi.StandardErrorOfSlope(0), 1e-5);
+        AssertInterval(2.157573230763, 6.111874826123, quasi.ConfidenceIntervalAt([1, 0.5], 0.95), 1e-4);
     }
 
     [Fact]
@@ -88,11 +99,19 @@ public class PoissonRegressionTests
         // 15 events in all have a Poisson standard deviation of root(15), so the log of the mean has 1 / root(15)
         var fit = PoissonRegression.Fit([1, 2, 3, 4, 5], [3, 3, 3, 3, 3]);
 
-        var interval = fit.ConfidenceIntervalAt(3, 0.95);
+        var margin = 1.959963984540054 / Math.Sqrt(15);
+        AssertInterval(3 * Math.Exp(-margin), 3 * Math.Exp(margin), fit.ConfidenceIntervalAt(3, 0.95), 1e-12);
+    }
 
-        var margin = new StudentT(3).Quantile(0.975) / Math.Sqrt(15);
-        Assert.Equal(3 * Math.Exp(-margin), interval.Lower, 1e-12);
-        Assert.Equal(3 * Math.Exp(margin), interval.Upper, 1e-12);
+    [Fact]
+    public void AsQuasiPoisson_WhenTheCurvePassesThroughEveryCount_Throws()
+    {
+        // the counts double at each step, so nothing is left to estimate the dispersion from
+        var fit = PoissonRegression.Fit([0, 1, 2, 3], [100_000_000, 200_000_000, 400_000_000, 800_000_000]);
+
+        Assert.Equal(Math.Log(2), fit.Slopes[0], Tolerance);
+        Assert.Throws<CalculationException>(fit.AsQuasiPoisson);
+        Assert.Throws<CalculationException>(PoissonRegression.Fit([1, 2, 3], [3, 3, 3]).AsQuasiPoisson);
     }
 
     [Fact]
@@ -107,7 +126,7 @@ public class PoissonRegressionTests
         Assert.Equal(0.625, fit.Dispersion, Tolerance);
 
         // the log of a Poisson total of 10 has a variance of 1/10
-        var margin = new StudentT(1).Quantile(0.975) * Math.Sqrt(0.1);
+        var margin = 1.959963984540054 * Math.Sqrt(0.1);
         Assert.Equal(2 * Math.Exp(-margin), fit.ConfidenceIntervalAt([], 0.95).Lower, 1e-5);
     }
 
@@ -136,15 +155,20 @@ public class PoissonRegressionTests
             x, [.. ships.Select(ship => ship.Incidents)], [.. ships.Select(ship => ship.Months)]);
 
         // glm(incidents ~ offset(log(service)) + type + year + period, poisson) in R, from a course of Purdue
-        // University (stat526, 2018), which also has the dispersion and the standard errors that allow for it
+        // University (stat526, 2018), which also has summary(..., dispersion = 2.438925)
         Assert.Equal(-10.079076, fit.Intercept, tolerance: 1e-6);
         AssertClose([-0.546090, -0.632631, -0.232257, 0.405975, 0.042247, 0.023705], fit.Slopes, 1e-6);
         Assert.Equal(2.438925, fit.Dispersion, tolerance: 1e-6);
-        Assert.Equal(0.27863, fit.StandardErrorOfSlope(0), tolerance: 1e-5);
-        Assert.Equal(0.01264, fit.StandardErrorOfSlope(5), tolerance: 1e-5);
+        Assert.Equal(0.178415, fit.StandardErrorOfSlope(0), tolerance: 1e-6);
+        Assert.Equal(0.008091, fit.StandardErrorOfSlope(5), tolerance: 1e-6);
+        AssertTest(-3.061, 0.002208, Normal.Standard, fit.TestSlope(0), tolerance: 5e-4);
+
+        var quasi = fit.AsQuasiPoisson();
+        Assert.Equal(0.27863, quasi.StandardErrorOfSlope(0), tolerance: 1e-5);
+        Assert.Equal(0.01264, quasi.StandardErrorOfSlope(5), tolerance: 1e-5);
 
         // whether the type matters: from mpmath, with 40 digits
-        var type = fit.TestSlopes(0..4);
+        var type = quasi.TestSlopes(0..4);
         Assert.Equal(2.59679137171282, type.Statistic, 1e-8);
         Assert.Equal(0.0586693033206, type.PValue, 1e-8);
     }
@@ -251,35 +275,33 @@ public class PoissonRegressionTests
     }
 
     [Fact]
-    public void Intervals_WhenCountsVaryFourTimesAsMuch_ContainTheTruthAsOftenAsTheySay()
+    public void Intervals_WhenCountsAreAPoisson_ContainTheTruthAsOftenAsTheySay()
     {
-        // a negative binomial with the mean exp(1 + 0.3 * x) and four times the variance of a Poisson
-        const int Samples = 1_000;
-        var normal = Normal.FromStandardDeviation(0, 1);
         var random = new Random(1);
 
-        var (slopeHits, meanHits, poissonHits) = (0, 0, 0);
-        for (var sample = 0; sample < Samples; sample++)
-        {
-            var x = normal.Sample(random, 60);
-            var y = x.Select(value => NegativeBinomial
-                .CountingFailures(Math.Exp(1 + 0.3 * value) / 3, 0.25).Sample(random)).ToArray();
-            var fit = PoissonRegression.Fit(x, y);
+        var (plain, quasi) = CountHits(mean => new Poisson(mean).Sample(random), random);
 
-            var slope = fit.ConfidenceIntervalForSlope(0, 0.95);
-            if (slope.Lower <= 0.3 && 0.3 <= slope.Upper) slopeHits++;
+        AssertShare(0.95, plain.Slope, Samples);
+        AssertShare(0.95, plain.Mean, Samples);
+        AssertShare(0.95, quasi.Slope, Samples);
+        AssertShare(0.95, quasi.Mean, Samples);
+    }
 
-            var mean = fit.ConfidenceIntervalAt(1, 0.95);
-            if (mean.Lower <= Math.Exp(1.3) && Math.Exp(1.3) <= mean.Upper) meanHits++;
+    [Fact]
+    public void Intervals_WhenCountsVaryFourTimesAsMuch_NeedTheDispersion()
+    {
+        // a negative binomial with four times the variance of a Poisson
+        var random = new Random(1);
 
-            // as if they were a Poisson
-            var standardError = fit.StandardErrorOfSlope(0) / Math.Sqrt(fit.Dispersion);
-            if (Math.Abs(fit.Slopes[0] - 0.3) <= 1.96 * standardError) poissonHits++;
-        }
+        var (plain, quasi) = CountHits(
+            mean => NegativeBinomial.CountingFailures(mean / 3, 0.25).Sample(random), random);
 
-        AssertShare(0.95, slopeHits, Samples);
-        AssertShare(0.95, meanHits, Samples);
-        Assert.InRange(poissonHits, 0, 0.8 * Samples);
+        AssertShare(0.95, quasi.Slope, Samples);
+        AssertShare(0.95, quasi.Mean, Samples);
+
+        // an error that is half as large as it should be: a normal is within 0.98 of its mean in 67% of draws
+        Assert.InRange(plain.Slope, 0.6 * Samples, 0.75 * Samples);
+        Assert.InRange(plain.Mean, 0.6 * Samples, 0.75 * Samples);
     }
 
     // ----- no answer ------
@@ -367,6 +389,49 @@ public class PoissonRegressionTests
 
         Assert.Equal(16, fit.Predict(1), Tolerance);
         Assert.Equal(interval, fit.ConfidenceIntervalForSlope(0, 0.95));
+    }
+
+    /// <summary>
+    /// How many 95% intervals contain the true slope, and the true mean at 1, for samples of 60 counts with the mean
+    /// exp(1 + 0.3 * x).
+    /// </summary>
+    private static ((int Slope, int Mean) Plain, (int Slope, int Mean) Quasi) CountHits(
+        Func<double, int> draw, Random random)
+    {
+        var normal = Normal.FromStandardDeviation(0, 1);
+        var fits = new PoissonRegression[Samples];
+        for (var sample = 0; sample < Samples; sample++)
+        {
+            var x = normal.Sample(random, 60);
+            fits[sample] = PoissonRegression.Fit(x, [.. x.Select(value => draw(Math.Exp(1 + 0.3 * value)))]);
+        }
+
+        return (Hits(fits), Hits([.. fits.Select(fit => fit.AsQuasiPoisson())]));
+
+        static (int Slope, int Mean) Hits(PoissonRegression[] fits) => (
+            fits.Count(fit => Contains(fit.ConfidenceIntervalForSlope(0, 0.95), 0.3)),
+            fits.Count(fit => Contains(fit.ConfidenceIntervalAt(1, 0.95), Math.Exp(1.3))));
+
+        static bool Contains(ConfidenceInterval interval, double value) =>
+            interval.Lower <= value && value <= interval.Upper;
+    }
+
+    private static void AssertInterval(double lower, double upper, ConfidenceInterval actual, double tolerance)
+    {
+        Assert.Equal(lower, actual.Lower, tolerance);
+        Assert.Equal(upper, actual.Upper, tolerance);
+    }
+
+    private static void AssertTest(
+        double statistic,
+        double pValue,
+        IContinuousDistribution distribution,
+        HypothesisTestResult<IContinuousDistribution> actual,
+        double tolerance = 1e-4)
+    {
+        Assert.Equal(statistic, actual.Statistic, tolerance);
+        Assert.Equal(pValue, actual.PValue, tolerance * pValue);
+        Assert.Equal(distribution, actual.NullDistribution);
     }
 
     private static PoissonRegression TwoGroups() => PoissonRegression.Fit([0, 0, 1, 1], [2, 6, 12, 20]);

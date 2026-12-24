@@ -11,6 +11,8 @@ namespace Covary.Numerics.Optimization;
 /// <remarks>
 /// Converged means that the norm of the gradient is at most the tolerance, so scale the tolerance with the objective.
 /// It stops in the nearest valley. If there are many, <see cref="DifferentialEvolution"/> searches a whole box.
+/// If the objective throws a CalculationException at every length of a step, the search ends with NoFurtherProgress,
+/// and the message is lost.
 /// </remarks>
 public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     where T : System.Numerics.IFloatingPointIeee754<T>
@@ -66,7 +68,7 @@ public sealed class LimitedMemoryBfgs<T> : IGradientOptimizer<T>
     /// <remarks>
     /// Each step asks for at least 2 * n + 1 values for n inputs, so write a gradient if there are many. Scale the
     /// inputs to a size near 1, as the estimate looks 6e-6 to each side (in double), and divide the objective by its
-    /// usual size.
+    /// usual size. An input held by two equal limits has a gradient of 0, as there is no value beside it to compare.
     /// <para>
     /// Converged then also means that the objective is higher 0.0025 to each side of each input, unless a limit is
     /// closer. If not, the Reason is NoFurtherProgress, as for a cost in whole cents, a flat floor, an input that

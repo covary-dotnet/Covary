@@ -5,7 +5,8 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// A covariance matrix that is not known exactly, such as that of a <see cref="MultivariateNormal"/> after seeing some
-/// points. Its inverse is a <see cref="Wishart"/> with the inverse of the scale.
+/// points. Its inverse is a <see cref="Wishart"/> with the inverse of the scale. If the two halves of a matrix differ
+/// by rounding, it takes their mean, as MultivariateNormal does.
 /// </summary>
 /// <remarks>
 /// From a prior InverseWishart(v, scale), n points with a known mean give the posterior
@@ -26,11 +27,11 @@ public sealed class InverseWishart
     /// <exception cref="CalculationException">The scale is not positive definite, to within rounding.</exception>
     public InverseWishart(double degreesOfFreedom, Matrix<double> scale)
     {
-        _root = Cholesky<double>.Factorize(scale, nameof(scale));
+        _scale = MeanOfHalves(scale, nameof(scale));
+        _root = Cholesky<double>.Factorize(_scale, nameof(scale));
         Wishart.CheckDegrees(degreesOfFreedom, scale.Rows, nameof(degreesOfFreedom));
 
         _degreesOfFreedom = degreesOfFreedom;
-        _scale = scale.Copy();
     }
 
     /// <summary>
@@ -59,7 +60,7 @@ public sealed class InverseWishart
         // wishart(x; scale) = c * det(x)^((v - p - 1) / 2) / det(scale)^(v / 2) * exp(-trace(scale^-1 * x) / 2)
         // inverse(x; scale) = c * det(scale)^(v / 2) / det(x)^((v + p + 1) / 2) * exp(-trace(x^-1 * scale) / 2)
         // so inverse(x; scale) = wishart(scale; x) * (det(scale) / det(x))^((p + 1) / 2)
-        var root = Cholesky<double>.Factorize(x, nameof(x));
+        var root = Cholesky<double>.Factorize(MeanOfHalves(x, nameof(x)), nameof(x));
 
         return Wishart.LogDensity(_degreesOfFreedom, scale: root, x: _root)
             + (x.Rows + 1) / 2.0 * (_root.LogDeterminant - root.LogDeterminant);

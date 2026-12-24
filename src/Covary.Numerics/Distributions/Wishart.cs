@@ -5,7 +5,8 @@ namespace Covary.Numerics.Distributions;
 
 /// <summary>
 /// How the covariance of a sample varies from one sample to the next. For n points from a
-/// <see cref="MultivariateNormal"/>, (n - 1) * the sample covariance is a Wishart(n - 1, covariance).
+/// <see cref="MultivariateNormal"/>, (n - 1) * the sample covariance is a Wishart(n - 1, covariance). If the two halves
+/// of a matrix differ by rounding, it takes their mean, as MultivariateNormal does.
 /// </summary>
 /// <remarks>
 /// With one row, it is a <see cref="ChiSquared"/> times the variance.
@@ -27,11 +28,11 @@ public sealed class Wishart
     /// <exception cref="CalculationException">The scale is not positive definite, to within rounding.</exception>
     public Wishart(double degreesOfFreedom, Matrix<double> scale)
     {
-        _root = Cholesky<double>.Factorize(scale, nameof(scale));
+        _scale = MeanOfHalves(scale, nameof(scale));
+        _root = Cholesky<double>.Factorize(_scale, nameof(scale));
         CheckDegrees(degreesOfFreedom, scale.Rows, nameof(degreesOfFreedom));
 
         _degreesOfFreedom = degreesOfFreedom;
-        _scale = scale.Copy();
     }
 
     public Matrix<double> Mean => _degreesOfFreedom * _scale;
@@ -43,7 +44,7 @@ public sealed class Wishart
     {
         CheckSquare(x, _scale.Rows, nameof(x));
 
-        return LogDensity(_degreesOfFreedom, _root, Cholesky<double>.Factorize(x, nameof(x)));
+        return LogDensity(_degreesOfFreedom, _root, Cholesky<double>.Factorize(MeanOfHalves(x, nameof(x)), nameof(x)));
     }
 
     /// <summary>Draws a symmetric matrix.</summary>
