@@ -9,8 +9,9 @@ namespace Covary.Numerics.Sampling;
 /// and for where to start a search.
 /// </summary>
 /// <remarks>
-/// For a smooth function, the error of an average falls almost with 1 / count, and with random points it falls with
-/// 1 / root(count). Jumps and more dimensions make the gain smaller, and above about 20 dimensions there may be none.
+/// For a smooth function, the error of an average over $n$ points falls almost with $1 / n$, and with random points it
+/// falls with $1 / \sqrt{n}$. Jumps and more dimensions make the gain smaller, and above about 20 dimensions there may
+/// be none.
 /// </remarks>
 public static class HaltonSequence
 {
@@ -19,14 +20,14 @@ public static class HaltonSequence
 
     /// <summary>
     /// Draws a table with a row for each point. Every entry is between 0 and 1, and never exactly either, so Quantile
-    /// turns it into a draw of any distribution: new Uniform(20, 80).Quantile(points[i, 0]) is from 20 to 80.
+    /// turns it into a draw of any distribution: <c>new Uniform(20, 80).Quantile(points[i, 0])</c> is from 20 to 80.
     /// </summary>
     /// <param name="random">The same seed gives the same points, and a larger count adds points after them.</param>
     /// <param name="count">The number of points.</param>
     /// <param name="dimensions">The number of columns.</param>
     /// <remarks>
-    /// The points are not independent, so ConfidenceInterval.ForMean of one draw is far too wide. To see how far to
-    /// trust an average, make several draws of the same size with one Random, and call it on their averages.
+    /// The points are not independent, so <c>ConfidenceInterval.ForMean</c> of one draw is far too wide. To see how far
+    /// to trust an average, make several draws of the same size with one Random, and call it on their averages.
     /// </remarks>
     public static Matrix<double> Sample(Random random, int count, int dimensions)
     {

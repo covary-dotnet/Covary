@@ -6,15 +6,15 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.LinearAlgebra;
 
 /// <summary>
-/// Splits a matrix A into Q * R, to find the x that brings A * x closest to b when A has too many rows for an exact
-/// answer. This is least squares.
+/// Splits a matrix $A$ into $QR$, to find the $x$ that brings $Ax$ closest to $b$ when $A$ has too many rows for an
+/// exact answer. This is least squares: it makes $\lVert Ax - b \rVert$ as small as possible.
 /// </summary>
 /// <remarks>
-/// The columns of Q are orthonormal: each has length 1, and any two are orthogonal (at right angles). R says how much
-/// of each one rebuilds A.
+/// The columns of $Q$ are orthonormal: each has length 1, and any two are orthogonal (at right angles). $R$ says how
+/// much of each one rebuilds $A$.
 /// <para>
-/// Solving A^T * A * x = A^T * b (the normal equations) with Cholesky is faster, but can fail when the columns are
-/// almost linearly dependent.
+/// Solving $A^T A x = A^T b$ (the normal equations) with Cholesky is faster, but can fail when the columns are almost
+/// linearly dependent.
 /// </para>
 /// </remarks>
 public sealed class Qr<T> where T : IFloatingPointIeee754<T>
@@ -41,9 +41,11 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
         _scales = scales;
     }
 
-    /// <summary>Splits a into Q * R. It needs at least as many rows as columns.</summary>
+    /// <summary>Splits $A$ into $QR$. It needs at least as many rows as columns.</summary>
     /// <exception cref="CalculationException">
-    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close.
+    /// The columns are linearly dependent: one is a combination of the others, so many answers are equally close. Or
+    /// they are so close to it that rounding can change $x$ by a tenth or more, once the units of the columns are taken
+    /// out: at a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, and $8 \times 10^5$ for a float.
     /// </exception>
     public static Qr<T> Factorize(Matrix<T> a)
     {
@@ -138,9 +140,13 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the x that makes the length of A * x - b as small as possible. A * x equals b only if an
+    /// Least squares: finds the $x$ that makes the length of $Ax - b$ as small as possible. $Ax$ equals $b$ only if an
     /// exact answer exists.
     /// </summary>
+    /// <remarks>
+    /// An unknown whose part of $Ax$ is small beside the others can be all rounding error, and this does not say so.
+    /// The intercept of a line through points far from 0 is one. Measure the points from their mean then.
+    /// </remarks>
     public Vector<T> SolveClosest(ReadOnlySpan<T> b)
     {
         if (b.Length != _directions.Columns)
@@ -158,8 +164,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
     }
 
     /// <summary>
-    /// Least squares: finds the X that makes each column of A * X - B as short as possible, with one right-hand side in
-    /// each column of b.
+    /// Least squares: finds the $X$ that makes each column of $AX - B$ as short as possible, with one right-hand side
+    /// in each column of $B$.
     /// </summary>
     public Matrix<T> SolveClosest(Matrix<T> b)
     {

@@ -4,8 +4,7 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.SpecialFunctions;
 
 /// <summary>
-/// The beta function is the area under t^(a - 1) * (1 - t)^(b - 1) for t from 0 to 1. It is
-/// gamma(a) * gamma(b) / gamma(a + b).
+/// The beta function, $B(a, b) = \int_0^1 t^{a-1} (1 - t)^{b-1}\,dt$. It is $\Gamma(a)\,\Gamma(b) / \Gamma(a + b)$.
 /// </summary>
 public static class BetaFunction
 {
@@ -14,19 +13,19 @@ public static class BetaFunction
     private const double LargestParameter = 1e20;
 
     /// <summary>
-    /// The regularised incomplete beta function I_x(a, b): the share of that area that lies below x. It is the
-    /// cumulative distribution function of a beta distribution.
+    /// The regularised incomplete beta function $I_x(a, b)$: the share of the area under $t^{a-1} (1 - t)^{b-1}$ that
+    /// lies below $x$. It is the cumulative distribution function of a beta distribution.
     /// </summary>
     /// <param name="a">Above 0.</param>
     /// <param name="b">Above 0.</param>
     /// <param name="x">From 0 to 1.</param>
     /// <remarks>
-    /// About 12 digits are right, for answers down to 1e-290, and 11 for parameters of a million. For larger ones the
-    /// rounding of x costs more, and leaves 9 digits at 1e12 and 7 at 1e16. For a parameter below 0.1 a small answer is
-    /// only right to about 13 decimal places.
+    /// About 12 digits are right, for answers down to $10^{-290}$, and 11 for parameters of a million. For larger ones
+    /// the rounding of $x$ costs more, and leaves 9 digits at $10^{12}$ and 7 at $10^{16}$. For a parameter below 0.1 a
+    /// small answer is only right to about 13 decimal places.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// Both parameters are above a million, and one is above 1e20.
+    /// Both parameters are above a million, and one is above $10^{20}$.
     /// </exception>
     public static double Regularized(double a, double b, double x)
     {

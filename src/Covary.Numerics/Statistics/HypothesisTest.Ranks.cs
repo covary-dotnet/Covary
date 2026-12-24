@@ -17,19 +17,19 @@ public static partial class HypothesisTest
     private const int LargestExactDifferences = 1_023;
 
     /// <summary>
-    /// The Mann-Whitney U test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
+    /// The Mann-Whitney $U$ test, or Wilcoxon's rank-sum test: whether the values of one population tend to be larger
     /// than those of another.
     /// </summary>
     /// <returns>
-    /// U, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
-    /// two-sided p-value. If neither population tends to be larger, U is about half of the pairs.
+    /// $U$, which counts the pairs of a value from first and a smaller one from second, with ties as half, and a
+    /// two-sided p-value. If neither population tends to be larger, $U$ is about half of the pairs.
     /// </returns>
     /// <remarks>
     /// It compares medians only if both populations have the same shape. If the shapes differ, equal medians can give a
     /// small p-value. Only values that are exactly equal are ties, so round yours if a calculation made them.
     /// The p-value is exact up to 10,000 pairs, such as two groups of 100, or up to 50,000 if you ask for that, and
     /// always if a group has only 1 value. Otherwise it comes from a normal curve, which can make small ones far too
-    /// large: 1.2e-4 instead of 1.1e-10 for 5 values near the top of 2,502.
+    /// large: $1.2 \times 10^{-4}$ instead of $1.1 \times 10^{-10}$ for 5 values near the top of 2,502.
     /// </remarks>
     public static NonparametricTestResult MannWhitney(
         ReadOnlySpan<double> first, ReadOnlySpan<double> second, PValueMethod? method = null)
@@ -67,8 +67,8 @@ public static partial class HypothesisTest
     }
 
     /// <summary>
-    /// Wilcoxon's signed-rank test of whether the differences first[i] - second[i] are symmetric about 0, such as one
-    /// person before and after a treatment. It is <see cref="PairedT"/> without the normal distribution.
+    /// Wilcoxon's signed-rank test of whether the differences <c>first[i] - second[i]</c> are symmetric about 0, such
+    /// as one person before and after a treatment. It is <see cref="PairedT"/> without the normal distribution.
     /// </summary>
     /// <returns>
     /// The sum of the ranks of the positive differences, ranked by size, and a two-sided p-value. Pairs of equal values
@@ -80,7 +80,7 @@ public static partial class HypothesisTest
     /// large: for 500 pairs, by about 3% at 0.001.
     /// <para>
     /// Subtract a common start from large whole numbers first, such as microseconds since 1970, because values within
-    /// 1e-15 of their size count as equal.
+    /// $10^{-15}$ of their size count as equal.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">No pair differs.</exception>
@@ -109,16 +109,17 @@ public static partial class HypothesisTest
     }
 
     /// <summary>
-    /// The sign test of whether a positive difference first[i] - second[i] is as likely as a negative one. It uses only
-    /// which value of a pair is larger, so it assumes the least of the tests of pairs, and needs the most of them.
+    /// The sign test of whether a positive difference <c>first[i] - second[i]</c> is as likely as a negative one. It
+    /// uses only which value of a pair is larger, so it assumes the least of the tests of pairs, and needs the most of
+    /// them.
     /// </summary>
     /// <returns>
     /// How many differences are positive, and an exact two-sided p-value. Pairs of equal values are left out.
     /// </returns>
     /// <remarks>
     /// For a one-sided p-value, if you predicted more positive differences, use
-    /// NullDistribution.ProbabilityAbove((int)Statistic - 1). The 1 keeps the count itself in.
-    /// As in <see cref="WilcoxonSignedRank"/>, values within 1e-15 of their size count as equal.
+    /// <c>NullDistribution.ProbabilityAbove((int)Statistic - 1)</c>. The 1 keeps the count itself in. As in
+    /// <see cref="WilcoxonSignedRank"/>, values within $10^{-15}$ of their size count as equal.
     /// </remarks>
     /// <exception cref="CalculationException">No pair differs.</exception>
     public static HypothesisTestResult<Binomial> Sign(ReadOnlySpan<double> first, ReadOnlySpan<double> second)
@@ -135,13 +136,13 @@ public static partial class HypothesisTest
     /// some groups tend to be larger. It shuffles the values between the groups, as <see cref="Permutation"/> does.
     /// </summary>
     /// <returns>
-    /// H, which is 0 if every group has the same mean rank, and its p-value, at least 1 / (shuffles + 1).
+    /// $H$, which is 0 if every group has the same mean rank, and its p-value, at least $1 / (n + 1)$ for $n$ shuffles.
     /// </returns>
     /// <remarks>
-    /// A small p-value does not say which group differs. Only values that are exactly equal are ties.
-    /// SciPy and R compare H with a chi-squared distribution, which is only close for large groups. For three groups of
-    /// 5, a p-value of 0.009 becomes 0.018. To do the same for k groups, use
-    /// new ChiSquared(k - 1).ProbabilityAbove(Statistic).
+    /// A small p-value does not say which group differs. Only values that are exactly equal are ties. SciPy and R
+    /// compare $H$ with a chi-squared distribution, which is only close for large groups. For three groups of 5, a
+    /// p-value of 0.009 becomes 0.018. To do the same for $k$ groups, use
+    /// <c>new ChiSquared(k - 1).ProbabilityAbove(Statistic)</c>.
     /// </remarks>
     /// <exception cref="CalculationException">Every value is the same.</exception>
     public static HypothesisTestResult KruskalWallis(

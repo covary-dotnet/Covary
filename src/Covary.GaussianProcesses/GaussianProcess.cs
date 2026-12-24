@@ -8,27 +8,37 @@ using Covary.Numerics.LinearAlgebra;
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// A Gaussian process with a mean function, a covariance kernel and observation noise.
-/// The mean is 0 if none is given. Fit conditions the process on observations, which gives the Posterior.
+/// A Gaussian process $f \sim \mathcal{GP}(m, k)$, with a mean function $m$ and a covariance kernel $k$. The
+/// observations are $y = f(x) + \varepsilon$, with normal noise $\varepsilon \sim N(0, \sigma^2)$. The mean is 0 if
+/// none is given. Fit conditions the process on observations, which gives the Posterior.
 /// </summary>
+/// <param name="kernel">The covariance kernel $k$.</param>
+/// <param name="noiseVariance">
+/// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
+/// </param>
+/// <param name="mean">The prior mean $m$, or null for 0 everywhere.</param>
 public sealed class GaussianProcess(
     Kernel kernel,
     double noiseVariance,
     IMeanFunction? mean = null)
 {
+    // the most rows of a square matrix, as an array can have 2^31 entries: 46,341^2 is just above that
+    private const int MostRows = 46_340;
+
+    /// <summary>The covariance kernel $k$.</summary>
     public Kernel Kernel { get; } = kernel ?? throw new ArgumentNullException(nameof(kernel));
 
     /// <summary>
-    /// In the units of y squared. Every observation has this much noise, independent of the others, or what rounding
+    /// In the units of $y$ squared. Every observation has this much noise, independent of the others, or what rounding
     /// makes if that is more. 0 means that the observations are exact, or that their standard errors are all the noise.
     /// </summary>
     /// <remarks>
-    /// This is what others call a white noise kernel. For scatter that observations at the same x share, as when each x
-    /// is a batch measured several times, add an Rbf with a length scale far below the gaps between the x.
-    /// It is added once for each y, so for averages it is scatter that averaging does not remove.
+    /// This is what others call a white noise kernel. For scatter that observations at the same $x$ share, as when each
+    /// $x$ is a batch measured several times, add an Rbf with a length scale far below the gaps between the $x$. It is
+    /// added once for each $y$, so for averages it is scatter that averaging does not remove.
     /// <para>
-    /// For 100 observations, rounding makes noise of 2e-12 of the prior variance. So the deviation at an exact
-    /// observation is tiny, but not 0. NoiseVariances of the Posterior has the noise that Fit used.
+    /// For 100 observations, rounding makes noise of $2 \times 10^{-12}$ of the prior variance. So the deviation at an
+    /// exact observation is tiny, but not 0. NoiseVariances of the Posterior has the noise that Fit used.
     /// </para>
     /// </remarks>
     public double NoiseVariance { get; } = double.IsFinite(noiseVariance) && noiseVariance >= 0
@@ -36,8 +46,11 @@ public sealed class GaussianProcess(
         : throw new ArgumentOutOfRangeException(
             nameof(noiseVariance), noiseVariance, "noiseVariance must be finite and at least 0");
 
-    /// <summary>True after training with standard errors, as NoiseVariance is then only what is on top.</summary>
-    internal bool NeedsStandardErrors { get; set; }
+    /// <summary>
+    /// True after training with standard errors. NoiseVariance is then only what comes on top of them, so Fit and Train
+    /// throw if the observations have none.
+    /// </summary>
+    public bool RequiresStandardErrors { get; private init; }
 
     /// <summary>The prior mean stays fixed while training the kernel and noise variance.</summary>
     public IMeanFunction Mean { get; } = mean ?? new ZeroMean();
@@ -60,6 +73,7 @@ public sealed class GaussianProcess(
     public MultivariateNormal Prior(Matrix<double> points)
     {
         CheckPoints(points, nameof(points));
+        CheckRoomForPairs(points, nameof(points));
 
         // K_{i,j} is the covariance of the function values at points i and j
         // it is large for close points, so a sample gives them similar values. Drawn one at a time, from their
@@ -67,7 +81,7 @@ public sealed class GaussianProcess(
         var mean = MeanAt(points);
         var k = Matrix<double>.CreateSymmetric(
             points.Rows, (i, j) => Kernel.Covariance(points.Row(i), points.Row(j)));
-        CheckCovariance(k, nameof(points));
+        CheckCovariance(k.Rows, (i, j) => k[i, j], nameof(points));
 
         try
         {
@@ -83,17 +97,22 @@ public sealed class GaussianProcess(
 
     /// <summary>Conditions the model on observations. A GaussianProcessTrainer chooses the settings too.</summary>
     /// <remarks>
-    /// Two different observations at the same x need a noise variance above 0. So do observations that the kernel
-    /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too. The time
-    /// grows with the cube of the number of observations.
+    /// Two different observations at the same $x$ need a noise variance above 0. So do observations that the kernel
+    /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
+    /// <para>
+    /// The time grows with the cube of the number of observations, and more than 46,340 are an error. A Matern12,
+    /// Matern32 or Matern52 of one input, not combined with another kernel, is worked out another way, by a Kalman
+    /// filter: the answer is the same, but the time grows only with the number, and no matrix is needed.
+    /// </para>
     /// <para>
     /// If some observations are surer than others, pass the standard error of each as a third argument.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of y, counted from the prior mean, as it can be far from
-    /// the center of a Linear kernel.
+    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
+    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
+    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
+    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -102,13 +121,14 @@ public sealed class GaussianProcess(
         Fit(Matrix<double>.FromColumns(x.ToArray()), y);
 
     /// <summary>
-    /// Conditions the model on observations with several inputs. Each row of x is one observation, and each column an
-    /// input, such as an hour. The kernel needs a length scale for each, as in new Rbf([6, 1000], 50), or On.
+    /// Conditions the model on observations with several inputs. Each row of $x$ is one observation, and each column an
+    /// input, such as an hour. The kernel needs a length scale for each, as in <c>new Rbf([6, 1000], 50)</c>, or On.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, the kernel is not symmetric, the noise variance is too small for the
-    /// observations, or rounding is over a tenth of the size of y, counted from the prior mean, as it can be far from
-    /// the center of a Linear kernel.
+    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
+    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
+    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
+    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -119,16 +139,17 @@ public sealed class GaussianProcess(
     /// Conditions the model on observations that are not equally sure, such as readings of two instruments.
     /// </summary>
     /// <param name="x">Where each observation was made.</param>
-    /// <param name="y">What was measured there, in the same order as x.</param>
+    /// <param name="y">What was measured there, in the same order as $x$.</param>
     /// <param name="standardErrors">
-    /// The standard error of each y, in the units of y, and not its variance. NoiseVariance comes on top. Their size
-    /// counts, and not only their ratios as in LinearRegression. For an exact y, use an error far below the others.
+    /// The standard error of each $y$, in the units of $y$, and not its variance. NoiseVariance comes on top. Their
+    /// size counts, and not only their ratios as in LinearRegression. For an exact $y$, use an error far below the
+    /// others.
     /// </param>
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors) =>
         Fit(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors);
 
-    /// <summary>The same for several inputs. Each row of x is one observation, and each column an input.</summary>
+    /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, ReadOnlySpan{double})" path="/param" />
     /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors)
@@ -142,35 +163,48 @@ public sealed class GaussianProcess(
     internal Posterior Condition(Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
         CheckObservations(x, y, standardErrors);
+        var residuals = Residuals(x, y);
         CheckKernelIsSymmetric(x);
-        if (TryFit(x, y, standardErrors, out var posterior))
+        if (TryFit(x, y, residuals, standardErrors, out var posterior))
         {
-            new ObservationNoise(this, x, standardErrors).Check(Residuals(x, y), y, posterior.Alpha);
+            new ObservationNoise(this, x, standardErrors).Check(residuals, y, posterior.Alpha);
             return posterior;
         }
 
         // a covariance that is not finite fails too, so look for one before blaming the noise
-        CheckCovariance(BuildCovarianceMatrix(x, standardErrors), nameof(x));
+        CheckCovariance(x.Rows, CovarianceOf(x, standardErrors), nameof(x));
         throw new CalculationException(Posterior.TooLittleNoise);
     }
 
-    /// <summary>Fits the model, or returns false if the covariance matrix is not positive definite.</summary>
+    /// <summary>
+    /// Fits the model, or returns false if a covariance is not finite or the noise is too small for the observations.
+    /// </summary>
     internal bool TryFit(
-        Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors,
+        Matrix<double> x, ReadOnlySpan<double> y, Vector<double> residuals, double[]? standardErrors,
         [NotNullWhen(true)] out Posterior? posterior)
     {
+        if (Kernel.StateSpace() is { } curve)
+        {
+            // a Matern curve of one input can be followed from left to right, with no covariance for every pair
+            posterior = new StateSpacePosterior(this, curve, x, y, standardErrors, residuals);
+
+            // a standard error of 1e200 is finite, but its square is not. Noise of 1e-310 is above 0, but 1 / noise is
+            // infinite
+            return double.IsFinite(posterior.LogMarginalLikelihood);
+        }
+
         posterior = null;
 
         // Ky = K(x, x) + D, where D has the noise of each observation on its diagonal
-        var ky = BuildCovarianceMatrix(x, standardErrors);
+        // the covariance of i with j is the covariance of j with i, so K is symmetric
+        var ky = Matrix<double>.CreateSymmetric(x.Rows, CovarianceOf(x, standardErrors));
         if (!Cholesky<double>.TryFactorize(ky, out var cholesky)) return false;
 
-        // Ky alpha = y - m(x). With a zero mean the residuals are just y.
-        var residuals = Residuals(x, y);
+        // Ky alpha = y - m(x)
         var alpha = cholesky.Solve(residuals);
         var score = Score(residuals, alpha, cholesky);
 
-        posterior = new Posterior(this, x, y, standardErrors, cholesky, alpha, score);
+        posterior = new CholeskyPosterior(this, x, y, standardErrors, cholesky, alpha, score);
         return true;
     }
 
@@ -187,7 +221,11 @@ public sealed class GaussianProcess(
     }
 
     /// <summary>Makes the same model with different settings, in the order of LogSettings.</summary>
-    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings)
+    public GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings) =>
+        WithLogSettings(logSettings, RequiresStandardErrors);
+
+    /// <summary>The same, for a model that was trained with standard errors or without.</summary>
+    internal GaussianProcess WithLogSettings(ReadOnlySpan<double> logSettings, bool requiresStandardErrors)
     {
         if (logSettings.Length != Kernel.SettingCount + 1)
             throw new ArgumentException(
@@ -203,33 +241,45 @@ public sealed class GaussianProcess(
 
         return new GaussianProcess(Kernel.WithLogSettings(kernelSettings), noise, Mean)
         {
-            NeedsStandardErrors = NeedsStandardErrors
+            RequiresStandardErrors = requiresStandardErrors
         };
     }
 
-    /// <summary>Checks the observations first, as one NaN in y or the mean makes every predicted mean NaN.</summary>
+    /// <summary>Checks the observations first, as one NaN in y makes every predicted mean NaN.</summary>
     internal void CheckObservations(Matrix<double> x, ReadOnlySpan<double> y, double[]? standardErrors)
     {
-        if (NeedsStandardErrors && standardErrors is null)
+        if (RequiresStandardErrors && standardErrors is null)
             throw new InvalidOperationException(
                 "This model was trained with standard errors. Pass those of these observations too, as in " +
                 "Fit(x, y, standardErrors), or make a new GaussianProcess with the noise variance that you expect");
         if (x.Rows != y.Length)
             throw new ArgumentException($"x has {x.Rows} observations, but y has {y.Length}", nameof(y));
         CheckPoints(x, nameof(x));
+        if (x.Rows > MostRows && Kernel.StateSpace() is null)
+            throw new ArgumentException(
+                $"{x.Rows} observations need a covariance for every pair, and a matrix has room for {MostRows} " +
+                "observations at most. With one input, use a Matern kernel alone, which needs no matrix. Otherwise " +
+                "use fewer observations", nameof(x));
 
         for (var i = 0; i < y.Length; i++)
         {
             if (!double.IsFinite(y[i])) throw new ArgumentException($"y[{i}] is {y[i]}, but must be finite", nameof(y));
         }
+    }
 
-        var residuals = Residuals(x, y);
-        for (var i = 0; i < y.Length; i++)
+    /// <summary>y - m(x), what the prior mean leaves of y. Throws if one is not finite.</summary>
+    internal Vector<double> Residuals(Matrix<double> x, ReadOnlySpan<double> y)
+    {
+        var residuals = Vector<double>.From(y);
+        for (var i = 0; i < residuals.Length; i++)
         {
+            residuals[i] -= Mean.At(x.Row(i));
             if (!double.IsFinite(residuals[i]))
                 throw new CalculationException(
                     $"y[{i}] minus the mean at x[{i}] is {residuals[i]}, but must be finite");
         }
+
+        return residuals;
     }
 
     /// <summary>Asks a kernel of the caller's own for each covariance both ways round.</summary>
@@ -278,6 +328,15 @@ public sealed class GaussianProcess(
         }
     }
 
+    /// <summary>Checks that a matrix can hold the covariance of every pair of points.</summary>
+    internal static void CheckRoomForPairs(Matrix<double> points, string name)
+    {
+        if (points.Rows > MostRows)
+            throw new ArgumentException(
+                $"{points.Rows} points need a covariance for every pair, and a matrix has room for {MostRows} points " +
+                "at most. Use fewer points", name);
+    }
+
     /// <summary>The prior mean at each point.</summary>
     internal Vector<double> MeanAt(Matrix<double> points) => Vector<double>.Create(points.Rows, i =>
     {
@@ -292,38 +351,27 @@ public sealed class GaussianProcess(
     internal static string Describe(ReadOnlySpan<double> point) => string.Join(", ", point.ToArray());
 
     /// <summary>Checks that every covariance is finite. The name is that of the points.</summary>
-    private static void CheckCovariance(Matrix<double> covariance, string name)
+    private static void CheckCovariance(int count, Func<int, int, double> covariance, string name)
     {
-        for (var i = 0; i < covariance.Rows; i++)
+        for (var i = 0; i < count; i++)
         {
             for (var j = 0; j <= i; j++)
             {
-                if (!double.IsFinite(covariance[i, j]))
+                var value = covariance(i, j);
+                if (!double.IsFinite(value))
                     throw new CalculationException(
-                        $"The covariance of {name}[{i}] and {name}[{j}] is {covariance[i, j]}, but must be finite");
+                        $"The covariance of {name}[{i}] and {name}[{j}] is {value}, but must be finite");
             }
         }
     }
 
-    internal Matrix<double> BuildCovarianceMatrix(Matrix<double> x, double[]? standardErrors)
+    /// <summary>The covariance of observations i and j, which is entry (i, j) of Ky.</summary>
+    private Func<int, int, double> CovarianceOf(Matrix<double> x, double[]? standardErrors)
     {
         // the noise of one observation says nothing about another, so D is diagonal
-        // the covariance of i with j is the covariance of j with i, so K is symmetric
         var noise = new ObservationNoise(this, x, standardErrors);
 
-        return Matrix<double>.CreateSymmetric(
-            x.Rows, (i, j) => Kernel.Covariance(x.Row(i), x.Row(j)) + (i == j ? noise.At(i) : 0));
-    }
-
-    private Vector<double> Residuals(Matrix<double> x, ReadOnlySpan<double> y)
-    {
-        var residuals = Vector<double>.From(y);
-        for (var i = 0; i < residuals.Length; i++)
-        {
-            residuals[i] -= Mean.At(x.Row(i));
-        }
-
-        return residuals;
+        return (i, j) => Kernel.Covariance(x.Row(i), x.Row(j)) + (i == j ? noise.At(i) : 0);
     }
 
     private static double Score(Vector<double> residuals, Vector<double> alpha, Cholesky<double> cholesky)

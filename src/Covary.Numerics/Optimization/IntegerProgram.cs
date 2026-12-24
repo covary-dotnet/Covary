@@ -28,22 +28,24 @@ public sealed class IntegerProgram
 
     /// <summary>The inputs that give the lowest or highest value. Those that must be whole are so exactly.</summary>
     /// <remarks>
-    /// An input keeps its limits to within rounding, so 3 is allowed if upper is 0.3 / 0.1. A sum may miss its limit by
-    /// up to 1e-9 of its terms, as in a <see cref="LinearProgram"/>. If its factors and inputs are whole and its terms
-    /// stay below 2^53, that is at most 1e-6, or the last digits of a larger limit. If several positions are equally
-    /// good, this is one of them.
+    /// An input keeps its limits to within rounding, so 3 is allowed if upper is <c>0.3 / 0.1</c>. A sum may miss its
+    /// limit by up to $10^{-9}$ of its terms, as in a <see cref="LinearProgram"/>. If its factors and inputs are whole
+    /// and its terms stay below $2^{53}$, that is at most $10^{-6}$, or the last digits of a larger limit. If several
+    /// positions are equally good, this is one of them.
     /// </remarks>
     public Vector<double> Position { get; }
 
     /// <summary>The lowest or highest value, which is the sum at Position.</summary>
     public double Value { get; }
 
-    /// <summary>Finds the lowest value of the sum of costs[i] * x[i], where the x[i] are whole numbers.</summary>
+    /// <summary>
+    /// Finds the lowest value of $\sum_i c_i x_i$ for the costs $c_i$, where the $x_i$ are whole numbers.
+    /// </summary>
     /// <param name="costs">What each 1 of an input costs.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
-    /// <param name="lower">The least of each input, often zeros, or [] if there is no such limit.</param>
+    /// <param name="lower">The least of each input, often zeros, or <c>[]</c> if there is no such limit.</param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
-    /// <param name="fractional">The inputs that need not be whole, such as [2] for litres in x[2].</param>
+    /// <param name="fractional">The inputs that need not be whole, such as <c>[2]</c> for litres in input 2.</param>
     /// <param name="tolerance">
     /// How far Value may be from the best. A search often finds a good answer early, and then takes long to prove that
     /// nothing is better.
@@ -67,7 +69,9 @@ public sealed class IntegerProgram
         return Solve(costs, sign: 1, constraints, lower, upper, fractional, tolerance, maxBranches);
     }
 
-    /// <summary>Finds the highest value of the sum of gains[i] * x[i], where the x[i] are whole numbers.</summary>
+    /// <summary>
+    /// Finds the highest value of $\sum_i g_i x_i$ for the gains $g_i$, where the $x_i$ are whole numbers.
+    /// </summary>
     /// <param name="gains">What each 1 of an input brings in.</param>
     /// <param name="constraints">The limits on sums of the inputs.</param>
     /// <param name="lower">The least of each input, as in Minimize.</param>

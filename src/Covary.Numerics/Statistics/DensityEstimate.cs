@@ -4,8 +4,9 @@ using static Covary.Numerics.ValueChecks;
 namespace Covary.Numerics.Statistics;
 
 /// <summary>
-/// A smooth curve in place of a histogram: it estimates the probability density of the population that values were
-/// drawn from. This is a kernel density estimate (KDE), with a normal kernel.
+/// A smooth curve in place of a histogram: it estimates the probability density of the population that $n$ values $x_i$
+/// were drawn from. This is a kernel density estimate (KDE), $\frac{1}{nh} \sum_i \varphi((x - x_i) / h)$, where
+/// $\varphi$ is the standard normal density and $h$ the bandwidth.
 /// </summary>
 /// <remarks>
 /// If the population stops at a limit, as waiting times do at 0, the curve still goes past it, and is too low just
@@ -40,7 +41,7 @@ public sealed class DensityEstimate
     }
 
     /// <summary>
-    /// The estimated probability density: probability per unit of x, so it can be above 1. To plot it, go from 3
+    /// The estimated probability density: probability per unit of $x$, so it can be above 1. To plot it, go from 3
     /// bandwidths below the smallest value to 3 above the largest. The time grows with the number of values.
     /// </summary>
     public double Density(double x)

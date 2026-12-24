@@ -40,13 +40,15 @@ public abstract class MaternTests
         Assert.Equal([0, 4], kernel.Gradient(3, 3).AsSpan().ToArray());
     }
 
-    [Fact]
-    public void Covariance_WhenScaledDistanceOverflows_ReturnsZeroWithZeroGradient()
+    [Theory]
+    [InlineData(double.Epsilon, 1)] // the distance is infinite
+    [InlineData(1, 1.1e154)] // its square is 1.2e308, and 3 or 5 times that is infinite
+    public void Covariance_WhenScaledDistanceOverflows_ReturnsZeroWithZeroGradient(double lengthScale, double x)
     {
-        var kernel = Create(lengthScale: double.Epsilon, variance: 2);
+        var kernel = Create(lengthScale, variance: 2);
 
-        Assert.Equal(0, kernel.Covariance(0, 1));
-        Assert.Equal([0, 0], kernel.Gradient(0, 1).AsSpan().ToArray());
+        Assert.Equal(0, kernel.Covariance(0, x));
+        Assert.Equal([0, 0], kernel.Gradient(0, x).AsSpan().ToArray());
     }
 
     [Theory]
