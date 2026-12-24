@@ -10,6 +10,8 @@ public class EigenRules
 {
     // a tridiagonal block of 12 rows can lose three digits to units that Eigen does not see
     private const double ValueShare = 1e-11;
+
+    // a row adds up to 160 terms, and each is rounded by about 2e-16
     private const double VectorShare = 1e-13;
 
     [Fact]
@@ -25,6 +27,8 @@ public class EigenRules
             var eigen = Eigen.Factorize(a);
 
             AssertHasTheValuesOf(blocks, eigen.Values);
+
+            // with units, a row has larger terms than the room below allows for
             if (blocks.All(block => block.Step == 0)) AssertSolvesEveryRow(problem, a, eigen);
         }).CheckOn(150, turns: 2);
 

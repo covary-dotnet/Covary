@@ -37,11 +37,12 @@ internal sealed record KnownStretches(int Rows, int Columns, double[] Stretches,
 
     internal double Smallest => InOrder(Math.Min(Rows, Columns)).Min(Math.Abs);
 
-    public Matrix<double> Any() => Multiply(Mirror(Left, Rows), Mirror(Right, Columns));
+    public Matrix<double> Any() => Multiply(Mirror(U(Left, Rows)), Mirror(U(Right, Columns)));
 
     public Matrix<double> Symmetric()
     {
-        var product = Multiply(Mirror(Left, Rows), Mirror(Left, Rows));
+        var mirror = Mirror(U(Left, Rows));
+        var product = Multiply(mirror, mirror);
         return Matrix<double>.CreateSymmetric(Rows, (i, j) => product[i, j]);
     }
 
@@ -49,12 +50,14 @@ internal sealed record KnownStretches(int Rows, int Columns, double[] Stretches,
         Matrix<double>.Create(left.Rows, right.Rows, (i, j) => Enumerable.Range(0, Math.Min(left.Rows, right.Rows))
             .Sum(k => left[i, k] * Stretch(k) * right[k, j]));
 
+    private static Vector<double> U(int[] numbers, int size) =>
+        Vector<double>.Create(size, i => numbers[i % numbers.Length]);
+
     /// <summary>I - 2 * u * u^T / (u . u), which sends u to -u, and keeps everything at right angles to it.</summary>
-    private static Matrix<double> Mirror(int[] numbers, int size)
+    internal static Matrix<double> Mirror(Vector<double> u)
     {
-        var u = Vector<double>.Create(size, i => numbers[i % numbers.Length]);
         var square = Math.Max(1, u.Dot(u)); // for u = 0 that leaves I
 
-        return Matrix<double>.Create(size, size, (i, j) => (i == j ? 1 : 0) - 2 * u[i] * u[j] / square);
+        return Matrix<double>.Create(u.Length, u.Length, (i, j) => (i == j ? 1 : 0) - 2 * u[i] * u[j] / square);
     }
 }

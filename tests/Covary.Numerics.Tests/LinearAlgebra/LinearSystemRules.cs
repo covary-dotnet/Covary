@@ -17,7 +17,7 @@ public class LinearSystemRules
             var system = new ChosenSystem(known, digits, halves);
             Property.Cover(known.Weak == 0, 10, "singular");
             Property.Cover(system.MostLost is > 1e-13 and < ChosenSystem.EasyLoss, 10, "loses 3 digits or more");
-            Property.Cover(system.MostLost < ChosenSystem.EasyLoss, 40, "has to be solved");
+            Property.Cover(system.HasToBeSolved, 40, "has to be solved");
 
             system.AssertSolvedOrRefused("Lu", (a, b) => Lu<double>.Factorize(a).Solve(b));
             system.AssertSolvedOrRefused("SparseLu", (a, b) => SparseLu<double>.Factorize(Sparse(a)).Solve(b));
@@ -124,6 +124,9 @@ public class LinearSystemRules
 
         /// <summary>The most that an x of 1s, without units, can be off.</summary>
         public double MostLost { get; }
+
+        /// <summary>True if no solver may refuse, unless the unknowns are far apart in size.</summary>
+        public bool HasToBeSolved => MostLost * _rowsApart < EasyLoss;
 
         /// <summary>
         /// Checks for x, to the accuracy that A allows. If it leaves few digits or none, a refusal is right as well.

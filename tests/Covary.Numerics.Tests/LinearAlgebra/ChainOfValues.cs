@@ -34,9 +34,8 @@ internal sealed record ChainOfValues(
         var chain = Matrix<double>.Create(n, n, (i, j) =>
             i == j ? i < Length ? i * Gap : Others[i - Length] : j == i + 1 && j < Length ? 1 : 0);
 
-        // the mirror I - 2 * u * u^T / (u . u). Its first entry is unlike the others, or it could just swap two axes
-        var u = Vector<double>.Create(n, i => i == 0 ? 2 : Mirror[i % Mirror.Length]);
-        var mirror = Matrix<double>.Identity(n) - u.OuterProduct(u) * (2 / u.Dot(u));
+        // the first entry of u is unlike the others, or the mirror could just swap two axes
+        var mirror = KnownStretches.Mirror(Vector<double>.Create(n, i => i == 0 ? 2 : Mirror[i % Mirror.Length]));
         var hidden = mirror * chain * mirror;
 
         double Unit(int i) => Math.ScaleB(1, Units[i % Units.Length]);

@@ -10,7 +10,7 @@ namespace Covary.Numerics.Tests.LinearAlgebra;
 /// </summary>
 internal sealed record TridiagonalBlock(int Rows, int Diagonal, int Above, int Below, int Link, int Step, int Size)
 {
-    /// <summary>The unit of row i. Without units the two sides are equal, or opposite if a value is not real.</summary>
+    /// <summary>The unit of row i.</summary>
     public double Unit(int i) => Math.ScaleB(1, -Step * i);
 
     public double Entry(int i, int j) => Math.ScaleB(1, Size) * Unit(i) / Unit(j) * (j - i) switch

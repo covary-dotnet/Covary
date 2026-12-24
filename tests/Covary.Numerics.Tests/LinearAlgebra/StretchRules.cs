@@ -15,6 +15,9 @@ public class StretchRules
         (1, Generate.Constant(0)), (1, Generate.Between(-20, 20)), (1, Generate.Elements(-600, 600)));
 
     /// <summary>Either any values without units, or values from 1 to 9 on axes with units up to 1e15 apart.</summary>
+    /// <remarks>
+    /// With both, SymmetricEigen can lose digits on a small axis. It keeps them if no value is below 0.
+    /// </remarks>
     private static Generator<(KnownStretches, int[] Units)> WithUnits { get; } = Generate.OneOf(
             Generate.Tuple(KnownStretches.Draw(-9, 9, halvings: 38), Generate.Constant(0).Array(1, 1)),
             Generate.Tuple(KnownStretches.Draw(1, 9, halvings: 0), Generate.Between(-26, 26).Array(1, 5)))
