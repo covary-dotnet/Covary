@@ -30,8 +30,9 @@ public class TextPagesTests
             Name = "Disc<T>",
             Address = "/library/shapes/disc/",
             Declaration = [new("class ", ""), new("Disc<T>", "")],
-            Comment = Comment("Area $r < 2$, or\n    <a href=\"/library/shapes/row/#Of\"><code>Row</code></a>.")
-                with { Remarks = "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>" },
+            Comment = Comment(
+                "Area $r < 2$, or\n    <a href=\"/library/shapes/row/#Of\"><code>Row</code></a>.",
+                "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>"),
             Groups = [new(null, [new("Grow", [new("void Grow()", "")], 5, Comment("Grows."))])],
         };
         var pages = TextPages.Write([TestSite.Package with { Types = [type] }]);
@@ -84,5 +85,6 @@ public class TextPagesTests
         });
     }
 
-    private static LibraryComment Comment(string summary) => new(summary, summary, "", "", "", [], []);
+    private static LibraryComment Comment(string summary, string remarks = "") =>
+        new(summary, summary, remarks, "", "", [], []);
 }
