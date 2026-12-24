@@ -264,9 +264,11 @@ public static partial class DifferentialEquation
                 "Math.Max(1e-300, y)");
 
         // near 0 a move of 1e-8 * |y| can round away: for (1 + y)^2 - 1 at y = 1e-9 it is 1e-17, and 1 + y stays the
-        // same. One of 0.01 * tolerance is longer, but wrong where slope bends, as log(y) does near 0. A bend shows
-        // twice as far too, so take the longer move only if that gives the same, and the short one does not
-        var size = 1e6 * tolerance;
+        // same. One of 0.1 * tolerance, 1e-8 * size, is longer, but wrong where slope bends, as log(y) does near 0. A
+        // bend shows twice as far too, so take the longer move only if that agrees to 1%, and the short one is off by
+        // over 10%, which the extrapolation does not make up for. Take the whole column, so that what one slope loses
+        // another still gains
+        var size = 1e7 * tolerance;
         for (var j = 0; j < y.Length; j++)
         {
             if (Math.Abs(y[j]) >= size) continue;

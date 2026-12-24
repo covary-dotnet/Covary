@@ -40,8 +40,8 @@ public class DifferentialEquationStiffTests
     }
 
     [Theory]
-    [InlineData(0.02, 1e-8)]
-    [InlineData(0.0099, 1e-8)]
+    [InlineData(0.2, 1e-8)]
+    [InlineData(0.099, 1e-8)]
     [InlineData(1e-7, 1e-8)]
     [InlineData(-1e-7, 1e-8)]
     [InlineData(1e-12, 1e-8)]
@@ -54,6 +54,67 @@ public class DifferentialEquationStiffTests
 
         Assert.Equal(end, path.Values[^1], 1e-15);
         Assert.InRange(path.Times.Length, 100, 400);
+    }
+
+    [Theory]
+    [InlineData(3, 1e-12)]
+    [InlineData(20, 1e-12)]
+    [InlineData(1.7, 1e-13)]
+    public void SolveStiff_WhenRoundingIsLargeBesideTheTolerance_NeedsFewSteps(double c, double tolerance)
+    {
+        // (c + y)^2 rounds by about 1e-16 * c^2, so the larger c is, the more of y it hides
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => -1e6 * ((c + y) * (c + y) - c * c) / c, initial: 1, range: (0, 10), tolerance);
+
+        Assert.Equal(0, path.Values[^1], 1e-14);
+        Assert.InRange(path.Times.Length, 100, 1000);
+    }
+
+    [Theory]
+    [InlineData(293.15, 1e-10)]
+    [InlineData(25_000, 1e-8)]
+    public void SolveStiff_WhenAnotherSlopeIsLarge_NeedsFewSteps(double large, double tolerance)
+    {
+        // a small change of y[0] rounds away in the second slope, but not in the first
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => [-1e6 * (Math.Exp(y[0]) - 1), large + y[0] - y[1]], [1, large], range: (0, 10), tolerance);
+
+        Assert.Equal(0, path.Values[^1][0], 1e-15);
+        Assert.InRange(path.Times.Length, 100, 400);
+    }
+
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1e-9)]
+    public void SolveStiff_InOtherUnits_NeedsAsManySteps(double unit)
+    {
+        // the same curve in other units, with a tolerance in those units too
+        int Steps(double u) => DifferentialEquation.SolveStiff(
+            (_, y) => -1e6 * u * (Math.Exp(y / u) - 1), initial: u, range: (0, 10), 1e-8 * u).Times.Length;
+
+        Assert.InRange(Steps(unit), 0.9 * Steps(1), 1.1 * Steps(1));
+    }
+
+    [Fact]
+    public void SolveStiff_WhenSlopeBendsAboveTheTolerance_NeedsFewSteps()
+    {
+        // exp(y / unit) bends by 5% within the tolerance, which is 1/20 of the unit
+        const double unit = 2e-4;
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => -1e6 * unit * (Math.Exp(y / unit) - 1), initial: unit, range: (0, 10), 1e-5);
+
+        Assert.Equal(0, path.Values[^1], 1e-15);
+        Assert.InRange(path.Times.Length, 100, 200);
+    }
+
+    [Fact]
+    public void SolveStiff_WhenSlopeBendsBelowTheTolerance_NeedsFewSteps()
+    {
+        // y / (K + y) is a half at y = K, which is 200 times smaller than the tolerance here
+        var path = DifferentialEquation.SolveStiff(
+            (_, y) => -10 * y / (5e-7 + Math.Abs(y)), initial: 0.003, range: (0, 10), 1e-4);
+
+        Assert.InRange(path.Times.Length, 100, 500);
     }
 
     [Fact]

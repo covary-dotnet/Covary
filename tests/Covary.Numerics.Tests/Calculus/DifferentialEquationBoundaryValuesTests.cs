@@ -124,14 +124,26 @@ public class DifferentialEquationBoundaryValuesTests
     [Theory]
     [InlineData(1000, 0.69264802233)]
     [InlineData(10_000, 0.32906250836)]
+    [InlineData(100_000, 0.03605866873)]
     public void SolveBoundaryValues_WhenYDiesAwayBesideOne_MatchesTheIntegral(double k, double expected)
     {
         // y'' = k * (exp(y) - 1), and y falls so far that exp(y) rounds to 1
-        var path = Solve((t, y) => [y[1], k * (Math.Exp(y[0]) - 1)], (0, 1), 1, 0, guess: t => [1 - t, -1]);
+        var calls = 0;
+        var path = DifferentialEquation.SolveBoundaryValues(
+            (_, y) =>
+            {
+                calls++;
+                return [y[1], k * (Math.Exp(y[0]) - 1)];
+            },
+            (start, end) => [start[0] - 1, end[0]],
+            guess: t => [1 - t, -1],
+            range: (0, 1),
+            tolerance: 1e-10);
 
         // times y', and integrated: y' = -root(2 * k * (exp(y) - 1 - y)). So 0.01 is the integral of -1 / y' from y to
         // 1, which mpmath solved for y
-        Assert.Equal(expected, path.At(0.01)[0], 1e-8);
+        Assert.Equal(expected, path.At(0.01)[0], 1e-10);
+        Assert.InRange(calls, 1, 140_000);
     }
 
     [Fact]
