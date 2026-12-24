@@ -74,7 +74,7 @@ public static class TextPages
         {
             foreach (var member in group.Members)
             {
-                text.Append($"\n\n## {member.Id}\n\n");
+                text.Append($"\n\n## {NameOf(member)}\n\n");
                 if (group.Receiver is not null) text.Append($"Called on `{Join(group.Receiver)}`.\n\n");
                 text.Append(Code(Join(member.Signature)));
                 text.Append(WriteComment(member.Comment));
@@ -83,6 +83,10 @@ public static class TextPages
 
         return text.Append('\n').ToString();
     }
+
+    /// <summary>Solve for Vector&lt;T&gt; Solve(Vector&lt;T&gt; b), and operator * for an operator.</summary>
+    private static string NameOf(LibraryMember member) =>
+        Regex.Split(Join(member.Signature.Skip(member.NameAt)), @"[(\[]| \{")[0];
 
     private static string WriteComment(LibraryComment comment)
     {

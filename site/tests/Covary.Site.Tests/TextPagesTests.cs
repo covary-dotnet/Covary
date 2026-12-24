@@ -33,7 +33,7 @@ public class TextPagesTests
             Comment = Comment(
                 "Area $r < 2$, or\n    <a href=\"/library/shapes/row/#Of\"><code>Row</code></a>.",
                 "One.<p>Two &lt; 3.</p><pre><code>if (a)\n    b();</code></pre>"),
-            Groups = [new(null, [new("Grow", [new("void Grow()", "")], 5, Comment("Grows."))])],
+            Groups = [new(null, [new("Grow", [new("void ", ""), new("Grow", ""), new("()", "")], 1, Comment("Grows."))])],
         };
         var pages = TextPages.Write([TestSite.Package with { Types = [type] }]);
 
@@ -68,6 +68,16 @@ public class TextPagesTests
 
             """;
         Assert.Equal(expected.ReplaceLineEndings("\n"), pages["/library/shapes/disc/index.md"]);
+    }
+
+    [Fact]
+    public void Write_ForAMember_HasItsNameInTheHeading()
+    {
+        var vector = Pages["/library/numerics/linear-algebra/vector/index.md"];
+
+        Assert.Contains("\n## operator *\n", vector);
+        Assert.Contains("\n## this\n", vector);
+        Assert.All(Pages.Values, page => Assert.DoesNotMatch("\n## (ctor|op_|.*(-[0-9]|[{(]))", page));
     }
 
     [Fact]

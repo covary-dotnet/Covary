@@ -39,10 +39,20 @@ public class SearchWordsTests
     [Fact]
     public void DescriptionOf_WhenTheFirstSentenceIsTooLong_EndsAfterAWord()
     {
-        var description = Describe(string.Concat(Enumerable.Repeat("word, ", 60)) + "end.");
+        var description = Describe(string.Concat(Enumerable.Repeat("word ", 60)) + "end.");
 
         Assert.EndsWith("word... For C# and .NET.", description);
         Assert.InRange(description.Length, 140, 155);
+    }
+
+    [Fact]
+    public void DescriptionOf_WhenTheCutWouldBeInsideAFormula_StopsBeforeIt()
+    {
+        const string start = "The number of heads in many flips of a coin that is not fair";
+
+        Assert.Equal(
+            $"{start}... For C# and .NET.",
+            Describe($"{start}, with the probability (n choose k, or its log) p^k (1 - p, to the power of the rest)."));
     }
 
     [Fact]

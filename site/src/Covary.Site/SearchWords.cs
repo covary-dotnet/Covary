@@ -10,6 +10,8 @@ public static class SearchWords
     // a search engine cuts off much more than this
     private const int LongestDescription = 155;
 
+    private const int ShortestDescription = 30;
+
     private const string Ending = " For C# and .NET.";
 
     /// <summary>Cholesky decomposition for Cholesky, from titles.txt.</summary>
@@ -21,7 +23,10 @@ public static class SearchWords
 
     public static string TitleOf(LibraryType type) => Titles.GetValueOrDefault(type.Name.Split('<')[0], type.Name);
 
-    /// <summary>As many sentences of the summary as fit, or the start of the first one if it is too long.</summary>
+    /// <summary>
+    /// As many sentences of the summary as fit. If the first one is too long, it stops at a comma or a colon that is
+    /// not inside a formula, and otherwise after a word.
+    /// </summary>
     public static string DescriptionOf(LibraryType type)
     {
         var room = LongestDescription - Ending.Length;
@@ -29,9 +34,17 @@ public static class SearchWords
         if (text == "") return "";
         if (text.Length <= room) return text + Ending;
 
-        var end = Regex.Matches(text, @"\.(?= [A-Z])").Select(stop => stop.Index + 1).LastOrDefault(at => at <= room);
+        var end = Regex.Matches(text, @"\.(?= [A-Z0-9])")
+            .Select(stop => stop.Index + 1)
+            .LastOrDefault(at => at <= room);
         if (end > 0) return text[..end] + Ending;
 
-        return text[..text.LastIndexOf(' ', room - "...".Length)].TrimEnd(',', ':', ';') + "..." + Ending;
+        room -= "...".Length;
+        var pause = Regex.Matches(text, "[,:;](?= )")
+            .Select(stop => stop.Index)
+            .LastOrDefault(at => at <= room && text[..at].Count(c => c == '(') == text[..at].Count(c => c == ')'));
+        if (pause < ShortestDescription) pause = text.LastIndexOf(' ', room);
+
+        return text[..pause].TrimEnd(',', ':', ';') + "..." + Ending;
     }
 }
