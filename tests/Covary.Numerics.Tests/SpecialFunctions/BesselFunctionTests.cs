@@ -76,6 +76,60 @@ public class BesselFunctionTests
         Assert.Equal(1, BesselFunction.LogK(order, x) / logK, 1e-14);
     }
 
+    [Theory]
+    [InlineData(1e-150, 2.50000000000000003e-301)]
+    [InlineData(1e-20, 2.49999999999999973e-41)]
+    [InlineData(1e-9, 2.50000000000000031e-19)]
+    [InlineData(1e-8, 2.50000000000000009e-17)]
+    [InlineData(1e-5, 2.49999999998437541e-11)]
+    [InlineData(0.011983, 3.58977500872421836e-5)]
+    [InlineData(0.2, 9.97511054134297129e-3)]
+    [InlineData(0.99999, 0.235909894625237043)]
+    [InlineData(1, 0.235914358507178649)]
+    [InlineData(1.00001, 0.235918822424554908)]
+    public void LogI_WhenTheOrderIsZeroAndXIsSmall_KeepsItsDigits(double x, double expected)
+    {
+        // Expected values from the power series for I(0, x), evaluated with Python Decimal
+        // at 400-digit precision using the same binary64 inputs as this test.
+        Assert.Equal(1, BesselFunction.LogI(0, x) / expected, 2e-14);
+    }
+
+    [Fact]
+    public void LogI_WhenTheValueIsSubnormal_ReturnsTheRoundedValue()
+    {
+        Assert.Equal(double.Epsilon, BesselFunction.LogI(0, 2 * Math.Sqrt(double.Epsilon)));
+        Assert.Equal(0, BesselFunction.LogI(0, 0));
+        Assert.Equal(0, BesselFunction.LogI(0, double.Epsilon));
+    }
+
+    [Theory]
+    [InlineData(1e-12, 1e-9, -2.08391971026056456e-11)] // 1 + 1e-12 has lost most digits of the order
+    [InlineData(0.001, 0.1, 0.000076606949099027727)]
+    [InlineData(0.0199, 0.4, 0.0179814282748860372)] // the method changes at order 0.02
+    [InlineData(0.0201, 0.4, 0.0177609913371040638)]
+    [InlineData(0.0199, 1e-200, -9.16691829660169156)]
+    public void LogI_WhenTheOrderIsCloseToZero_KeepsItsDigits(double order, double x, double expected)
+    {
+        // from mpmath. At order 0.001 two parts of 0.003 almost cancel, which costs 2 digits
+        Assert.Equal(1, BesselFunction.LogI(order, x) / expected, 1e-13);
+    }
+
+    [Fact]
+    public void LogIAndLogK_WhenTheOrderIsSmall_FollowTheirWronskian()
+    {
+        // I(v) * K(v + 1) + I(v + 1) * K(v) = 1 / x. The method for I changes at order 0.02 and at x = 1
+        var random = new Random(1);
+        for (var i = 0; i < 500; i++)
+        {
+            var v = 0.04 * random.NextDouble();
+            var x = Math.Pow(10, 3 * random.NextDouble() - 2.5);
+
+            var first = Math.Exp(BesselFunction.LogI(v, x) + BesselFunction.LogK(v + 1, x));
+            var second = Math.Exp(BesselFunction.LogI(v + 1, x) + BesselFunction.LogK(v, x));
+            Assert.Equal(1, x * (first + second), 1e-13);
+        }
+    }
+
     [Fact]
     public void JAndI_WhenComparedWithTheirIntegrals_Agree()
     {

@@ -473,9 +473,9 @@ public class BayesianLinearRegressionTests
         var smallest = x.Zip(y, (a, b) => Math.Pow(b - meanY - closest * (a - meanX), 2)).Sum();
 
         // b = closest + scale * sinh(u) has small steps near the closest slope and reaches a prior of any width
-        const double step = 1.0 / 256;
+        const double step = 1.0 / 512;
         var scale = Math.Sqrt(smallest / spread);
-        var nodes = Enumerable.Range(-30 * 256, 60 * 256).Select(i =>
+        var nodes = Enumerable.Range(-30 * 512, 60 * 512).Select(i =>
         {
             var b = closest + scale * Math.Sinh(i * step);
             var r = smallest + spread * (b - closest) * (b - closest);

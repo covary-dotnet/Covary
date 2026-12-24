@@ -219,7 +219,8 @@ public class FisherFTests
         // the ratio of the degrees, where the search starts, rounds to 0, and from there it would never end
         var search = Task.Run(() => new FisherF(1e-250, 5e307).Quantile(0.3));
 
-        await Assert.ThrowsAsync<CalculationException>(() => search.WaitAsync(TimeSpan.FromSeconds(30)));
+        await Assert.ThrowsAsync<CalculationException>(
+            () => search.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
     }
 
     [Theory]
