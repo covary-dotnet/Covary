@@ -26,6 +26,16 @@ if (!files.Contains(ContentFolder.HomeName))
 }
 
 var library = LibraryReader.ReadPackages("src");
+AccuracyReport? accuracy = null;
+try
+{
+    accuracy = AccuracyReport.Measure();
+}
+catch (Exception problem)
+{
+    // whatever it is, somebody who writes a lesson can go on without this page
+    Console.Error.WriteLine(problem.Message);
+}
 
 if (args is not [var output, ..])
 {
@@ -35,7 +45,7 @@ if (args is not [var output, ..])
 
     try
     {
-        await new Preview("content", library, Folder, withLessons).Serve(
+        await new Preview("content", library, accuracy, Folder, withLessons).Serve(
             "http://127.0.0.1:5188",
             address => Console.WriteLine($"The site is at {address}. " + (withLessons
                 ? "Save a lesson, and its page changes"
@@ -50,6 +60,9 @@ if (args is not [var output, ..])
     }
 }
 
+// the site is never published without its accuracy page
+if (accuracy is null) return 1;
+
 // a page that this build does not write, such as a draft, would stay and be published
 if (File.Exists(Path.Combine(output, "index.html")))
 {
@@ -61,6 +74,7 @@ var site = SiteBuilder.Build(
     ContentFolder.Read("content"),
     Content.Create,
     library,
+    accuracy,
     withDrafts: args.Length > 1,
     withLessons);
 
@@ -82,7 +96,7 @@ foreach (var (address, html) in site.Pages)
     File.WriteAllText(file, SiteAssets.AddVersions(html, output));
 }
 
-foreach (var (address, text) in TextPages.Write(library))
+foreach (var (address, text) in TextPages.Write(library, accuracy))
 {
     File.WriteAllText(Path.Combine(output, address[1..]), text);
 }
@@ -93,6 +107,12 @@ File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(ad
 File.WriteAllText(Path.Combine(output, "robots.txt"), $"Sitemap: {SiteSetup.Home}/sitemap.txt\n");
 
 Console.WriteLine($"Wrote {site.Pages.Count} pages to {output}");
+Console.WriteLine($"The accuracy page, with {accuracy.System} and {accuracy.Runtime}:");
+foreach (var check in accuracy.Checks)
+{
+    var (typical, worst) = (AccuracyCheck.Format(check.Typical), AccuracyCheck.Format(check.Worst.Digits));
+    Console.WriteLine($"{typical,6} typical {worst,6} worst  {check.What} ({check.From})");
+}
 foreach (var address in site.Drafts)
 {
     Console.WriteLine($"{address} is a draft, and a build without --drafts leaves it out");

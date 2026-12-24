@@ -1,9 +1,9 @@
 @* How many of 16 digits agree, as a number and as a row of blocks. *@
 <span class="inline-flex flex-wrap items-baseline gap-x-4">
-    <span class="min-w-[6.5rem]"><strong class="text-lead tabular-nums">@Format(Digits)</strong> digits</span>
+    <span class="min-w-[6.5rem]"><strong class="text-lead tabular-nums">@AccuracyCheck.Format(Digits)</strong> digits</span>
     @* drawn with borders, because a printer and high contrast leave out backgrounds *@
     <span class="inline-flex gap-0.75" aria-hidden="true">
-        @for (var i = 1; i <= Most; i++)
+        @for (var i = 1; i <= AgreeingDigits.Most; i++)
         {
             <span class="@($"h-3.5 {(i <= Digits ? "border-l-8 border-link" : "w-2 border-b-2 border-quiet")}")"></span>
         }
@@ -11,11 +11,6 @@
 </span>
 
 @code {
-    private const int Most = 16;
-
     [Parameter, EditorRequired]
-    public required decimal Digits { get; set; }
-
-    /// <summary>One decimal, rounded down, so that the page never shows more than was measured.</summary>
-    public static string Format(decimal digits) => $"{decimal.Floor(digits * 10) / 10:F1}";
+    public required double Digits { get; set; }
 }
