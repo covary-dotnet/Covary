@@ -130,7 +130,8 @@ public class AccuracyTests
     {
         // the number counts erf first, and then the 1,000 cases of erfc
         var folder = Path.Combine(AppContext.BaseDirectory, "accuracy");
-        var row = File.ReadAllText(Path.Combine(folder, "python/special-functions.txt")).Split("row: Error functions")[1];
+        var python = File.ReadAllText(Path.Combine(folder, "python/special-functions.txt"));
+        var row = python.Split("row: Error functions")[1];
         var number = int.Parse(Regex.Match(row, @"PyTorch \S+: \S+ \S+ (\d+)").Groups[1].Value);
         var file = Path.Combine(folder, $"arb/ErrorFunction.{(number > 1000 ? "Erfc" : "Erf")}.txt");
         var x = File.ReadLines(file).Where(line => line[0] != '#').ElementAt((number - 1) % 1000).Split(' ')[0];
