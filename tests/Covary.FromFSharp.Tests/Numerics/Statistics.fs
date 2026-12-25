@@ -136,7 +136,7 @@ let MultipleTesting_WithTwoPValues_MakesThemLarger () =
 
 [<Fact>]
 let SampleSizes_FromTheRemarks_AreTheSame () =
-    Assert.Equal(5209, SampleSize.ForProportion(margin = 0.005, share = 0.03, confidence = 0.95))
+    Assert.Equal(5209, SampleSize.ForProportion(margin = 0.005, proportion = 0.03, confidence = 0.95))
     Assert.Equal(99, SampleSize.ForMean(margin = 2.0, standardDeviation = 10.0, confidence = 0.95))
 
 [<Fact>]

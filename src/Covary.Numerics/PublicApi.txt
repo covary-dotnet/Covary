@@ -1648,7 +1648,7 @@ namespace Covary.Numerics.Statistics
     public static class SampleSize
     {
         public static int ForMean(double margin, double standardDeviation, double confidence) { }
-        public static int ForProportion(double margin, double share, double confidence) { }
+        public static int ForProportion(double margin, double proportion, double confidence) { }
     }
     public static class SampleStatistics
     {
