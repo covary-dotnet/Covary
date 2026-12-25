@@ -27,11 +27,11 @@ row: Standard deviation
 JAX 0.12.2: 8.25 15.18 9 0 jax.numpy.std(y, ddof=1)
 NumPy 2.5.5: 8.25 15.18 9 0 numpy.std(y, ddof=1)
 Python 3.13.14 (statistics): 8.25 15.18 9 0 statistics.stdev(y)
+R 4.6.2: 8.25 15.18 9 0 sqrt(cov.wt(cbind(y))$cov)
 SciPy 1.18.1: 8.25 15.18 9 0 scipy.stats.tstd(y)
 statsmodels 0.15.0: 8.25 15.08 9 0 DescrStatsW(y, ddof=1).std
 TensorFlow Probability 0.25.0: 8.25 15.08 9 0 tfp.stats.stddev(y) * sqrt(n / (n - 1))
 PyTorch 2.16.0: 8.25 14.20 9 0 torch.std(y)
-R 4.6.2: 8.25 14.20 9 0 sd(y)
 
 row: One-way analysis of variance, F
 SciPy 1.18.1: 4.17 10.20 11 0 f_oneway(*groups).statistic

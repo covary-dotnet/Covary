@@ -14,10 +14,10 @@
 checksum: f8099b3154815f9e20eb1eb100b522afd972974fdd52f93ca280898abe735636
 
 row: Autocorrelation, of each value with the next
+R 4.6.2: 13.42 14.37 5 0 acf(y - mean(y), lag.max = 1, plot = FALSE, demean = FALSE)$acf[2]
 SciPy 1.18.1: 10.72 14.84 9 0 scipy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
 statsmodels 0.15.0: 10.72 14.79 9 0 acf(y, nlags=1)[1]
 NumPy 2.5.5: 10.72 14.55 9 0 numpy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
 PyTorch 2.16.0: 10.72 14.55 9 0 torch.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
 JAX 0.12.2: 10.72 14.47 9 0 jax.numpy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
 TensorFlow Probability 0.25.0: 10.03 14.84 9 0 tfp.stats.auto_correlation(y, max_lags=1)[1] * (n - 1) / n
-R 4.6.2: 9.00 13.65 9 0 acf(y, lag.max = 1, plot = FALSE)$acf[2]
