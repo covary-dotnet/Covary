@@ -66,7 +66,7 @@ public class SearchTests
     private static readonly Engine WithShapes = Load(Site);
 
     private static readonly Lazy<Engine> WithLibrary =
-        new(() => Load(TestSite.Build([("Index.md", "# Learn maths")], TestSite.Library)));
+        new(() => Load(TestSite.LibrarySite));
 
     [Theory]
     [InlineData("circle", "Circle")]

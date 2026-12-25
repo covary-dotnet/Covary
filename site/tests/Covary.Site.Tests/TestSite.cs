@@ -33,6 +33,11 @@ internal static class TestSite
     /// <summary>What Covary reaches on this computer. The tests share it, as it takes a second or two.</summary>
     public static AccuracyReport Accuracy => MeasuredAccuracy.Value;
 
+    private static readonly Lazy<SiteResult> BuiltLibrary = new(() => Build([("Index.md", "# Learn maths")], Library));
+
+    /// <summary>The site of the real packages, with no lesson. It takes many seconds, so the tests share it.</summary>
+    public static SiteResult LibrarySite => BuiltLibrary.Value;
+
     public static SiteResult Build(params (string Name, string Text)[] files) => Build(files, withDrafts: false);
 
     public static SiteResult Build(

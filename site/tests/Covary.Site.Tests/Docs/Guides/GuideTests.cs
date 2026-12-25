@@ -8,8 +8,7 @@ namespace Covary.Site.Tests.Docs.Guides;
 // RunExamples.cs runs the programs of the guide
 public class GuideTests
 {
-    private static readonly SiteResult Site =
-        TestSite.Build([("Index.md", "# Learn maths")], TestSite.Library);
+    private static readonly SiteResult Site = TestSite.LibrarySite;
 
     public static TheoryData<string> Names => [.. Guide.All.Select(guide => guide.Name)];
 
