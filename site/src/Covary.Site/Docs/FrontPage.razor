@@ -11,17 +11,17 @@
             </div>
         </div>
         <div class="space-y-1">
-            <AddPackage Name="@Library[0].Name" />
+            <AddPackage Name="@Setup.Library[0].Name" />
             <p class="text-small text-quiet">Checked against NIST and SciPy. <a href="@Addresses.Accuracy">See how accurate it is</a></p>
         </div>
     </header>
     <div class="edge space-y-5 pt-gutter pb-16" id="main:text">
         <h2>Packages</h2>
-        <PackageCards Library="Library" Link="@(package => package.Address)" />
+        <PackageCards Link="@(package => package.Address)" />
     </div>
 </PageFrame>
 
 @code {
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 }

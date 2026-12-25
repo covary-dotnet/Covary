@@ -36,9 +36,9 @@
                 }
             <div class="space-y-4">
                 <h2>Packages</h2>
-                <PackageCards Library="Library" Link="@(package => $"#{package.Id}")" />
+                <PackageCards Link="@(package => $"#{package.Id}")" />
             </div>
-            @foreach (var package in Library)
+            @foreach (var package in Setup.Library)
             {
                 <section class="space-y-5" id="@package.Id">
                     <div class="border-b-2 border-ink pb-3">
@@ -92,14 +92,14 @@
 </PageFrame>
 
 @code {
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 
     // a task whose type this build does not have is left out
     private List<(string Task, LibraryType Type)> Tasks =>
     [
         .. from task in LibraryWords.Tasks
-           from type in Library.SelectMany(package => package.Types)
+           from type in Setup.Library.SelectMany(package => package.Types)
            where type.Name == task.Type
            select (task.Task, type),
     ];

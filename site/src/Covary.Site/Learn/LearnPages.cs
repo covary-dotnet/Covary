@@ -1,5 +1,4 @@
 using Covary.Site.Shared;
-using Covary.Site.Shared.Maths;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Learn;
@@ -13,14 +12,10 @@ internal static class LearnPages
         PageWriter writer,
         MarkdownFile home,
         Contents contents,
-        EquationWriter equations,
         IEnumerable<MarkdownFile> lessons)
     {
         var withContents = (nameof(Contents), contents);
-        pages.Add(home.Address, writer.Write<HomePage>(
-            (nameof(HomePage.Home), home),
-            (nameof(HomePage.Equations), equations),
-            withContents));
+        pages.Add(home.Address, writer.Write<HomePage>((nameof(HomePage.Home), home), withContents));
         pages.Add(Addresses.Learn, writer.Write<LearnPage>(withContents));
 
         foreach (var subject in contents.Subjects)

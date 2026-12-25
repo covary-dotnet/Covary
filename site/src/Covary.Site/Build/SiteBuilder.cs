@@ -117,15 +117,14 @@ public sealed class SiteBuilder
         var pages = new Dictionary<string, string>
         {
             [Addresses.Search] = _writer.Write<SearchPage>(
-                (nameof(SearchPage.Library), _library),
                 (nameof(SearchPage.Index), SearchIndex.Write(lessons, _contents, _library)),
                 (nameof(Contents), _contents)),
             [Addresses.NotFound] = _writer.Write<NotFoundPage>(),
             [Addresses.Privacy] = _writer.Write<PrivacyPage>(),
         };
 
-        if (_withLessons) LearnPages.Write(pages, _writer, _content.Home, _contents, _equations, lessons);
-        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>((nameof(FrontPage.Library), _library)));
+        if (_withLessons) LearnPages.Write(pages, _writer, _content.Home, _contents, lessons);
+        else pages.Add(_content.Home.Address, _writer.Write<FrontPage>());
 
         DocsPages.Write(pages, _writer, _library, _accuracy);
         return pages;
