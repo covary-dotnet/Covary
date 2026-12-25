@@ -9,7 +9,10 @@ namespace Covary.Tests;
 internal sealed record HardSeries(
     double Unit, double Level, int Trend, int Wave, int Period, int Jump, int JumpAt, int[] Noise)
 {
-    /// <summary>One in three has 50 values or more, up to the 100 that QuickCheck prints of a list.</summary>
+    /// <summary>
+    /// One in six has 50 values or more, up to the 100 that QuickCheck prints of a list. Both ranges of the length
+    /// begin at the shortest, so that a long series can shrink all the way.
+    /// </summary>
     public static Generator<HardSeries> Draw(int shortest) =>
         from unit in HardNumbers.Unit
         from level in HardNumbers.Offset
@@ -19,7 +22,7 @@ internal sealed record HardSeries(
         from jump in OftenZero(50)
         from jumpAt in Generate.Between(1, 40)
         from mostNoise in Generate.Elements(0, 9)
-        from length in Generate.Frequency((2, Generate.Between(shortest, 20)), (1, Generate.Between(50, 100)))
+        from length in Generate.Frequency((2, Generate.Between(shortest, 20)), (1, Generate.Between(shortest, 100)))
         from noise in Generate.Between(-mostNoise, mostNoise).Array(length, length)
         select new HardSeries(unit, level, trend, wave, period, jump, jumpAt, noise);
 
