@@ -259,7 +259,7 @@ internal sealed class Statistics : IArea
 
         yield return Of(type, new { x }, q => SampleStatistics.PopulationVariance<T>(q.x), squares / n);
         yield return Of(type, new { x }, q => SampleStatistics.SampleVariance<T>(q.x), squares / (n - 1));
-        yield return Of(type, new { x, y }, q => SampleStatistics.Covariance<T, T>(q.x, q.y), products / (n - 1));
+        yield return Of(type, new { x, y }, q => SampleStatistics.SampleCovariance<T, T>(q.x, q.y), products / (n - 1));
         yield return Of(
             type, new { x, y }, q => SampleStatistics.Correlation<T, T>(q.x, q.y),
             products / Math.Sqrt(squares * Squares(b)));

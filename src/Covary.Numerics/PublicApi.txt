@@ -1655,9 +1655,6 @@ namespace Covary.Numerics.Statistics
         public static double Correlation<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
             where T : System.Numerics.INumber<T>
             where TY : System.Numerics.INumber<TY> { }
-        public static double Covariance<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
-            where T : System.Numerics.INumber<T>
-            where TY : System.Numerics.INumber<TY> { }
         public static double KendallCorrelation<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
             where T : System.Numerics.INumber<T>
             where TY : System.Numerics.INumber<TY> { }
@@ -1671,6 +1668,9 @@ namespace Covary.Numerics.Statistics
             where T : System.Numerics.INumber<T> { }
         public static double Quantile<T>(this System.ReadOnlySpan<T> values, double probability)
             where T : System.Numerics.INumber<T> { }
+        public static double SampleCovariance<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
+            where T : System.Numerics.INumber<T>
+            where TY : System.Numerics.INumber<TY> { }
         public static double SampleStandardDeviation<T>(this System.ReadOnlySpan<T> values)
             where T : System.Numerics.INumber<T> { }
         public static double SampleVariance<T>(this System.ReadOnlySpan<T> values)
@@ -1683,8 +1683,6 @@ namespace Covary.Numerics.Statistics
         {
             public double Correlation<TY>(System.ReadOnlySpan<TY> y)
                 where TY : System.Numerics.INumber<TY> { }
-            public double Covariance<TY>(System.ReadOnlySpan<TY> y)
-                where TY : System.Numerics.INumber<TY> { }
             public double KendallCorrelation<TY>(System.ReadOnlySpan<TY> y)
                 where TY : System.Numerics.INumber<TY> { }
             public double Mean() { }
@@ -1692,6 +1690,8 @@ namespace Covary.Numerics.Statistics
             public double PopulationStandardDeviation() { }
             public double PopulationVariance() { }
             public double Quantile(double probability) { }
+            public double SampleCovariance<TY>(System.ReadOnlySpan<TY> y)
+                where TY : System.Numerics.INumber<TY> { }
             public double SampleStandardDeviation() { }
             public double SampleVariance() { }
             public double SpearmanCorrelation<TY>(System.ReadOnlySpan<TY> y)

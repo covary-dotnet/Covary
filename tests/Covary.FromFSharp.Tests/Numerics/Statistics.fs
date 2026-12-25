@@ -33,7 +33,7 @@ let SampleStatistics_OfAnArray_AreCalledOnASpanOrAsFunctions () =
 
 [<Fact>]
 let SampleStatistics_OfTwoArrays_NeedBothTypes () =
-    Assert.Equal(5.0, SampleStatistics.Covariance<float, float>(x, y), 1e-12)
+    Assert.Equal(5.0, SampleStatistics.SampleCovariance<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.Correlation<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.SpearmanCorrelation<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.KendallCorrelation<float, float>(x, y), 1e-12)
