@@ -240,6 +240,60 @@ public class LinearProgramRoundingTests
         }
     }
 
+    [Theory]
+    [InlineData(-20, true)]
+    [InlineData(-32, true)] // the constraints agree to 9 digits
+    [InlineData(-35, false)] // 10 digits
+    [InlineData(-38, false)]
+    public void Maximize_WhenTwoConstraintsAgreeToManyDigits_ThrowsOnlyIfTheValueIsUncertain(int power, bool isFound)
+    {
+        // the second less the first is d * x <= 2d, so x is at most 2. The terms that make up that 2 are about 12 / d,
+        // and rounding is 1e-16 of them. It passes 1e-5 of the value at d = 6e-11, or 2^-34
+        var d = Math.Pow(2, power);
+        LinearProgram Solve() => LinearProgram.Maximize(
+            [1, 0], [AtLeast([1, 1], 3), AtMost([1 + d, 1], 3 + 2 * d)], lower: [0, 0]);
+
+        if (isFound) Assert.Equal(2, Solve().Value, 1e-5);
+        else Assert.Contains("rounding became too large", Assert.Throws<CalculationException>(Solve).Message);
+    }
+
+    [Theory]
+    [InlineData(1e5, 0)]
+    [InlineData(1e14, 3)]
+    public void Maximize_WhenEveryConstraintHasALargeFactor_ThrowsOnlyBeyondTheLimit(double large, int expected)
+    {
+        // the answer x is chosen first, as in the large plan below. The large factors are in different columns, so no
+        // units bring them together
+        const int n = 30;
+        var random = new Random(2);
+        var refused = 0;
+        for (var trial = 0; trial < 3; trial++)
+        {
+            var a = Matrix<double>.Create(n, n, (_, _) => random.Next(1, 100) * (random.Next(2) == 0 ? 0.1 : -0.1));
+            for (var i = 0; i < n; i++) a[i, random.Next(n)] *= large;
+            var x = Vector<double>.Create(n, _ => random.Next(3) == 0 ? 0 : random.Next(1, 100) / 10.0);
+            var y = Vector<double>.Create(n, _ => random.Next(3) == 0 ? 0 : random.Next(1, 100) / 10.0);
+            var limits = a * x;
+            var gains = a.Transpose() * y;
+            double[] lessGains = [.. Enumerable.Range(0, n).Select(j => gains[j] - (x[j] > 0 ? 0 : 1))];
+            LinearConstraint[] constraints =
+                [.. Enumerable.Range(0, n).Select(i => AtMost(a.Row(i), limits[i] + (y[i] > 0 ? 0 : 1)))];
+
+            try
+            {
+                var plan = LinearProgram.Maximize(lessGains, constraints, lower: new double[n]);
+                Assert.Equal(1, plan.Value / gains.Dot(x), 1e-9);
+            }
+            catch (CalculationException error)
+            {
+                Assert.Contains("rounding became too large", error.Message);
+                refused++;
+            }
+        }
+
+        Assert.Equal(expected, refused);
+    }
+
     [Fact]
     public void Minimize_WhenRoundingMakesAProgramLookImpossible_DoesNotSayThatItIs()
     {
