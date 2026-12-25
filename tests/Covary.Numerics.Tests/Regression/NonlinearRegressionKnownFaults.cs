@@ -6,7 +6,8 @@ namespace Covary.Numerics.Tests.Regression;
 
 public class NonlinearRegressionKnownFaults
 {
-    // with points exactly on the curve, it stops near 1e-90 and says that it did not converge
+    // with points exactly on the curve, it stops near 0, such as at 1e-90, and says that it did not converge. This is
+    // rare since #204: 13 of 10,761 problems, where it was 1 in 17
     [Fact]
     public void Fit_WhenAParameterIsExactlyZero_FindsTheCurve() =>
         Property.ForAll(
@@ -14,7 +15,7 @@ public class NonlinearRegressionKnownFaults
             curve => NonlinearRegressionRules.AssertFindsTheCurve(curve.Shape == "wave"
                 ? curve with { Constant = 0, Inner = [curve.Inner[0], 0], IsConstantKnown = true }
                 : curve with { Constant = 0, IsConstantKnown = false }))
-            .CountAtNight(usual: 0.04);
+            .CountAtNight(usual: 0.002);
 
     // y = curve written as curve - y = 0, where both have a constant that is large beside the height
     [Fact]
