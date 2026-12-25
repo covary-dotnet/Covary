@@ -371,6 +371,113 @@ public class DifferentialEquationTests
     }
 
     [Theory]
+    [InlineData(3)]
+    [InlineData(10)]
+    [InlineData(90)]
+    [InlineData(300)]
+    public void SolveAdaptively_WhenATankFillsFromEmpty_MeetsTheToleranceNearTheStart(double rate)
+    {
+        // a tank that leaks as the root of its height. With y = s^2 the equation is 2 * s * s' = rate * (1 - s), so it
+        // reaches s^2 at the time -2 * (s + log(1 - s)) / rate
+        const double tolerance = 1e-6;
+        double TimeTo(double s) => -2 * (s + Math.Log(1 - s)) / rate;
+        double Slope(double t, double y) => rate * (1 - Math.Sqrt(y));
+
+        var path = DifferentialEquation.SolveAdaptively(Slope, initial: 0, range: (0, 1), tolerance);
+
+        for (var s = 0.01; s < 0.75; s += 0.01)
+        {
+            Assert.Equal(s * s, path.At(TimeTo(s)), 3 * tolerance);
+        }
+
+        // near s = 0.01 it is still in its first step, or just after it
+        foreach (var s in new[] { 0.01, 0.5 })
+        {
+            var filled = DifferentialEquation.SolveAdaptively(Slope, 0, (0, 1), tolerance, until: (_, y) => y > s * s);
+            Assert.Equal(TimeTo(s), filled.Times[^1], 3 * tolerance / Slope(0, s * s));
+        }
+    }
+
+    [Theory]
+    [InlineData(0.1, 1)]
+    [InlineData(1.0 / 3, 1)]
+    [InlineData(0.5, 1)]
+    [InlineData(0.5, -1)]
+    [InlineData(0.75, 50)]
+    public void SolveAdaptively_WhenOneOfTwoValuesStartsSteep_MeetsTheToleranceInBoth(double power, double end)
+    {
+        // t^power is infinitely steep at 0, and its integral is t^(power + 1) / (power + 1). The other value is sin(t)
+        const double tolerance = 1e-7;
+        var path = DifferentialEquation.SolveAdaptively(
+            (t, _) => [Math.Cos(t), Math.Pow(Math.Abs(t), power)], [0, 0], (0, end), tolerance);
+
+        for (var i = 1; i < 10; i++)
+        {
+            var (t, y) = (path.Times[i], path.Values[i]);
+            var area = Math.Sign(t) * Math.Pow(Math.Abs(t), power + 1) / (power + 1);
+            Assert.Equal(Math.Sin(t), y[0], 3 * tolerance);
+            Assert.Equal(area, y[1], 3 * tolerance);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6, 0)]
+    [InlineData(1, 0)]
+    [InlineData(1e6, 0)]
+    [InlineData(1, 1e6)]
+    public void SolveAdaptively_WhenTwoHalvesDifferFromTheFirstStep_ShortensItOnlyAboveTheTolerance(
+        double length, double initial)
+    {
+        // for y' = root(t) the fractions of the method give 0.65537 * h^1.5 in one step and 0.66267 * h^1.5 in two
+        // halves of it. The estimated error is far smaller, so without the halves every step would be the longest
+        var difference = 0.0073 * Math.Pow(length / 100, 1.5) / Math.Max(1, initial);
+        double[] Times(double tolerance) => DifferentialEquation.SolveAdaptively(
+            (t, _) => Math.Sqrt(t), initial, (0, length), tolerance).Times;
+
+        var longest = length / 100;
+        Assert.Equal(2 * longest, Times(1.1 * difference)[2], 1e-12 * length);
+        Assert.InRange(Times(0.9 * difference)[1], 0.5 * longest, 0.95 * longest);
+    }
+
+    [Fact]
+    public void SolveAdaptively_WhenThePathIsSmooth_ChecksOnlyTheFirstStepTwice()
+    {
+        // the longest steps are good enough, so there are 100. Each takes 6 slopes, after 1 at the start, and the two
+        // halves of the first take 7 each
+        var slopes = 0;
+        var path = DifferentialEquation.SolveAdaptively((_, y) =>
+        {
+            slopes++;
+            return -y;
+        }, initial: 1, range: (0, 1), tolerance: 1e-8);
+
+        Assert.Equal(101, path.Times.Length);
+        Assert.Equal(1 + 100 * 6 + 2 * 7, slopes);
+        Assert.Equal(Math.Exp(-1), path.Values[^1], 1e-10);
+    }
+
+    [Theory]
+    [InlineData(1e-13)]
+    [InlineData(1e-16)]
+    public void SolveAdaptively_WhenToleranceIsCloseToRounding_StillTakesTheFirstStep(double tolerance)
+    {
+        // a step and two halves of it differ in the last digit of some of the 100 values. At a time of a million the
+        // shortest step still moves y by more than that, so a shorter one does not help
+        var rates = Enumerable.Range(1, 100).Select(i => i / 100.0).ToArray();
+
+        var path = DifferentialEquation.SolveAdaptively(
+            (_, y) => Vector<double>.Create(100, i => -rates[i] * y[i]),
+            Enumerable.Repeat(1.0, 100).ToArray(),
+            range: (1e6, 1e6 + 1),
+            tolerance);
+
+        for (var i = 0; i < 100; i++)
+        {
+            Assert.Equal(Math.Exp(-rates[i]), path.Values[^1][i], 1e-13);
+        }
+    }
+
+    [Theory]
     [InlineData(0.1 + 0.2, 0.3)]
     [InlineData(1, 1 + 3e-13)]
     [InlineData(1 + 3e-13, 1)]

@@ -114,8 +114,9 @@ public static partial class DifferentialEquation
     /// <remarks>
     /// The errors of the steps add up, so solve again with a tolerance 100 times smaller to see how many digits are
     /// right. Both must be far smaller than $y$ usually is, or the two can agree on a wrong answer. Where slope jumps,
-    /// end there and start again, because a step over a jump can be off by more than 1,000 times the tolerance. A
-    /// change of slope shorter than 1/100 of the range can be missed.
+    /// or becomes infinitely steep, as $\sqrt{t - 5}$ does at 5, end there and start again, because a step over that
+    /// can be off by more than 1,000 times the tolerance. A change of slope shorter than 1/100 of the range can be
+    /// missed.
     /// <para>
     /// until is looked at after each step, so a change that turns back within one is missed, as where $y$ only touches
     /// a limit. For the highest point of a ball, use its speed: <c>y[1] &lt; 0</c>.
@@ -193,6 +194,16 @@ public static partial class DifferentialEquation
             var next = Math.Abs(to - t) <= 1.1 * Math.Abs(step) ? to : t + step;
             var (yNext, atNext, error) = DormandPrinceStep(slope, y, atStart, t, next);
             var scaledError = LargestScaledError(error, y, tolerance);
+
+            // if a path starts infinitely steep, as for y' = root(t) from 0, this error is 37 times too small. So the
+            // first step also has to agree with two halves of it, up to rounding, which can move y by a few 1e-16 of y
+            if (scaledError <= 1 && times.Count == 1)
+            {
+                var middle = (t + next) / 2;
+                var halves = Step(Step(y, t, middle), middle, next);
+                var difference = LargestScaledError(yNext - halves, y, Math.Max(tolerance, 1e-15));
+                if (difference > 1) scaledError = difference;
+            }
 
             // the last slope of this step is also the first of the next one ("first same as last")
             if (scaledError <= 1)
