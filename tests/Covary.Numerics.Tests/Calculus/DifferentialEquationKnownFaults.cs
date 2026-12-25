@@ -17,9 +17,6 @@ public class DifferentialEquationKnownFaults
     private static Generator<double> Tolerance { get; } =
         Generate.Between(5, 13).Select(digits => 1 / Math.Pow(10, digits));
 
-    private static Generator<Bend> Tank { get; } =
-        Generate.Elements(Bend.SquareRootTank, Bend.CubeRootTank, Bend.FifthRootTank);
-
     [Fact]
     public void SolveStiff_WhenALogHasAVeryLowLimit_GivesTheAreaUnderIt() =>
         Property.ForAll(HardNumbers.Positive(1, 6), Generate.Between(24, 300), Tolerance, (rate, digits, tolerance) =>
@@ -126,18 +123,4 @@ public class DifferentialEquationKnownFaults
                 Assert.InRange(Math.Abs(y - exact), 0, 100 * tolerance);
             }
         }).CountAtNight(usual: 0.24);
-
-    [Fact]
-    public void SolveAdaptively_WhenALeakingTankFillsFromZero_StaysWithinThirtyTolerances() =>
-        Property.ForAll(Tank, HardNumbers.Positive(-2, 1), Tolerance, (bend, rate, tolerance) =>
-        {
-            // a root of y rises straight up at 0, where y starts. The rule for the other curves allows 30 too
-            var curve = new KnownCurve(bend, rate, Start: 0, WrittenOut: false, Length: 1, Unit: 1, tolerance);
-            var path = DifferentialEquation.SolveAdaptively((_, y) => curve.Slope(y), 0, (0, 1), tolerance);
-
-            foreach (var (t, y) in path.Times.Zip(path.Values))
-            {
-                Assert.InRange(Math.Abs(y - curve.ValueAt(t)), 0, 30 * tolerance);
-            }
-        }).CountAtNight(usual: 0.82);
 }

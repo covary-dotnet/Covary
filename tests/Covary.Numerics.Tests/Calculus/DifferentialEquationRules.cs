@@ -101,8 +101,7 @@ public class DifferentialEquationRules
             // a y that stays balanced at 0 can take 5 steps for each of the usual 100, as one of 1 / Rate has no answer
             Assert.InRange(stiff.Times.Length, 0, 600 + 10 * Math.Pow(curve.Tolerance, -1 / 6.0));
 
-            // starting on a corner, SolveAdaptively can be off by hundreds of tolerances, so that is left out
-            if (curve.Rate > 100 || curve is { Start: 0, IsTank: true }) return;
+            if (curve.Rate > 100) return;
 
             var path = DifferentialEquation.SolveAdaptively((_, y) => curve.Slope(y), start, range, tolerance);
             AssertFollows(path.Times, path.Values, tolerances: 30);
