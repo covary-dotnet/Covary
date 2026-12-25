@@ -43,4 +43,13 @@
       CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The certified regressions of NIST and their curves, which the tests of the library use too. -->
+  <ItemGroup>
+    <None
+      Include="../../../tests/Covary.Numerics.Tests/Regression/Nist/*.dat"
+      Link="accuracy/nist/regression/%(Filename).txt"
+      CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../../tests/Covary.Numerics.Tests/Regression/NistCurves.cs" Link="NistCurves.cs" />
+  </ItemGroup>
+
 </Project>

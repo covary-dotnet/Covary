@@ -40,13 +40,14 @@ public sealed partial class AccuracyChecks(string folder)
         "plain R, without extra packages.";
 
     public const string OwnFormulas =
-        "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
-        "that we round well, and less about whether the formula is right.";
+        "For distributions, Gaussian processes, logistic and Poisson regression and time series we wrote the " +
+        "calculation in Arb and mpmath ourselves. It shows that we round well, and less about whether the formula " +
+        "is right.";
 
     public const string WithoutDigits =
         "Fractions and whole numbers are exact until you turn them into a double. Random draws are tested in " +
         "another way, and so is Bayesian optimisation, where the next point to try has no single right answer. So " +
-        "they are not here.";
+        "they are not here. Most hypothesis tests and the bootstrap are not measured yet.";
 
     public const string Minimisers =
         "The methods that search for a minimum, such as Bfgs and NelderMead, have no score. How close they get " +
@@ -77,9 +78,11 @@ public sealed partial class AccuracyChecks(string folder)
         .. MeasureArea("distributions", CheckDistributions),
         .. MeasureArea("gaussian-processes", CheckGaussianProcesses),
         .. MeasureArea("linear-algebra", CheckLinearAlgebra),
+        .. MeasureArea("regression", CheckRegression),
         .. MeasureArea("signals", CheckSignals),
         .. MeasureArea("special-functions", CheckSpecialFunctions),
         .. MeasureArea("statistics", CheckStatistics),
+        .. MeasureArea("time-series", CheckTimeSeries),
     ];
 
     /// <summary>

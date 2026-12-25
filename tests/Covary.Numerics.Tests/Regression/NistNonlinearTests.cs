@@ -11,80 +11,50 @@ namespace Covary.Numerics.Tests.Regression;
 /// </summary>
 public class NistNonlinearTests
 {
-    // the curve, and how many digits have to agree with NIST's from both starts: those of the parameters, and those of
-    // their standard errors. NIST prints 11 digits, and 9 is the most that is asked here
+    // how many digits have to agree with NIST's from both starts: those of the parameters, and those of their standard
+    // errors. NIST prints 11 digits, and 9 is the most that is asked here. Lanczos1 has a test of its own
     // another computer rounds differently, and the search then stops elsewhere. So each number is at least half a digit
     // below the worst of 2,100 trials, with the points in other orders, the last bit of the curve and its derivatives
     // changed, or both
-    public static TheoryData<string, Func<double, Vector<Dual>, Dual>, int, int> Curves => new()
+    public static TheoryData<string, int, int> Digits => new()
     {
-        // a gas that settles on a surface, by pressure: the same points with four curves
-        { "Misra1a", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 9, 9 },
-        { "Misra1b", (x, p) => p[0] * (1 - Dual.Pow(1 + p[1] * x / 2, -2)), 9, 9 },
-        { "Misra1c", (x, p) => p[0] * (1 - Dual.Pow(1 + 2 * p[1] * x, -0.5)), 9, 9 },
-        { "Misra1d", (x, p) => p[0] * p[1] * x / (1 + p[1] * x), 9, 9 },
-
-        // ultrasound through metal, by distance
-        { "Chwirut1", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 8 },
-        { "Chwirut2", (x, p) => Dual.Exp(-p[0] * x) / (p[1] + p[2] * x), 8, 8 },
-
-        // three exponentials without noise, where y has 6 digits and then 5. Lanczos1 has a test of its own
-        { "Lanczos2", ThreeExponentials, 9, 9 },
-        { "Lanczos3", ThreeExponentials, 7, 7 },
-
-        // two peaks on a decaying exponential: apart, touching, and one half over the other
-        { "Gauss1", TwoPeaks, 9, 9 },
-        { "Gauss2", TwoPeaks, 9, 9 },
-        { "Gauss3", TwoPeaks, 9, 9 },
-
-        // the energy from the filament of a lamp, by temperature
-        { "DanWood", (x, p) => p[0] * Dual.Pow(x, p[1]), 9, 9 },
-
-        // four parameters that nearly do the same
-        { "MGH09", (x, p) => p[0] * (x * x + x * p[1]) / (x * x + x * p[2] + p[3]), 6, 6 },
-
-        // two exponentials that decay almost equally fast
-        { "MGH17", (x, p) => p[0] + p[1] * Dual.Exp(-x * p[3]) + p[2] * Dual.Exp(-x * p[4]), 7, 7 },
-
-        // how much copper expands, by temperature, and how fast electrons move in a semiconductor, by density
-        { "Hahn1", RatioOfCubics, 7, 8 },
-        { "Thurber", RatioOfCubics, 6, 5 },
-
-        // the width of a line under an electron microscope
-        { "Kirby2", (x, p) => (p[0] + p[1] * x + p[2] * x * x) / (1 + p[3] * x + p[4] * x * x), 7, 8 },
-
-        // how a pasture and onions grow: slowly, then fast, then slowly again
-        { "Rat42", (x, p) => p[0] / (1 + Dual.Exp(p[1] - p[2] * x)), 9, 8 },
-        { "Rat43", (x, p) => p[0] / Dual.Pow(1 + Dual.Exp(p[1] - p[2] * x), 1 / p[3]), 7, 7 },
-
-        // the air pressure at Easter Island less that at Darwin, each month: a year, and two cycles of unknown length
-        { "ENSO", ThreeCycles, 5, 6 },
-
-        // how much light a filter lets through, by wavelength
-        { "Eckerle4", (x, p) => p[0] / p[1] * Dual.Exp(-0.5 * Square((x - p[2]) / p[1])), 9, 9 },
-
-        // the oxygen that bacteria use up in polluted water, after some days
-        { "BoxBOD", (x, p) => p[0] * (1 - Dual.Exp(-p[1] * x)), 8, 8 },
-
-        // how the magnetism of a superconductor fades, by the logarithm of time
-        { "Bennett5", (x, p) => p[0] * Dual.Pow(p[1] + x, -1 / p[2]), 9, 9 },
-
-        // quantum defects of an atom, by energy
-        { "Roszman1", (x, p) => p[0] - p[1] * x - Arctangent(p[2] / (x - p[3])) / Math.PI, 7, 8 }
+        { "Misra1a", 9, 9 },
+        { "Misra1b", 9, 9 },
+        { "Misra1c", 9, 9 },
+        { "Misra1d", 9, 9 },
+        { "Chwirut1", 8, 8 },
+        { "Chwirut2", 8, 8 },
+        { "Lanczos2", 9, 9 },
+        { "Lanczos3", 7, 7 },
+        { "Gauss1", 9, 9 },
+        { "Gauss2", 9, 9 },
+        { "Gauss3", 9, 9 },
+        { "DanWood", 9, 9 },
+        { "MGH09", 6, 6 },
+        { "MGH17", 7, 7 },
+        { "Hahn1", 7, 8 },
+        { "Thurber", 6, 5 },
+        { "Kirby2", 7, 8 },
+        { "Rat42", 9, 8 },
+        { "Rat43", 7, 7 },
+        { "ENSO", 5, 6 },
+        { "Eckerle4", 9, 9 },
+        { "BoxBOD", 8, 8 },
+        { "Bennett5", 9, 9 },
+        { "Roszman1", 7, 8 }
     };
 
     // MGH17 takes 900 steps from its first start, and Bennett5 400 from its second, for 154 points. Both can pass 0.3
     // seconds on a busy computer, and most of that is .NET compiling the search the first time
     [Theory]
-    [MemberData(nameof(Curves), DisableDiscoveryEnumeration = true)]
-    public void Fit_FromBothStarts_AgreesWithNist(
-        string name, Func<double, Vector<Dual>, Dual> curve, int digits, int digitsOfErrors)
+    [MemberData(nameof(Digits))]
+    public void Fit_FromBothStarts_AgreesWithNist(string name, int digits, int digitsOfErrors)
     {
         var nist = Read(name);
 
         foreach (var start in nist.Starts)
         {
-            var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, curve, start);
+            var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, NistCurves.ByName[name], start);
 
             nist.AssertCertified(fit, digits, digitsOfErrors, digitsOfResiduals: 9);
         }
@@ -93,14 +63,16 @@ public class NistNonlinearTests
     [Fact]
     public void Fit_WhenTheResidualsAreOnlyRounding_FindsTheParametersButNotTheNoise()
     {
-        // Lanczos1 has no noise. The file has y to 13 digits, and the residuals are what that rounded away, about 9e-14
+        const string name = "Lanczos1";
+
+        // it has no noise. The file has y to 13 digits, and the residuals are what that rounded away, about 9e-14
         // reading y into a double rounds it again, by up to 2e-16. That leaves 3 digits of the residuals and of the
         // standard errors, even if everything after it is exact
-        var nist = Read("Lanczos1");
+        var nist = Read(name);
 
         foreach (var start in nist.Starts)
         {
-            var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, ThreeExponentials, start);
+            var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, NistCurves.ByName[name], start);
 
             nist.AssertCertified(fit, digits: 9, digitsOfErrors: 2, digitsOfResiduals: 2);
         }
@@ -136,7 +108,7 @@ public class NistNonlinearTests
         // the resistance of a thermistor, by temperature
         var nist = Read("MGH10");
 
-        var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[1]);
+        var fit = NonlinearRegression.Fit(nist.X[0], nist.Y, NistCurves.ByName["MGH10"], nist.Starts[1]);
 
         nist.AssertCertified(fit, digits: 9, digitsOfErrors: 9, digitsOfResiduals: 9);
     }
@@ -148,41 +120,11 @@ public class NistNonlinearTests
         var nist = Read("MGH10");
 
         var error = Assert.Throws<CalculationException>(
-            () => NonlinearRegression.Fit(nist.X[0], nist.Y, Thermistor, nist.Starts[0]));
+            () => NonlinearRegression.Fit(nist.X[0], nist.Y, NistCurves.ByName["MGH10"], nist.Starts[0]));
 
         // more than the 2000 steps do not cure it, as it fails after 100,000 too. The first parameter falls to 1e-53,
         // and has to come back to 0.0056 through a long bent valley. The damping of a parameter grows with its largest
         // derivative so far, 1e57 there, which holds it back. Without that rule it arrives after about 7,500 steps
         Assert.Contains("did not converge", error.Message);
     }
-
-    // ----- the curves that several sets share, or that need more than one line ------
-
-    private static Dual Thermistor(double x, Vector<Dual> p) => p[0] * Dual.Exp(p[1] / (x + p[2]));
-
-    private static Dual ThreeExponentials(double x, Vector<Dual> p) =>
-        p[0] * Dual.Exp(-p[1] * x) + p[2] * Dual.Exp(-p[3] * x) + p[4] * Dual.Exp(-p[5] * x);
-
-    private static Dual TwoPeaks(double x, Vector<Dual> p) =>
-        p[0] * Dual.Exp(-p[1] * x)
-        + p[2] * Dual.Exp(-Square((x - p[3]) / p[4]))
-        + p[5] * Dual.Exp(-Square((x - p[6]) / p[7]));
-
-    private static Dual RatioOfCubics(double x, Vector<Dual> p) =>
-        (p[0] + p[1] * x + p[2] * x * x + p[3] * x * x * x) / (1 + p[4] * x + p[5] * x * x + p[6] * x * x * x);
-
-    private static Dual ThreeCycles(double x, Vector<Dual> p)
-    {
-        var turns = Math.Tau * x;
-
-        return p[0]
-            + p[1] * Math.Cos(turns / 12) + p[2] * Math.Sin(turns / 12)
-            + p[4] * Dual.Cos(turns / p[3]) + p[5] * Dual.Sin(turns / p[3])
-            + p[7] * Dual.Cos(turns / p[6]) + p[8] * Dual.Sin(turns / p[6]);
-    }
-
-    private static Dual Square(Dual x) => x * x;
-
-    // Dual has no arctangent, and its remarks say how to write one: the derivative is x' / (1 + x^2)
-    private static Dual Arctangent(Dual x) => new(Math.Atan(x.Value), x.Derivative / (1 + x.Value * x.Value));
 }
