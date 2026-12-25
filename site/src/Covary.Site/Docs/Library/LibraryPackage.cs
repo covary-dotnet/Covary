@@ -11,8 +11,14 @@ public sealed record LibraryPackage(
     string Example,
     IReadOnlyList<LibraryType> Types)
 {
+    /// <summary>Such as Gaussian processes.</summary>
+    public string Title => Names.ToTitle(ShortName);
+
+    /// <summary>Such as gaussian-processes, for an address and for its part of the Library page.</summary>
+    public string Id => Names.ToAddress(ShortName);
+
     /// <summary>Such as /library/gaussian-processes/.</summary>
-    public string Address => $"/library/{Names.ToAddress(Name.Replace("Covary.", ""))}/";
+    public string Address => $"{Addresses.Library}{Id}/";
 
     /// <summary>By name. The types in no area come first.</summary>
     public IEnumerable<LibraryArea> Areas => Types
@@ -22,6 +28,8 @@ public sealed record LibraryPackage(
 
     /// <summary>The types in no area, and there may be none.</summary>
     public LibraryArea Root => Areas.FirstOrDefault(area => area.Name == "") ?? new(this, "", []);
+
+    private string ShortName => Name.Replace("Covary.", "");
 }
 
 /// <summary>A namespace inside a package, or the types that are in none.</summary>
@@ -30,6 +38,9 @@ public sealed record LibraryArea(LibraryPackage Package, string Name, IReadOnlyL
 {
     public string Title => Name == "" ? "Types" : Names.ToTitle(Name);
 
+    /// <summary>Such as linear-algebra.</summary>
+    public string Id => Names.ToAddress(Name);
+
     /// <summary>Such as /library/numerics/linear-algebra/. Without a name, it is the page of the package.</summary>
-    public string Address => Name == "" ? Package.Address : $"{Package.Address}{Names.ToAddress(Name)}/";
+    public string Address => Name == "" ? Package.Address : $"{Package.Address}{Id}/";
 }

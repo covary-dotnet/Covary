@@ -4,21 +4,7 @@
         Covary is not on NuGet yet, so add it from source.
         @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
     </p>
-    <div class="code-block navy overflow-hidden rounded-box border border-line" data-both="@NewProject">
-        <div class="flex items-stretch justify-between border-b border-line bg-wash pr-2 pl-3 text-small">
-            <div class="flex">
-                @if (NewProject)
-                {
-                    <button type="button" class="@($"noscript:hidden {CodeBlock.Tab}")" data-show="csharp">C#</button>
-                    <button type="button" class="@($"noscript:hidden {CodeBlock.Tab}")" data-show="fsharp">F#</button>
-                }
-                else
-                {
-                    <span class="@CodeBlock.Tab">Terminal</span>
-                }
-            </div>
-            <button type="button" class="@CodeBlock.Copy" data-copy-code aria-live="polite">Copy</button>
-        </div>
+    <CodeBox Tabs="@(NewProject ? [("csharp", "C#"), ("fsharp", "F#")] : [("", "Terminal")])">
         <ol class="numbered bg-inherit py-3">
             @foreach (var (command, language) in Commands)
             {
@@ -31,8 +17,8 @@
                 </li>
             }
         </ol>
-    </div>
-    <p class="text-small text-quiet">Free to use (<a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>). Needs .NET 10 or 11.</p>
+    </CodeBox>
+    <p class="text-small text-quiet">Free to use (<a href="@SiteSetup.Repository/blob/main/LICENSE">MIT licence</a>). Needs .NET 10 or 11.</p>
     <script src="/copy.js" defer></script>
     <script type="module" src="/code.js"></script>
 </div>
@@ -67,7 +53,6 @@
                 ("cd MyMaths", null),
             ]
             : [],
-        ("git clone https://github.com/covary-dotnet/Covary ../Covary", null),
-        ($"dotnet add reference ../Covary/src/{Name}", null),
+        .. LibraryWords.CommandsToAdd(Name).Select(command => (command, (string?)null)),
     ];
 }

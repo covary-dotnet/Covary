@@ -17,11 +17,11 @@ public class FSharpExamplesTests
     public void All_ForTheLibrary_HasEachExampleAndNoOther()
     {
         var types = TestSite.Library.SelectMany(package => package.Types).ToList();
-        var ofTypes = types.Where(type => type.Comment.Example != "").Select(type => type.Name.Split('<')[0]);
+        var ofTypes = types.Where(type => type.Comment.Example != "").Select(type => type.PlainName);
         var ofMembers = types.SelectMany(type => type.Groups
             .SelectMany(group => group.Members)
             .Where(member => member.Comment.Example != "")
-            .Select(member => FSharpExamples.NameOf(type.Name, member)));
+            .Select(member => FSharpExamples.NameOf(type, member)));
 
         Assert.Equal(
             TestSite.Library.Select(package => package.Name).Concat(ofTypes).Concat(ofMembers).Distinct().Order(),

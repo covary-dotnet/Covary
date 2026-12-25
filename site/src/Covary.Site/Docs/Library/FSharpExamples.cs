@@ -14,9 +14,8 @@ public static class FSharpExamples
         .ToDictionary(path => Path.GetFileNameWithoutExtension(path), path => ReadExample(File.ReadAllText(path)));
 
     /// <summary>The name of the example of a member. Two overloads share it.</summary>
-    /// <param name="type">Such as Vector&lt;T&gt;.</param>
-    public static string NameOf(string type, LibraryMember member) =>
-        $"{type.Split('<')[0]}.{Regex.Replace(member.Id, "-[0-9]+$", "")}";
+    public static string NameOf(LibraryType type, LibraryMember member) =>
+        $"{type.PlainName}.{Regex.Replace(member.Id, "-[0-9]+$", "")}";
 
     public static string? Find(string name) => All.GetValueOrDefault(name);
 

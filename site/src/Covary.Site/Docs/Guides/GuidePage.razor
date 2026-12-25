@@ -1,13 +1,11 @@
 @* How to do one common thing. The text comes from site/guide. *@
-@using Markdig.Extensions.Mathematics
 @using Markdig.Syntax
-@using Markdig.Syntax.Inlines
 
 <PageFrame Address="@Guide.Address" Title="@Guide.Title" Description="@Guide.Opening"
            HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
     <DocsLayout Page="@Guide.Address">
         <Top>
-            <Breadcrumb Steps="@([GuidesPage.Step])" />
+            <Breadcrumb Steps="@([Addresses.GuideStep])" />
             <h1>@Guide.Title</h1>
         </Top>
         <ChildContent>
@@ -25,16 +23,7 @@
                     }
                 }
             </div>
-            <nav class="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 print:hidden" aria-label="Previous and next page of the guide">
-                @if (Place > 0)
-                {
-                    <a rel="prev" href="@Covary.Site.Docs.Guides.Guide.All[Place - 1].Address">@Covary.Site.Docs.Guides.Guide.All[Place - 1].Title</a>
-                }
-                @if (Place < Covary.Site.Docs.Guides.Guide.All.Count - 1)
-                {
-                    <a class="ml-auto" rel="next" href="@Covary.Site.Docs.Guides.Guide.All[Place + 1].Address">@Covary.Site.Docs.Guides.Guide.All[Place + 1].Title</a>
-                }
-            </nav>
+            <PageTurn Label="Previous and next page of the guide" Before="@FileAt(Place - 1)" After="@FileAt(Place + 1)" />
         </ChildContent>
     </DocsLayout>
 </PageFrame>
@@ -46,7 +35,10 @@
     [Parameter, EditorRequired]
     public required Guide Guide { get; set; }
 
+    /// <summary>Where the page is in the order of the guide.</summary>
     private int Place => Covary.Site.Docs.Guides.Guide.All.ToList().FindIndex(guide => guide.Name == Guide.Name);
+
+    private static MarkdownFile? FileAt(int place) => Covary.Site.Docs.Guides.Guide.All.ElementAtOrDefault(place)?.File;
 
     /// <summary>The blocks of the page. A program in C# is together with the same one in F# below it.</summary>
     private List<List<Block>> Parts
@@ -54,10 +46,8 @@
         get
         {
             var file = Guide.Open();
-            foreach (var equation in file.Equations.OfType<MathInline>())
-            {
-                equation.ReplaceBy(new HtmlInline(Setup.Equations.Write(equation)));
-            }
+            if (file.WriteEquations(Setup.Equations) is [var mistake, ..])
+                throw new InvalidOperationException(mistake.ToString());
 
             var parts = new List<List<Block>>();
             foreach (var block in file.Document)

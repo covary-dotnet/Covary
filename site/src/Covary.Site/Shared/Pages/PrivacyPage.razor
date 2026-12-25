@@ -3,7 +3,7 @@
     template. The page has to stay true: read it again when the host, its settings, or what a script stores in the browser
     changes.
 *@
-<PageFrame Address="@Address" Title="Privacy" Description="What happens to your data when you visit this site or write to me.">
+<PageFrame Address="@Addresses.Privacy" Title="Privacy" Description="What happens to your data when you visit this site or write to me.">
     <div class="edge py-gutter" id="main:text">
         <article class="max-w-reading space-y-4 [&>h2]:pt-5">
             <h1>Covary privacy notice</h1>
@@ -152,8 +152,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/privacy/";
-
     private const string Bullets = "list-disc space-y-2 pl-6";
 
     private const string LawfulBases =

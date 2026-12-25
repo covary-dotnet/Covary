@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using Covary.Site.Docs.Guides;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
-using Covary.Site.Shared;
+using Covary.Site.Shared.Maths;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Search;
@@ -67,19 +67,16 @@ internal static class SearchIndex
         foreach (var overloads in members.Where(overloads => overloads.Key != ""))
         {
             var entry = ReadComments(
-                $"{type.Name.Split('<')[0]}.{overloads.Key}",
+                $"{type.PlainName}.{overloads.Key}",
                 place,
                 $"{type.Address}#{overloads.Key}",
                 [.. overloads.Select(CommentOf)]);
 
-            yield return entry with { IsProperty = overloads.All(IsProperty) };
+            yield return entry with { IsProperty = overloads.All(member => member.IsProperty) };
         }
     }
 
     private static LibraryComment CommentOf(LibraryMember member) => member.Comment;
-
-    /// <summary>Or a value of an enum.</summary>
-    private static bool IsProperty(LibraryMember member) => member.Signature.All(part => part.Text != "(");
 
     private static SearchEntry ReadComments(string name, string place, string address, LibraryComment[] comments)
     {
@@ -94,6 +91,6 @@ internal static class SearchIndex
         .. new[] { comment.Remarks, comment.Returns }
             .Concat(comment.Parameters.Select(parameter => $"{parameter.Name}: {parameter.Text}"))
             .Concat(comment.Exceptions.Select(exception => exception.Text))
-            .Select(html => SiteSetup.ToText(WebUtility.HtmlDecode(Regex.Replace(html, @"<[^>]*>|\s+", " ")))),
+            .Select(html => CommentMaths.ToText(WebUtility.HtmlDecode(Regex.Replace(html, @"<[^>]*>|\s+", " ")))),
     ];
 }

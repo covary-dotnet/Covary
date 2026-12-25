@@ -5,7 +5,6 @@ using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
 using Covary.Site.Shared;
-using Covary.Site.Shared.Pages;
 using Covary.Site.Shared.Prose;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -179,9 +178,9 @@ public sealed class Preview
         var (version, mistakes, pages, _) = _built;
 
         var isFound = pages.TryGetValue(request.Path, out var html);
-        html ??= pages.GetValueOrDefault(NotFoundPage.Address, "<!doctype html><title>Preview</title><body></body>");
+        html ??= pages.GetValueOrDefault(Addresses.NotFound, "<!doctype html><title>Preview</title><body></body>");
 
-        if (_accuracy is null && request.Path == AccuracyPage.Address)
+        if (_accuracy is null && request.Path == Addresses.Accuracy)
             mistakes = "The accuracy page could not be measured. The terminal says why";
 
         var box = mistakes == "" ? "" : $"""

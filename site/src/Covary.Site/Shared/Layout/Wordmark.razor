@@ -1,0 +1,9 @@
+@* The logo and the word Covary, as a link home. The logo is one letter tall, with its middle at the middle of the capitals. *@
+<a class="@(Class is null ? Look : $"{Class} {Look}")" href="/"><img class="mr-2 inline size-[1em] align-[calc((1cap-1em)/2)]" src="/logo.svg" alt="">Covary</a>
+
+@code {
+    private const string Look = "font-word text-word leading-none text-ink no-underline";
+
+    [Parameter]
+    public string? Class { get; set; }
+}

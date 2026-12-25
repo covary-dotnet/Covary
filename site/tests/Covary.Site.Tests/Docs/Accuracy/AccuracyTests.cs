@@ -7,6 +7,7 @@ using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
+using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests.Docs.Accuracy;
@@ -196,7 +197,7 @@ public class AccuracyTests
     [Fact]
     public void Build_ForEveryCheck_HasATableWithCovaryAndThenTheLibraries()
     {
-        var tables = ReadTables(TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address));
+        var tables = ReadTables(TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy));
 
         Assert.Equal(Checks.Select(check => check.What).Order(), tables.Keys.Order());
         Assert.All(Checks, check =>
@@ -284,7 +285,7 @@ public class AccuracyTests
         var opening = $"{AccuracyChecks.Introduction} {words}".TrimEnd();
 
         Assert.Contains($"<p>{opening}</p>", WebUtility.HtmlDecode(
-            TestSite.ReadPage(Build(report, Small), AccuracyPage.Address)));
+            TestSite.ReadPage(Build(report, Small), Addresses.Accuracy)));
         var text = TextPages.Write(Small, report)["/library/accuracy/index.md"].ReplaceLineEndings("\n");
         Assert.Contains($"\n{opening}\n", text.Replace(" \n", "\n"));
     }
@@ -292,7 +293,7 @@ public class AccuracyTests
     [Fact]
     public void Build_NamesTheAreasThatHaveNoResultYet()
     {
-        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address);
+        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy);
         var areas = AccuracyPage.ReadAreas(TestSite.Library).Select(area => area.Name).ToList();
         Assert.All(AccuracyPage.NothingToMeasure, area => Assert.Contains(area, areas));
 
@@ -302,7 +303,7 @@ public class AccuracyTests
 
         // once each has one, the list goes
         var all = TestSite.Accuracy with { Checks = [.. areas.Select(area => Check([14]) with { Area = area })] };
-        page = TestSite.ReadPage(Build(all, TestSite.Library), AccuracyPage.Address);
+        page = TestSite.ReadPage(Build(all, TestSite.Library), Addresses.Accuracy);
         Assert.DoesNotContain("no result here yet", page);
     }
 
@@ -344,7 +345,7 @@ public class AccuracyTests
         Assert.Contains("We also ask plain R", words);
         Assert.Contains(Checks, check => check.Others.Any(library => library.Name.StartsWith("R ")));
 
-        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address);
+        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy);
         Assert.Equal(2, page.Split(words).Length);
         Assert.True(page.IndexOf(words) > page.LastIndexOf("</table>"));
         Assert.Contains(words, TextPages.Write(Small, TestSite.Accuracy)["/library/accuracy/index.md"]);
@@ -372,7 +373,7 @@ public class AccuracyTests
     public void Build_WithoutDrafts_ShowsEveryCheckWithTheWeakestOfAnAreaFirst()
     {
         var site = Build(TestSite.Accuracy, TestSite.Library);
-        var page = TestSite.ReadPage(site, AccuracyPage.Address);
+        var page = TestSite.ReadPage(site, Addresses.Accuracy);
 
         foreach (var area in Checks.GroupBy(check => check.Area))
         {
@@ -386,7 +387,7 @@ public class AccuracyTests
             Assert.Matches($"{area.Key}</a></h3>.*{string.Join(".*", rows)}", page);
         }
 
-        Assert.Contains($"href=\"{AccuracyPage.Address}\"", site.Pages["/library/"]);
+        Assert.Contains($"href=\"{Addresses.Accuracy}\"", site.Pages["/library/"]);
 
         static string NameWorst(AccuracyCheck check) => check.Worst.Digits == AgreeingDigits.Most
             ? check.NothingLost
@@ -431,7 +432,7 @@ public class AccuracyTests
             System = "Ubuntu 24.04.3 LTS (X64)",
             Version = new SourceVersion(commit, isPushed, hasChanges),
         };
-        var page = TestSite.ReadPage(Build(report, Small), AccuracyPage.Address);
+        var page = TestSite.ReadPage(Build(report, Small), Addresses.Accuracy);
 
         Assert.Contains("2 January 2027</time>, with Ubuntu 24.04.3 LTS (X64),", page);
         Assert.Contains(expected, page);
@@ -452,7 +453,7 @@ public class AccuracyTests
             text));
 
         // and the same explanations
-        var page = WebUtility.HtmlDecode(TestSite.ReadPage(Build(TestSite.Accuracy, Small), AccuracyPage.Address));
+        var page = WebUtility.HtmlDecode(TestSite.ReadPage(Build(TestSite.Accuracy, Small), Addresses.Accuracy));
         string[] explanations =
         [
             AccuracyChecks.Introduction, AccuracyChecks.Meaning, AccuracyChecks.LibraryRule, AccuracyChecks.Computers,
@@ -464,7 +465,7 @@ public class AccuracyTests
             Assert.Contains(words, text);
         });
         Assert.Contains(AccuracyChecks.References, text);
-        Assert.Contains($"href=\"{AccuracyPage.Address}index.md\"", page);
+        Assert.Contains($"href=\"{Addresses.Accuracy}index.md\"", page);
         var variance = Checks.Single(check => check.What.StartsWith("One-way"));
         Assert.Contains($"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords}\n", text);
         Assert.All(Checks, check => Assert.All(check.Others, library => Assert.Contains(
@@ -528,7 +529,7 @@ public class AccuracyTests
         Build(
             TestSite.Accuracy with { Checks = [check] },
             Small),
-        AccuracyPage.Address);
+        Addresses.Accuracy);
 
     /// <summary>The rows of every table, as Covary | 12.6 | 14.9, under the name of its check.</summary>
     private static Dictionary<string, List<string>> ReadTables(string page) => Regex

@@ -1,9 +1,5 @@
 using System.Text.RegularExpressions;
-using Covary.Site.Docs;
-using Covary.Site.Docs.Guides;
-using Covary.Site.Docs.Library;
-using Covary.Site.Search;
-using Covary.Site.Shared.Pages;
+using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -94,8 +90,7 @@ public sealed class Contents
         // the address is also a folder on the disk, and ../ would lead out of the site
         if (!Regex.IsMatch(id, "^[A-Za-z0-9-]+$"))
             Report(heading, $"{address} cannot be an address. Use letters, digits and -, as in {{#linear-algebra}}");
-        if (address is LearnPage.Address or LibraryPage.Address or SearchPage.Address
-            or GettingStartedPage.Address or GuidesPage.Address or PrivacyPage.Address)
+        if (Addresses.IsTaken(address))
             Report(heading, $"a page of the site already has the address {address}");
 
         _subjects.Add(new Subject(MarkdownFile.TextOf(heading.Inline!), address));
