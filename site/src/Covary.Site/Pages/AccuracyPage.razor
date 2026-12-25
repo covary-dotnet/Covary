@@ -46,11 +46,11 @@
                                             <p class="font-semibold">@check.What</p>
                                             <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
                                             <p class="pt-2">
-                                                @check.Cases.Count.ToString("N0") cases. @check.Note
+                                                @check.Cases.Count.ToString("N0") cases. @check.Note @check.RefusedWords
                                                 @* Razor drops the space before an if, so each sentence brings its own *@
                                                 @if (check.Worst.Digits == AgreeingDigits.Most)
                                                 {
-                                                    @($" Every case has all {AgreeingDigits.Most} digits.")
+                                                    @($" {check.NothingLost}")
                                                 }
                                                 else if (check.Worst.Answer is { } answer)
                                                 {
@@ -68,6 +68,7 @@
                             </ul>
                         </section>
                     }
+                    <p class="max-w-reading text-base text-quiet">@Report.PythonChoiceWords</p>
                 </section>
                 <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
                     <section class="space-y-4.5" id="digits">
@@ -88,6 +89,7 @@
                             <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
                             <li>@AccuracyChecks.OwnFormulas</li>
                             <li>@AccuracyChecks.WithoutDigits</li>
+                            <li>@AccuracyChecks.Minimisers</li>
                             @if (Unmeasured.Any())
                             {
                                 <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
