@@ -53,4 +53,11 @@ internal static class Rules
             return result;
         }
     }
+
+    /// <summary>
+    /// The most of these cases that may go wrong, if a small share usually does. A count varies by the root of what is
+    /// expected, and 5 times that is no chance.
+    /// </summary>
+    public static double MostOf(int cases, double usualShare) =>
+        usualShare * cases + 5 * Math.Sqrt(usualShare * cases) + 1;
 }
