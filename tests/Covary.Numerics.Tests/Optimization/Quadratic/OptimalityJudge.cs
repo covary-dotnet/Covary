@@ -44,7 +44,7 @@ internal static class OptimalityJudge
         }
 
         var sizes = Sizes.Of(program, x, prices, right);
-        return FaultOfInputs(program, x) ?? FaultOfLengths(program, x) ?? FaultOfRows(program, x, prices, sizes)
+        return FaultOfInputs(program, x) ?? FaultOfOwnRoom(program, x) ?? FaultOfRows(program, x, prices, sizes)
             ?? FaultOfDerivatives(program, x, prices, sizes, bendRoom)
             ?? FaultOfValue(program, x, value, sizes, bendRoom);
     }
@@ -76,13 +76,16 @@ internal static class OptimalityJudge
                 }
             }
 
-            // several constraints can pass a cost on to each other, so one of them alone does not show what it needs
+            // constraints pass costs on to each other, so one of them alone does not show what its price has to be
             var needed = right?.Prices ?? SmallPrices.At(program, x);
-            double[] derivatives = [.. Enumerable.Range(0, n).Select(i => Math.Abs(program.Costs[i])
-                + Enumerable.Range(0, n).Sum(j => Math.Abs(Bend(program, i, j).ToDouble()) * inputs[j])
+            double[] plain = [.. Enumerable.Range(0, n).Select(i => Math.Abs(program.Costs[i])
+                + Enumerable.Range(0, n).Sum(j => Math.Abs(Bend(program, i, j).ToDouble()) * inputs[j]))];
+            var passed = SmallPrices.PassedOn(program, plain);
+            double[] derivatives = [.. plain.Select((size, i) => size
                 + needed.Select((price, k) => Math.Abs(price * program.Rows[k].Factors[i])).Sum())];
             return new(
-                inputs, [.. prices.Select((price, k) => Math.Min(Math.Abs(price), 100 * MostOf(program.Rows[k])))]);
+                inputs, [.. prices.Select((price, k) => Math.Min(
+                    Math.Abs(price), Math.Max(100 * MostOf(program.Rows[k]), passed[k])))]);
 
             double MostOf(Row row) => derivatives
                 .Select((derivative, i) => row.Factors[i] == 0 ? 0 : derivative / Math.Abs(row.Factors[i]))
@@ -186,19 +189,39 @@ internal static class OptimalityJudge
         return null;
     }
 
-    // beside inputs of 1e29 every derivative is rounding, so they would pass whatever they are. Costs and limits make
-    // an input as large as c / H and b / a, and a hessian that is nearly flat makes it larger, but not 1e20 times
-    private static string? FaultOfLengths(QuadraticCase program, double[] x)
+    /// <summary>
+    /// The last digits of an input allow for more, the larger it is. So where they come near to what the program itself
+    /// asks for, nothing is checked any more: beside inputs of 1e29 that cancel, any derivative is rounding.
+    /// </summary>
+    private static string? FaultOfOwnRoom(QuadraticCase program, double[] x)
     {
-        var made = LengthsAt(program, new double[x.Length]);
-        for (var i = 0; i < x.Length; i++)
+        // what the costs and limits make of the inputs, without the position
+        var n = x.Length;
+        var made = LengthsAt(program, new double[n]);
+        for (var i = 0; i < n; i++)
+            made[i] = Math.Max(made[i], Math.Max(IfFinite(program.Lower[i]), IfFinite(program.Upper[i])));
+
+        for (var i = 0; i < n; i++)
         {
-            var limits = Math.Max(IfFinite(program.Lower[i]), IfFinite(program.Upper[i]));
-            if (made[i] > 0 && Math.Abs(x[i]) > 1e20 * Math.Max(made[i], limits))
-                return $"input {i} is {x[i]:R}, and nothing in the program is near that size";
+            var bends = Enumerable.Range(0, n).Select(j => Math.Abs(Bend(program, i, j).ToDouble())).ToArray();
+            if (HidesAll(bends, Math.Abs(program.Costs[i])))
+                return $"the last digits of the position hide every derivative of input {i}";
+        }
+
+        for (var k = 0; k < program.Rows.Length; k++)
+        {
+            var row = program.Rows[k];
+            if (HidesAll([.. row.Factors.Select(Math.Abs)], Math.Max(IfFinite(row.Lower), IfFinite(row.Upper))))
+                return $"the last digits of the position hide the limits of constraint {k}";
         }
 
         return null;
+
+        bool HidesAll(double[] factors, double alone)
+        {
+            var asked = alone + factors.Zip(made, (factor, length) => factor * length).Sum();
+            return asked > 0 && factors.Zip(x, (factor, at) => Rounding * factor * Math.Abs(at)).Sum() > 1e-6 * asked;
+        }
     }
 
     private static string? FaultOfRows(QuadraticCase program, double[] x, double[] prices, Sizes sizes)

@@ -188,6 +188,24 @@ public class OptimalityJudgeTests
     }
 
     [Fact]
+    public void FaultOf_WhenPricesPassOnACostThatNothingNeeds_AllowsTheirLastDigit()
+    {
+        // x = y / 100 and y = z. All prices 0 are right, as z is on its limit and its cost of 1 holds it there. Prices
+        // of -1 and -0.01 pass that cost on to x, which is as right, but 100 * 0.01 is 1 + 2e-17 in fractions
+        var program = new QuadraticCase(
+            [[0, 0, 0], [0, 0, 0], [0, 0, 0]], [0, 0, 1],
+            [new Row([100, -100, 0], 0, 0), new Row([0, -1, 1], -0.1, -0.1)], [0, 0, 0], [9, 9, 9]);
+
+        Assert.Null(OptimalityJudge.FaultOf(program, [0.1, 0.1, 0], 0, [0, 0]));
+        var passing = program with { Rows = [.. program.Rows, new Row([1, 0, 0], 0.1, 0.1)] };
+        Assert.Null(OptimalityJudge.FaultOf(passing, [0.1, 0.1, 0], 0, [0.01, -1, -1]));
+        Assert.Contains("its derivative is", OptimalityJudge.FaultOf(
+            passing, [0.1, 0.1, 0], 0, [0.01 * (1 + 1e-14), -1, -1]));
+        Assert.Contains("its derivative is", OptimalityJudge.FaultOf(
+            passing, [0.1, 0.1, 0], 0, [1e18 * (1 + 1e-10), -1e20, -1e20]));
+    }
+
+    [Fact]
     public void FaultOf_WhenDerivativesAreTiny_AllowsPricesThatBelongToThePosition()
     {
         // 1e9 of cash pays 0.06 * 1e9, and that double is 2e-9 less than 6e7. So exactly 4.4e-8 of the first asset is
@@ -210,14 +228,32 @@ public class OptimalityJudgeTests
     }
 
     [Fact]
-    public void FaultOf_WhenNothingMakesAnInputHuge_SaysSoWithoutARightAnswer()
+    public void FaultOf_WhenAnswersAreHugeAndWrong_FindsTheFaultOfEach()
     {
-        // the squares are (x + y)^2 / 2, and x - y may be anything. So 1e29 and -1e29 cancel but for their last digits
-        var program = new QuadraticCase(
-            [[1, 1], [1, 1]], [-2, -2], [], [-Infinity, -Infinity], [Infinity, Infinity]);
+        // each of these is large, so that its own last digits would cover what is wrong with it. The squares are
+        // (x + y)^2 / 2, so (1e29, -1e29) leaves derivatives of -2 that are nothing beside 1e29
+        var flat = new QuadraticCase(
+            [[1, 1], [1, 1]], [-2, -2], [new Row([1, -1], -Infinity, 9)], [-Infinity, -Infinity], [Infinity, Infinity]);
+        Assert.Null(OptimalityJudge.FaultOf(flat, [1, 1], -2, [0]));
+        Assert.Contains("hide every", OptimalityJudge.FaultOf(flat, [-1e29, 1e29], 0, [0]));
+        Assert.Contains("hide every", OptimalityJudge.FaultOf(flat, [-1e15, 1e15], 0, [0]));
 
-        Assert.Null(OptimalityJudge.FaultOf(program, [1e9, 2 - 1e9], -2, []));
-        Assert.Contains("near that size", OptimalityJudge.FaultOf(program, [1e29, -1e29], 0, []));
+        // a limit that is broken by 1e12, beside inputs of 1e29, with and without a square
+        var sum = new QuadraticCase(
+            [[0, 0], [0, 0]], [0, 0], [new Row([1, 1], 1, 1)], [-Infinity, -Infinity], [Infinity, Infinity]);
+        Assert.Contains("hide the limits", OptimalityJudge.FaultOf(sum, [1e29, 1e12 - 1e29], 0, [0]));
+
+        // a price on a limit that is 1e12 away, and an input beyond its limit by the last digit of 1e29
+        var least = sum with { Rows = [new Row([1, 1], 1, Infinity)] };
+        Assert.Contains("hide the limits", OptimalityJudge.FaultOf(least, [1e29, 1e12], 0, [1]));
+        var beyond = sum with { Rows = [], Upper = [1e29, 1e29] };
+        Assert.Contains("beyond its limits", OptimalityJudge.FaultOf(beyond, [Math.BitIncrement(1e29), 0], 0, []));
+
+        // prices of 1e27 that cancel to 8 where 1 is left, and the value of another position
+        var twice = sum with { Costs = [1, 1], Rows = [new Row([1, 1], 1, 1), new Row([2, 2], 2, 2)] };
+        Assert.Null(OptimalityJudge.FaultOf(twice, [0.5, 0.5], 1, [1, 0]));
+        Assert.Contains("its derivative is", OptimalityJudge.FaultOf(twice, [0.5, 0.5], 1, [2e27, -1e27]));
+        Assert.Contains("the value is", OptimalityJudge.FaultOf(twice, [0.5, 0.5], 1e27, [1, 0]));
     }
 
     [Fact]
@@ -229,8 +265,9 @@ public class OptimalityJudgeTests
         var known = new OptimalityJudge.Known([1, 0], [0]);
 
         Assert.Null(OptimalityJudge.FaultOf(program, [5, 4], 0, [0], known));
-        Assert.Contains("breaks its limit", OptimalityJudge.FaultOf(program, [1e20, 1e20], 0, [0], known));
-        Assert.Contains("breaks its limit", OptimalityJudge.FaultOf(program, [1e13 + 1.01, 1e13], 0, [0], known));
+        Assert.Contains("hide the limits", OptimalityJudge.FaultOf(program, [1e20, 1e20], 0, [0], known));
+        Assert.Contains("hide the limits", OptimalityJudge.FaultOf(program, [1e13 + 1.01, 1e13], 0, [0], known));
+        Assert.Contains("breaks its limit", OptimalityJudge.FaultOf(program, [1e6 + 1.01, 1e6], 0, [0], known));
     }
 
     [Fact]
