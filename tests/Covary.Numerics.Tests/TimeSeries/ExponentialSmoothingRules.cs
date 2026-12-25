@@ -93,7 +93,7 @@ public class ExponentialSmoothingRules
     [Fact]
     public void Aicc_ComparedWithAllWeights_IsSeldomHigher()
     {
-        const double usualShare = 0.001; // it was 8 of 7,739 on 25 December 2026
+        const double usualShare = 0.0003; // it was 4 of 13,163 on 25 December 2026
         var (fits, missed, worst) = (0, 0, (Excess: 0.0, Series: ""));
         Property.ForAll(SeasonalSeries.Draw, series =>
         {

@@ -56,21 +56,22 @@ public sealed class ExponentialSmoothing
         _deviation = Math.Sqrt(Residuals.SquaredNorm / _degreesOfFreedom);
 
         // this searches again, which can take as long as the fit, so it waits until somebody asks
-        _aicc = new Lazy<double>(() => LowestAicc(regression.Misses, period, hasTrend, weightsFitted));
+        var values = regression.Misses;
+        _aicc = new Lazy<double>(() => LowestAicc(values, period, hasTrend, weightsFitted));
     }
 
     /// <summary>How much the forecast rises with each step. It is 0 if no trend was asked for.</summary>
     public double Trend => _line.Trend + _smoothed.End.Trend;
 
     /// <summary>
-    /// A score for the choice of a season and a trend: of two fits to the same values, the lower one is better. It is
-    /// Akaike's information criterion, corrected for short series (AICc). It does not judge the forecasts of this very
-    /// fit: it chooses anew how much recent values count, so as to be as low as it can.
+    /// Akaike's information criterion, corrected for short series (AICc), to choose whether to ask for a season and a
+    /// trend: of two fits to the same values, the lower one is better. It searches for its own weights of recent
+    /// values, those that make it lowest, so it is no score of the forecasts of this fit.
     /// </summary>
     /// <remarks>
     /// To see whether a series has a trend, fit it with one and without, and compare. A difference below 2 says little.
-    /// With two years of months, three of quarters, or fewer than 10 values without a season, it nearly always prefers
-    /// no trend, even if the values plainly rise. Decide from a chart then. The logarithms of a series are not the same
+    /// With two years of months, three of quarters, or fewer than 10 values without a season, it prefers no trend,
+    /// unless the values rise very steeply. Decide from a chart then. The logarithms of a series are not the same
     /// values. The first read takes up to about as long as the fit, for a second search.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
@@ -199,7 +200,11 @@ public sealed class ExponentialSmoothing
         double n = values.Length;
         double k = best.UnitEnds.Length + weightsFitted + 1;
 
-        return n * Math.Log(best.Misses.SquaredNorm / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
+        // the values are what a line and a season missed, so they are the misses at weights of 0. The search starts
+        // above that, and can end in another valley
+        var sum = Math.Min(best.Misses.SquaredNorm, values.SquaredNorm);
+
+        return n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
     }
 
     /// <summary>Searches for the weights with the highest likelihood.</summary>

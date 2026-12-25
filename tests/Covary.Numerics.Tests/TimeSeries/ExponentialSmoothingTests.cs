@@ -204,7 +204,7 @@ public class ExponentialSmoothingTests
         // both are from SmoothingModel. At the weights of the forecasts they are 52.38 and 56.47, the other way round
         double[] quarters = [12, 15, 21, 18, 18, 21, 26, 20, 19, 28, 32, 25, 22, 32, 34, 30, 28, 34, 38];
 
-        Assert.Equal(52.310, ExponentialSmoothing.Fit(quarters, period: 4).Aicc, 0.001);
+        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc, 0.001);
         Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc, 0.001);
     }
 
@@ -217,6 +217,31 @@ public class ExponentialSmoothingTests
 
         var expected = 21 * Math.Log(91.8 / 21) + 2 * 5 + 2 * 5 * 6 / 15.0;
         Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+    }
+
+    [Fact]
+    public void Aicc_WhenTheLowestGridPointLeadsToAnotherValley_IsAsByHand()
+    {
+        // the same weights are best here. The steps add up to 16 and their squares to 40, so the 18 steps miss their
+        // average by squares that add up to 40 - 16^2 / 18. A search from the lowest grid point alone ends 0.8 higher
+        double[] values = [2, 4, 6, 5, 4, 6, 7, 9, 10, 10, 9, 8, 8, 9, 11, 13, 15, 17, 18];
+
+        var expected = 19 * Math.Log((40 - 256 / 18.0) / 19) + 2 * 5 + 2 * 5 * 6 / 13.0;
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+    }
+
+    [Fact]
+    public void Aicc_WhenAWeightOfZeroIsBest_IsAsByHand()
+    {
+        // 30 of the 48 values are 1, so they miss their mean by squares that add up to 30 - 30^2 / 48
+        double[] values =
+        [
+            1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1,
+            1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1
+        ];
+
+        var expected = 48 * Math.Log((30 - 30 * 30 / 48.0) / 48) + 2 * 3 + 2 * 3 * 4 / 44.0;
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc, 0.001);
     }
 
     [Theory]
@@ -246,7 +271,8 @@ public class ExponentialSmoothingTests
     public void Aicc_WhenComparedWithEveryWeightOnAGrid_IsTheLowest(int period, bool hasTrend)
     {
         var random = new Random(5);
-        double[] shares = [.. Enumerable.Range(0, 21).Select(i => i / 20.0)];
+        var steps = period > 1 && hasTrend ? 10 : 20; // three weights need a coarser grid, or it takes seconds
+        double[] shares = [.. Enumerable.Range(0, steps + 1).Select(i => (double)i / steps)];
         for (var trial = 0; trial < 10; trial++)
         {
             var (n, height, drift) = (random.Next(12, 24), 0.0, random.Next(4));
