@@ -43,9 +43,11 @@ public class AccuracyTests
     [InlineData("Distributions", 2000, 6000, 5000)]
     [InlineData("Gaussian processes", 56, 56, 56)]
     [InlineData("Linear algebra", 36, 22, 30, 19)]
+    [InlineData("Regression", 11, 54, 20)]
     [InlineData("Signals", 9)]
     [InlineData("Special functions", 4000, 2859, 2000, 6000, 4000, 5000, 4000)] // 141 answers are below 1e-300
     [InlineData("Statistics", 9, 9, 11)]
+    [InlineData("Time series", 10, 10, 12)]
     public void Measure_ForAnArea_UsesAllOfItsCases(string area, params int[] cases) =>
         Assert.Equal(cases, Checks.Where(check => check.Area == area).Select(check => check.Cases.Count));
 
@@ -133,6 +135,9 @@ public class AccuracyTests
     [InlineData("algebra/polynomials.txt", "real parts: 1.00", "real parts: 1.0", "should have 20")]
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
     [InlineData("linear-algebra/least-squares.txt", "about: a line and two switches", "# ", "")]
+    [InlineData("nist/regression/Longley.txt", null, "", "")]
+    [InlineData("nist/regression/BoxBOD.txt", "  b2 = ", "  c2 = ", "It has 1 parameters, and should have 2")]
+    [InlineData("time-series/kalman.txt", "name: a level\n", "# ", "")]
     [InlineData("libraries/statistics.txt", "row: Mean\n", "row: Median\n", "Mean")]
     [InlineData("libraries/signals.txt", "checksum: ", "checksum: 0", "It was made for other cases")]
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
@@ -331,7 +336,7 @@ public class AccuracyTests
         string[] chosen =
         [
             "NumPy", "SciPy", "scikit-learn", "statsmodels", "PyTorch", "JAX", "TensorFlow", "TensorFlow Probability",
-            "HiGHS", "CVXPY", "CVXOPT", "DAQP", "autograd", "GPyTorch", "GPy",
+            "HiGHS", "CVXPY", "CVXOPT", "DAQP", "autograd", "lmfit", "filterpy", "GPyTorch", "GPy",
         ];
         var words = TestSite.Accuracy.LibraryChoiceWords!;
         var named = Regex.Match(words, "libraries: (.*?)\\.").Groups[1].Value.Split([", ", " and "], default);
