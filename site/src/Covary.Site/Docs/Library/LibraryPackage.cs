@@ -12,7 +12,7 @@ public sealed record LibraryPackage(
     IReadOnlyList<LibraryType> Types)
 {
     /// <summary>Such as /library/gaussian-processes/.</summary>
-    public string Address => $"/library/{Names.ToAddress(Name.Replace("Covary.", ""))}/";
+    public string Address => $"{Addresses.Library}{Names.ToAddress(Name.Replace("Covary.", ""))}/";
 
     /// <summary>By name. The types in no area come first.</summary>
     public IEnumerable<LibraryArea> Areas => Types

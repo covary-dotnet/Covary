@@ -1,6 +1,6 @@
 @* For a reader who is new to Covary: how to add it, a first program, how its methods work, and where to go from there. *@
-<PageFrame Address="@Address" Title="Getting started" Description="Add Covary to a C# or F# project, and get a first answer from it." HasEquations="true">
-    <DocsLayout Page="@Address">
+<PageFrame Address="@Addresses.GettingStarted" Title="Getting started" Description="Add Covary to a C# or F# project, and get a first answer from it." HasEquations="true">
+    <DocsLayout Page="@Addresses.GettingStarted">
         <Top>
             <div class="space-y-5">
                 <h1>Getting started</h1>
@@ -64,7 +64,7 @@
                 <section class="space-y-5">
                     <h2>Look something up</h2>
                     <p class="max-w-reading">
-                        <a href="@LibraryPage.Address">The library</a> has every package and type. The other packages are
+                        <a href="@Addresses.Library">The library</a> has every package and type. The other packages are
                         added in the same way, with their own name at the end of the last command. If you know Math.NET,
                         NumPy or SciPy, start with
                         <a href="https://github.com/covary-dotnet/Covary/blob/main/src/Covary.Numerics/ComingFrom.md">the same lines side by side</a>.
@@ -76,8 +76,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/getting-started/";
-
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
 

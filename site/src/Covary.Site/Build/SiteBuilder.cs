@@ -123,12 +123,12 @@ public sealed class SiteBuilder
         var lessons = _withLessons ? published.Where(IsLesson).ToList() : [];
         var pages = new Dictionary<string, string>
         {
-            [SearchPage.Address] = _writer.Write<SearchPage>(
+            [Addresses.Search] = _writer.Write<SearchPage>(
                 (nameof(SearchPage.Library), _library),
                 (nameof(SearchPage.Index), SearchIndex.Write(lessons, _contents, _library)),
                 (nameof(Contents), _contents)),
-            [NotFoundPage.Address] = _writer.Write<NotFoundPage>(),
-            [PrivacyPage.Address] = _writer.Write<PrivacyPage>(),
+            [Addresses.NotFound] = _writer.Write<NotFoundPage>(),
+            [Addresses.Privacy] = _writer.Write<PrivacyPage>(),
         };
 
         if (_withLessons) WriteLessons(pages, lessons);
@@ -145,7 +145,7 @@ public sealed class SiteBuilder
             (nameof(HomePage.Home), _content.Home),
             (nameof(HomePage.Equations), _equations),
             withContents));
-        pages.Add(LearnPage.Address, _writer.Write<LearnPage>(withContents));
+        pages.Add(Addresses.Learn, _writer.Write<LearnPage>(withContents));
 
         foreach (var subject in _contents.Subjects)
         {
@@ -160,17 +160,17 @@ public sealed class SiteBuilder
 
     private void WriteLibrary(Dictionary<string, string> pages)
     {
-        pages.Add(GettingStartedPage.Address, _writer.Write<GettingStartedPage>(
+        pages.Add(Addresses.GettingStarted, _writer.Write<GettingStartedPage>(
             (nameof(GettingStartedPage.Library), _library)));
-        pages.Add(GuidesPage.Address, _writer.Write<GuidesPage>());
+        pages.Add(Addresses.Guide, _writer.Write<GuidesPage>());
         foreach (var guide in Guide.All)
         {
             pages.Add(guide.Address, _writer.Write<GuidePage>((nameof(GuidePage.Guide), guide)));
         }
 
-        pages.Add(LibraryPage.Address, _writer.Write<LibraryPage>((nameof(LibraryPage.Library), _library)));
+        pages.Add(Addresses.Library, _writer.Write<LibraryPage>((nameof(LibraryPage.Library), _library)));
         if (_accuracy is not null)
-            pages.Add(AccuracyPage.Address, _writer.Write<AccuracyPage>(
+            pages.Add(Addresses.Accuracy, _writer.Write<AccuracyPage>(
                 (nameof(AccuracyPage.Library), _library),
                 (nameof(AccuracyPage.Report), _accuracy)));
 
@@ -321,11 +321,8 @@ public sealed class SiteBuilder
     /// <summary>Learn/Dice.md and Dice.md would both become /dice/. A subject called Dice would as well.</summary>
     private void CheckAddresses(IEnumerable<MarkdownFile> published)
     {
-        var taken = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
-        taken.UnionWith([LearnPage.Address, SearchPage.Address, GettingStartedPage.Address, PrivacyPage.Address]);
-        bool IsTaken(string address) => taken.Contains(address)
-            || address.StartsWith(LibraryPage.Address)
-            || address.StartsWith(GuidesPage.Address);
+        var subjects = _contents.Subjects.Select(subject => subject.Address).ToHashSet();
+        bool IsTaken(string address) => subjects.Contains(address) || Addresses.IsTaken(address);
 
         foreach (var file in published.Where(file => IsTaken(file.Address)))
         {

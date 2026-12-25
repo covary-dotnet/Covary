@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Covary.Site.Build;
-using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
 using Covary.Site.Shared;
@@ -85,13 +84,13 @@ public class LibraryPagesTests
     public void Build_ForEveryPageUnderLibrary_ShowsTheTree()
     {
         var addresses = Site.Pages.Keys.Where(address => address.StartsWith("/library")).ToList();
-        Assert.Contains(AccuracyPage.Address, addresses);
+        Assert.Contains(Addresses.Accuracy, addresses);
 
         Assert.DoesNotContain(addresses, address =>
             !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">"""));
 
         // and the page marks itself there
-        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(AccuracyPage.Address));
+        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(Addresses.Accuracy));
     }
 
     [Fact]

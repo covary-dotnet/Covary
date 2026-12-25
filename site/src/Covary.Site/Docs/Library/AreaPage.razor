@@ -1,10 +1,10 @@
 @* The types of one area of a package. *@
 <PageFrame Address="@Area.Address" Title="@($"{Area.Title} in {Area.Package.Name}")"
-           Description="@LibraryWords.Sentence(Area.Types[0].Namespace)" Section="@LibraryPage.Address" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
+           Description="@LibraryWords.Sentence(Area.Types[0].Namespace)" Section="@Addresses.Library" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
     <DocsLayout Page="@Area.Address" Area="Area">
         <Top>
             <div class="space-y-4">
-                <Breadcrumb Steps="@([LibraryPage.Step, (Area.Package.Name, Area.Package.Address)])" />
+                <Breadcrumb Steps="@([Addresses.LibraryStep, (Area.Package.Name, Area.Package.Address)])" />
                 <h1>@Area.Title</h1>
                 @if (LibraryWords.Sentence($"{Area.Package.Name}.{Area.Name}") is { Length: > 0 } words)
                 {

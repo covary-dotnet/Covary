@@ -1,15 +1,15 @@
 @* The search. Without words, or without a script, it lists the guide, and every subject, package and area. *@
-<PageFrame Address="@Address" Title="Search" Description="@Label">
+<PageFrame Address="@Addresses.Search" Title="Search" Description="@Label">
     <header class="navy edge space-y-4.5 py-gutter">
         <h1>Search</h1>
         @* the field needs the script, and the lists below do not *@
-        <form class="flex max-w-reading flex-wrap gap-2 noscript:hidden" action="@Address" role="search">
+        <form class="flex max-w-reading flex-wrap gap-2 noscript:hidden" action="@Addresses.Search" role="search">
             <label class="w-full" for="words">@Label</label>
             <div class="relative min-w-0 flex-1">
                 <input class="peer w-full rounded-box border border-quiet py-3 pr-13 pl-4 [&::-webkit-search-cancel-button]:hidden"
                        id="words" name="q" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder=" ">
                 <a class="absolute inset-y-0 right-0 flex w-12 items-center justify-center text-ink peer-placeholder-shown:hidden hover:text-link focus-visible:-outline-offset-3"
-                   href="@Address" aria-label="Clear search" title="Clear search">
+                   href="@Addresses.Search" aria-label="Clear search" title="Clear search">
                     <svg class="size-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19" /></svg>
                 </a>
             </div>
@@ -23,7 +23,7 @@
             <SearchResults Id="library" Title="Library"><Name><code></code></Name></SearchResults>
         </div>
         <div id="everything">
-            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@GuidesPage.Address">Guide</PlainLink></h2>
+            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@Addresses.Guide">Guide</PlainLink></h2>
             <div class="pt-3.5 pb-12">
                 <LinkGrid>
                     @foreach (var guide in Guide.All)
@@ -34,7 +34,7 @@
             </div>
             @if (Setup.HasLessons)
             {
-                <h2 class="border-b border-line pb-2.5"><PlainLink Address="@LearnPage.Address">Learn</PlainLink></h2>
+                <h2 class="border-b border-line pb-2.5"><PlainLink Address="@Addresses.Learn">Learn</PlainLink></h2>
                 <div class="pt-3.5 pb-12">
                     <LinkGrid>
                         @foreach (var subject in Contents.Subjects)
@@ -44,7 +44,7 @@
                     </LinkGrid>
                 </div>
             }
-            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@LibraryPage.Address">Library</PlainLink></h2>
+            <h2 class="border-b border-line pb-2.5"><PlainLink Address="@Addresses.Library">Library</PlainLink></h2>
             @foreach (var package in Library)
             {
                 <section class="grid grid-cols-1 gap-x-gutter border-line py-3.5 not-first-of-type:border-t md:grid-cols-[17rem_minmax(0,1fr)] md:items-baseline">
@@ -67,8 +67,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/search/";
-
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
 

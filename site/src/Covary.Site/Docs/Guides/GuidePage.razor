@@ -7,7 +7,7 @@
            HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
     <DocsLayout Page="@Guide.Address">
         <Top>
-            <Breadcrumb Steps="@([GuidesPage.Step])" />
+            <Breadcrumb Steps="@([Addresses.GuideStep])" />
             <h1>@Guide.Title</h1>
         </Top>
         <ChildContent>

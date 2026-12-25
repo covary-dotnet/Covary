@@ -1,9 +1,9 @@
 @* The lessons of one subject, in reading order, with a sentence about each. *@
 <PageFrame Address="@Subject.Address" Title="@Subject.Name"
-           Description="@MarkdownFile.TextOf(Subject.Opening)" Section="@LearnPage.Address">
+           Description="@MarkdownFile.TextOf(Subject.Opening)" Section="@Addresses.Learn">
     <LearnLayout Address="@Subject.Address" Contents="Contents">
         <div class="max-w-reading">
-            <Breadcrumb Steps="@([LearnPage.Step])" />
+            <Breadcrumb Steps="@([Addresses.LearnStep])" />
             <h1 class="mb-4">@Subject.Name</h1>
             <Opening Words="Subject.Opening" />
             <ol class="mt-9 border-t border-line">

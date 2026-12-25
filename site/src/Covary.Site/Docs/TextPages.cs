@@ -15,9 +15,6 @@ namespace Covary.Site.Docs;
 /// </summary>
 public static class TextPages
 {
-    /// <summary>Such as /library/data/index.md for /library/data/, beside the page itself.</summary>
-    public static string AddressOf(string page) => $"{page}index.md";
-
     /// <summary>The text of each page, by its address.</summary>
     public static IReadOnlyDictionary<string, string> Write(
         IReadOnlyList<LibraryPackage> library, AccuracyReport accuracy)
@@ -25,25 +22,25 @@ public static class TextPages
         var pages = new Dictionary<string, string>
         {
             ["/llms.txt"] = WriteContents(library),
-            [AddressOf(AccuracyPage.Address)] = WriteAccuracy(accuracy),
+            [Addresses.TextOf(Addresses.Accuracy)] = WriteAccuracy(accuracy),
         };
         foreach (var package in library)
         {
-            pages.Add(AddressOf(package.Address), WritePackage(package));
+            pages.Add(Addresses.TextOf(package.Address), WritePackage(package));
             foreach (var type in package.Types)
             {
-                pages.Add(AddressOf(type.Address), WriteType(type));
+                pages.Add(Addresses.TextOf(type.Address), WriteType(type));
             }
         }
 
         // a link leads to the text of a page, if it has one. An area and a picture have none
-        var withText = pages.Keys.Concat(Guide.All.Select(guide => AddressOf(guide.Address))).ToHashSet();
+        var withText = pages.Keys.Concat(Guide.All.Select(guide => Addresses.TextOf(guide.Address))).ToHashSet();
         foreach (var guide in Guide.All)
         {
-            pages.Add(AddressOf(guide.Address), Regex.Replace(
+            pages.Add(Addresses.TextOf(guide.Address), Regex.Replace(
                 guide.Text,
                 @"\]\((/[^)]*)\)",
-                link => link.Groups[1].Value is var page && withText.Contains(AddressOf(page))
+                link => link.Groups[1].Value is var page && withText.Contains(Addresses.TextOf(page))
                     ? $"]({LinkTo(page)})"
                     : $"]({SiteSetup.Home}{page})"));
         }
@@ -67,7 +64,7 @@ public static class TextPages
             ```
 
             The page of a package has a program to start from. The page of a type has all of its members.
-            [Accuracy]({LinkTo(AccuracyPage.Address)}) says how many digits of the answers agree with other sources.
+            [Accuracy]({LinkTo(Addresses.Accuracy)}) says how many digits of the answers agree with other sources.
 
             ## Guide
 
@@ -221,7 +218,7 @@ public static class TextPages
     private static string InFSharp(string name) =>
         FSharpExamples.Find(name) is { } code ? $"\n\nIn F#:\n\n```fsharp\n{code}\n```" : "";
 
-    private static string LinkTo(string page) => SiteSetup.Home + AddressOf(page);
+    private static string LinkTo(string page) => SiteSetup.Home + Addresses.TextOf(page);
 
     private static string Code(string code) => $"```csharp\n{code}\n```";
 

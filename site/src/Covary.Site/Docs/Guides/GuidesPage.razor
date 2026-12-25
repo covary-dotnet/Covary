@@ -1,6 +1,6 @@
 @* Every page of the guide, with its first sentence. *@
-<PageFrame Address="@Address" Title="Guide" Description="How to solve equations, fit data, compare groups and draw charts in C# and F#.">
-    <DocsLayout Page="@Address">
+<PageFrame Address="@Addresses.Guide" Title="Guide" Description="How to solve equations, fit data, compare groups and draw charts in C# and F#.">
+    <DocsLayout Page="@Addresses.Guide">
         <Top>
             <div class="space-y-4">
                 <h1>Guide</h1>
@@ -15,9 +15,3 @@
         </ChildContent>
     </DocsLayout>
 </PageFrame>
-
-@code {
-    public const string Address = "/guide/";
-
-    public static readonly (string Name, string Address) Step = ("Guide", Address);
-}

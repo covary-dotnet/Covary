@@ -9,13 +9,13 @@
     {
         <meta name="description" content="@Description">
     }
-    @if (Address != NotFoundPage.Address)
+    @if (Address != Addresses.NotFound)
     {
         <link rel="canonical" href="@(SiteSetup.Home + Address)">
     }
     @if (HasText)
     {
-        <link rel="alternate" type="text/markdown" href="@TextPages.AddressOf(Address)">
+        <link rel="alternate" type="text/markdown" href="@Addresses.TextOf(Address)">
     }
     @if (HasTree)
     {
@@ -58,7 +58,7 @@
                 <li>
                     @* on a narrow screen, the icon has no room for its word *@
                     <a class="@($"{MenuLink} max-md:-mx-3 max-md:min-w-11 max-md:text-center")"
-                       href="@SearchPage.Address" aria-current="@CurrentAt(SearchPage.Address)" title="Search (Ctrl+K, or Cmd+K on a Mac)" aria-keyshortcuts="Control+K Meta+K">
+                       href="@Addresses.Search" aria-current="@CurrentAt(Addresses.Search)" title="Search (Ctrl+K, or Cmd+K on a Mac)" aria-keyshortcuts="Control+K Meta+K">
                         <svg class="mr-2 inline size-[1em] align-[calc((1cap-1em)/2)] max-md:mr-0" aria-hidden="true"><use href="/search.svg#icon" /></svg><span class="max-md:sr-only">Search</span>
                     </a>
                 </li>
@@ -83,7 +83,7 @@
     public required SiteSetup Setup { get; set; }
 
     private (string Name, string Address)[] Menu =>
-        Setup.HasLessons ? [LearnPage.Step, LibraryPage.Step] : [LibraryPage.Step];
+        Setup.HasLessons ? [Addresses.LearnStep, Addresses.LibraryStep] : [Addresses.LibraryStep];
 
     // a site of docs reaches the sides of the window, as the tree beside a page does
     private string Sides => Setup.HasLessons ? "edge" : "px-5";
@@ -116,7 +116,7 @@
     public required RenderFragment ChildContent { get; set; }
 
     // the menu stays at the top of the pages of the docs, which have the tree, and a jump lands below it
-    private bool HasTree => Address == GettingStartedPage.Address || Address.StartsWith(GuidesPage.Address) || Address.StartsWith(LibraryPage.Address);
+    private bool HasTree => Addresses.IsDocs(Address);
 
     private string? CurrentAt(string link) => link == Address ? "page" : link == Section ? "true" : null;
 }

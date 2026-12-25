@@ -1,6 +1,6 @@
 @* One type of the library, from its source. *@
 <PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
-           Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
+           Section="@Addresses.Library" HasEquations="HasMaths" HasText="true">
     <DocsLayout Page="@Type.Address" Area="Area">
         <Top>
             @* the name and the code on the left, and all of the text on the right, where the words of the properties start
@@ -133,7 +133,7 @@
     {
         get
         {
-            (string, string)[] package = [LibraryPage.Step, (Area.Package.Name, Area.Package.Address)];
+            (string, string)[] package = [Addresses.LibraryStep, (Area.Package.Name, Area.Package.Address)];
             return Area.Name == "" ? package : [.. package, (Area.Title, Area.Address)];
         }
     }

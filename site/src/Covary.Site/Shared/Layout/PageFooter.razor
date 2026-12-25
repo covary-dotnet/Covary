@@ -25,9 +25,9 @@
 
     private static readonly (string Title, (string Name, string Address)[] Links)[] Lists =
     [
-        ("Learn to use it", [("Getting started", GettingStartedPage.Address), ("Guide", GuidesPage.Address)]),
-        ("Library", [("Packages", LibraryPage.Address), ("Accuracy", AccuracyPage.Address)]),
-        ("Project", [("GitHub", Repository), ("Report a problem", $"{Repository}/issues"), ("Privacy", PrivacyPage.Address)]),
+        ("Learn to use it", [("Getting started", Addresses.GettingStarted), ("Guide", Addresses.Guide)]),
+        ("Library", [("Packages", Addresses.Library), ("Accuracy", Addresses.Accuracy)]),
+        ("Project", [("GitHub", Repository), ("Report a problem", $"{Repository}/issues"), ("Privacy", Addresses.Privacy)]),
     ];
 
     /// <summary>The space at the left and right of the page, which the top bar has too.</summary>

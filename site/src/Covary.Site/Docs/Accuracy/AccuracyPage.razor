@@ -1,7 +1,7 @@
 @* How closely the answers of Covary agree with other sources. AccuracyChecks measures the numbers in each build. *@
-<PageFrame Address="@Address" Title="Accuracy" Section="@LibraryPage.Address" HasText="true"
+<PageFrame Address="@Addresses.Accuracy" Title="Accuracy" Section="@Addresses.Library" HasText="true"
            Description="How many digits of Covary's answers agree with certified values and with other software.">
-    <DocsLayout Page="@Address">
+    <DocsLayout Page="@Addresses.Accuracy">
         <Top>
             <div class="space-y-5">
                 <h1>Accuracy</h1>
@@ -32,7 +32,7 @@
                             }
                             of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
                         </p>
-                        <p class="text-base"><a href="@($"{Address}index.md")">See the calls, and the worst case of each library</a></p>
+                        <p class="text-base"><a href="@Addresses.TextOf(Addresses.Accuracy)">See the calls, and the worst case of each library</a></p>
                     </div>
                     @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
                     {
@@ -103,8 +103,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/library/accuracy/";
-
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
 

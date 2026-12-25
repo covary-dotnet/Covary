@@ -1,19 +1,19 @@
 @* The overview of the packages: a card for each, and every area and type. *@
-<PageFrame Address="@Address" Title="Library" Description="@LibraryWords.Opening">
-    <DocsLayout Page="@Address">
+<PageFrame Address="@Addresses.Library" Title="Library" Description="@LibraryWords.Opening">
+    <DocsLayout Page="@Addresses.Library">
         <Top>
             <div class="space-y-5" id="overview">
                 <h1>Library</h1>
                 <p class="max-w-reading text-lead leading-body">
                     Look up a type or a package, or start from what you want to do. If you are new to Covary, begin with
-                    <a href="@GettingStartedPage.Address">Getting started</a>.
+                    <a href="@Addresses.GettingStarted">Getting started</a>.
                 </p>
-                <form class="flex max-w-reading gap-2" action="@SearchPage.Address" role="search">
+                <form class="flex max-w-reading gap-2" action="@Addresses.Search" role="search">
                     <input class="min-w-0 flex-1 rounded-box border border-quiet px-4 py-2.5 text-base"
                            name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
                     <button class="button cursor-pointer py-2.5">Search</button>
                 </form>
-                <p class="text-base"><a href="@AccuracyPage.Address">See how accurate the answers are</a></p>
+                <p class="text-base"><a href="@Addresses.Accuracy">See how accurate the answers are</a></p>
             </div>
         </Top>
         <ChildContent>
@@ -91,11 +91,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/library/";
-
-    /// <summary>The start of a breadcrumb.</summary>
-    public static (string Name, string Address) Step => ("Library", Address);
-
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
 

@@ -4,7 +4,6 @@ using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
-using Covary.Site.Search;
 using Covary.Site.Shared;
 
 // for now the site is about the library alone, and this shows the lessons too, such as while one is written
@@ -107,7 +106,7 @@ foreach (var (address, text) in TextPages.Write(library, accuracy))
 }
 
 // for search engines, which read a list with one address on each line
-var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != SearchPage.Address);
+var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != Addresses.Search);
 File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(address => SiteSetup.Home + address));
 File.WriteAllText(Path.Combine(output, "robots.txt"), $"Sitemap: {SiteSetup.Home}/sitemap.txt\n");
 
