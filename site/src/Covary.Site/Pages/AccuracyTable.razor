@@ -1,4 +1,4 @@
-@* The digits of Covary on the cases of a check, under them those of the best Python libraries, and the rest on demand. *@
+@* The digits of Covary on the cases of a check, under them those of the best libraries, and the rest on demand. *@
 <div>
     <table class="w-full table-fixed text-left">
         @Columns
@@ -24,7 +24,7 @@
         </tbody>
     </table>
     @Notes(Best)
-    @foreach (var words in new[] { Check.PythonNote, Check.LimitWords }.Where(words => words is not null))
+    @foreach (var words in new[] { Check.OthersNote, Check.LimitWords }.Where(words => words is not null))
     {
         <p class="pt-1 text-small text-quiet">@words</p>
     }
@@ -32,7 +32,7 @@
     {
         <details class="group mt-1 text-small">
             <summary class="print:hidden w-fit gap-2 py-1 font-[400] text-link">
-                <span class="group-open:hidden">Show all @Check.Python.Count @(Check.Python.Count == 1 ? "library" : "libraries")</span>
+                <span class="group-open:hidden">Show all @Check.Others.Count @(Check.Others.Count == 1 ? "library" : "libraries")</span>
                 <span class="hidden group-open:inline">Show fewer</span>
             </summary>
             <table class="w-full table-fixed text-left text-base">
@@ -56,9 +56,9 @@
     [Parameter, EditorRequired]
     public required AccuracyCheck Check { get; set; }
 
-    private List<PythonLibrary> Best => [.. Check.BestPython];
+    private List<OtherLibrary> Best => [.. Check.BestOthers];
 
-    private List<PythonLibrary> Rest => [.. Check.Python.Except(Check.BestPython)];
+    private List<OtherLibrary> Rest => [.. Check.Others.Except(Check.BestOthers)];
 
     // the widths are not on the head, because the second table hides its own
     private static readonly RenderFragment Columns =
@@ -75,7 +75,7 @@
             <th class="text-right font-[400]" scope="col">Typical</th>
         </tr>;
 
-    private RenderFragment Row(PythonLibrary library) =>
+    private RenderFragment Row(OtherLibrary library) =>
         @<tr class="border-t border-line align-baseline">
             <th class="py-1 pr-3 font-[400]" scope="row">
                 @library.Name
@@ -88,7 +88,7 @@
             <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(library.Typical)</td>
         </tr>;
 
-    private static RenderFragment Notes(List<PythonLibrary> libraries) => @<text>
+    private static RenderFragment Notes(List<OtherLibrary> libraries) => @<text>
         @foreach (var library in libraries.Where(library => library.Note is not null))
         {
             <p class="pt-1 text-small text-quiet">@library.Note</p>

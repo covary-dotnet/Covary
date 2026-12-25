@@ -1,4 +1,4 @@
-# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
 # They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
 # Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
 # then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
@@ -8,6 +8,7 @@
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
 # An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
 checksum: 1b5e783200a5dadc958c2577035abf0b8c5c6849a658fad427cc927efd191a55

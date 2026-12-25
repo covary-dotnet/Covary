@@ -5,7 +5,7 @@
         <Top>
             <div class="space-y-5">
                 <h1>Accuracy</h1>
-                <p class="max-w-reading text-lead leading-body">@AccuracyChecks.Introduction @Report.PythonWords</p>
+                <p class="max-w-reading text-lead leading-body">@AccuracyChecks.Introduction @Report.ComparedWords</p>
                 <p class="flex flex-wrap gap-x-7 gap-y-1 text-base">
                     <a href="#digits">What the digits mean</a>
                     <a href="#limits">What is weak, or not checked</a>
@@ -17,7 +17,7 @@
                 <section class="space-y-7">
                     <div class="space-y-2">
                         <h2>Results</h2>
-                        <p class="max-w-reading">@AccuracyChecks.PythonRule</p>
+                        <p class="max-w-reading">@AccuracyChecks.LibraryRule</p>
                         <p class="max-w-reading text-base text-quiet">
                             Covary is measured again for each version of this page, here on
                             <time datetime="@($"{Report.Date:yyyy-MM-dd}")">@($"{Report.Date:d MMMM yyyy}")</time>, with
@@ -32,7 +32,7 @@
                             }
                             of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
                         </p>
-                        <p class="text-base"><a href="@($"{Address}index.md")">See the Python calls, and the worst case of each library</a></p>
+                        <p class="text-base"><a href="@($"{Address}index.md")">See the calls, and the worst case of each library</a></p>
                     </div>
                     @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
                     {
@@ -68,7 +68,7 @@
                             </ul>
                         </section>
                     }
-                    <p class="max-w-reading text-base text-quiet">@Report.PythonChoiceWords</p>
+                    <p class="max-w-reading text-base text-quiet">@Report.LibraryChoiceWords</p>
                 </section>
                 <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
                     <section class="space-y-4.5" id="digits">

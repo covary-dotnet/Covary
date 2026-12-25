@@ -1,4 +1,4 @@
-# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
 # They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
 # Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
 # then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
@@ -8,12 +8,18 @@
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
 # An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
-checksum: 08ad29b79061c36123a1e3a2df5ec6c8c60212b2e73734f8c701abdf246a49d5
+checksum: e9ea2c51d1d4f420155b94ee0a25f583e2966ec6e4edba30d6bbef6ff0137a44
 
-row: Roots of polynomials, real and complex
-NumPy 2.5.5: 2.56 14.81 40 0 numpy.roots(c[::-1])
-JAX 0.12.2: 1.88 14.76 40 0 jax.numpy.roots(c[::-1], strip_zeros=False)
-note on NumPy 2.5.5: NumPy 2.5.5 has 8 digits or more in all but 6 of the 53 cases. Its worst is Wilkinson's polynomial of degree 20, which Covary refuses. Without it, the worst is 5.7.
-note on JAX 0.12.2: JAX 0.12.2 has 8 digits or more in all but 4 of the 53 cases. Its worst is Wilkinson's polynomial of degree 20, which Covary refuses. Without it, the worst is 5.7.
+row: Cubic splines, and monotone ones
+SciPy 1.18.1: 14.75 15.78 15 0 CubicSpline(x, y, bc_type); PchipInterpolator(x, y)
+R 4.6.2: 15.22 16.00 15 24 splinefun(x, y, method = "natural")
+
+row: One polynomial through all points
+NumPy 2.5.5: 10.51 14.74 8 0 numpy.polynomial.Chebyshev.fit(x, y, n - 1)
+SciPy 1.18.1: 10.36 15.17 8 0 BarycentricInterpolator(x, y)
+JAX 0.12.2: 3.41 14.08 14 0 jax.numpy.linalg.solve(jax.numpy.vander(u), y), u = x scaled to -1 to 1
+R 4.6.2: 10.14 13.55 7 3 predict(lm(y ~ poly(x, n - 1)))
+note on JAX 0.12.2: JAX 0.12.2 has 8 digits or more in all but 2 of the 17 cases. It has no function for this, so we solve the equations for the coefficients by hand. That is kinder than its polyfit.

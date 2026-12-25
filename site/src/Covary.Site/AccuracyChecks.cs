@@ -22,21 +22,22 @@ public sealed partial class AccuracyChecks(string folder)
     public const string Meaning =
         "Typical is the middle one of all the cases, and worst is the lowest of the cases that Covary answers.";
 
-    /// <summary>How the Python libraries of a row are chosen.</summary>
-    public const string PythonRule =
-        "Under Covary are the Python libraries that do best on the same cases, up to three. The best has the most " +
+    /// <summary>How the libraries of a row are chosen.</summary>
+    public const string LibraryRule =
+        "Under Covary are the libraries that do best on the same cases, up to three. The best has the most " +
         "digits in its worst case. A library that does not answer every case comes last in the full list, with its " +
         "digits for the cases that it does answer.";
 
     /// <summary>Why the numbers of a library and those of Covary can differ without a fault in either.</summary>
     public const string Computers =
-        "The Python libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
+        "The other libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
         "worst case of a Gaussian process by a digit or more, and that of a badly conditioned matrix by two or more.";
 
     /// <summary>A footnote. The names of the libraries go in place of {0}.</summary>
-    public const string PythonChoice =
+    public const string LibraryChoice =
         "We ask a fixed list of widely used Python libraries: {0}. We chose them by how often they are downloaded, " +
-        "and added GPy ourselves. How they score played no part.";
+        "and added GPy ourselves. How they score played no part. We also ask " +
+        "plain R, without extra packages.";
 
     public const string OwnFormulas =
         "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
@@ -82,7 +83,7 @@ public sealed partial class AccuracyChecks(string folder)
     ];
 
     /// <summary>
-    /// The checks of an area, each with what the Python libraries reach on the same cases. Those digits are stored, so
+    /// The checks of an area, each with what the other libraries reach on the same cases. Those digits are stored, so
     /// the file has a checksum of the cases that the area just read.
     /// </summary>
     private List<AccuracyCheck> MeasureArea(string name, Func<IEnumerable<AccuracyCheck>> measure)
@@ -91,7 +92,7 @@ public sealed partial class AccuracyChecks(string folder)
         var checks = measure().ToList();
         var checksum = SumCases();
 
-        return Use($"python/{name}.txt", lines =>
+        return Use($"libraries/{name}.txt", lines =>
         {
             var blocks = ReadBlocks(lines);
             if (blocks[0]["checksum"][0] != checksum)
@@ -100,17 +101,17 @@ public sealed partial class AccuracyChecks(string folder)
             var rows = blocks.Skip(1).ToDictionary(block => string.Join(" ", block["row"]));
             Expect(checks.Count, rows.Count, "rows");
 
-            return checks.Select(check => AddPython(check, rows[check.What])).ToList();
+            return checks.Select(check => AddOthers(check, rows[check.What])).ToList();
         });
     }
 
-    private static AccuracyCheck AddPython(AccuracyCheck check, Dictionary<string, string[]> row) => check with
+    private static AccuracyCheck AddOthers(AccuracyCheck check, Dictionary<string, string[]> row) => check with
     {
-        Python =
+        Others =
         [
             .. row
                 .Where(part => part.Key is not ("row" or "note") && !part.Key.StartsWith("note on "))
-                .Select(part => new PythonLibrary(
+                .Select(part => new OtherLibrary(
                     part.Key,
                     double.Parse(part.Value[0], CultureInfo.InvariantCulture),
                     double.Parse(part.Value[1], CultureInfo.InvariantCulture),
@@ -121,7 +122,7 @@ public sealed partial class AccuracyChecks(string folder)
                     Note = row.TryGetValue($"note on {part.Key}", out var note) ? string.Join(" ", note) : null,
                 }),
         ],
-        PythonNote = row.TryGetValue("note", out var words) ? string.Join(" ", words) : null,
+        OthersNote = row.TryGetValue("note", out var words) ? string.Join(" ", words) : null,
     };
 
     /// <summary>The SHA-256 of the cases that an area read: each file by name, without its comments.</summary>
