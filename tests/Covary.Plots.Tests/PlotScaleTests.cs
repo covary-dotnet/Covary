@@ -180,6 +180,58 @@ public class PlotScaleTests
             error.Message);
     }
 
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void ToSvg_WithoutAxesWhenOneSideWouldBeUnderTwoPixels_Throws(double unit)
+    {
+        // 450 units share 450 pixels, so 2 have 2 pixels. With 1.4 it is 1.4 pixels, and the figure would be 1 wide
+        var narrow = new Plot { Axes = false, XLimits = (0, 1.4 * unit), YLimits = (0, 450 * unit) };
+        var low = new Plot { Axes = false, XLimits = (0, 800 * unit), YLimits = (0, 1.4 * unit) };
+        var narrowest = new Plot { Axes = false, XLimits = (0, 2 * unit), YLimits = (0, 450 * unit) };
+        var lowest = new Plot { Axes = false, XLimits = (0, 800 * unit), YLimits = (0, 2 * unit) };
+
+        var error = Assert.Throws<InvalidOperationException>(() => narrow.ToSvg());
+        Assert.Equal(
+            $"Without axes, x and y have equal scales, and {1.4 * unit} across and {450 * unit} up leave under 2 " +
+            "pixels one way. Draw it larger, or set limits",
+            error.Message);
+        Assert.Throws<InvalidOperationException>(() => low.ToSvg());
+        Assert.Throws<InvalidOperationException>(() => new Figure([narrow]).ToSvg());
+        Assert.Equal(2, new SvgFigure(narrowest.ToSvg()).Width);
+        Assert.Equal(2, new SvgFigure(lowest.ToSvg()).Height);
+        Assert.Equal(3, new SvgFigure(narrow.ToSvg(800, 900)).Width);
+    }
+
+    [Fact]
+    public void ToSvg_WithoutAxesWhenOnlyXHasLimits_ThrowsForDataThatIsFarTaller()
+    {
+        // without the limits there is a margin all round, and its share of the height makes the figure 34 pixels wide
+        var plot = new Plot { Axes = false };
+        plot.Line([0, 1, 2], [0, 1000, 4000]);
+        Assert.Equal(34, new SvgFigure(plot.ToSvg()).Width);
+
+        plot.XLimits = (0, 2);
+        Assert.Throws<InvalidOperationException>(() => plot.ToSvg());
+
+        // here the pixels of a bar would even be NaN
+        var apart = new Plot { Axes = false, XLimits = (1e-270, 2e-270) };
+        apart.Line([1e-270, 2e-270, 3e-270], [1e270, double.NaN, double.NaN]);
+        apart.Histogram([1e270]);
+        Assert.Throws<InvalidOperationException>(() => apart.ToSvg());
+    }
+
+    [Fact]
+    public void ToSvg_WithoutAxesWhenALineIsLevel_StillDrawsItSmall()
+    {
+        // it has no height of its own, only a margin of 4% of its width on each side: 60 * 0.08 / 1.08 = 4.4
+        var plot = new Plot { Axes = false };
+        plot.Line([0, 1], [3, 3]);
+
+        Assert.Equal(4, new SvgFigure(plot.ToSvg(60, 60)).Height);
+    }
+
     [Fact]
     public void EqualScales_WhenThereAreNoAxes_ChangesNothing()
     {
