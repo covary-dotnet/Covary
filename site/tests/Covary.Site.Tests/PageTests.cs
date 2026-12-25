@@ -303,6 +303,11 @@ public class PageTests
         Assert.Equal("<article", Assert.Single(Regex.Matches(page, $"<\\w+(?= id=\"{target}\")")).Value);
     }
 
+    [Fact]
+    public void Build_ForThePrivacyPage_KeepsCloudflareFromHidingTheAddress() => Assert.Contains(
+        "<!--email_off--><a href=\"mailto:hello@covary.org\">hello@covary.org</a><!--/email_off-->",
+        TestSite.Build(("Index.md", "# Maths")).Pages["/privacy/"]);
+
     // slower than the other tests, because it reads all four packages
     [Fact]
     public void Build_WhenGivenTheLibrary_LinksOnlyToWhatIsThere()
