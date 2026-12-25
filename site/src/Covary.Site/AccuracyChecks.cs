@@ -36,7 +36,7 @@ public sealed partial class AccuracyChecks(string folder)
     /// <summary>A footnote. The names of the libraries go in place of {0}.</summary>
     public const string PythonChoice =
         "We ask a fixed list of widely used Python libraries: {0}. We chose them by how often they are downloaded, " +
-        "not by how they score.";
+        "and added GPy ourselves. How they score played no part.";
 
     public const string OwnFormulas =
         "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
