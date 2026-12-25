@@ -290,7 +290,7 @@ public sealed partial class AccuracyChecks(string folder)
         catch (Exception exception) when (exception is not AccuracyException)
         {
             throw new AccuracyException(
-                $"The accuracy page cannot use the file accuracy/{file}. {exception.Message}", exception);
+                $"The accuracy page cannot use the file Docs/Accuracy/cases/{file}. {exception.Message}", exception);
         }
     }
 

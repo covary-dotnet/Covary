@@ -134,7 +134,7 @@ public class AccuracyTests
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
     {
         var thrown = Assert.Throws<AccuracyException>(() => MeasureWith(file, text, damaged));
-        Assert.StartsWith($"The accuracy page cannot use the file accuracy/{file}. ", thrown.Message);
+        Assert.StartsWith($"The accuracy page cannot use the file Docs/Accuracy/cases/{file}. ", thrown.Message);
         Assert.Contains(expected, thrown.Message);
     }
 
@@ -144,7 +144,7 @@ public class AccuracyTests
     {
         var thrown = Assert.Throws<AccuracyException>(
             () => MeasureWith("nist/Lew.txt", "-213 ", "-214 "));
-        Assert.Contains("accuracy/libraries/signals.txt. It was made for other cases", thrown.Message);
+        Assert.Contains("Docs/Accuracy/cases/libraries/signals.txt. It was made for other cases", thrown.Message);
 
         // Windows can end its lines in another way, and a comment changes no case
         MeasureWith("nist/Lew.txt", "\n", "\r\n");
