@@ -305,6 +305,11 @@ public class PageTests
 
     // slower than the other tests, because it reads all four packages
     [Fact]
+    public void Build_ForThePrivacyPage_KeepsCloudflareFromHidingTheAddress() => Assert.Contains(
+        "<!--email_off--><a href=\"mailto:hello@covary.org\">hello@covary.org</a><!--/email_off-->",
+        TestSite.Build(("Index.md", "# Maths")).Pages["/privacy/"]);
+
+    [Fact]
     public void Build_WhenGivenTheLibrary_LinksOnlyToWhatIsThere()
     {
         var content = ContentFolder.Read(TestSite.FindFolder("content"));
