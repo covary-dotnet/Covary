@@ -28,10 +28,11 @@ public sealed class IntegerProgram
 
     /// <summary>The inputs that give the lowest or highest value. Those that must be whole are so exactly.</summary>
     /// <remarks>
-    /// An input keeps its limits to within rounding, so 3 is allowed if upper is <c>0.3 / 0.1</c>. A sum may miss its
-    /// limit by up to $10^{-9}$ of its terms, as in a <see cref="LinearProgram"/>. If its factors and inputs are whole
-    /// and its terms stay below $2^{53}$, that is at most $10^{-6}$, or the last digits of a larger limit. If several
-    /// positions are equally good, this is one of them.
+    /// A whole input may miss its limit by $10^{-12}$ of it, but at most $10^{-6}$, so 3 is allowed if upper is
+    /// <c>0.3 / 0.1</c>. A sum of whole inputs may miss its limit by $10^{-12}$ of its terms, and one with a fraction
+    /// by $10^{-9}$, as in a <see cref="LinearProgram"/>. If the factors are whole too and the terms stay below
+    /// $2^{53}$, that is at most $10^{-6}$, or the last digits of a larger limit. If several positions are equally
+    /// good, this is one of them.
     /// </remarks>
     public Vector<double> Position { get; }
 
@@ -52,8 +53,9 @@ public sealed class IntegerProgram
     /// </param>
     /// <param name="maxBranches">How many branches to look into before it gives up. Each is a linear program.</param>
     /// <exception cref="CalculationException">
-    /// No position keeps every limit, the value can fall without end, rounding became too large, or maxBranches was
-    /// reached. The message then says how good the best answer so far is.
+    /// No position keeps every limit, the value can fall without end, or rounding became too large in a branch, at the
+    /// limits of a <see cref="LinearProgram"/>. Or maxBranches was reached, and the message then says how good the best
+    /// answer so far is.
     /// </exception>
     public static IntegerProgram Minimize(
         ReadOnlySpan<double> costs,
@@ -80,8 +82,9 @@ public sealed class IntegerProgram
     /// <param name="tolerance">How far Value may be from the best, as in Minimize.</param>
     /// <param name="maxBranches">How many branches to look into before it gives up, as in Minimize.</param>
     /// <exception cref="CalculationException">
-    /// No position keeps every limit, the value can rise without end, rounding became too large, or maxBranches was
-    /// reached. The message then says how good the best answer so far is.
+    /// No position keeps every limit, the value can rise without end, or rounding became too large in a branch, at the
+    /// limits of a <see cref="LinearProgram"/>. Or maxBranches was reached, and the message then says how good the best
+    /// answer so far is.
     /// </exception>
     public static IntegerProgram Maximize(
         ReadOnlySpan<double> gains,
