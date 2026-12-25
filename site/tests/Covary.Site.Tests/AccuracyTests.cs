@@ -86,8 +86,8 @@ public class AccuracyTests
         var report = TestSite.Accuracy with { Checks = [check] };
         Assert.NotNull(report.PythonWords);
 
-        check = check with { Cases = [.. check.Cases, .. Enumerable.Range(1, 3).Select(
-            i => AccuracyCase.Refused($"set {i}", "it is hard"))] };
+        var refused = Enumerable.Range(1, 3).Select(i => AccuracyCase.Refused($"set {i}", "it is hard"));
+        check = check with { Cases = [.. check.Cases, .. refused] };
         Assert.Equal(9, check.Worst.Digits);
         Assert.Equal(9, check.Typical); // 4 of the 7 reach 9, and only 3 reach 12
         Assert.Null((report with { Checks = [check] }).PythonWords);
