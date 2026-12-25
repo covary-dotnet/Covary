@@ -16,8 +16,9 @@ internal static class LevenbergMarquardt
     /// The curve gives one value for each value in y. The Qr is that of its Jacobian at the parameters found.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The curve is not finite at the initial parameters, the search does not converge, or the parameters cannot be
-    /// told apart.
+    /// The curve is not finite at the initial parameters, or the search does not converge. Or the parameters cannot be
+    /// told apart: one moves the curve by at most 1e-14 of the most that it did on the way, rounding hides what it
+    /// does, or it can change by a tenth, and by 10 standard errors, while the others make up for it.
     /// </exception>
     public static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian) Fit(
         Func<Vector<Dual>, Vector<Dual>> curve, Vector<double> y, Vector<double> initial)
