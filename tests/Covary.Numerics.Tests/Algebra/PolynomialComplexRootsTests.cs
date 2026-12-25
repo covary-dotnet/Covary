@@ -116,6 +116,35 @@ public class PolynomialComplexRootsTests
         Assert.Equal(3, roots.Count(root => (root - 1).Magnitude < 1e-4));
     }
 
+    [Fact]
+    public void ComplexRoots_WhenARootIsRepeatedBesideOthers_IsAsCloseAsRoundingAllows()
+    {
+        // (x - 11)^3 * (x - 16) * (x - 20). Rounding can move the triple root by about 1e-3, and once one came out as
+        // 11.03
+        AssertRoots([11, 11, 11, 16, 20], WithRoots(11, 11, 11, 16, 20), 1e-3);
+
+        // rounding can move 300 by about 5e-5 here, and once it came out as 299.987
+        var p = 1000 * WithRoots(800, 800, 300, 300) * new Polynomial(1_000_000, 1200, 1);
+        AssertRoots([new(-600, -800), new(-600, 800), 300, 300, 800, 800], p, 1e-4);
+    }
+
+    [Fact]
+    public void ComplexRoots_ForEveryTripleRootBesideTwoOthersUpToTwenty_KeepsThreeDigits()
+    {
+        for (var a = 1; a <= 20; a++)
+            for (var b = 1; b <= 20; b++)
+                for (var c = b + 1; c <= 20; c++)
+                {
+                    if (b == a || c == a) continue;
+
+                    var roots = WithRoots(a, a, a, b, c).ComplexRoots();
+
+                    Assert.Equal(3, roots.Count(root => (root - a).Magnitude <= 1e-3 * a));
+                    Assert.Single(roots, root => (root - b).Magnitude <= 1e-8 * b);
+                    Assert.Single(roots, root => (root - c).Magnitude <= 1e-8 * c);
+                }
+    }
+
     [Theory]
     [InlineData(5, 1e-12)]
     [InlineData(10, 1e-8)]
@@ -138,7 +167,7 @@ public class PolynomialComplexRootsTests
         var twenty = Enumerable.Range(1, 20).Select(i => (double)i).ToArray();
 
         Assert.Throws<CalculationException>(() => WithRoots(twenty).ComplexRoots());
-        Assert.Throws<CalculationException>(() => WithRoots([.. Enumerable.Repeat(1.0, 10)]).ComplexRoots());
+        Assert.Throws<CalculationException>(() => WithRoots([.. Enumerable.Repeat(1.0, 14)]).ComplexRoots());
     }
 
     [Fact]

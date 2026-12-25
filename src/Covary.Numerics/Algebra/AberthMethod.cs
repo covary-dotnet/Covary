@@ -16,6 +16,9 @@ internal static class AberthMethod
         var derivative = p.Derivative();
         var guesses = SpiralOfGuesses(p);
 
+        // where the value at each guess first was so small that it could be only rounding
+        var settled = new Complex?[p.Degree];
+
         // far from every root p is close to c_n * z^n, and a Newton step of p / p' = z / n takes z to (1 - 1/n) * z
         // 100n of those make it e^100 = 1e43 times smaller. Usually 5 to 20 sweeps are enough
         for (var sweep = 0; sweep < 100 * p.Degree; sweep++)
@@ -24,29 +27,52 @@ internal static class AberthMethod
             for (var i = 0; i < p.Degree; i++)
             {
                 var z = guesses[i];
-                var value = ValueAt(p, z);
+                var size = Complex.Abs(ValueAt(p, z));
+                var next = Step(p, derivative, guesses, i);
 
-                // once every value could be rounding and nothing else, more steps do not help
-                converged &= Complex.Abs(value) < RoundingAt(p, z);
-                if (value == 0) continue;
-
-                var repulsion = Complex.Zero;
-                for (var j = 0; j < p.Degree; j++)
+                if (size < RoundingAt(p, z))
                 {
-                    if (j != i) repulsion += 1 / (z - guesses[j]);
+                    settled[i] ??= z;
+
+                    // the value could be only rounding, so the step can be wrong too. Beside a repeated root p' is also
+                    // close to 0, and it can go far: from 11 to 11.03 for (x - 11)^3 * (x - 16) * (x - 20)
+                    if (!(Complex.Abs(ValueAt(p, next)) <= size)) continue;
                 }
+                else converged = false;
 
-                guesses[i] -= value / (ValueAt(derivative, z) - value * repulsion);
+                guesses[i] = next;
             }
 
-            if (converged)
-            {
-                CheckDigits(p, guesses);
-                return InConjugatePairs(guesses);
-            }
+            if (!converged) continue;
+
+            // the bound in RootWithoutDigits holds for any n points, but it is large if two of them are almost equal
+            // the last steps can bring that about, so the places where the guesses settled will do as well
+            if (RootWithoutDigits(p, guesses) is { } root
+                && RootWithoutDigits(p, [.. settled.Select(z => z!.Value)]) is not null)
+                throw new CalculationException(
+                    $"Rounding could change every digit of the root near {root:G2}. A root is repeated too often, or " +
+                    "the degree is too high");
+
+            return InConjugatePairs(guesses);
         }
 
         throw new CalculationException($"The roots of this polynomial of degree {p.Degree} did not converge");
+    }
+
+    /// <summary>Where the method takes guess i next.</summary>
+    private static Complex Step(Polynomial p, Polynomial derivative, Complex[] guesses, int i)
+    {
+        var z = guesses[i];
+        var value = ValueAt(p, z);
+        if (value == 0) return z;
+
+        var repulsion = Complex.Zero;
+        for (var j = 0; j < p.Degree; j++)
+        {
+            if (j != i) repulsion += 1 / (z - guesses[j]);
+        }
+
+        return z - value / (ValueAt(derivative, z) - value * repulsion);
     }
 
     /// <summary>A guess for each root, on a spiral from closer to 0 than any root to further out.</summary>
@@ -70,8 +96,8 @@ internal static class AberthMethod
             .ToArray();
     }
 
-    /// <summary>Throws if rounding could leave a root without one right digit.</summary>
-    private static void CheckDigits(Polynomial p, Complex[] roots)
+    /// <summary>A root that rounding could leave without one right digit, or null if there is none.</summary>
+    private static Complex? RootWithoutDigits(Polynomial p, Complex[] roots)
     {
         // split p(x) / (c_n * product_j(x - z_j)) into partial fractions: 1 + sum_j(w_j / (x - z_j)), with
         // w_j = p(z_j) / (c_n * product_{k != j}(z_j - z_k))
@@ -86,11 +112,10 @@ internal static class AberthMethod
             }
 
             var error = p.Degree * (Complex.Abs(ValueAt(p, z)) + RoundingAt(p, z)) / product;
-            if (error >= Complex.Abs(z))
-                throw new CalculationException(
-                    $"Rounding could change every digit of the root near {z:G2}. A root is repeated " +
-                    "too often, or the degree is too high");
+            if (error >= Complex.Abs(z)) return z;
         }
+
+        return null;
     }
 
     /// <summary>Makes each root real, or the exact conjugate of another.</summary>

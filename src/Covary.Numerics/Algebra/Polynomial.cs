@@ -183,8 +183,8 @@ public sealed class Polynomial
     /// </remarks>
     /// <exception cref="CalculationException">
     /// This is the zero polynomial, where every $x$ is a root. Or rounding could move a root by its own size or more,
-    /// as with $(x - 1)^7$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 4 times on, this can throw
-    /// although 2 or 3 digits are right. Or the powers of a root could be too large for a double.
+    /// as with $(x - 1)^{14}$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 3 times on, this can throw
+    /// although 1 or 2 digits are right, but rarely. Or the powers of a root could be too large for a double.
     /// </exception>
     public Complex[] ComplexRoots()
     {
