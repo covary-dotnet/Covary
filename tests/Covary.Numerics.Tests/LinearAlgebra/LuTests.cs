@@ -1,5 +1,7 @@
+using Covary.Numerics.Arithmetic;
 using Covary.Numerics.LinearAlgebra;
 using static Covary.Numerics.Tests.LinearAlgebra.MatrixAssertions;
+using Complex = System.Numerics.Complex;
 
 namespace Covary.Numerics.Tests.LinearAlgebra;
 
@@ -162,6 +164,68 @@ public class LuTests
     }
 
     [Fact]
+    public void Solve_WhenTheMatrixIsBadlyConditioned_FindsTheLastDigits()
+    {
+        // on each, rounding b - A * x to one double left between 5 and 13 digits
+        var random = new Random(3);
+        for (var n = 3; n <= 9; n++)
+        {
+            // sin(1), sin(2) and so on are far from whole, so no step is exact by luck
+            var b = Vector<double>.Create(n, i => Math.Sin(i + 1));
+            AssertExact(Matrix<double>.Create(n, n, (i, j) => 1.0 / (i + j + 1)), b); // Hilbert
+            AssertExact(Matrix<double>.Create(n, n, (i, j) => Math.Pow(i + 1, j)), b); // powers of 1 to n
+
+            // the last row is the sum of the first two, but for its last entry
+            var a = Matrix<double>.Create(n, n, (_, _) => random.Next(-9, 10) * 1e8);
+            for (var j = 0; j < n; j++) a[n - 1, j] = a[0, j] + a[1, j] + (j == n - 1 ? 1 : 0);
+            if (n > 3) AssertExact(a, b);
+        }
+    }
+
+    [Fact]
+    public void Solve_WhenTheFirstAnswerIsRight_LeavesItRight()
+    {
+        // elimination is exact here but for the last digit. Taking the rounding error of b - A * x for something that
+        // x misses then moved it by 6e-12
+        var a = Matrix<double>.From(
+        [
+            [-49152, -98304, -32768, -81920], [131072, -65536, -16384, -81920], [16384, 98304, -32768, 32768],
+            [81920, -163840, -49152, -163839],
+        ]);
+
+        // -0.974609375 * -49152 + 3.241485595703125 * -98304 + 4.2374267578125 * -32768 + 5 * 81920 = 1
+        Assert.Equal(
+            [-0.974609375, 3.241485595703125, 4.2374267578125, -5],
+            Lu<double>.Factorize(a).Solve([1, -4, -9, -8]).ToArray());
+    }
+
+    [Fact]
+    public void Solve_ForEveryTypeOfNumber_FindsTheLastDigits()
+    {
+        // as doubles these are exact, so each type is asked for its own rounding of the same answer
+        AssertExact(Matrix<float>.Create(4, 4, (i, j) => 1f / (i + j + 1)), Vector<float>.From([1, 2, -3, 1]));
+        AssertExact(
+            Matrix<Half>.From([[(Half)1, (Half)0.9], [(Half)0.9, (Half)0.9]]), Vector<Half>.From([Half.One, Half.Pi]));
+
+        // (p + qi)(u + vi) = (pu - qv) + (pv + qu)i, so a complex system is a real one with twice the unknowns
+        var a = Matrix<Complex>.Create(5, 5, (i, j) => new Complex(1.0 / (i + j + 1), 1.0 / (i + 2 * j + 2)));
+        var b = Vector<Complex>.Create(5, i => new Complex(Math.Sin(i + 1), Math.Cos(i)));
+        var expected = SolveExactly(
+            Matrix<double>.Create(10, 10, (i, j) => (i < 5, j < 5) switch
+            {
+                (true, false) => -a[i, j - 5].Imaginary,
+                (false, true) => a[i - 5, j].Imaginary,
+                _ => a[i % 5, j % 5].Real,
+            }),
+            Vector<double>.Create(10, i => i < 5 ? b[i].Real : b[i - 5].Imaginary));
+
+        var x = Lu<Complex>.Factorize(a).Solve(b);
+
+        double[] parts = [.. x.ToArray().Select(z => z.Real), .. x.ToArray().Select(z => z.Imaginary)];
+        AssertSmallError(expected, parts, 0.6 * Rounding.MachineEpsilon<double>());
+    }
+
+    [Fact]
     public void Solve_WhenNotOneDigitIsCertain_Throws()
     {
         // (k + 1) * x + k * y = 1 and k * x + (k - 1) * y = 2 have the answer x = k + 1 and y = -(k + 2)
@@ -316,6 +380,35 @@ public class LuTests
 
         Assert.False(lu.IsSingular);
         Assert.Throws<CalculationException>(() => lu.Solve(Vector<double>.Create(40, t => t == 0 ? 1 : 0)));
+    }
+
+    [Fact]
+    public void Solve_WhenItsCorrectionsDoNotShrink_StopsBeforeTheLimit()
+    {
+        // the recurrence above for 100 terms, where each correction is as wrong as the last. Every step makes a few
+        // vectors, so the memory counts the steps: 1 for the identity, and 2 here. All 20 would take 3 times as much
+        var unstable = Lu<double>.Factorize(Matrix<double>.Create(100, 100, (i, j) => (i - j) switch
+        {
+            0 => 1,
+            1 => i == 1 ? -1.0 / 3 : -10.0 / 3,
+            2 => 1,
+            _ => 0,
+        }));
+        var settled = Lu<double>.Factorize(Matrix<double>.Identity(100));
+        var b = Vector<double>.Create(100, t => t == 0 ? 1 : 0);
+
+        var refused = CountBytes(() => Assert.Throws<CalculationException>(() => unstable.Solve(b)));
+        var answered = CountBytes(() => settled.Solve(b));
+
+        Assert.True(refused < 2 * answered, $"{refused} bytes, and {answered} for one step");
+
+        static long CountBytes(Action solve)
+        {
+            solve(); // what only the first call needs does not count
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            solve();
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
     }
 
     [Fact]
@@ -540,6 +633,49 @@ public class LuTests
         var inMatrix = Assert.Throws<ArgumentException>(
             "b", () => lu.Solve(Matrix<double>.From([[5, 1, 2], [3, 4, value]])));
         Assert.Contains($"(1, 2) is {value}", inMatrix.Message);
+    }
+
+    /// <summary>Checks that the error is little more than rounding the largest unknown once.</summary>
+    private static void AssertExact<T>(Matrix<T> a, Vector<T> b) where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        var expected = SolveExactly(
+            Matrix<double>.Create(a.Rows, a.Columns, (i, j) => double.CreateChecked(a[i, j])),
+            Vector<double>.Create(b.Length, i => double.CreateChecked(b[i])));
+
+        var x = Lu<T>.Factorize(a).Solve(b);
+
+        AssertSmallError(
+            expected,
+            x.ToArray().Select(value => double.CreateChecked(value)).ToArray(),
+            0.6 * double.CreateChecked(Rounding.MachineEpsilon<T>()));
+    }
+
+    private static void AssertSmallError(Fraction[] expected, double[] actual, double share)
+    {
+        var error = expected.Zip(actual, (x, y) => Math.Abs((x - (Fraction)y).ToDouble())).Max();
+        var largest = expected.Max(x => Math.Abs(x.ToDouble()));
+        Assert.True(error <= share * largest, $"{error} of {largest}");
+    }
+
+    /// <summary>Elimination in fractions, which round nothing.</summary>
+    private static Fraction[] SolveExactly(Matrix<double> a, Vector<double> b)
+    {
+        var n = b.Length;
+        var rows = Enumerable.Range(0, n)
+            .Select(i => a.Row(i).ToArray().Append(b[i]).Select(value => (Fraction)value).ToArray())
+            .ToArray();
+        for (var k = 0; k < n; k++)
+        {
+            var pivot = Array.FindIndex(rows, k, row => row[k] != 0);
+            (rows[k], rows[pivot]) = (rows[pivot], rows[k]);
+            foreach (var row in rows.Where(row => row != rows[k]))
+            {
+                var multiple = row[k] / rows[k][k];
+                for (var j = k; j <= n; j++) row[j] -= multiple * rows[k][j];
+            }
+        }
+
+        return [.. rows.Select((row, k) => row[n] / row[k])];
     }
 
     /// <summary>x_j is det(A with column j replaced by b) / det(A).</summary>

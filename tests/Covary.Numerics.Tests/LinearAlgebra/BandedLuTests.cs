@@ -63,7 +63,8 @@ public class BandedLuTests
     [Fact]
     public void Solve_WhenBandsAreRandom_AgreesWithLu()
     {
-        // small whole numbers make many of them singular, and both must refuse the same ones
+        // small whole numbers make 875 of them singular, counted by elimination in whole numbers without rounding, and
+        // both must refuse those and no other
         var random = new Random(1);
         var refused = 0;
         for (var trial = 0; trial < 2000; trial++)
@@ -80,7 +81,7 @@ public class BandedLuTests
             else AssertClose(expected!, x, 1e-11 * (1 + expected!.Norm));
         }
 
-        Assert.InRange(refused, 200, 1800);
+        Assert.Equal(875, refused);
     }
 
     [Fact]

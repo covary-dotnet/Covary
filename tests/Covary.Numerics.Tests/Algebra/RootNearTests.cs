@@ -77,9 +77,10 @@ public class RootNearTests
     public void Near_ForManyRandomEquations_IsAtARootOrThrows()
     {
         // A * x + x^2 = b in three unknowns, with x^2 entry by entry, and b chosen so that there is a root
-        // the starts are far away, and about a third of them lead to a point where no step helps
+        // the starts are far away, and 41 of them lead to a point where no step helps. That is not decided by rounding:
+        // it stays 41 if each start and each b move by up to 1e-12 of their size
         var random = new Random(1);
-        var found = 0;
+        var refused = 0;
         for (var trial = 0; trial < 100; trial++)
         {
             var a = Matrix<Dual>.Create(3, 3, (_, _) => 4 * random.NextDouble() - 2);
@@ -93,15 +94,14 @@ public class RootNearTests
                 var left = F(Vector<Dual>.Create(3, i => root[i]));
 
                 Assert.All(left.AsSpan().ToArray(), value => Assert.Equal(0, value.Value, 1e-13));
-                found++;
             }
             catch (CalculationException)
             {
-                // no root from this start, and no wrong answer either
+                refused++;
             }
         }
 
-        Assert.True(found >= 50, $"Only {found} of 100 were solved");
+        Assert.Equal(41, refused);
     }
 
     [Fact]

@@ -39,9 +39,12 @@ internal static class HardMatrices
             size, (i, j) => Enumerable.Range(0, size).Sum(k => q[i, k] * Value(k) * q[j, k]));
     }
 
-    /// <summary>The inverse, one column at a time, so rounding makes its two halves differ.</summary>
+    /// <summary>
+    /// The inverse, one column at a time, so rounding makes its two halves differ. It is not refined, because then they
+    /// would hardly differ, and inverses from elsewhere do.
+    /// </summary>
     public static Matrix<double> InverseByLu(Matrix<double> a) =>
-        Lu<double>.Factorize(a).Solve(Matrix<double>.Identity(a.Rows));
+        Matrix<double>.Identity(a.Rows).MapColumns(a.Rows, Lu<double>.Factorize(a).SolveUnchecked);
 
     private static IEnumerable<HardMatrix<double>> General<T>(int n) where T : IFloatingPointIeee754<T>
     {
