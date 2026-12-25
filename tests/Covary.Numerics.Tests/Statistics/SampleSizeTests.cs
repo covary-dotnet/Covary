@@ -5,12 +5,12 @@ namespace Covary.Numerics.Tests.Statistics;
 public class SampleSizeTests
 {
     [Fact]
-    public void ForProportion_WhenTheShareIsZero_MatchesHandCalculation()
+    public void ForProportion_WhenTheProportionIsZero_MatchesHandCalculation()
     {
         // with no successes in n trials, the upper end is 1 - 0.025^(1 / n)
         // that is 0.01 at n = log(0.025) / log(0.99) = 367.04, so 368 trials
-        Assert.Equal(368, SampleSize.ForProportion(margin: 0.01, share: 0, confidence: 0.95));
-        Assert.Equal(368, SampleSize.ForProportion(margin: 0.01, share: 1, confidence: 0.95));
+        Assert.Equal(368, SampleSize.ForProportion(margin: 0.01, proportion: 0, confidence: 0.95));
+        Assert.Equal(368, SampleSize.ForProportion(margin: 0.01, proportion: 1, confidence: 0.95));
     }
 
     [Theory]
@@ -19,15 +19,15 @@ public class SampleSizeTests
     [InlineData(0.05, 0.3, 364)]
     [InlineData(0.005, 0.03, 5_209)]
     [InlineData(0.001, 0.001, 7_633)]
-    public void ForProportion_WhenComparedWithSciPy_IsTheSame(double margin, double share, int expected)
+    public void ForProportion_WhenComparedWithSciPy_IsTheSame(double margin, double proportion, int expected)
     {
-        Assert.Equal(expected, SampleSize.ForProportion(margin, share, confidence: 0.95));
+        Assert.Equal(expected, SampleSize.ForProportion(margin, proportion, confidence: 0.95));
     }
 
     [Fact]
     public void ForProportion_WhenThatManyAreAsked_TheIntervalEndsJustInsideTheMargin()
     {
-        var visitors = SampleSize.ForProportion(margin: 0.005, share: 0.03, confidence: 0.99);
+        var visitors = SampleSize.ForProportion(margin: 0.005, proportion: 0.03, confidence: 0.99);
 
         var clicks = (int)Math.Round(0.03 * visitors);
         var interval = ConfidenceInterval.ForProportion(clicks, visitors, confidence: 0.99);
@@ -63,9 +63,10 @@ public class SampleSizeTests
         // 3 in place of 0.03
         Assert.Throws<ArgumentOutOfRangeException>("margin", () => SampleSize.ForProportion(3, 0.5, 0.95));
         Assert.Throws<ArgumentOutOfRangeException>("margin", () => SampleSize.ForProportion(0, 0.5, 0.95));
-        Assert.Throws<ArgumentOutOfRangeException>("share", () => SampleSize.ForProportion(0.03, 50, 0.95));
-        Assert.Throws<ArgumentOutOfRangeException>("share", () => SampleSize.ForProportion(0.03, -0.1, 0.95));
-        Assert.Throws<ArgumentOutOfRangeException>("share", () => SampleSize.ForProportion(0.03, double.NaN, 0.95));
+        Assert.Throws<ArgumentOutOfRangeException>("proportion", () => SampleSize.ForProportion(0.03, 50, 0.95));
+        Assert.Throws<ArgumentOutOfRangeException>("proportion", () => SampleSize.ForProportion(0.03, -0.1, 0.95));
+        Assert.Throws<ArgumentOutOfRangeException>(
+            "proportion", () => SampleSize.ForProportion(0.03, double.NaN, 0.95));
         Assert.Throws<ArgumentOutOfRangeException>("confidence", () => SampleSize.ForProportion(0.03, 0.5, 95));
 
         Assert.Throws<ArgumentOutOfRangeException>("margin", () => SampleSize.ForMean(0, 1, 0.95));
