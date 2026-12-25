@@ -37,7 +37,8 @@ public sealed partial class AccuracyChecks
             Note = "36 with random whole coefficients, of degree 3 to 20, and 17 hard ones: with roots that are " +
                    "close together or occur twice, and those of Wilkinson and Chebyshev. The worst root of each " +
                    "counts, as a share of its own size. A root that occurs twice can only have half the digits, " +
-                   "about 8.",
+                   "about 8. The case that Covary refuses is also the worst of NumPy and JAX. Without it, both have " +
+                   "5.7 at worst.",
         };
     }
 

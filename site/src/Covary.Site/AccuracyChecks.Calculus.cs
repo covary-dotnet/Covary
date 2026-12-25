@@ -28,14 +28,14 @@ public sealed partial class AccuracyChecks
         };
         yield return new(
             Area,
-            "Differential equations, ordinary and stiff",
+            "Differential equations, with a tolerance of 1e-10",
             ManyDigits,
             "Arb, in FLINT 3.6.0, and mpmath",
             "https://flintlib.org",
             CheckEquations())
         {
-            Note = "9 ordinary equations and 6 stiff ones, with up to 20 values. Everybody got a tolerance of 1e-10 " +
-                   "for each step, so the digits say how well a library keeps to it. The errors of the steps add " +
+            Note = "9 ordinary equations and 6 stiff ones, with up to 20 values. Covary and every library got the " +
+                   "same tolerance, so the digits say how well each keeps to it. The errors of the steps add " +
                    "up, and one 100 times smaller gives about 2 digits more. The largest error at the end counts, " +
                    "as a share of the largest value.",
         };

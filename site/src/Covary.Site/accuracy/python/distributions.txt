@@ -1,33 +1,32 @@
 # What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
 # They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
-# Only a library that answers every case of a row is here. The best has the highest worst case, and then the highest typical one,
-# in the digits that the page shows: one decimal, rounded down.
-# Equal ones come by name. There are at most three, and "also" has those that are equal to the last.
-# After each name: the digits in the worst case, those in a typical one, the number of the worst case, and what was called for each
-# part of the row. SciPy is scipy.special and scipy.stats, JAX is jax.scipy, PyTorch is torch.special, and TensorFlow
-# Probability is tfp.math and tfp.distributions. Where a library has no such function, the call shows how its others give the answer.
-# Where one can be called in several ways, the best one counts, and for a Gaussian process that is also one place at a time or all at once.
-# "highest typical" is of all that answer every case, so also of those that are not here because of their worst case.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
 checksum: b88fb9d0003ccb384c6425e5ddd366ae2ca67e4614d56e151c6ff604ef93f7c0
 
 row: Normal: probabilities and quantiles
-JAX 0.12.2: 15.40 16.00 81 norm.cdf(x); norm.ppf(p)
-PyTorch 2.16.0: 13.25 15.92 480 erfcx(-x / sqrt(2)) * exp(-x^2 / 2) / 2 below 0, and ndtr(x); ndtri(p)
-SciPy 1.18.1: 13.25 15.92 480 erfcx(-x / sqrt(2)) * exp(-x^2 / 2) / 2 below 0, and ndtr(x); norm.ppf(p)
-highest typical: 16.00
-also: TensorFlow Probability 0.25.0
+JAX 0.12.2: 15.40 16.00 81 0 norm.cdf(x); norm.ppf(p)
+PyTorch 2.16.0: 13.25 15.92 480 0 erfcx(-x / sqrt(2)) * exp(-x^2 / 2) / 2 below 0, and ndtr(x); ndtri(p)
+SciPy 1.18.1: 13.25 15.92 480 0 erfcx(-x / sqrt(2)) * exp(-x^2 / 2) / 2 below 0, and ndtr(x); norm.ppf(p)
+TensorFlow Probability 0.25.0: 13.25 15.93 480 0 erfcx(-x / sqrt(2)) * exp(-x^2 / 2) / 2 below 0, and ndtr(x); Normal(0, 1).quantile(p)
+Python 3.13.14 (math, statistics): 12.74 15.73 385 0 math.erfc(-x / sqrt(2)) / 2; NormalDist().inv_cdf(p)
 
 row: Student t, chi-squared, F, gamma and beta: probabilities or quantiles
-SciPy 1.18.1: 12.36 15.63 2505 t.cdf(x, df); t.ppf(p, df); chi2.sf(x, df); f.sf(x, dfn, dfd); gamma.ppf(p, a); beta.ppf(p, a, b)
-JAX 0.12.2: 11.69 14.89 3224 betainc(df / 2, 1/2, df / (df + x^2)) / 2, or betainc(1/2, df / 2, x^2 / (df + x^2)) / 2 where -1 < x < 1; sqrt(df (1 - y) / y), y = betaincinv(df / 2, 1/2, 2p), or y = betaincinv(1/2, df / 2, 1 - 2p) where 1/4 < p < 3/4; chi2.sf(x, df); betainc(dfd / 2, dfn / 2, dfd / (dfd + dfn x)); gammaincinv(a, p); betaincinv(a, b, p), or 1 - betaincinv(b, a, 1 - p) where p > 1/2
-TensorFlow Probability 0.25.0: 0.87 14.88 5378 StudentT(df, 0, 1).cdf(x); StudentT(df, 0, 1).quantile(p); tf.math.igammac(df / 2, x / 2); betainc(dfd / 2, dfn / 2, dfd / (dfd + dfn x)); Gamma(a, 1).quantile(p); betaincinv(a, b, p), or 1 - betaincinv(b, a, 1 - p) where p > 1/2
-highest typical: 15.63
-note: TensorFlow Probability 0.25.0 has 8 digits or more in all but 17 of the 6,000 cases.
+SciPy 1.18.1: 12.36 15.63 2505 0 t.cdf(x, df); t.ppf(p, df); chi2.sf(x, df); f.sf(x, dfn, dfd); gamma.ppf(p, a); beta.ppf(p, a, b)
+JAX 0.12.2: 11.69 14.89 3224 0 betainc(df / 2, 1/2, df / (df + x^2)) / 2, or betainc(1/2, df / 2, x^2 / (df + x^2)) / 2 where -1 < x < 1; sqrt(df (1 - y) / y), y = betaincinv(df / 2, 1/2, 2p), or y = betaincinv(1/2, df / 2, 1 - 2p) where 1/4 < p < 3/4; chi2.sf(x, df); betainc(dfd / 2, dfn / 2, dfd / (dfd + dfn x)); gammaincinv(a, p); betaincinv(a, b, p), or 1 - betaincinv(b, a, 1 - p) where p > 1/2
+TensorFlow Probability 0.25.0: 0.87 14.88 5378 0 StudentT(df, 0, 1).cdf(x); StudentT(df, 0, 1).quantile(p); tf.math.igammac(df / 2, x / 2); betainc(dfd / 2, dfn / 2, dfd / (dfd + dfn x)); Gamma(a, 1).quantile(p); betaincinv(a, b, p), or 1 - betaincinv(b, a, 1 - p) where p > 1/2
+PyTorch 2.16.0: 8.82 14.51 2644 5000 gammaincc(df / 2, x / 2)
+note on TensorFlow Probability 0.25.0: TensorFlow Probability 0.25.0 has 8 digits or more in all but 17 of the 6,000 cases. Those are beta quantiles.
 
 row: Counts: binomial, Poisson and hypergeometric
-SciPy 1.18.1: 9.89 15.09 4567 binom.pmf(k, n, p); binom.cdf(k, n, p); poisson.pmf(k, m); poisson.cdf(k, m); hypergeom.pmf(k, M, n, N)
-TensorFlow Probability 0.25.0: 9.83 13.81 4242 Binomial(n, probs=p).prob(k); Binomial(n, probs=p).cdf(k); Poisson(m).prob(k); Poisson(m).cdf(k); exp(c(K, k) + c(M - K, n - k) - c(M, n)), c(n, k) = -log1p(n) - lbeta(n - k + 1, k + 1)
-JAX 0.12.2: 9.72 13.69 4577 binom.pmf(k, n, p); betainc(n - k, k + 1, 1 - p); poisson.pmf(k, m); poisson.cdf(k, m); exp(c(K, k) + c(M - K, n - k) - c(M, n)), c(n, k) = -log1p(n) - betaln(n - k + 1, k + 1)
-highest typical: 15.09
+SciPy 1.18.1: 9.89 15.09 4567 0 binom.pmf(k, n, p); binom.cdf(k, n, p); poisson.pmf(k, m); poisson.cdf(k, m); hypergeom.pmf(k, M, n, N)
+TensorFlow Probability 0.25.0: 9.83 13.81 4242 0 Binomial(n, probs=p).prob(k); Binomial(n, probs=p).cdf(k); Poisson(m).prob(k); Poisson(m).cdf(k); exp(c(K, k) + c(M - K, n - k) - c(M, n)), c(n, k) = -log1p(n) - lbeta(n - k + 1, k + 1)
+JAX 0.12.2: 9.72 13.69 4577 0 binom.pmf(k, n, p); betainc(n - k, k + 1, 1 - p); poisson.pmf(k, m); poisson.cdf(k, m); exp(c(K, k) + c(M - K, n - k) - c(M, n)), c(n, k) = -log1p(n) - betaln(n - k + 1, k + 1)
+PyTorch 2.16.0: 8.77 13.72 3583 2000 exp(Binomial(n, p).log_prob(k)); exp(Poisson(m).log_prob(k)); gammaincc(k + 1, m)

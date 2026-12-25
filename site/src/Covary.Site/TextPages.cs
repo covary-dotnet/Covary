@@ -91,6 +91,7 @@ public static class TextPages
 
             {AccuracyChecks.References} {AccuracyChecks.OwnFormulas}
             {AccuracyChecks.WithoutDigits}
+            {AccuracyChecks.Minimisers}
 
             Covary was measured on {accuracy.Date:yyyy-MM-dd} with {accuracy.System}, {accuracy.Runtime} and commit
             {accuracy.Version.Commit}{accuracy.Version.Remark}. {AccuracyChecks.Computers}
@@ -122,8 +123,8 @@ public static class TextPages
         text.Append($"{AccuracyChecks.PythonRule} They used double precision, without tracking gradients, and ");
         text.Append("GPyTorch none of its fast approximations. ");
         text.Append("The worst case is named as Covary is asked for it. The last column is what was called.\n\n");
-        text.Append("| What | Library | Typical digits | Worst digits | Worst case | Called |\n");
-        text.Append("| --- | --- | ---: | ---: | --- | --- |\n");
+        text.Append("| What | Library | Typical digits | Worst digits | Worst case | No answer for | Called |\n");
+        text.Append("| --- | --- | ---: | ---: | --- | ---: | --- |\n");
         foreach (var check in accuracy.Checks)
         {
             foreach (var library in check.Python)
@@ -131,16 +132,16 @@ public static class TextPages
                 text.Append($"| {check.What} | {library.Name} ");
                 text.Append($"| {AccuracyCheck.Format(library.Typical)} | {AccuracyCheck.Format(library.Worst)} ");
                 text.Append($"| {(check.Worst.Answer is null ? library.WorstCase : $"`{library.WorstCase}`")} ");
-                text.Append($"| `{library.Calls}` |\n");
+                text.Append($"| {library.Missing} | `{library.Calls}` |\n");
             }
         }
 
         text.Append('\n');
         foreach (var check in accuracy.Checks)
         {
-            foreach (var words in new[] { check.AlsoWords, check.PythonNote }.Where(words => words is not null))
+            foreach (var library in check.Python.Where(library => library.Note is not null))
             {
-                text.Append($"- {check.What}. {words}\n");
+                text.Append($"- {check.What}. {library.Note}\n");
             }
         }
 

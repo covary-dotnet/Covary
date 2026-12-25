@@ -24,7 +24,8 @@ public sealed partial class AccuracyChecks
         {
             Note = "2 to 60 inputs and 3 to 60 limits, with whole numbers, and each has one best place. In " +
                    "the hardest, all limits are almost parallel. The place counts, not its cost: the largest error, " +
-                   "as a share of the largest input. SciPy, HiGHS and CVXPY all use the solver HiGHS here.",
+                   "as a share of the largest input. SciPy and CVXPY call the solver HiGHS here, " +
+                   "and CVXOPT calls GLPK.",
         };
         yield return new(
             Area,
