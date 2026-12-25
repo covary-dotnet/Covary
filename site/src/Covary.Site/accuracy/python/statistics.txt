@@ -1,0 +1,29 @@
+# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Only a library that answers every case of a row is here. The best has the highest worst case, and then the highest typical one,
+# in the digits that the page shows: one decimal, rounded down.
+# Equal ones come by name. There are at most three, and "also" has those that are equal to the last.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, and what was called for each
+# part of the row. SciPy is scipy.special and scipy.stats, JAX is jax.scipy, PyTorch is torch.special, and TensorFlow
+# Probability is tfp.math and tfp.distributions. Where a library has no such function, the call shows how its others give the answer.
+# Where one can be called in several ways, the best one counts, and for a Gaussian process that is also one place at a time or all at once.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: 61e15bf668189c72c0c174fdbd99e92a0570d40ca42f8aa9f7916d147f0e46c3
+
+row: Mean
+JAX 0.12.2: 15.22 16.00 2 jax.numpy.mean(y)
+NumPy 2.5.5: 15.22 16.00 2 numpy.mean(y)
+pandas 3.1.2: 15.22 16.00 2 Series(y).mean()
+also: Python 3.13.14 (statistics), PyTorch 2.16.0, SciPy 1.18.1, statsmodels 0.15.0
+
+row: Standard deviation
+JAX 0.12.2: 8.25 15.18 9 jax.numpy.std(y, ddof=1)
+NumPy 2.5.5: 8.25 15.18 9 numpy.std(y, ddof=1)
+pandas 3.1.2: 8.25 15.18 9 Series(y).std()
+also: Python 3.13.14 (statistics), SciPy 1.18.1
+
+row: One-way analysis of variance, F
+SciPy 1.18.1: 4.17 10.20 11 f_oneway(*groups).statistic
+statsmodels 0.15.0: 2.72 9.28 9 anova_oneway(groups, use_var='equal').statistic
+Pingouin 0.7.0: 2.72 9.18 9 anova(dv='y', between='g').F
