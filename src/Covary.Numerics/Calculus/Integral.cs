@@ -48,8 +48,9 @@ public static class Integral
     /// error.
     /// </example>
     /// <exception cref="CalculationException">
-    /// It does not converge, as for $1 / x$ from 1 to infinity, or $f$ is not finite at a point inside the range, or an
-    /// end is infinite and $f$ is 0 at every point tried, or the rounding of $x$ could move the area by 1% or more.
+    /// It does not converge, as for $1 / x$ from 1 to infinity, or 100,000 strips leave an error of over $10^{-10}$ of
+    /// the area, counted without signs. Or $f$ is not finite at a point inside the range, or an end is infinite and $f$
+    /// is 0 at every point tried, or the rounding of $x$ could move the area by 1% or more.
     /// </exception>
     public static double Between(Func<double, double> f, double from, double to)
     {
