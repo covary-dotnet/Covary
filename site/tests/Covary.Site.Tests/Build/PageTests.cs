@@ -361,7 +361,7 @@ public class PageTests
     /// </summary>
     private static bool IsFile(string link)
     {
-        const string gitHub = "https://github.com/covary-dotnet/";
+        const string gitHub = "https://github.com/covary-org/";
         if (link == $"{gitHub}Covary/commit/{TestSite.Accuracy.Version.Commit}") return true;
         if (link == $"{gitHub}Covary/issues") return true;
         if (link.StartsWith(gitHub))

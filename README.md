@@ -36,7 +36,7 @@ Covary is a maths and statistics library for C# and .NET. Use it to fit data, so
 Covary needs .NET 10 or 11. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
 
 ```sh
-git clone https://github.com/covary-dotnet/Covary ../Covary
+git clone https://github.com/covary-org/Covary ../Covary
 dotnet add reference ../Covary/src/Covary.Numerics
 dotnet add reference ../Covary/src/Covary.Plots
 ```
@@ -88,6 +88,6 @@ The code is meant to be read, with the formulas next to the lines that use them.
 
 Website code lives in [content](content) and [site](site).
 
-Found a mistake? [Open an issue](https://github.com/covary-dotnet/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-dotnet/Covary/security/advisories/new).
+Found a mistake? [Open an issue](https://github.com/covary-org/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-org/Covary/security/advisories/new).
 
 [MIT licence](LICENSE)
