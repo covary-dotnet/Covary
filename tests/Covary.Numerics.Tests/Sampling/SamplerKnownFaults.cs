@@ -19,4 +19,17 @@ public class SamplerKnownFaults
 
             Assert.Equal(-1, draws.Mean(p => p[0]) / size, 0.2);
         }).CountAtNight(usual: 0.95);
+
+    // the same division, now 1e-20 / 1.8e308. That is 0, so every start is refused again
+    [Fact]
+    public void Metropolis_WhenOnlyTheLowerLimitIsNear_FindsTheMean() =>
+        Property.ForAll(Generate.Between(1, 9), Generate.Between(-25, -16), (digit, power) =>
+        {
+            // e^(-x / size) above 0 has a mean of size
+            var size = digit * Math.Pow(10, power);
+            var draws = Metropolis.Sample(
+                p => -p[0] / size, [size], [size / 5], new Random(1), 5_000, [0], [double.MaxValue]);
+
+            Assert.Equal(1, draws.Mean(p => p[0]) / size, 0.2);
+        }).CountAtNight(usual: 1);
 }
