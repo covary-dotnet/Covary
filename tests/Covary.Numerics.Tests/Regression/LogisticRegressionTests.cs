@@ -9,7 +9,6 @@ namespace Covary.Numerics.Tests.Regression;
 public class LogisticRegressionTests
 {
     // the last step moves the line by less than 1e-5, and leaves about the square of that
-    // the standard errors belong to the line before that step, so they have about 5 digits
     private const double Tolerance = 1e-8;
 
     [Fact]
@@ -34,17 +33,27 @@ public class LogisticRegressionTests
         // the log of an odds ratio has variance 1 / a + 1 / b + 1 / c + 1 / d, for the four counts
         var fit = DrugTrial();
 
-        Assert.Equal(Math.Sqrt(1.0 / 14 + 1.0 / 26 + 1.0 / 25 + 1.0 / 15), fit.StandardErrorOfSlope(0), 1e-5);
+        Assert.Equal(Math.Sqrt(1.0 / 14 + 1.0 / 26 + 1.0 / 25 + 1.0 / 15), fit.StandardErrorOfSlope(0), Tolerance);
 
         // from the same formula with mpmath: the drug multiplies the odds by 1.24 to 7.71
         var slope = fit.ConfidenceIntervalForSlope(0, 0.95);
-        Assert.Equal(1.24331678, Math.Exp(slope.Lower), 1e-4);
-        Assert.Equal(7.70559765, Math.Exp(slope.Upper), 1e-4);
+        Assert.Equal(1.24331678, Math.Exp(slope.Lower), Tolerance);
+        Assert.Equal(7.70559765, Math.Exp(slope.Upper), Tolerance);
         Assert.Equal(0.95, slope.Confidence);
 
         var test = fit.TestSlope(0);
-        Assert.Equal(2.42795483, test.Statistic, 1e-5);
-        Assert.Equal(0.0151842345, test.PValue, 1e-6);
+        Assert.Equal(2.42795483, test.Statistic, Tolerance);
+        Assert.Equal(0.0151842345, test.PValue, Tolerance);
+    }
+
+    [Fact]
+    public void StandardErrorOfSlope_WhenTheLastStepIsLong_BelongsToTheAnswer()
+    {
+        // the last step moves the line by nearly 1e-5, and one step before it the error is 6e-7 smaller
+        // expected value from Newton's method with 80 digits, in mpmath
+        var fit = LogisticRegression.Fit([1, 2, 3, 4, 5, 6, 7], [false, false, false, true, false, false, true]);
+
+        Assert.Equal(0.581893781548677, fit.StandardErrorOfSlope(0), Tolerance);
     }
 
     [Fact]
@@ -58,14 +67,14 @@ public class LogisticRegressionTests
 
         Assert.Equal(-2.44128795064, fit.Intercept, Tolerance);
         Assert.Equal(0.44387053648, fit.Slopes[0], Tolerance);
-        Assert.Equal(0.298086167431, fit.StandardErrorOfSlope(0), 1e-5);
+        Assert.Equal(0.298086167431, fit.StandardErrorOfSlope(0), Tolerance);
         Assert.Equal(-5.43336500857, fit.LogLikelihood, 1e-11);
 
         // the ends are not equally far from the estimate, and both are probabilities
         var interval = fit.ConfidenceIntervalAt(8, 0.95);
         Assert.Equal(0.752068766511, fit.Predict(8), Tolerance);
-        Assert.Equal(0.278449866953, interval.Lower, 1e-5);
-        Assert.Equal(0.95974821064, interval.Upper, 1e-5);
+        Assert.Equal(0.278449866953, interval.Lower, Tolerance);
+        Assert.Equal(0.95974821064, interval.Upper, Tolerance);
     }
 
     [Fact]
@@ -80,13 +89,13 @@ public class LogisticRegressionTests
 
         Assert.Equal(-8.0739042677, fit.Intercept, Tolerance);
         AssertClose([1.2508136921, 2.38885792228], fit.Slopes, Tolerance);
-        Assert.Equal(2.8753604217, fit.StandardErrorOfSlope(1), 1e-4);
-        Assert.Equal(0.406084955562, fit.TestSlope(1).PValue, 1e-5);
+        Assert.Equal(2.8753604217, fit.StandardErrorOfSlope(1), Tolerance);
+        Assert.Equal(0.406084955562, fit.TestSlope(1).PValue, Tolerance);
 
         var interval = fit.ConfidenceIntervalAt([6, 1], 0.95);
         Assert.Equal(0.860546424037, fit.Predict([6, 1]), Tolerance);
-        Assert.Equal(0.0964309678146, interval.Lower, 1e-5);
-        Assert.Equal(0.997205201994, interval.Upper, 1e-5);
+        Assert.Equal(0.0964309678146, interval.Lower, Tolerance);
+        Assert.Equal(0.997205201994, interval.Upper, Tolerance);
     }
 
     [Fact]

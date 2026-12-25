@@ -44,17 +44,30 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
     }
 
     /// <summary>
-    /// -2 * the log likelihood, apart from a constant. It is the likelihood of what no line and season can change
-    /// (REML).
+    /// -2 * the log likelihood, apart from a constant. If it is restricted, it is the likelihood of what no line and
+    /// season can change (REML), and otherwise that of the values.
     /// </summary>
-    public double CostOf(double[] values) =>
-        CostWithoutStart(WithoutLineAndSeason(values, Period, HasTrend));
+    public double CostOf(double[] values, bool isRestricted) =>
+        CostWithoutStart(WithoutLineAndSeason(values, Period, HasTrend), isRestricted);
 
-    /// <summary>Akaike's criterion for small samples, or null if there are too few values for it.</summary>
-    public double? Aicc(double[] misses)
+    /// <summary>Whether there are enough values for Akaike's criterion, which divides by n - k - 1.</summary>
+    public static bool HasAicc(int values, int period, bool hasTrend) => values - Fitted(period, hasTrend) - 1 > 0;
+
+    /// <summary>Akaike's criterion for small samples, at the weights that make it lowest.</summary>
+    public static double LowestAicc(double[] values, int period, bool hasTrend)
     {
-        double n = misses.Length, k = Unknowns + Weights + 1;
-        return n > k + 1 ? n * Math.Log(Dot(misses, misses) / n) + 2 * k * n / (n - k - 1) : null;
+        double n = values.Length, k = Fitted(period, hasTrend);
+
+        // the price of k numbers does not depend on the weights, so the most likely ones make the whole lowest
+        var cost = MostLikely(values, period, hasTrend, isRestricted: false).CostOf(values, isRestricted: false);
+        return cost - n * Math.Log(n) + 2 * k * n / (n - k - 1);
+    }
+
+    /// <summary>The start, the weights, and the size of the errors.</summary>
+    private static int Fitted(int period, bool hasTrend)
+    {
+        var model = new SmoothingModel(period, hasTrend, 0, 0, 0);
+        return model.Unknowns + model.Weights + 1;
     }
 
     /// <summary>How closely the misses still follow a line or a season: 0 for the start that fits best.</summary>
@@ -100,11 +113,11 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
     }
 
     /// <summary>The most likely weights: a grid over all, then ever smaller steps from its low points.</summary>
-    public static SmoothingModel MostLikely(double[] values, int period, bool hasTrend)
+    public static SmoothingModel MostLikely(double[] values, int period, bool hasTrend, bool isRestricted)
     {
         var y = WithoutLineAndSeason(values, period, hasTrend); // they change only the start
         SmoothingModel Model(double[] w) => new(period, hasTrend, w[0], w[0] * w[1], (1 - w[0]) * w[2]);
-        double CostAt(double[] w) => Model(w).CostWithoutStart(y);
+        double CostAt(double[] w) => Model(w).CostWithoutStart(y, isRestricted);
 
         // a level that learns as slowly as a mean of all n values has a weight of about 1 / n
         double[] shares = [0, 0.06, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1];
@@ -159,13 +172,16 @@ internal sealed record SmoothingModel(int Period, bool HasTrend, double Level, d
         return rest;
     }
 
-    private double CostWithoutStart(double[] values)
+    private double CostWithoutStart(double[] values, bool isRestricted)
     {
         double[][] columns = [.. LineAndSeason(values.Length, Period, HasTrend).Select(Errors)];
         var errors = Errors(values);
         var logDeterminant = RemoveColumns(columns, [errors]);
 
-        return (values.Length - Unknowns) * Math.Log(Dot(errors, errors)) + logDeterminant;
+        var logSquares = Math.Log(Dot(errors, errors));
+
+        // each value is its forecast and an error of size 1, so det(L) is 1 and the plain likelihood has no determinant
+        return isRestricted ? (values.Length - Unknowns) * logSquares + logDeterminant : values.Length * logSquares;
     }
 
     /// <summary>What an error counts in the value this many steps later.</summary>

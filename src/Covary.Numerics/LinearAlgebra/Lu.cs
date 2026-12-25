@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Numerics.Tensors;
+using System.Runtime.InteropServices;
 using static Covary.Numerics.LinearAlgebra.MatrixChecks;
 using static Covary.Numerics.LinearAlgebra.NumberSize;
 using static Covary.Numerics.ValueChecks;
@@ -114,9 +115,13 @@ public sealed class Lu<T> where T : INumberBase<T>
 
     /// <summary>Finds $x$ where $Ax = b$, for the matrix $A$ that was factorised.</summary>
     /// <remarks>
-    /// The error is compared with the largest unknown. So a small one beside a huge one, or one that depends only on
-    /// others near 0, can be all rounding error, and Solve does not say so. If the unknowns have different units, use
-    /// units that make them about equally large.
+    /// $x$ is right to about the last digit of its largest entry, for the numbers as they are stored. But storing a
+    /// number rounds it, and that alone can move the $x$ of a badly conditioned $A$ much further.
+    /// <para>
+    /// The error of that rounding is compared with the largest unknown. So a small one beside a huge one, or one that
+    /// depends only on others near 0, can be all rounding error, and Solve does not say so. If the unknowns have
+    /// different units, use units that make them about equally large.
+    /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// $A$ is singular, or rounding can change an unknown by a tenth of the largest one or more.
@@ -124,13 +129,7 @@ public sealed class Lu<T> where T : INumberBase<T>
     public Vector<T> Solve(ReadOnlySpan<T> b)
     {
         var rightSide = Vector<T>.From(b);
-        var x = SolveUnchecked(rightSide);
-
-        // for x = 0 and 3x + y = 7, the second equation has the larger pivot, so x = (7 - y) / 3. That leaves about
-        // 3e-16, the rounding error of a 7, although the first equation says exactly 0
-        // so solve again for what this answer misses, b - A * x, and add that: x becomes about 1e-32. This is
-        // iterative refinement
-        x += Substitute(rightSide - _a * x);
+        var x = Refine(SolveUnchecked(rightSide), rightSide);
 
         var error = Conditioning.LargestError(_a, x, rightSide, Substitute, SubstituteTransposed);
         if (Conditioning.IsTooUncertain(error, LargestMagnitude(x)))
@@ -167,6 +166,83 @@ public sealed class Lu<T> where T : INumberBase<T>
             throw new CalculationException(Conditioning.Singular);
 
         return Substitute(b);
+    }
+
+    /// <summary>
+    /// Iterative refinement: solves again for what x misses, b - A * x, and adds that, until the last digit is right.
+    /// </summary>
+    private Vector<T> Refine(Vector<T> x, Vector<T> b)
+    {
+        // for x = 0 and 3x + y = 7, the second equation has the larger pivot, so x = (7 - y) / 3. That leaves about
+        // 3e-16, the rounding error of a 7, although the first equation says exactly 0. One step finds the 0
+        //
+        // rounding is about as large a share of each step as it was of the first x. If that is 1e-6, the steps are
+        // 1e-6, 1e-12 and 1e-18 of x, so two of them say how large the next will be. Stop when that is lost in the
+        // last digit of x, which takes one step up to a condition number of about 1e8 for a double
+        var limit = Rounding.MachineEpsilonAsDouble<T>() / 10;
+        var last = LargestMagnitude(x);
+
+        // Solve refuses an x where that share is above 0.1, so 20 are plenty
+        for (var step = 0; step < 20; step++)
+        {
+            var move = Substitute(Missing(_a, x, b));
+            var size = LargestMagnitude(move);
+
+            // if the steps do not shrink, rounding is most of each, and more of them would only take time
+            if (step > 0 && !(size <= last / 2)) return x;
+
+            // NaN ends it too, and then Solve refuses x
+            x += move;
+            if (!(size / last * size > limit * LargestMagnitude(x))) return x;
+            last = size;
+        }
+
+        return x;
+    }
+
+    /// <summary>b - A * x in twice the digits, because almost all of them cancel.</summary>
+    private static Vector<T> Missing(Matrix<T> a, Vector<T> x, Vector<T> b)
+    {
+        // these are all the types that Factorize accepts
+        object missing = (a, -x, b) switch
+        {
+            (Matrix<double> m, Vector<double> y, Vector<double> c) => MissingReal(m, y, c),
+            (Matrix<float> m, Vector<float> y, Vector<float> c) => MissingReal(m, y, c),
+            (Matrix<Half> m, Vector<Half> y, Vector<Half> c) => MissingReal(m, y, c),
+            (Matrix<Complex> m, Vector<Complex> y, Vector<Complex> c) => MissingComplex(m, y, c),
+            _ => throw new NotSupportedException($"Lu has no refinement for {typeof(T).Name}"),
+        };
+
+        return (Vector<T>)missing;
+    }
+
+    /// <summary>b + A * y, where y is -x.</summary>
+    private static Vector<TReal> MissingReal<TReal>(Matrix<TReal> a, Vector<TReal> y, Vector<TReal> b)
+        where TReal : IFloatingPointIeee754<TReal> => Vector<TReal>.Create(b.Length, i =>
+    {
+        var (sum, lost) = Rounding.AddProducts(b[i], TReal.Zero, a.Row(i), y.AsSpan());
+        return sum + lost;
+    });
+
+    /// <summary>b + A * y, where y is -x.</summary>
+    private static Vector<Complex> MissingComplex(Matrix<Complex> a, Vector<Complex> y, Vector<Complex> b)
+    {
+        // a complex number is stored as its two parts, so a row is p, q, p, q and so on
+        // (p + qi)(u + vi) = (pu - qv) + (pv + qu)i, so the real part needs u, -v and the imaginary part v, u
+        var (forReal, forImaginary) = (new double[2 * y.Length], new double[2 * y.Length]);
+        for (var j = 0; j < y.Length; j++)
+        {
+            (forReal[2 * j], forReal[2 * j + 1]) = (y[j].Real, -y[j].Imaginary);
+            (forImaginary[2 * j], forImaginary[2 * j + 1]) = (y[j].Imaginary, y[j].Real);
+        }
+
+        return Vector<Complex>.Create(b.Length, i =>
+        {
+            var row = MemoryMarshal.Cast<Complex, double>(a.Row(i));
+            var real = Rounding.AddProducts(b[i].Real, 0, row, forReal);
+            var imaginary = Rounding.AddProducts(b[i].Imaginary, 0, row, forImaginary);
+            return new Complex(real.Sum + real.Lost, imaginary.Sum + imaginary.Lost);
+        });
     }
 
     private Vector<T> Substitute(Vector<T> b)

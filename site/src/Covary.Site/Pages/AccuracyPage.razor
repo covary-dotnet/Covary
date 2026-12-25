@@ -1,100 +1,103 @@
 @* How closely the answers of Covary agree with other sources. AccuracyChecks measures the numbers in each build. *@
 <PageFrame Address="@Address" Title="Accuracy" Section="@LibraryPage.Address" HasText="true"
            Description="How many digits of Covary's answers agree with certified values and with other software.">
-    <NavyTop>
-        <div class="max-w-reading space-y-4.5 md:col-span-2">
-            <Breadcrumb Steps="@([LibraryPage.Step])" />
-            <h1>Accuracy</h1>
-            <p class="text-lead leading-body">@AccuracyChecks.Introduction @Report.PythonWords</p>
-            <p class="flex flex-wrap gap-x-7 gap-y-1">
-                <a href="#digits">What the digits mean</a>
-                <a href="#limits">What is weak, or not checked</a>
-            </p>
-        </div>
-    </NavyTop>
-    <div class="edge space-y-11 pt-gutter pb-16" id="main:text">
-        <section class="space-y-7">
-            <div class="space-y-2">
-                <h2>Results</h2>
-                <p class="max-w-reading">@AccuracyChecks.PythonRule</p>
-                <p class="max-w-reading text-base text-quiet">
-                    Covary is measured again for each version of this page, here on
-                    <time datetime="@($"{Report.Date:yyyy-MM-dd}")">@($"{Report.Date:d MMMM yyyy}")</time>, with
-                    @Report.System, @Report.Runtime and commit
-                    @if (Report.Version.IsPushed)
-                    {
-                        <a href="https://github.com/covary-dotnet/Covary/commit/@Report.Version.Commit">@Report.Version.ShortCommit</a>
-                    }
-                    else
-                    {
-                        @Report.Version.ShortCommit
-                    }
-                    of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
+    <DocsPage Page="@Address">
+        <Top>
+            <div class="space-y-5">
+                <h1>Accuracy</h1>
+                <p class="max-w-reading text-lead leading-body">@AccuracyChecks.Introduction @Report.PythonWords</p>
+                <p class="flex flex-wrap gap-x-7 gap-y-1 text-base">
+                    <a href="#digits">What the digits mean</a>
+                    <a href="#limits">What is weak, or not checked</a>
                 </p>
-                <p class="text-base"><a href="@($"{Address}index.md")">See the Python calls, and the worst case of each library</a></p>
             </div>
-            @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
-            {
-                <section class="space-y-3">
-                    <h3><PlainLink Address="@area.Address">@area.Name</PlainLink></h3>
-                    <ul class="border-b border-line text-base">
-                        @foreach (var check in Checks.Where(check => check.Area == area.Name).OrderBy(check => check.Worst.Digits))
-                        {
-                            <li class="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-line py-5 md:grid-cols-[minmax(0,1fr)_38rem]">
-                                <div>
-                                    <p class="font-semibold">@check.What</p>
-                                    <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
-                                    <p class="pt-2">
-                                        @check.Cases.Count.ToString("N0") cases. @check.Note
-                                        @* Razor drops the space before an if, so each sentence brings its own *@
-                                        @if (check.Worst.Digits == AgreeingDigits.Most)
-                                        {
-                                            @($" Every case has all {AgreeingDigits.Most} digits.")
-                                        }
-                                        else if (check.Worst.Answer is { } answer)
-                                        {
-                                            @(" The lowest is for ")<code>@check.Worst.Name</code>@($", where the answer is about {answer}.")
-                                        }
-                                        else
-                                        {
-                                            @($" The lowest is for {check.Worst.Name}.")
-                                        }
-                                    </p>
-                                </div>
-                                <AccuracyTable Check="check" />
-                            </li>
-                        }
-                    </ul>
-                </section>
-            }
-        </section>
-        <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
-            <section class="space-y-4.5" id="digits">
-                <h2>What the digits mean</h2>
-                <p>@AccuracyChecks.Meaning</p>
-                <p>
-                    22/7 = 3.1428... is close to &pi; = 3.1415... They differ by one part in 2,484, and that is about 3.4
-                    digits. The formula is <code>-log10(|ours - reference| / |reference|)</code>.
-                </p>
-                <p>
-                    A <code>double</code> keeps about 16 digits, and most steps of a calculation round a little. Fewer
-                    digits agree where the answer is close to 0, or where the data differs only in its last digits.
-                </p>
-            </section>
-            <section class="space-y-4.5" id="limits">
-                <h2>What is weak, or not checked</h2>
-                <ul class="list-disc space-y-3 pl-6">
-                    <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
-                    <li>@AccuracyChecks.OwnFormulas</li>
-                    <li>@AccuracyChecks.WithoutDigits</li>
-                    @if (Unmeasured.Any())
+        </Top>
+        <ChildContent>
+            <div class="space-y-11">
+                <section class="space-y-7">
+                    <div class="space-y-2">
+                        <h2>Results</h2>
+                        <p class="max-w-reading">@AccuracyChecks.PythonRule</p>
+                        <p class="max-w-reading text-base text-quiet">
+                            Covary is measured again for each version of this page, here on
+                            <time datetime="@($"{Report.Date:yyyy-MM-dd}")">@($"{Report.Date:d MMMM yyyy}")</time>, with
+                            @Report.System, @Report.Runtime and commit
+                            @if (Report.Version.IsPushed)
+                            {
+                                <a href="https://github.com/covary-dotnet/Covary/commit/@Report.Version.Commit">@Report.Version.ShortCommit</a>
+                            }
+                            else
+                            {
+                                @Report.Version.ShortCommit
+                            }
+                            of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
+                        </p>
+                        <p class="text-base"><a href="@($"{Address}index.md")">See the Python calls, and the worst case of each library</a></p>
+                    </div>
+                    @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
                     {
-                        <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
+                        <section class="space-y-3">
+                            <h3><PlainLink Address="@area.Address">@area.Name</PlainLink></h3>
+                            <ul class="border-b border-line text-base">
+                                @foreach (var check in Checks.Where(check => check.Area == area.Name).OrderBy(check => check.Worst.Digits))
+                                {
+                                    <li class="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-line py-5 lg:grid-cols-[minmax(0,1fr)_30rem]">
+                                        <div>
+                                            <p class="font-semibold">@check.What</p>
+                                            <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
+                                            <p class="pt-2">
+                                                @check.Cases.Count.ToString("N0") cases. @check.Note
+                                                @* Razor drops the space before an if, so each sentence brings its own *@
+                                                @if (check.Worst.Digits == AgreeingDigits.Most)
+                                                {
+                                                    @($" Every case has all {AgreeingDigits.Most} digits.")
+                                                }
+                                                else if (check.Worst.Answer is { } answer)
+                                                {
+                                                    @(" The lowest is for ")<code>@check.Worst.Name</code>@($", where the answer is about {answer}.")
+                                                }
+                                                else
+                                                {
+                                                    @($" The lowest is for {check.Worst.Name}.")
+                                                }
+                                            </p>
+                                        </div>
+                                        <AccuracyTable Check="check" />
+                                    </li>
+                                }
+                            </ul>
+                        </section>
                     }
-                </ul>
-            </section>
-        </div>
-    </div>
+                </section>
+                <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
+                    <section class="space-y-4.5" id="digits">
+                        <h2>What the digits mean</h2>
+                        <p>@AccuracyChecks.Meaning</p>
+                        <p>
+                            22/7 = 3.1428... is close to &pi; = 3.1415... They differ by one part in 2,484, and that is about 3.4
+                            digits. The formula is <code>-log10(|ours - reference| / |reference|)</code>.
+                        </p>
+                        <p>
+                            A <code>double</code> keeps about 16 digits, and most steps of a calculation round a little. Fewer
+                            digits agree where the answer is close to 0, or where the data differs only in its last digits.
+                        </p>
+                    </section>
+                    <section class="space-y-4.5" id="limits">
+                        <h2>What is weak, or not checked</h2>
+                        <ul class="list-disc space-y-3 pl-6">
+                            <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
+                            <li>@AccuracyChecks.OwnFormulas</li>
+                            <li>@AccuracyChecks.WithoutDigits</li>
+                            @if (Unmeasured.Any())
+                            {
+                                <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
+                            }
+                        </ul>
+                    </section>
+                </div>
+            </div>
+        </ChildContent>
+    </DocsPage>
 </PageFrame>
 
 @code {
