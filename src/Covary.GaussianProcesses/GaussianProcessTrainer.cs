@@ -16,6 +16,11 @@ namespace Covary.GaussianProcesses;
 /// For new observations, begin with new starts and not with a trained model. Its noise can be almost 0, and training
 /// can stay there.
 /// </para>
+/// <para>
+/// Training does not change the prior mean. If the average of $y$ is far from it, training can give a useless curve and
+/// still converge. With a mean of 0, temperatures of 290 K with a standard deviation of 5 K did that in over a third of
+/// trials with 10 observations. <c>new ConstantMean(y.Mean())</c> avoids it.
+/// </para>
 /// </remarks>
 /// <param name="optimizer">What searches for the best settings, such as Bfgs.</param>
 public sealed class GaussianProcessTrainer(
@@ -33,7 +38,8 @@ public sealed class GaussianProcessTrainer(
     /// 1e-5 for each 1,000.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
+    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -44,7 +50,8 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
+    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -63,7 +70,8 @@ public sealed class GaussianProcessTrainer(
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
+    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
     /// </exception>
     public TrainingResult Train(
         ReadOnlySpan<double> x,
@@ -74,7 +82,8 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
+    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
     /// </exception>
     public TrainingResult Train(
         Matrix<double> x,

@@ -16,7 +16,10 @@ namespace Covary.GaussianProcesses;
 /// <param name="noiseVariance">
 /// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
 /// </param>
-/// <param name="mean">The prior mean $m$, or null for 0 everywhere.</param>
+/// <param name="mean">
+/// The prior mean $m$, or null for 0 everywhere. Unless $y$ varies around 0, pass <c>new ConstantMean(y.Mean())</c>, or
+/// training can give a useless curve.
+/// </param>
 public sealed class GaussianProcess(
     Kernel kernel,
     double noiseVariance,
@@ -59,7 +62,8 @@ public sealed class GaussianProcess(
     /// The distribution of the curve before any observations, at points with one input. Each sample is one curve.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have.
+    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have. Up to
+    /// $10^{-11}$ of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal Prior(ReadOnlySpan<double> points) =>
         Prior(Matrix<double>.FromColumns(points.ToArray()));
@@ -68,7 +72,8 @@ public sealed class GaussianProcess(
     /// The same for points with several inputs. Each row is one point, so a sample has a value for each row.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have.
+    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have. Up to
+    /// $10^{-11}$ of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal Prior(Matrix<double> points)
     {
@@ -112,7 +117,8 @@ public sealed class GaussianProcess(
     /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
     /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
     /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
-    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
+    /// curve away from one by over 5 deviations of its noise, or from all $n$ by a root mean square of over
+    /// $\sqrt{2 + 25 / n}$.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -128,7 +134,8 @@ public sealed class GaussianProcess(
     /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
     /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
     /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
-    /// curve away from one by over 5 deviations of its noise, or from all by over about 1.4.
+    /// curve away from one by over 5 deviations of its noise, or from all $n$ by a root mean square of over
+    /// $\sqrt{2 + 25 / n}$.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.

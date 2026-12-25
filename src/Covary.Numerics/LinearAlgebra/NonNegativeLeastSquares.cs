@@ -21,7 +21,10 @@ public static class NonNegativeLeastSquares
     /// dependent. Rounding can also leave $10^{-16}$ of one that is not there. There are no standard errors, because
     /// the limit at 0 spoils them. For an interval, fit many times with <see cref="Statistics.Bootstrap"/>.
     /// </remarks>
-    /// <exception cref="CalculationException">Many answers may be equally close, as with two equal columns.</exception>
+    /// <exception cref="CalculationException">
+    /// Many answers may be equally close, as with two equal columns. The limit is that of <see cref="Qr{T}"/>, a
+    /// condition number of $4.5 \times 10^{14}$ for a double.
+    /// </exception>
     public static Vector<T> SolveClosest<T>(Matrix<T> a, ReadOnlySpan<T> b) where T : IFloatingPointIeee754<T>
     {
         ArgumentNullException.ThrowIfNull(a);

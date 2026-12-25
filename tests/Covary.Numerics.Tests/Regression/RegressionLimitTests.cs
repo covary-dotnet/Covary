@@ -253,6 +253,62 @@ public class RegressionLimitTests
         }
     }
 
+    [Fact]
+    public void NonlinearFit_WhenACurveIsTinyBesideAConstant_ThrowsOnlyBelowTheLimit()
+    {
+        // doubles just above 1 are 2.2e-16 apart, so a curve of 2e-14 still has nearly 2 digits
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        foreach (var rate in new[] { 0.3, 0.5, 0.8, 1.2 })
+        {
+            NonlinearRegression Fit(double height) => NonlinearRegression.Fit(
+                x,
+                [.. x.Select(at => height * Math.Exp(-rate * at) + 1)],
+                (at, p) => p[0] * Dual.Exp(-p[1] * at) + p[2],
+                [1.2 * height, 0.9 * rate, 1]);
+
+            var fit = Fit(2e-14);
+            Assert.Equal(1, fit.Parameters[0] / 2e-14, 0.05);
+            Assert.Equal(1, fit.Parameters[1] / rate, 0.05);
+
+            var error = Assert.Throws<CalculationException>(() => Fit(2e-16));
+            Assert.Contains("cannot be told apart", error.Message);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 1e2, 1e8)]
+    [InlineData(2, 10, 1e5)]
+    public void NonlinearFit_WhenXIsFarFromZero_FindsTheCurveUntilItsParametersDoTheSame(
+        int degree, double near, double far)
+    {
+        // far from 0, x is nearly the same at every point, and so does nearly what a constant does
+        // y = 2 * t or t^2, for the distance t from the first point
+        foreach (var range in new[] { 1e-6, 1, 1e6 })
+        {
+            double[] t = [0, 0.25, 0.5, 0.75, 1];
+            NonlinearRegression Fit(double ranges, double[] initial) => NonlinearRegression.Fit(
+                [.. t.Select(share => range * (ranges + share))],
+                [.. t.Select(share => degree == 1 ? 2 * share : share * share)],
+                (x, p) => degree == 1 ? p[0] + p[1] * x : p[0] + p[1] * x + p[2] * x * x,
+                initial);
+
+            // the right parameters, 1% off: those of 2 * (x / range - near), or of (x / range - near)^2
+            double[] good = degree == 1
+                ? [-2 * near * 1.01, 2 / range * 0.99]
+                : [near * near * 1.01, -2 * near / range * 0.99, 1.01 / range / range];
+            double[] plain = degree == 1 ? [0, 1 / range] : [0, 1 / range, 1 / range / range];
+
+            foreach (var initial in new[] { plain, good })
+            {
+                var last = Fit(near, initial).Parameters[degree] * Math.Pow(range, degree);
+                Assert.Equal(degree == 1 ? 2 : 1, last, 1e-6);
+            }
+
+            var error = Assert.Throws<CalculationException>(() => Fit(far, plain));
+            Assert.Contains("did not converge", error.Message);
+        }
+    }
+
     // ----- yes or no, and counts ------
 
     [Fact]

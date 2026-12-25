@@ -3,6 +3,8 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Covary.Numerics;
+using Complex = System.Numerics.Complex;
 
 namespace Covary.Site;
 
@@ -17,17 +19,25 @@ public sealed partial class AccuracyChecks(string folder)
         "We check Covary's answers against certified values and calculations with many more digits, and count the " +
         "digits that agree, up to the 16 that a double can show.";
 
-    public const string Meaning = "Typical is the middle one of all the cases, and worst is the lowest.";
+    public const string Meaning =
+        "Typical is the middle one of all the cases, and worst is the lowest of the cases that Covary answers.";
 
-    /// <summary>How the Python libraries of a row are chosen.</summary>
-    public const string PythonRule =
-        "Under Covary are the Python libraries that do best on the same cases, up to three. The best has the most " +
-        "digits in its worst case. A library is here only if it answers every case.";
+    /// <summary>How the libraries of a row are chosen.</summary>
+    public const string LibraryRule =
+        "Under Covary are the libraries that do best on the same cases, up to three. The best has the most " +
+        "digits in its worst case. A library that does not answer every case comes last in the full list, with its " +
+        "digits for the cases that it does answer.";
 
     /// <summary>Why the numbers of a library and those of Covary can differ without a fault in either.</summary>
     public const string Computers =
-        "The Python libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
-        "worst case of a Gaussian process by a digit or more.";
+        "The other libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
+        "worst case of a Gaussian process by a digit or more, and that of a badly conditioned matrix by two or more.";
+
+    /// <summary>A footnote. The names of the libraries go in place of {0}.</summary>
+    public const string LibraryChoice =
+        "We ask a fixed list of widely used Python libraries: {0}. We chose them by how often they are downloaded, " +
+        "and added GPy ourselves. How they score played no part. We also ask " +
+        "plain R, without extra packages.";
 
     public const string OwnFormulas =
         "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
@@ -38,6 +48,10 @@ public sealed partial class AccuracyChecks(string folder)
         "another way, and so is Bayesian optimisation, where the next point to try has no single right answer. So " +
         "they are not here.";
 
+    public const string Minimisers =
+        "The methods that search for a minimum, such as Bfgs and NelderMead, have no score. How close they get " +
+        "depends on the tolerance that you give, and from some starts they find another minimum.";
+
     /// <summary>Where the right answers are from.</summary>
     public const string References =
         "The data and certified values of NIST are from its Standard Reference Database 140, at " +
@@ -46,6 +60,7 @@ public sealed partial class AccuracyChecks(string folder)
 
     private const string Certified = "Certified values";
     private const string ManyDigits = "Many digits";
+    private const string Fractions = "FLINT 3.6.0, in exact fractions";
     private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
     private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
 
@@ -55,15 +70,20 @@ public sealed partial class AccuracyChecks(string folder)
     /// <exception cref="AccuracyException">Covary has no answer, or a file is missing or damaged.</exception>
     public IReadOnlyList<AccuracyCheck> Measure() =>
     [
+        .. MeasureArea("calculus", CheckCalculus),
+        .. MeasureArea("algebra", CheckAlgebra),
+        .. MeasureArea("interpolation", CheckInterpolation),
+        .. MeasureArea("optimisation", CheckOptimisation),
         .. MeasureArea("distributions", CheckDistributions),
         .. MeasureArea("gaussian-processes", CheckGaussianProcesses),
+        .. MeasureArea("linear-algebra", CheckLinearAlgebra),
         .. MeasureArea("signals", CheckSignals),
         .. MeasureArea("special-functions", CheckSpecialFunctions),
         .. MeasureArea("statistics", CheckStatistics),
     ];
 
     /// <summary>
-    /// The checks of an area, each with what the Python libraries reach on the same cases. Those digits are stored, so
+    /// The checks of an area, each with what the other libraries reach on the same cases. Those digits are stored, so
     /// the file has a checksum of the cases that the area just read.
     /// </summary>
     private List<AccuracyCheck> MeasureArea(string name, Func<IEnumerable<AccuracyCheck>> measure)
@@ -72,7 +92,7 @@ public sealed partial class AccuracyChecks(string folder)
         var checks = measure().ToList();
         var checksum = SumCases();
 
-        return Use($"python/{name}.txt", lines =>
+        return Use($"libraries/{name}.txt", lines =>
         {
             var blocks = ReadBlocks(lines);
             if (blocks[0]["checksum"][0] != checksum)
@@ -81,38 +101,29 @@ public sealed partial class AccuracyChecks(string folder)
             var rows = blocks.Skip(1).ToDictionary(block => string.Join(" ", block["row"]));
             Expect(checks.Count, rows.Count, "rows");
 
-            return checks.Select(check => AddPython(check, rows[check.What])).ToList();
+            return checks.Select(check => AddOthers(check, rows[check.What])).ToList();
         });
     }
 
-    /// <summary>The parts of a row that are not a library.</summary>
-    private static readonly string[] Facts = ["row", "highest typical", "also", "note"];
-
-    private static AccuracyCheck AddPython(AccuracyCheck check, Dictionary<string, string[]> row) => check with
+    private static AccuracyCheck AddOthers(AccuracyCheck check, Dictionary<string, string[]> row) => check with
     {
-        Python =
+        Others =
         [
-            .. row.Where(part => !Facts.Contains(part.Key)).Select(part => new PythonLibrary(
-                part.Key,
-                ReadNumbers(part.Value[..1])[0],
-                ReadNumbers(part.Value[1..2])[0],
-                check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
-                string.Join(" ", part.Value[3..]))),
+            .. row
+                .Where(part => part.Key is not ("row" or "note") && !part.Key.StartsWith("note on "))
+                .Select(part => new OtherLibrary(
+                    part.Key,
+                    double.Parse(part.Value[0], CultureInfo.InvariantCulture),
+                    double.Parse(part.Value[1], CultureInfo.InvariantCulture),
+                    check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
+                    int.Parse(part.Value[3], CultureInfo.InvariantCulture),
+                    string.Join(" ", part.Value[4..]))
+                {
+                    Note = row.TryGetValue($"note on {part.Key}", out var note) ? string.Join(" ", note) : null,
+                }),
         ],
-        AlsoPython = row.TryGetValue("also", out var names) ? string.Join(" ", names).Split(", ") : [],
-        HighestTypical = ReadHighestTypical(check.What, row),
-        PythonNote = row.TryGetValue("note", out var note) ? string.Join(" ", note) : null,
+        OthersNote = row.TryGetValue("note", out var words) ? string.Join(" ", words) : null,
     };
-
-    /// <summary>Null if no library answers every case, and then the row has nothing but its name.</summary>
-    private static double? ReadHighestTypical(string what, Dictionary<string, string[]> row)
-    {
-        if (row.Count == 1) return null;
-
-        return row.TryGetValue("highest typical", out var digits)
-            ? ReadNumbers(digits)[0]
-            : throw new FormatException($"It has no highest typical for {what}");
-    }
 
     /// <summary>The SHA-256 of the cases that an area read: each file by name, without its comments.</summary>
     private string SumCases()
@@ -142,6 +153,34 @@ public sealed partial class AccuracyChecks(string folder)
             ? answers
             : throw new AccuracyException(
                 $"The accuracy page has no result for {problem}. Covary gave {string.Join(", ", answers)}");
+    }
+
+    /// <summary>
+    /// A case that Covary refuses on purpose. The check names it and says why, so the build stops at any other refusal,
+    /// and also once Covary answers this one.
+    /// </summary>
+    /// <param name="why">Goes after "because", such as "rounding could change every digit".</param>
+    /// <exception cref="AccuracyException">Covary answers, or throws anything but a CalculationException.</exception>
+    public static AccuracyCase ExpectRefusal(string problem, string why, Func<double[]> covary)
+    {
+        double[] answers;
+        try
+        {
+            answers = covary();
+        }
+        catch (CalculationException)
+        {
+            return AccuracyCase.Refused(problem, why);
+        }
+        catch (Exception exception)
+        {
+            throw new AccuracyException(
+                $"The accuracy page has no result for {problem}. Covary threw: {exception.Message}", exception);
+        }
+
+        throw new AccuracyException(
+            $"The accuracy page says that Covary refuses {problem}, and it gave {string.Join(", ", answers)}. " +
+            "Count its digits instead");
     }
 
     // ----- sources -----
@@ -210,6 +249,27 @@ public sealed partial class AccuracyChecks(string folder)
             .Min();
     }
 
+    /// <summary>
+    /// Puts our roots or eigenvalues in the order of the references, because rounding can change which one comes first.
+    /// The two that are closest are a pair, then the closest two of the others, and so on.
+    /// </summary>
+    private static double[] PairUp(double[] ours, double[] references)
+    {
+        Expect(references.Length, ours.Length, "real and imaginary parts");
+        Complex[] values = [.. ours.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
+        Complex[] targets = [.. references.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
+
+        var places = new int?[values.Length];
+        var pairs = values.SelectMany(
+            (value, i) => targets.Select((target, j) => (i, j, Gap: (value - target).Magnitude)));
+        foreach (var (i, j, _) in pairs.OrderBy(pair => pair.Gap))
+        {
+            if (places[j] is null && !places.Contains(i)) places[j] = i;
+        }
+
+        return [.. places.SelectMany(i => new[] { values[i!.Value].Real, values[i.Value].Imaginary })];
+    }
+
     /// <summary>The digits of a stored answer that is not Covary's.</summary>
     private static double CountBetween(string[] theirs, string[] references) =>
         CountLowest(ReadNumbers(theirs), references);
@@ -251,6 +311,13 @@ public sealed partial class AccuracyChecks(string folder)
             if (digits != 20) throw new FormatException($"The answer {answer} should have 20 digits, and has {digits}");
         }
 
+        return answers;
+    }
+
+    /// <summary>An answer can be exactly 0, and then it is 0 without more digits.</summary>
+    private static string[] ExpectWholeOrZero(string[] answers)
+    {
+        ExpectWhole([.. answers.Where(answer => answer != "0")]);
         return answers;
     }
 

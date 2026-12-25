@@ -16,6 +16,12 @@ internal sealed record PlotLayout(double Width, double Height, PlotArea Area, Ti
     /// <summary>Any smaller and the data has less room than two lines of text.</summary>
     public const double SmallestSide = 24;
 
+    /// <summary>
+    /// Without axes no text needs room, so a figure can be as thin as a line, which is 2 pixels wide. Any thinner and
+    /// not even that can be seen.
+    /// </summary>
+    private const double ThinnestFigure = 2;
+
     private const double TickLabelHeight = 16;
     private const double SmallestTitleSize = 11;
     private const double LargestTitleSize = 16;
@@ -149,7 +155,13 @@ internal sealed record PlotLayout(double Width, double Height, PlotArea Area, Ti
             YScale = plot.YScale,
         };
 
-        return new PlotLayout(Math.Round(area.Width), Math.Round(area.Height), area, [], []);
+        var (roundedWidth, roundedHeight) = (Math.Round(area.Width), Math.Round(area.Height));
+        if (Math.Min(roundedWidth, roundedHeight) < ThinnestFigure)
+            throw new InvalidOperationException(
+                $"Without axes, x and y have equal scales, and {axes.X.Width} across and {axes.Y.Width} up leave " +
+                $"under {ThinnestFigure} pixels one way. Draw it larger, or set limits");
+
+        return new PlotLayout(roundedWidth, roundedHeight, area, [], []);
     }
 
     /// <summary>Finds the largest size where one unit is as long up the page as across it.</summary>

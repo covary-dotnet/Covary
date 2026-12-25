@@ -104,6 +104,7 @@ public sealed class LinearRegression
     public double RSquared { get; }
 
     /// <summary>Fits a line to the points $(x_i, y_i)$. It needs at least three, and $x$ has to vary.</summary>
+    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
     public static LinearRegression Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y)
     {
         CheckFinite(x, nameof(x));
