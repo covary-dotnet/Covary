@@ -1,0 +1,10 @@
+# NumAcc2: the certified values and the data of NIST, Standard Reference Database 140, from
+# https://www.itl.nist.gov/div898/strd/univ/data/NumAcc2.dat, read on 23 December 2026.
+# The last one before the data is what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0).
+
+about: 1,001 values such as 1.2, made to test software
+mean: 1.2
+standard deviation: 0.1
+autocorrelation: -0.999
+standard deviation of the doubles: 0.099999999999999977796
+data: 1.2 500 x (1.1 1.3)

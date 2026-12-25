@@ -66,8 +66,10 @@ public static partial class HypothesisTest
         var distances = new double[groups.Length][];
         for (var i = 0; i < groups.Length; i++)
         {
-            var median = groups[i].Median();
-            distances[i] = [.. groups[i].Select(value => Math.Abs(value - median))];
+            // halfway between two large values rounds, so the distances from it have a median of their own
+            var fromMedian = DistancesFrom(groups[i].Median(), groups[i]);
+            var rest = fromMedian.Median();
+            distances[i] = [.. fromMedian.Select(distance => Math.Abs(distance - rest))];
         }
 
         // the distances have the rounding error of the values, so compare with the values

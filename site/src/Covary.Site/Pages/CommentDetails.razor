@@ -1,3 +1,5 @@
+@using System.Net
+@using System.Text.RegularExpressions
 @* What an XML comment says below its summary. *@
 @if (IsProse)
 {
@@ -22,6 +24,10 @@ else if (HasFacts || HasNotes)
 
     [Parameter, EditorRequired]
     public required LibraryComment Comment { get; set; }
+
+    /// <summary>What the comment is about, such as Integral.Between, to find its example in F#.</summary>
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
 
     /// <summary>Whether what goes in and out is beside the remarks, where there is room.</summary>
     [Parameter]
@@ -57,7 +63,17 @@ else if (HasFacts || HasNotes)
         }
         @if (Comment.Example != "")
         {
-            <div class="[&>pre]:my-2.5">@((MarkupString)Setup.WriteMaths(Comment.Example))</div>
+            foreach (var (i, part) in Regex.Split(Comment.Example, "<pre><code>(.*?)</code></pre>", RegexOptions.Singleline).Index())
+            {
+                if (i % 2 == 1)
+                {
+                    <div class="my-4"><CodeBlock CSharp="@WebUtility.HtmlDecode(part)" FSharp="@FSharpExamples.Find(Name)" /></div>
+                }
+                else if (part.Trim() != "")
+                {
+                    <div>@((MarkupString)Setup.WriteMaths(part))</div>
+                }
+            }
         }
     </text>;
 }

@@ -4,6 +4,10 @@
     <ProjectReference Include="../../src/Covary.Numerics/Covary.Numerics.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="FSharp.Core" Version="10.1.301" /> <!-- for its option types, see MissingValuesTests -->
+  </ItemGroup>
+
   <!-- The certified regressions of NIST, which NistRegression reads. -->
   <ItemGroup>
     <EmbeddedResource Include="Regression/Nist/*.dat" LogicalName="Nist.%(Filename).dat" />

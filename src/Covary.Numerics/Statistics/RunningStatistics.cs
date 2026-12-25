@@ -9,6 +9,10 @@ namespace Covary.Numerics.Statistics;
 /// <remarks>
 /// For values in an array, use <see cref="SampleStatistics"/>. Do not add to one object from several threads. Give each
 /// thread its own, and add them together at the end.
+/// <para>
+/// A long above $2^{53}$, such as <c>DateTime.Ticks</c>, is rounded when it becomes a double. Subtract the first
+/// one from each before you add them.
+/// </para>
 /// </remarks>
 public sealed class RunningStatistics
 {

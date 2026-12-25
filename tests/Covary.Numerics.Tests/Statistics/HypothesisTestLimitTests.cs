@@ -54,14 +54,31 @@ public class HypothesisTestLimitTests
         // 1.5 + more below. If that is a tie, 2 of the 3 splits are as far apart, and otherwise only 1 is
         foreach (var unit in new[] { 1e-6, 1, 1e6 })
         {
-            foreach (var (more, share) in new[] { (0.5e-14, 2 / 3.0), (2e-14, 1 / 3.0), (0.01, 1 / 3.0) })
+            // these are decimals if 2 * more is at most 1e-12, and sevenths are never decimals
+            foreach (var (more, share) in new[] { (0.4e-12, 2 / 3.0), (0.6e-12, 1 / 3.0), (0.01, 1 / 3.0) })
             {
-                var result = HypothesisTest.Permutation(
-                    [unit * (1 + 2 * more)], [-unit, 0], new Random(1), shuffles: 999);
-
-                // 5 standard errors of 999 shuffles are 0.075
-                Assert.InRange(result.PValue, share - 0.075, share + 0.075);
+                AssertShare(share, unit * (1 + 2 * more), -unit);
             }
+
+            foreach (var (more, share) in new[] { (0.5e-14, 2 / 3.0), (2e-14, 1 / 3.0) })
+            {
+                AssertShare(share, unit / 7 * (1 + 2 * more), -unit / 7);
+            }
+        }
+
+        // 1e-13 of the value away from decimals of 9 digits, and of 10
+        AssertShare(2 / 3.0, 99_999_999.9 * (1 + 1e-13), -99_999_999.9);
+        AssertShare(1 / 3.0, 999_999_999.9 * (1 + 1e-13), -999_999_999.9);
+
+        static void AssertShare(double share, double high, double low)
+        {
+            var result = HypothesisTest.Permutation([high], [low, 0], new Random(1), shuffles: 999);
+
+            // 5 standard errors of 999 shuffles are 0.075
+            Assert.InRange(result.PValue, share - 0.075, share + 0.075);
+
+            // the statistic is that of the values as they were given
+            Assert.Equal(high - low / 2, result.Statistic, 1e-15 * high);
         }
     }
 
@@ -87,14 +104,14 @@ public class HypothesisTestLimitTests
     [Fact]
     public void FisherExact_WhenAnotherTableIsAlmostAsLikely_LeavesItOut()
     {
-        // in each, another table with the same totals is more likely by only 1.6e-7, 3.6e-7 or 1e-6 of itself
-        // the p-values are from fractions in Python, and with that table they would be 0.0055, 0.151 and 8.2e-14
-        // of [20, 38; 40, 106] it is 8.4e-8, and there FisherExact counts it: a fault, so that table is not here
+        // in each, another table with the same totals is more likely by only 1.6e-7, 3.6e-7, 1e-6 or 8.4e-8 of itself
+        // the p-values are from fractions in Python, and with that table they would be 0.0055, 0.151, 8.2e-14 and 0.39
         (Matrix<int> Table, double PValue)[] tables =
         [
             (new(2, 2) { [0, 0] = 16, [0, 1] = 6, [1, 0] = 88, [1, 1] = 134 }, 0.0032893156524551287),
             (new(2, 2) { [0, 0] = 14, [0, 1] = 47, [1, 0] = 63, [1, 1] = 123 }, 0.11507660192758208),
-            (new(2, 2) { [0, 0] = 2, [0, 1] = 65, [1, 0] = 67, [1, 1] = 59 }, 4.3257141744670836e-14)
+            (new(2, 2) { [0, 0] = 2, [0, 1] = 65, [1, 0] = 67, [1, 1] = 59 }, 4.3257141744670836e-14),
+            (new(2, 2) { [0, 0] = 20, [0, 1] = 38, [1, 0] = 40, [1, 1] = 106 }, 0.31361807548372905)
         ];
 
         foreach (var (table, pValue) in tables)

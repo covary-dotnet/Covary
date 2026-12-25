@@ -1,70 +1,67 @@
-@* How closely the answers of Covary agree with other sources. The numbers are at the end of this file. *@
-<PageFrame Address="@Address" Title="Accuracy" Section="@LibraryPage.Address"
+@* How closely the answers of Covary agree with other sources. AccuracyChecks measures the numbers in each build. *@
+<PageFrame Address="@Address" Title="Accuracy" Section="@LibraryPage.Address" HasText="true"
            Description="How many digits of Covary's answers agree with certified values and with other software.">
     <NavyTop>
-        <div class="space-y-4.5">
+        <div class="max-w-reading space-y-4.5 md:col-span-2">
             <Breadcrumb Steps="@([LibraryPage.Step])" />
             <h1>Accuracy</h1>
-            <p class="text-lead leading-body">
-                We compare the answers of Covary with answers from outside it, and count the digits that agree, up to the
-                16 that a double can show. At least half of the cases reach the typical number. The worst is the lowest
-                that we found.
-            </p>
+            <p class="text-lead leading-body">@AccuracyChecks.Introduction @Report.PythonWords</p>
             <p class="flex flex-wrap gap-x-7 gap-y-1">
                 <a href="#digits">What the digits mean</a>
                 <a href="#limits">What is weak, or not checked</a>
             </p>
         </div>
-        <dl class="border-b border-line text-base">
-            @foreach (var kind in Kinds)
-            {
-                var weakest = WeakestFirst(Checks.Where(check => check.Kind == kind)).First();
-                <div class="border-t border-line py-3">
-                    <dt class="text-quiet">@kind.Title: the weakest of @Checks.Count(check => check.Kind == kind) checks</dt>
-                    <dd>@weakest.Area: @(char.ToLowerInvariant(weakest.What[0]) + weakest.What[1..])</dd>
-                    <dd class="flex items-baseline gap-x-4 pt-1"><span class="w-16 shrink-0 text-quiet">Typical</span> <AccuracyDigits Digits="weakest.Typical" /></dd>
-                    <dd class="flex items-baseline gap-x-4 pt-1"><span class="w-16 shrink-0 text-quiet">Worst</span> <AccuracyDigits Digits="weakest.Worst" /></dd>
-                    @if (weakest.Limit is { } limit)
-                    {
-                        <dd class="text-small text-quiet">
-                            Exact arithmetic on the same doubles reaches @(limit > weakest.Worst ? AccuracyDigits.Format(limit) : "no more") in the worst case
-                        </dd>
-                    }
-                </div>
-            }
-        </dl>
     </NavyTop>
     <div class="edge space-y-11 pt-gutter pb-16" id="main:text">
         <section class="space-y-7">
             <div class="space-y-2">
                 <h2>Results</h2>
-                <p class="max-w-reading">
-                    The weakest result of each area comes first. Measured on
-                    <time datetime="2026-12-23">23 December 2026</time>, with a Mac with Apple silicon, .NET 10 and commit 1ad2e02d of Covary.
+                <p class="max-w-reading">@AccuracyChecks.PythonRule</p>
+                <p class="max-w-reading text-base text-quiet">
+                    Covary is measured again for each version of this page, here on
+                    <time datetime="@($"{Report.Date:yyyy-MM-dd}")">@($"{Report.Date:d MMMM yyyy}")</time>, with
+                    @Report.System, @Report.Runtime and commit
+                    @if (Report.Version.IsPushed)
+                    {
+                        <a href="https://github.com/covary-dotnet/Covary/commit/@Report.Version.Commit">@Report.Version.ShortCommit</a>
+                    }
+                    else
+                    {
+                        @Report.Version.ShortCommit
+                    }
+                    of Covary@(Report.Version.Remark). @AccuracyChecks.Computers
                 </p>
+                <p class="text-base"><a href="@($"{Address}index.md")">See the Python calls, and the worst case of each library</a></p>
             </div>
             @foreach (var area in Areas.Where(area => Checks.Any(check => check.Area == area.Name)))
             {
                 <section class="space-y-3">
                     <h3><PlainLink Address="@area.Address">@area.Name</PlainLink></h3>
                     <ul class="border-b border-line text-base">
-                        @foreach (var check in WeakestFirst(Checks.Where(check => check.Area == area.Name)))
+                        @foreach (var check in Checks.Where(check => check.Area == area.Name).OrderBy(check => check.Worst.Digits))
                         {
-                            <li class="grid grid-cols-1 gap-x-gutter gap-y-2 border-t border-line py-3.5 md:grid-cols-[minmax(0,42rem)_minmax(20rem,1fr)]">
+                            <li class="grid grid-cols-1 gap-x-gutter gap-y-3 border-t border-line py-5 md:grid-cols-[minmax(0,1fr)_38rem]">
                                 <div>
                                     <p class="font-semibold">@check.What</p>
-                                    <p class="text-quiet">@check.Kind.Title: <a href="@check.Url">@check.From</a></p>
+                                    <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
+                                    <p class="pt-2">
+                                        @check.Cases.Count.ToString("N0") cases. @check.Note
+                                        @* Razor drops the space before an if, so each sentence brings its own *@
+                                        @if (check.Worst.Digits == AgreeingDigits.Most)
+                                        {
+                                            @($" Every case has all {AgreeingDigits.Most} digits.")
+                                        }
+                                        else if (check.Worst.Answer is { } answer)
+                                        {
+                                            @(" The lowest is for ")<code>@check.Worst.Name</code>@($", where the answer is about {answer}.")
+                                        }
+                                        else
+                                        {
+                                            @($" The lowest is for {check.Worst.Name}.")
+                                        }
+                                    </p>
                                 </div>
-                                <div class="@(check.Note is null ? null : "md:row-span-2")">
-                                    <AccuracyDigits Digits="check.Worst" />
-                                    <p class="text-small text-quiet">in the worst of @check.Cases.ToString("N0") cases@(LimitOf(check))</p>
-                                    <p class="text-small text-quiet">@AccuracyDigits.Format(check.Typical) digits in a typical case</p>
-                                </div>
-                                @* after the number that it explains, also on a phone *@
-                                @if (check.Note is not null)
-                                {
-                                    <p>@check.Note</p>
-                                }
+                                <AccuracyTable Check="check" />
                             </li>
                         }
                     </ul>
@@ -74,157 +71,42 @@
         <div class="grid grid-cols-1 gap-x-gutter gap-y-11 md:grid-cols-2">
             <section class="space-y-4.5" id="digits">
                 <h2>What the digits mean</h2>
+                <p>@AccuracyChecks.Meaning</p>
                 <p>
-                    Divide the difference between two answers by the reference. One part in 100 is 2 digits, one part in
-                    1,000 is 3 digits, and so on.
+                    22/7 = 3.1428... is close to &pi; = 3.1415... They differ by one part in 2,484, and that is about 3.4
+                    digits. The formula is <code>-log10(|ours - reference| / |reference|)</code>.
                 </p>
                 <p>
-                    As an example, 22/7 = 3.1428... is close to &pi; = 3.1415... Both start with 3.14, and they differ by
-                    one part in 2,484. That is about 3.4 digits.
-                </p>
-                <p class="text-base text-quiet">
-                    The formula is <code>-log10(|ours - reference| / |reference|)</code>. We stop at 16.
+                    A <code>double</code> keeps about 16 digits, and most steps of a calculation round a little. Fewer
+                    digits agree where the answer is close to 0, or where the data differs only in its last digits.
                 </p>
             </section>
-            <section class="space-y-4.5">
-                <h2>Why it is not always 16</h2>
-                <p>
-                    A <code>double</code> keeps about 16 digits, so nearly every step of a calculation rounds a little.
-                    Most of that stays small. It grows when we subtract two numbers that are almost the same:
-                </p>
-                <div class="space-y-1.5">
-                    <pre><code>1000000.1 - 1000000</code></pre>
-                    <pre><samp>@(1000000.1 - 1000000)</samp></pre>
-                </div>
-                <p>
-                    The answer should be 0.1, and only 9.6 digits agree. The computer had to round 1000000.1 near its 16th
-                    digit. The subtraction then removed the seven digits in front, and the rounding moved up.
-                </p>
-                <p>
-                    Some data is made to test this. In the hardest sets that NIST has for analysis of variance, every value
-                    starts with the same 13 digits.
-                </p>
+            <section class="space-y-4.5" id="limits">
+                <h2>What is weak, or not checked</h2>
+                <ul class="list-disc space-y-3 pl-6">
+                    <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
+                    <li>@AccuracyChecks.OwnFormulas</li>
+                    <li>@AccuracyChecks.WithoutDigits</li>
+                    @if (Unmeasured.Any())
+                    {
+                        <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
+                    }
+                </ul>
             </section>
         </div>
-        <section class="space-y-4.5">
-            <h2>Three kinds of source</h2>
-            <dl class="border-b border-line text-base">
-                @foreach (var kind in Kinds)
-                {
-                    <div class="grid grid-cols-1 gap-x-gutter border-t border-line py-3 md:grid-cols-[14rem_minmax(0,1fr)]">
-                        <dt class="font-semibold">@kind.Title</dt>
-                        <dd class="max-w-reading">@kind.Meaning</dd>
-                    </div>
-                }
-            </dl>
-        </section>
-        <section class="space-y-4.5" id="limits">
-            <h2>What is weak, or not checked</h2>
-            <ul class="list-disc gap-x-gutter pl-6 md:columns-2 [&>li]:mb-3 [&>li]:break-inside-avoid">
-                @foreach (var check in WeakestFirst(Checks.Where(check => check.Limit > check.Worst)))
-                {
-                    <li>
-                        <strong class="font-semibold">Covary loses digits here:</strong> @check.What, against
-                        @check.From. @AccuracyDigits.Format(check.Worst) digits agree@(LimitOf(check)).
-                    </li>
-                }
-                @if (Unmeasured.Any())
-                {
-                    <li>These parts of the library have no result here yet: @string.Join(", ", Unmeasured).</li>
-                }
-                <li>An answer close to 0 often has fewer digits, such as a polynomial or the integral Ei where it crosses 0.</li>
-                <li>The worst is only the worst of the cases that we tried. Other data can do worse.</li>
-                <li>
-                    A <code>float</code> keeps about 7 digits, so with <code>float</code> fewer digits can agree than you
-                    see here.
-                </li>
-                <li>Processors and systems round some steps differently, so the last digits can change.</li>
-                <li>
-                    The tests of Covary also compare other answers with NIST, mpmath and SciPy. Nobody has counted the
-                    digits of those for this page, so they are not in the results.
-                </li>
-            </ul>
-        </section>
     </div>
 </PageFrame>
 
 @code {
     public const string Address = "/library/accuracy/";
 
-    /// <summary>A build without drafts leaves out the page and the link to it.</summary>
-    public static readonly bool IsDraft = true;
-
-    private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
-    private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
-    private const string Arb = "https://flintlib.org";
-
-    private static readonly Source Certified = new(
-        "Certified values",
-        "NIST, the standards institute of the United States, publishes data together with the right answers, so that " +
-        "people can test their software. This is the strongest evidence here.");
-
-    private static readonly Source ManyDigits = new(
-        "Many digits",
-        "The same calculation with 40 digits or more, in mpmath or Arb. Their rounding is far too small to matter here. " +
-        "For distributions and Gaussian processes we wrote that calculation ourselves, so it shows that we round well, " +
-        "and less about whether the formula is right.");
-
-    private static readonly Source OtherLibrary = new(
-        "Another library",
-        "Such as GPyTorch. It has rounding errors too. If few digits agree, one of the two is less accurate, and the " +
-        "number does not say which.");
-
-    /// <summary>From the one that proves most to the one that proves least.</summary>
-    private static readonly Source[] Kinds = [Certified, ManyDigits, OtherLibrary];
-
-    // digits have two decimals, rounded down
-    public static readonly AccuracyCheck[] Checks =
-    [
-        new("Statistics", "Mean", Certified, "NIST", Samples, Cases: 9, Typical: 16, Worst: 15.22m),
-        new("Statistics", "Standard deviation", Certified, "NIST", Samples, Cases: 9, Typical: 15.01m, Worst: 8.25m, Limit: 8.25m,
-            Note: "The lowest is for values such as 10000000.2 that differ only in the last digit. A double cannot hold them more closely."),
-        new("Statistics", "One-way analysis of variance, F", Certified, "NIST", Tables, Cases: 11, Typical: 10.2m, Worst: 4.17m, Limit: 4.17m,
-            Note: "The lowest is for values such as 1000000000000.4 that differ only after the decimal point. A double cannot hold them " +
-                  "more closely. SciPy 1.18.1 reaches 4.1 digits there too."),
-        new("Signals", "Autocorrelation, of each value with the next", Certified, "NIST", Samples, Cases: 9, Typical: 15, Worst: 13.43m),
-        new("Special functions", "Log of the gamma function, and its first two derivatives", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 4000, Typical: 15.99m, Worst: 12.4m,
-            Note: "x up to 1,000,000, from 0.001 for the log and from 0.01 for the others. A quarter of the cases are close to 1 or 2, where the " +
-                  "log is close to 0. The lowest is there."),
-        new("Special functions", "Incomplete gamma and beta functions", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 2859, Typical: 15.27m, Worst: 12.45m,
-            Note: "Shapes from 0.1 to 100,000 for gamma, and to 10,000 for beta. The lowest is for an answer near 5e-264. 141 cases with an answer " +
-                  "below 1e-300 are left out."),
-        new("Special functions", "Error functions, erf and erfc", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 2000, Typical: 16, Worst: 14.36m,
-            Note: "x up to 5 for erf, and from -3 to 26 for erfc."),
-        new("Special functions", "Bessel functions J, Y, I and K, and the logs of I and K", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 6000, Typical: 15.66m, Worst: 10.76m,
-            Note: "Orders 0 to 20, and x up to 1,000 for J and Y, 500 for I and K, and 10,000 for the logs. The lowest is the log of I(0, x) for x " +
-                  "close to 0, where I is close to 1. I itself has 13 digits or more."),
-        new("Special functions", "Elliptic integrals, complete and up to an angle", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 4000, Typical: 15.84m, Worst: 13.98m,
-            Note: "m from 0 to 1, and angles up to pi / 2. Just beyond that angle, E can have 13.4 digits."),
-        new("Special functions", "Exponential, logarithmic, sine and cosine integrals", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 5000, Typical: 16, Worst: 12.94m,
-            Note: "x up to 500 for E1 and Ei, 1,000 for sine and cosine, and 1,000,000,000 for the logarithmic one. The lowest is Ei near 0.3725, " +
-                  "where it crosses 0."),
-        new("Special functions", "Legendre, Chebyshev, Hermite and Laguerre polynomials", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 4000, Typical: 15.38m, Worst: 10.73m,
-            Note: "Degrees up to 100 for Legendre and Chebyshev, and to 60 for the others. The lowest is a Laguerre polynomial of degree 47 where it " +
-                  "crosses 0, because large terms cancel there."),
-        new("Distributions", "Normal: probabilities and quantiles", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 2000, Typical: 16, Worst: 14.54m,
-            Note: "From 37 standard deviations below the mean to 8 above it."),
-        new("Distributions", "Student t, chi-squared, F, gamma and beta: probabilities or quantiles", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 6000, Typical: 15.37m, Worst: 12.73m,
-            Note: "Up to 1,000 degrees of freedom for t and chi-squared, 50 and 2,000 for F, and shapes up to 10,000 for gamma and 1,000 for beta."),
-        new("Distributions", "Counts: binomial, Poisson and hypergeometric", ManyDigits, "Arb, in FLINT 3.6.0", Arb, Cases: 5000, Typical: 14.97m, Worst: 12.68m,
-            Note: "Up to 100,000 flips, a Poisson mean of 10,000, and a population of 1,000,000."),
-        new("Gaussian processes", "Predicted mean", ManyDigits, "mpmath, 50 digits", "https://mpmath.org", Cases: 56, Typical: 13.96m, Worst: 8.28m,
-            Note: "The lowest is for a straight-line model of 60 readings with very little noise, where rounding grows most."),
-        new("Gaussian processes", "Predicted variance", ManyDigits, "mpmath, 50 digits", "https://mpmath.org", Cases: 56, Typical: 13.66m, Worst: 8.72m),
-        new("Gaussian processes", "Log marginal likelihood", ManyDigits, "mpmath, 50 digits", "https://mpmath.org", Cases: 56, Typical: 15.14m, Worst: 10.57m),
-        new("Gaussian processes", "Predicted mean", OtherLibrary, "GPyTorch 1.15.2", "https://gpytorch.ai", Cases: 56, Typical: 13.43m, Worst: 8.07m,
-            Note: "On its own worst cases, GPyTorch agrees with mpmath to between 8.2 and 8.5 digits. So part of the difference in the three " +
-                  "checks against GPyTorch can be its own."),
-        new("Gaussian processes", "Predicted variance", OtherLibrary, "GPyTorch 1.15.2", "https://gpytorch.ai", Cases: 56, Typical: 12.91m, Worst: 8.44m),
-        new("Gaussian processes", "Log marginal likelihood", OtherLibrary, "GPyTorch 1.15.2", "https://gpytorch.ai", Cases: 56, Typical: 14.38m, Worst: 8.25m),
-    ];
-
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
+
+    [Parameter, EditorRequired]
+    public required AccuracyReport Report { get; set; }
+
+    private IReadOnlyList<AccuracyCheck> Checks => Report.Checks;
 
     /// <summary>What a check can be about: an area of the package with the maths, or another whole package.</summary>
     public static IEnumerable<(string Name, string Address)> ReadAreas(IReadOnlyList<LibraryPackage> library) =>
@@ -235,23 +117,12 @@
 
     private IEnumerable<(string Name, string Address)> Areas => ReadAreas(Library);
 
-    private IEnumerable<string> Unmeasured => Areas.Select(area => area.Name).Except(Checks.Select(check => check.Area));
+    /// <summary>The areas that WithoutDigits is about, and those that only draw or hold data.</summary>
+    public static readonly IReadOnlyList<string> NothingToMeasure =
+        ["Arithmetic", "Sampling", "Bayesian optimisation", "Plots", "Data"];
 
-    private static IEnumerable<AccuracyCheck> WeakestFirst(IEnumerable<AccuracyCheck> checks) => checks.OrderBy(check => check.Worst);
-
-    private static string LimitOf(AccuracyCheck check) => check.Limit switch
-    {
-        null => "",
-        { } limit when limit > check.Worst => $", where exact arithmetic on the same doubles reaches {AccuracyDigits.Format(limit)}",
-        _ => ". Exact arithmetic on the same doubles reaches no more",
-    };
-
-    /// <summary>A kind of source, and what an agreement with it proves.</summary>
-    public sealed record Source(string Title, string Meaning);
-
-    /// <summary>How many digits agree: -log10(|ours - reference| / |reference|), at most 16.</summary>
-    /// <param name="Typical">At least half of the cases reach it.</param>
-    /// <param name="Limit">What exact arithmetic reaches on the worst case, once the data is rounded to doubles.</param>
-    public sealed record AccuracyCheck(
-        string Area, string What, Source Kind, string From, string Url, int Cases, decimal Typical, decimal Worst, decimal? Limit = null, string? Note = null);
+    private IEnumerable<string> Unmeasured => Areas
+        .Select(area => area.Name)
+        .Except(NothingToMeasure)
+        .Except(Checks.Select(check => check.Area));
 }

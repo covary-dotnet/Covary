@@ -1,0 +1,67 @@
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+
+namespace Covary.Site;
+
+/// <summary>The checks of the accuracy page, and what they were measured with.</summary>
+/// <param name="System">Such as Ubuntu 24.04.3 LTS (X64).</param>
+/// <param name="Runtime">Such as .NET 10.0.9.</param>
+public sealed record AccuracyReport(
+    IReadOnlyList<AccuracyCheck> Checks, DateOnly Date, string System, string Runtime, SourceVersion Version)
+{
+    /// <summary>
+    /// How Covary compares with the best Python libraries, if that is so for every check with a library. The digits of
+    /// a library are stored with two decimals, rounded down, so it can have 0.01 more.
+    /// </summary>
+    public string? PythonWords =>
+        Checks.All(check => check.Python.All(library => library.Typical + 0.01 - check.Typical <= 1))
+            ? "In a typical case, Covary is within one digit of the best Python library in every table below."
+            : null;
+
+    /// <summary>Asks Covary everything. It takes a second or two.</summary>
+    /// <exception cref="AccuracyException">Covary has no answer, a file is damaged, or git does not run.</exception>
+    public static AccuracyReport Measure() => new(
+        new AccuracyChecks(Path.Combine(AppContext.BaseDirectory, "accuracy")).Measure(),
+        DateOnly.FromDateTime(DateTime.UtcNow),
+        $"{RuntimeInformation.OSDescription} ({RuntimeInformation.ProcessArchitecture})",
+        RuntimeInformation.FrameworkDescription,
+        SourceVersion.Read());
+}
+
+/// <summary>Why there are no numbers for the accuracy page. The message names the problem or the file.</summary>
+public sealed class AccuracyException(string message, Exception? inner = null) : Exception(message, inner);
+
+/// <summary>Which source of Covary this program was built from.</summary>
+/// <param name="Commit">All 40 characters.</param>
+/// <param name="IsPushed">Whether GitHub has the commit, as far as this copy of the repository knows.</param>
+/// <param name="HasChanges">Whether src or site has changes that are not in the commit.</param>
+public sealed record SourceVersion(string Commit, bool IsPushed, bool HasChanges)
+{
+    public string ShortCommit => Commit[..8];
+
+    /// <summary>What to add after the commit, or nothing for the site that is published.</summary>
+    public string Remark => (IsPushed, HasChanges) switch
+    {
+        (true, false) => "",
+        (true, true) => ", with changes that are not committed",
+        (false, false) => ", which is not on GitHub",
+        (false, true) => ", which is not on GitHub, and with changes that are not committed",
+    };
+
+    public static SourceVersion Read() => new(
+        RunGit("rev-parse", "HEAD"),
+        // GitHub Actions keeps the commit of a pull request under pull
+        RunGit("for-each-ref", "--contains=HEAD", "refs/remotes/origin", "refs/remotes/pull") != "",
+        RunGit("status", "--porcelain", "--", ":/src", ":/site") != "");
+
+    private static string RunGit(params string[] arguments)
+    {
+        using var git = Process.Start(new ProcessStartInfo("git", arguments) { RedirectStandardOutput = true })!;
+        var output = git.StandardOutput.ReadToEnd().Trim();
+        git.WaitForExit();
+
+        return git.ExitCode == 0
+            ? output
+            : throw new AccuracyException($"The accuracy page names a commit, and git {arguments[0]} failed");
+    }
+}

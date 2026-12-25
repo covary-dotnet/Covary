@@ -1,3 +1,4 @@
+using System.Numerics;
 using Covary.Numerics.Distributions;
 using Covary.Numerics.Statistics;
 using static Covary.Numerics.Tests.Distributions.SamplingAssertions;
@@ -408,8 +409,197 @@ public class HypothesisTestMeanTests
     {
         // 0.1 + 0.2 is 0.30000000000000004
         var result = HypothesisTest.Permutation([0.1 + 0.2, 0.3], [0.3, 0.3, 0.3], new Random(1), shuffles: 99);
+        var zeros = HypothesisTest.Permutation([0, 0], [0, 0, 0], new Random(1), shuffles: 99);
 
         Assert.Equal(1, result.PValue);
+        Assert.Equal(1, zeros.PValue);
+        Assert.Equal(0, zeros.Statistic);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1, 1e10)]
+    [InlineData(1, 1.79e15)] // microseconds since 1970
+    [InlineData(1, 9007199254740492)] // up to 2^53
+    [InlineData(10, 0)]
+    [InlineData(10, 1e10)]
+    [InlineData(1e6, 0)]
+    [InlineData(1e3, 1.79e9)] // seconds since 1970, in milliseconds
+    [InlineData(1e-6, 0)]
+    [InlineData(1e-30, 0)] // above 2^53 whole numbers round too
+    public void Permutation_WhenTheUnitsOrTheStartChange_GivesTheShareOfAllSplits(double stepsPerUnit, double start)
+    {
+        // two groups far apart, steps of 1 with many ties, and a value far from the rest
+        double[][] samples = [[5, 10, 15, 20, 30, 40, 45, 65], [3, 1, 4, 0, 1, 7, 2, 3], [2, 14, 5, 8, 500, 11, 3, 9]];
+        const int Shuffles = 4_999;
+
+        foreach (var steps in samples)
+        {
+            double[] values = [.. steps.Select(step => start + step / stepsPerUnit)];
+            for (var split = 2; split <= 4; split++)
+            {
+                var share = ShareOfSplitsAsFarApart(steps, split);
+                var result = HypothesisTest.Permutation(values[..split], values[split..], new Random(1), Shuffles);
+
+                AssertMean(share, result.PValue, share * (1 - share), Shuffles);
+            }
+        }
+    }
+
+    // every split, in whole numbers: the difference of the means times both counts is n * sum1 - n1 * total
+    private static double ShareOfSplitsAsFarApart(double[] steps, int split)
+    {
+        var distances = Enumerable.Range(0, 1 << steps.Length)
+            .Where(chosen => BitOperations.PopCount((uint)chosen) == split)
+            .Select(chosen => steps.Where((_, i) => (chosen >> i & 1) == 1).Sum())
+            .Select(sum => Math.Abs(steps.Length * sum - split * steps.Sum()))
+            .ToArray();
+
+        // the first split has the lowest bits, and so the first values
+        return distances.Count(distance => distance >= distances[0]) / (double)distances.Length;
+    }
+
+    [Fact]
+    public void Permutation_WhenOneWholeNumberIsHuge_StillComparesTheOthers()
+    {
+        // with 1e15 on either side, the other places decide. 1e15 with the largest three of 1 to 7 is the furthest
+        // apart, so 2 of the 70 splits count, and with the smallest three all of them do
+        double[] rest = [1, 2, 3, 4];
+
+        var furthest = HypothesisTest.Permutation([1e15, 5, 6, 7], rest, new Random(1), shuffles: 4_999);
+        var closest = HypothesisTest.Permutation([1e15, 1, 2, 3], [4, 5, 6, 7], new Random(1), shuffles: 99);
+
+        AssertMean(2 / 70.0, furthest.PValue, 2 / 70.0, 4_999);
+        Assert.Equal(1, closest.PValue);
+        Assert.Equal((1e15 + 18 - 10) / 4, furthest.Statistic);
+    }
+
+    [Fact]
+    public void Permutation_WhenValuesAreNotWhole_CountsAsEqualOnlyWithinTheLimit()
+    {
+        // of -1, 0 and 1 + 2 * more, plus 1e10, 2 of the 3 splits are as far apart if more is no more than rounding,
+        // and otherwise 1. The limit is 1e-14 * 1e10 = 1e-4
+        foreach (var (more, share) in new[] { (0.5e-4, 2 / 3.0), (2e-4, 1 / 3.0) })
+        {
+            var result = HypothesisTest.Permutation(
+                [1e10 + 1 + 2 * more], [1e10 - 1, 1e10], new Random(1), shuffles: 999);
+
+            AssertMean(share, result.PValue, 2 / 9.0, 999);
+        }
+    }
+
+    [Fact]
+    public void Permutation_WhenValuesAreChangesInLargerNumbers_CountsTiesInSpiteOfTheirRounding()
+    {
+        // each reading rises by 2.2, but 62.2 - 60 is 2.200000000000003 and 66.6 - 64.4 is 2.1999999999999886
+        double[] first = [62.2 - 60, 63.7 - 61.5, 65.2 - 63, 67.2 - 65];
+        double[] second = [66.6 - 64.4, 69.1 - 66.9, 71.1 - 68.9, 72.6 - 70.4];
+        Assert.True(first.Min() > second.Max());
+
+        Assert.Equal(1, HypothesisTest.Permutation(first, second, new Random(1), shuffles: 99).PValue);
+
+        // 2.4 2.3 2.3 against 2.1 2.2 2.3: with n * sum1 - n1 * total, 6 * 7.0 - 3 * 13.6 = 1.2, and 6 of the 20 splits
+        // are as far apart, those with a sum of 7.0 or 6.6
+        var result = HypothesisTest.Permutation(
+            [62.4 - 60, 63.8 - 61.5, 65.3 - 63], [66.5 - 64.4, 69.1 - 66.9, 71.2 - 68.9], new Random(1), 4_999);
+
+        AssertMean(6 / 20.0, result.PValue, 6 / 20.0 * 14 / 20.0, 4_999);
+    }
+
+    [Fact]
+    public void Permutation_WhenChangesAreSmallBesideTheReadings_CountsTheTiesOfTheirDecimals()
+    {
+        // 0 0.2 0.1 against 0.2 0.2 0.4 0.2. The first group has the lowest sum that 3 of the 7 can have, 0.3. The 0,
+        // the 0.1 and any of the four 0.2s give it, so 4 of the 35 splits are as far apart
+        double[] first = [77.7 - 77.7, 75.1 - 74.9, 68.7 - 68.6];
+        double[] second = [74.9 - 74.7, 60.5 - 60.3, 65.9 - 65.5, 72.8 - 72.6];
+        Assert.NotEqual(first[1], second[0]);
+
+        const int Shuffles = 9_999;
+        var result = HypothesisTest.Permutation(first, second, new Random(1), Shuffles);
+
+        AssertMean(4 / 35.0, result.PValue, 4 / 35.0 * 31 / 35.0, Shuffles);
+    }
+
+    [Theory]
+    [InlineData(37, 10, 1)]
+    [InlineData(75, 10, 1)]
+    [InlineData(75, 10, 1000)] // kg to g, which makes the rounding 1000 times as large too
+    [InlineData(75, 10, 1e-6)]
+    [InlineData(75, 10, 1e9)] // GHz to Hz, up to 700,000,000
+    [InlineData(75, 10, -1)]
+    [InlineData(300, 100, 1)]
+    [InlineData(1900, 10, 1)] // the largest change is about 1/4000 of the readings
+    public void Permutation_WhenValuesAreChanges_GivesTheShareOfAllSplits(int reading, int stepsPerUnit, double unit)
+    {
+        // each step is a change in the last decimal place of a reading, and is counted here as a whole number
+        double[][] samples = [[0, 2, 1, 2, 2, 4, 2, 5], [-3, 5, 0, 1, -1, 2, 6, -3], [7, 7, 7, 7, 7, 7, 7, 7]];
+        const int Shuffles = 1_999;
+
+        foreach (var steps in samples)
+        {
+            double[] values =
+            [
+                .. steps.Select((step, i) => (double)(reading * stepsPerUnit + 13 * i))
+                    .Zip(steps, (before, step) => (before + step) / stepsPerUnit - before / stepsPerUnit)
+                    .Select(change => change * unit)
+            ];
+            for (var split = 2; split <= 4; split++)
+            {
+                var share = ShareOfSplitsAsFarApart(steps, split);
+                var result = HypothesisTest.Permutation(values[..split], values[split..], new Random(1), Shuffles);
+
+                AssertMean(share, result.PValue, share * (1 - share), Shuffles);
+            }
+        }
+    }
+
+    [Fact]
+    public void Permutation_WhenOnlyTheLastValueIsNotADecimal_DoesNotRoundIt()
+    {
+        // one value against three: 0.3 is further from the mean of the others than 0.6, 0.6 or 1/3 would be
+        // 1/3 rounded to 0.3 would make all four as far apart
+        const int Shuffles = 4_999;
+        var result = HypothesisTest.Permutation([0.3], [0.6, 0.6, 1 / 3.0], new Random(1), Shuffles);
+
+        AssertMean(1 / 4.0, result.PValue, 1 / 4.0 * 3 / 4.0, Shuffles);
+    }
+
+    [Fact]
+    public void Permutation_WhenStepsAreTinyBesideTheValues_TellsThemApartOnlyAsWholeNumbers()
+    {
+        // 1 to 9 millionths above 10 million are within 1e-12 of it, so they all count as 10 million
+        double[] first = [1, 2, 3, 1, 2];
+        double[] second = [7, 8, 9, 6, 8];
+        static double[] Above(double[] steps) => [.. steps.Select(step => 1e7 + step * 1e-6)];
+
+        Assert.Equal(1, HypothesisTest.Permutation(Above(first), Above(second), new Random(1), shuffles: 99).PValue);
+
+        // as whole numbers, only this split and its mirror image of the 252 are as far apart
+        const int Shuffles = 4_999;
+        var result = HypothesisTest.Permutation(first, second, new Random(1), Shuffles);
+        AssertMean(2 / 252.0, result.PValue, 2 / 252.0, Shuffles);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-6)]
+    [InlineData(1e6)]
+    public void Permutation_WhenNoTwoSplitsAreAsFarApart_CountsOnlyThoseFurther(double unit)
+    {
+        // roots of primes have no ties, and neither does 1e-10 beside 1
+        double[] roots = [.. new[] { 2, 11, 3, 17, 5, 7, 13 }.Select(prime => Math.Sqrt(prime))];
+        double[][] samples = [roots, [1, 3e-10, 1e-10, 7e-10, 0]];
+        const int Shuffles = 4_999;
+
+        foreach (var sample in samples)
+        {
+            var share = ShareOfSplitsAsFarApart(sample, split: 2);
+            double[] values = [.. sample.Select(value => value * unit)];
+            var result = HypothesisTest.Permutation(values[..2], values[2..], new Random(1), Shuffles);
+
+            AssertMean(share, result.PValue, share * (1 - share), Shuffles);
+        }
     }
 
     [Fact]

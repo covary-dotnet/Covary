@@ -488,6 +488,50 @@ public class NonlinearRegressionTests
         Assert.Equal(Math.Sqrt(3.0 / 2), fit.ResidualStandardDeviation, 1e-15);
     }
 
+    // ----- after the last step ------
+
+    [Fact]
+    public void StandardErrors_WhenTheSearchStopsBesideTheAnswer_AreThoseOfTheAnswer()
+    {
+        // the worked example, from a start so close that |r| does not show the difference. The derivatives of p^2 * x
+        // are 2p * x, so those of the start are 3e-10 of themselves too large
+        var fit = NonlinearRegression.Fit([1, 2, 3], [3, 10, 11], (x, p) => p[0] * p[0] * x, [2 + 6e-10]);
+
+        Assert.Equal(2, fit.Parameters[0], 1e-14);
+        Assert.Equal(Math.Sqrt(3.0 / 14) / 4, fit.StandardErrorOfParameter(0), 1e-15);
+        Assert.Equal(Math.Sqrt(3.0 / 14) * 2, fit.StandardErrorAt(2), 1e-14);
+    }
+
+    [Fact]
+    public void Fit_WhenTheLastStepMakesTwoParametersTheSame_SaysSo()
+    {
+        // (p0 + p1) * x, with 2 the best sum. Above p1 = 1 + 5e-10, the point at 0 also shows p1 by itself, and asks
+        // for 1. The last step goes there, and then no point shows it. |r| does not show a change of 1e-9
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [0, 1, 2, 3],
+            [0, 3, 5, 5],
+            (x, p) => x == 0 ? (p[1] > 1 + 5e-10 ? p[1] - 1 : 0) : (p[0] + p[1]) * x,
+            [1, 1 + 1e-9]));
+
+        Assert.StartsWith("Parameter 1 cannot be told apart from the others", error.Message);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    public void Fit_WhenTheDerivativeIsNotFiniteAfterTheLastStep_NamesThePoint(double derivative)
+    {
+        // the slope 2 is closest, and the last step goes there from 2 + 1e-9. Below 2 + 5e-10, the point at 3 still has
+        // a value, but its derivative is not a number
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [1, 2, 3],
+            [3, 5, 5],
+            (x, p) => x == 3 && p[0] < 2 + 5e-10 ? new Dual(p[0].Value * x, derivative) : p[0] * x,
+            [2 + 1e-9]));
+
+        Assert.StartsWith($"The derivative of the curve is {derivative} at point 2, for parameter 0", error.Message);
+    }
+
     // ----- when the points are far from the curve ------
 
     [Fact]
@@ -955,6 +999,167 @@ public class NonlinearRegressionTests
             Assert.Throws<CalculationException>(() => yIsInTheCurve
                 ? NonlinearRegression.Fit(x, new double[9], (x, p) => curve(x, p) - y(x), initial)
                 : NonlinearRegression.Fit(x, [.. x.Select(y)], curve, initial));
+    }
+
+    // 2 / (1 + exp(-rate * (x - middle))) + 100 is an S from 100 to 102
+    private static NonlinearRegression FitS(double rate, double middle, double[] start, double unit = 1)
+    {
+        double[] x = [.. Enumerable.Range(0, 10).Select(i => i * unit)];
+        double[] y = [.. x.Select(t => 2 / (1 + Math.Exp(-rate / unit * (t - middle * unit))) + 100)];
+
+        return NonlinearRegression.Fit(
+            x, y, (t, p) => S(t, p[0], p[1], p[2]) + 100, [start[0], start[1] / unit, start[2] * unit]);
+    }
+
+    private static Dual S(double x, Dual height, Dual rate, Dual middle) =>
+        height / (1 + Dual.Exp(-rate * (x - middle)));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-6)]
+    [InlineData(1e6)]
+    public void Fit_WhenAnSJumpsBetweenTwoPoints_ShowsAnotherOneThatFits(double unit)
+    {
+        // the jump is between 6 and 7. At 6 the S is 2 * exp(-58 * 0.7) = 5e-18 above 100, which is lost in the sum. At
+        // 7 it is 2 * exp(-58 * 0.3) = 6e-8 below 102, so only rate * (7 - middle) is settled
+        // rate 52.7 with a middle of 6.67 fits every point exactly. It used to be the answer, with standard errors of 0
+        var error = Assert.Throws<CalculationException>(() => FitS(58, 6.7, [2.1, 63.8, 6.6], unit));
+
+        Assert.StartsWith("The points do not settle parameter 1: [", error.Message);
+        Assert.EndsWith("or hold a parameter at a value that you know", error.Message);
+    }
+
+    [Theory]
+    [InlineData(10)]
+    [InlineData(20)]
+    [InlineData(30)]
+    [InlineData(40)]
+    public void Fit_WhenPointsOnBothSidesShowTheJump_FindsHowSteepItIs(double rate)
+    {
+        // with the middle at 6.5, the S is 2 * exp(-rate / 2) from its ends at both 6 and 7. That is 4e-9 for 40, and
+        // the numbers near 100 are 1.4e-14 apart
+        foreach (var unit in new[] { 1e-6, 1, 1e6 })
+        {
+            foreach (var start in new[] { 0.9, 1.1 })
+            {
+                var p = FitS(rate, 6.5, [2.1, rate * start, 6.4], unit).Parameters;
+                AssertClose([2, rate, 6.5], [p[0], p[1] * unit, p[2] / unit], 1e-4);
+            }
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenTwoJumpsAreUnsettled_Throws()
+    {
+        // one S jumps between 2 and 3, and one between 6 and 7. Each leaves its own rate and middle open
+        double[] start = [58, 2.7, 58, 6.7];
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        Func<double, Vector<Dual>, Dual> curve = (t, p) => S(t, 2, p[0], p[1]) + S(t, 2, p[2], p[3]) + 100;
+        double[] y = [.. x.Select(t => curve(t, Vector<Dual>.Create(4, j => start[j])).Value)];
+
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(x, y, curve, start));
+
+        Assert.StartsWith("The points do not settle parameter 0", error.Message);
+    }
+
+    [Theory]
+    [InlineData(double.NaN)]
+    [InlineData(double.PositiveInfinity)]
+    [InlineData(0)] // throws
+    [InlineData(1)] // has the value, but no derivative
+    public void Fit_WhenTheCurveHasNoOtherParameters_KeepsTheAnswer(double outside)
+    {
+        // the start is the answer. Another rate would fit as well, but this curve only has values for rates near 58
+        double[] start = [2, 58, 6.7];
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        Dual Curve(double t, Vector<Dual> p) => Math.Abs(p[1].Value - 58) < 5 ? S(t, p[0], p[1], p[2]) + 100
+            : outside == 0 ? throw new ArgumentException("no such rate")
+            : outside == 1 ? S(t, p[0], p[1], p[2]) + 100 + Dual.Sqrt(p[1] - p[1].Value)
+            : outside;
+        double[] y = [.. x.Select(t => Curve(t, Vector<Dual>.Create(3, j => start[j])).Value)];
+
+        Assert.Equal(start, NonlinearRegression.Fit(x, y, Curve, start).Parameters.ToArray());
+    }
+
+    [Fact]
+    public void Fit_WhenCancelledWhileItLooksForOthers_Stops()
+    {
+        double[] start = [2, 58, 6.7];
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        Dual Curve(double t, Vector<Dual> p) => Math.Abs(p[1].Value - 58) < 5
+            ? S(t, p[0], p[1], p[2]) + 100
+            : throw new OperationCanceledException();
+        double[] y = [.. x.Select(t => Curve(t, Vector<Dual>.Create(3, j => start[j])).Value)];
+
+        Assert.Throws<OperationCanceledException>(() => NonlinearRegression.Fit(x, y, Curve, start));
+    }
+
+    [Fact]
+    public void Fit_WhenANearlyStraightCurveNeedsOneTermLess_StillFindsIt()
+    {
+        // 1 + x + 0 * x^2 + ..., up to x^5. The zeros come out as 1e-16 or so, and others like them fit as well, but a
+        // sum of powers is always settled
+        double[] x = [.. Enumerable.Range(0, 12).Select(i => i / 11.0)];
+
+        var fit = NonlinearRegression.Fit(
+            x,
+            [.. x.Select(t => 1 + t)],
+            (t, p) => p[0] + t * (p[1] + t * (p[2] + t * (p[3] + t * (p[4] + t * p[5])))),
+            [2, 2, 1, 1, 1, 1]);
+
+        AssertClose([1, 1, 0, 0, 0, 0], fit.Parameters, 1e-9);
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyItsMirrorImageFitsToo_KeepsTheAnswer()
+    {
+        // -a * sin(b * x + c + pi) is the same wave, only a few gaps between doubles high
+        double[] x = [0, 1, 2, 3, 4, 5, 6];
+        double[] wave = [7.9e-16, 0.987, 0.738];
+        double[] y = [.. x.Select(t => wave[0] * Math.Sin(wave[1] * t + wave[2]) - 1)];
+
+        var fit = NonlinearRegression.Fit(x, y, (t, p) => p[0] * Dual.Sin(p[1] * t + p[2]) - 1, wave);
+
+        AssertClose(wave, fit.Parameters, 0.05);
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyASmallerParameterFitsToo_Throws()
+    {
+        // a wave of 4 gaps between doubles. No larger height fits, but a smaller one does
+        double[] x = [0, 1, 2, 3, 4, 5];
+        double[] wave = [5.8e-8, 0.672, 1.65, -1e8];
+        double[] y = [.. x.Select(t => wave[0] * Math.Sin(wave[1] * t + wave[2]) + wave[3])];
+
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            x, y, (t, p) => p[0] * Dual.Sin(p[1] * t + p[2]) + p[3], wave));
+
+        Assert.StartsWith("The points do not settle parameter", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenTheStandardErrorsAreLarge_GivesThem()
+    {
+        // both are only a few hundred gaps between doubles high, so rounding is the noise here. Clearly different
+        // parameters fit as well, but the standard errors say so
+        double[] x = [0, 0, 1, 1, 2, 2, 3, 3];
+        double[] decays = [3.916535365332747E-14, 0.13498307947767113, 6.147434176036596E-14, 1.3329690756895436];
+        double[] y = [.. x.Select(t => Decays(t, Vector<Dual>.Create(4, j => decays[j])).Value)];
+        var fit = NonlinearRegression.Fit(
+            x, y, Decays, [3.292469818325643E-14, 0.12720274564574716, 7.193867019988404E-14, 1.3767361824841404]);
+        Assert.InRange(fit.StandardErrorOfParameter(0) / fit.Parameters[0], 0.03, 0.1);
+
+        double[] x2 = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        double[] hyperbola = [2.623486556276038E-13, 1.860480690403134, 2.3818467540581927, -100];
+        double[] y2 = [.. x2.Select(t => Hyperbola(t, Vector<Dual>.Create(4, j => hyperbola[j])).Value)];
+        var fit2 = NonlinearRegression.Fit(
+            x2, y2, Hyperbola, [3.1295205283433504E-13, 1.4438787808059181, 2.7803217281488783, -99.99999999999999]);
+        Assert.InRange(fit2.StandardErrorOfParameter(1) / fit2.Parameters[1], 0.1, 0.5);
+
+        static Dual Decays(double t, Vector<Dual> p) => p[0] * Dual.Exp(-p[1] * t) + p[2] * Dual.Exp(-p[3] * t) - 1;
+
+        static Dual Hyperbola(double t, Vector<Dual> p) =>
+            p[0] * Dual.Sqrt(1 + p[1] * (t - p[2]) * (p[1] * (t - p[2]))) + p[3];
     }
 
     [Fact]
