@@ -1,7 +1,7 @@
 using Covary.Numerics.LinearAlgebra;
 using Complex = System.Numerics.Complex;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 public sealed partial class AccuracyChecks
 {

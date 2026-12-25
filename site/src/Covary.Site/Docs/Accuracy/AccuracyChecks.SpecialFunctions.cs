@@ -1,6 +1,6 @@
 using Covary.Numerics.SpecialFunctions;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 public sealed partial class AccuracyChecks
 {

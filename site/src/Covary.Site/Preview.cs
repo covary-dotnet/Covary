@@ -1,7 +1,7 @@
 using System.Net;
 using System.Threading.Channels;
 using Covary.Lessons;
-using Covary.Site.Pages;
+using Covary.Site.Docs.Accuracy;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Pages;
 using Covary.Site.Shared.Prose;

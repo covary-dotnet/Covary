@@ -3,7 +3,7 @@ using Covary.GaussianProcesses;
 using Covary.GaussianProcesses.Kernels;
 using Covary.Numerics.LinearAlgebra;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 public sealed partial class AccuracyChecks
 {

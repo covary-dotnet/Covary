@@ -1,4 +1,6 @@
-namespace Covary.Site.Tests;
+using Covary.Site.Docs.Accuracy;
+
+namespace Covary.Site.Tests.Docs.Accuracy;
 
 public class AgreeingDigitsTests
 {

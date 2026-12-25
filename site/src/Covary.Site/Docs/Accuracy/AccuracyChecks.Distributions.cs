@@ -1,6 +1,6 @@
 using Covary.Numerics.Distributions;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 public sealed partial class AccuracyChecks
 {

@@ -6,7 +6,7 @@ using System.Text.RegularExpressions;
 using Covary.Numerics;
 using Complex = System.Numerics.Complex;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 /// <summary>
 /// Asks Covary every problem in the accuracy folder, and counts the digits that agree with the answers there. Each file

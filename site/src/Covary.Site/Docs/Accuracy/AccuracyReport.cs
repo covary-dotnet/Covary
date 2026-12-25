@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 /// <summary>The checks of the accuracy page, and what they were measured with.</summary>
 /// <param name="System">Such as Ubuntu 24.04.3 LTS (X64).</param>

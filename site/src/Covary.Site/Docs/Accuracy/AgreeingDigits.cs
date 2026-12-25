@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Numerics;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 /// <summary>Counts how many digits of an answer agree with a reference, up to the 16 that a double can show.</summary>
 public static class AgreeingDigits

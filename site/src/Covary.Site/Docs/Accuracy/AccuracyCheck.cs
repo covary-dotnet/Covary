@@ -1,4 +1,4 @@
-namespace Covary.Site;
+namespace Covary.Site.Docs.Accuracy;
 
 /// <summary>One problem with an answer from outside Covary.</summary>
 /// <param name="Name">Such as 218 numbers that a lottery drew, or the code that asks Covary.</param>

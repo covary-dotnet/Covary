@@ -1,6 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Covary.Site.Pages;
+using Covary.Site.Docs.Accuracy;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 

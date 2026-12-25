@@ -2,10 +2,10 @@ using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using Covary.Numerics;
-using Covary.Site.Pages;
+using Covary.Site.Docs.Accuracy;
 using Covary.Site.Shared.Prose;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs.Accuracy;
 
 public class AccuracyTests
 {
