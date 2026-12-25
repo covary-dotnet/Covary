@@ -52,7 +52,7 @@
                             {
                                 <div class="bg-cream px-5 py-3.5">
                                     <h3><PlainLink Address="@area.Address">@area.Title</PlainLink></h3>
-                                    @if (LibraryWords.Sentence($"{package.Name}.{area.Name}") is { Length: > 0 } words)
+                                    @if (LibraryWords.Sentence(area.Namespace) is { Length: > 0 } words)
                                     {
                                         <p>@words</p>
                                     }
