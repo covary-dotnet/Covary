@@ -76,6 +76,27 @@ public class QuadraticFarLimitTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(-1)]
+    public void Minimize_WhenALargeLimitIsJustMet_GivesItAPrice(int sign)
+    {
+        // two constraints that are nearly the same cross at x = 1310720, and that is also the limit of x. Without it
+        // their prices are -1497967 and 748983, and with it one of them does with 1/4
+        double[] Limits(double x, double y) => sign > 0 ? [x, y] : [-x, -y];
+        var zeros = Limits(0, 0);
+        var most = Limits(1310720, 16777216);
+        var program = new QuadraticCase(
+            [[0, 0], [0, 0]], Limits(-0.5625, -0.3125004768371582),
+            [new(Limits(0.875, -0.625), -Infinity, 0), new(Limits(1.75, -1.2500009536743164), -1.75, Infinity)],
+            sign > 0 ? zeros : most, sign > 0 ? most : zeros);
+
+        var answer = QuadraticAssert.Solves(program);
+
+        Assert.Equal(-1310720.875, answer.Value);
+        Assert.All(answer.ShadowPrices.ToArray(), price => Assert.InRange(price, -1, 1));
+    }
+
+    [Theory]
     [InlineData(1e10)]
     [InlineData(1e30)]
     [InlineData(1e300)]

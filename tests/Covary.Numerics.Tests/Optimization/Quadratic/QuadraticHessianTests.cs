@@ -67,6 +67,27 @@ public class QuadraticHessianTests
     }
 
     [Fact]
+    public void Minimize_WhenABendIsSmallerThanRoundingButExact_StillFollowsIt()
+    {
+        // (x + y)^2 / 2 + d * (y - 1)^2 / 2 is lowest at (-1, 1). For d = 2^-48 the entries 1 and 1 + d are exact, and
+        // the difference is all that says where the lowest point is
+        var d = Math.ScaleB(1, -48);
+        var program = new QuadraticCase([[1, 1], [1, 1 + d]], [0, -d], [], [-9, -9], [9, 9]);
+
+        Assert.Equal([-1, 1], program.Minimize().Position.ToArray(), (a, b) => Math.Abs(a - b) < 1e-12);
+    }
+
+    [Fact]
+    public void Minimize_WhenItBendsDownByMoreThanRounding_SaysSo()
+    {
+        // along x = -y the value of x^2 / 2 + (1 + 3e-12) * xy + y^2 / 2 is -3e-12 x^2
+        var program = new QuadraticCase([[1, 1 + 3e-12], [1 + 3e-12, 1]], [0, 0], [], [-9, -9], [9, 9]);
+
+        var error = Assert.Throws<CalculationException>(program.Minimize);
+        Assert.StartsWith("The value bends down in some direction", error.Message);
+    }
+
+    [Fact]
     public void Minimize_WhenADiagonalEntryIsNegativeOrZero_NamesIt()
     {
         AssertBendsDown("hessian[1, 1] is -2", [[1, 0], [0, -2]]);
