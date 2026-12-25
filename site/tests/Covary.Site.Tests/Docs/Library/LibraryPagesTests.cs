@@ -39,7 +39,7 @@ public class LibraryPagesTests
         Assert.Contains("""<a href="/library/shapes/problem/"><code>Problem</code></a>""", home);
 
         var package = TestSite.ReadPage(Site, "/library/shapes/");
-        Assert.Contains(">dotnet add reference ../Covary/src/Covary.Shapes</code>", package);
+        Assert.Contains(">dotnet add package Covary.Shapes</code>", package);
         Assert.Contains("""<a href="/library/shapes/" aria-current="page">Shapes</a>""", package);
         Assert.Contains("<h2>Types</h2>", package);
         Assert.Matches("Linear algebra</a></h2>.*<dt><a href=\"/library/shapes/linear-algebra/grid/\">", package);
@@ -120,7 +120,7 @@ public class LibraryPagesTests
         var start = TestSite.ReadPage(site, "/getting-started/");
         Assert.Contains("<h1>Getting started</h1>", start);
         Assert.Contains("dotnet new console -o MyMaths<", start);
-        Assert.Contains("dotnet add reference ../Covary/src/Covary.Numerics<", start);
+        Assert.Contains("dotnet add package Covary.Numerics<", start);
 
         Assert.All(site.Pages.Values, page => Assert.DoesNotContain("href=\"/learn/", page));
         Assert.All(site.Pages.Values, page => Assert.DoesNotContain("Lessons</", page));

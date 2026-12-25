@@ -55,11 +55,11 @@ public static class TextPages
 
             > {LibraryWords.Opening}
 
-            Covary is free to use, with the MIT licence, and needs .NET 10 or 11. It is not on NuGet yet, so add it from
-            source, with the name of the package that you need at the end:
+            Covary is free to use, with the MIT licence, and needs .NET 10 or 11. Add the package that you
+            need, such as:
 
             ```
-            {string.Join('\n', LibraryWords.CommandsToAdd(library[0].Name))}
+            {LibraryWords.CommandToAdd(library[0].Name)}
             ```
 
             The page of a package has a program to start from. The page of a type has all of its members.

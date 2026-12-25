@@ -1,16 +1,13 @@
-@* How to add a package to a project. README.md has the same notice: change both on the day that the packages are on NuGet. *@
+@* How to add a package to a project. *@
 <div class="max-w-reading space-y-3 text-base">
-    <p>
-        Covary is not on NuGet yet, so add it from source.
-        @(NewProject ? "These make a new console app and add Covary to it:" : "Run these in your project's folder:")
-    </p>
+    <p>@(NewProject ? "These make a new console app and add Covary to it:" : "Run this in your project's folder:")</p>
     <CodeBox Tabs="@(NewProject ? [("csharp", "C#"), ("fsharp", "F#")] : [("", "Terminal")])">
         <ol class="numbered bg-inherit py-3">
             @foreach (var (command, language) in Commands)
             {
                 @* a press anywhere copies it. The words are beside the button and not in it, or Firefox could not select them *@
                 <li class="@Command" data-copy="@command" data-language="@language" title="Click to copy">
-                    <code class="min-w-0 text-[1em]">@((MarkupString)command.Replace("github.com/", "github.com/<wbr>"))</code>
+                    <code class="min-w-0 text-[1em]">@command</code>
                     <button type="button" class="pointer-events-none absolute inset-0 focus-visible:-outline-offset-3"
                             aria-label="Copy @command"></button>
                     <span class="@Copied" role="status"></span>
@@ -53,6 +50,6 @@
                 ("cd MyMaths", null),
             ]
             : [],
-        .. LibraryWords.CommandsToAdd(Name).Select(command => (command, (string?)null)),
+        (LibraryWords.CommandToAdd(Name), null),
     ];
 }
