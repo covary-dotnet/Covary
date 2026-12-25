@@ -42,8 +42,7 @@ public class ExponentialSmoothingTests
         var fit = ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]);
         const double t = 2.776445105; // Student's t with 4 degrees of freedom, 97.5%, from a table
 
-        // the cost is flat near a level weight of 0, so the search stops at one of 8e-5, which moves the mean by 1e-8
-        Assert.Equal(5, fit.Predict(1), 1e-7);
+        Assert.Equal(5, fit.Predict(1), 1e-12);
         Assert.Equal(0, fit.Trend);
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(1, 0.95));
         AssertInterval(5, t * Math.Sqrt(1.5 * (1 + 1 / 6.0)), fit.PredictionIntervalAt(9, 0.95));
@@ -411,6 +410,32 @@ public class ExponentialSmoothingTests
         // from a search over every weight: the lowest is at level 0.4411 and season 1. One at 0.7572 and 0 gives -3.96
         double[] quarters = [1, 5, 7, 8, 4, 6, 4, 9, 1, 3, 2, 5, 1, 0, -3, 1];
         Assert.Equal(-2.72514, ExponentialSmoothing.Fit(quarters, period: 4).Predict(1), 1e-3);
+    }
+
+    // from mpmath with 60 digits, at the weights where the exact derivatives of the likelihood are 0: a level weight of
+    // 0.6267, then 0.4411 with a season weight of 1, and 0.1176 with a trend weight of 1 and a season weight of 0
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(1e-6, 0)]
+    [InlineData(1e6, 0)]
+    [InlineData(1, 1e6)]
+    public void Predict_WhenComparedWith60Digits_HasTenOfThem(double unit, double shift)
+    {
+        AssertPredicts(9.1204618648878275, [3, 5, 4, 8, 7, 9, 6, 9, 10, 9], period: 1, trend: false);
+        AssertPredicts(
+            -2.7251438710997155, [1, 5, 7, 8, 4, 6, 4, 9, 1, 3, 2, 5, 1, 0, -3, 1], period: 4, trend: false);
+        AssertPredicts(
+            20.676821770367770, [5, 9, 12, 6, 8, 13, 15, 10, 13, 16, 21, 14, 15, 21, 24, 20], period: 4, trend: true);
+
+        void AssertPredicts(double expected, double[] values, int period, bool trend)
+        {
+            values = [.. values.Select(value => value * unit + shift)];
+            var fit = period == 1
+                ? ExponentialSmoothing.Fit(values, trend)
+                : ExponentialSmoothing.Fit(values, period, trend);
+
+            Assert.Equal(expected, (fit.Predict(1) - shift) / unit, 1e-9);
+        }
     }
 
     [Fact]
