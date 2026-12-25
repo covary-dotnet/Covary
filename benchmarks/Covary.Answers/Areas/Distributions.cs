@@ -46,6 +46,8 @@ internal sealed class Distributions : IArea
         .. Ends(Points, () => new Beta(1e-3, 2)),
         .. Ends(Points, () => new Beta(500, 700)),
         .. Counts(),
+        .. CountQuantiles(),
+        .. WeibullTail(),
     ];
 
     private static IEnumerable<Question> Ends(
@@ -90,4 +92,58 @@ internal sealed class Distributions : IArea
             yield return Ask(new { mean = n * p, k }, q => new Poisson(q.mean).ProbabilityAbove(q.k));
         }
     }
+
+    private static IEnumerable<Question> CountQuantiles()
+    {
+        // a cumulative probability this close to 1 has lost its digits. The last p is the largest double below 1
+        double[] low = [1e-9, 0.02, 0.3, 0.5, 0.9];
+        double[] high = [0.9999999, 1 - 1e-9, 1 - 1e-12, 1 - 1e-14, 1 - 1e-15, 1 - 3e-16, Math.BitDecrement(1)];
+        foreach (var p in low.Concat(high))
+            foreach (var size in new[] { 3, 100, 10_000, 1_000_000 })
+            {
+                yield return Ask(new { p, size }, q => new Binomial(q.size, 0.5).Quantile(q.p));
+                yield return Ask(new { p, size }, q => new Binomial(q.size, 0.01).Quantile(q.p));
+                yield return Ask(new { p, size }, q => new Poisson(q.size).Quantile(q.p));
+                yield return Ask(
+                    new { p, size }, q => NegativeBinomial.CountingFailures(2.5, 10 / (q.size + 10.0)).Quantile(q.p));
+
+                // the first k with (1 - 1 / size)^k at most 1 - p. None of these powers is 1 - p itself
+                var success = 1.0 / size;
+                yield return Ask(
+                    new { p, success }, q => Geometric.CountingTrials(q.success).Quantile(q.p),
+                    known: Math.Max(1, Math.Ceiling(Math.Log(1 - p) / LogOnePlus(-success))));
+
+                // these two add up one count after another, which takes long for a million
+                if (size > 10_000) continue;
+                yield return Ask(new { p, size }, q => new Hypergeometric(2 * q.size, q.size, q.size).Quantile(q.p));
+                yield return Ask(new { p, size }, q => new BetaBinomial(q.size, new Beta(2, 3)).Quantile(q.p));
+            }
+    }
+
+    private static IEnumerable<Question> WeibullTail()
+    {
+        // P(X > x) = exp(-power), where power = (x / scale)^shape. A power of 20 gives 2e-9, and 690 gives 1e-300
+        foreach (var shape in new[] { 0.5, 2, 30, 1e3, 1e6 })
+            foreach (var scale in new[] { 1e-6, 3, 1e6 })
+                foreach (var power in new double[] { 20, 50, 200, 690 })
+                {
+                    // x rounds, and a large shape multiplies that. So work out the power again, from x - scale, which
+                    // does not round close to the scale
+                    var x = scale * Math.Pow(power, 1 / shape);
+                    var logScaled = shape < 100 ? Math.Log(x / scale) : LogOnePlus((x - scale) / scale);
+                    var exact = Math.Exp(shape * logScaled);
+
+                    // exp(-690) loses 3 of the 14 digits or so that the power has. A log keeps them
+                    yield return Ask(
+                        new { shape, scale, x }, q => new Weibull(q.shape, q.scale).ProbabilityAbove(q.x),
+                        known: Math.Exp(-exact), within: 1e-10);
+                    yield return Ask(
+                        new { shape, scale, x }, q => new Weibull(q.shape, q.scale).LogDensity(q.x),
+                        known: Math.Log(shape / scale) + (shape - 1) * logScaled - exact, within: 1e-11);
+                }
+    }
+
+    /// <summary>log(1 + y) = y - y^2 / 2 + y^3 / 3 - ... for a tiny y, where 1 + y would round it.</summary>
+    private static double LogOnePlus(double y) =>
+        Math.Abs(y) > 0.01 ? Math.Log(1 + y) : Enumerable.Range(1, 10).Sum(k => -Math.Pow(-y, k) / k);
 }
