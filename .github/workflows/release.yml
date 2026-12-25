@@ -134,12 +134,14 @@ jobs:
       id-token: write
       actions: read # to read who approved this run
     steps:
-      # The job pack saw that the environment asks for approval, but that can have been changed since
+      # The job pack saw that the environment asks for approval, but that can have been changed since. A wait timer
+      # that ran out counts as an approval too, by a bot
       - name: Check that somebody approved this run
         shell: bash
         run: |
           approvals=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" \
-            --jq '[.[] | select(.state == "approved") | .environments[] | select(.name == "nuget")] | length')
+            --jq '[.[] | select(.state == "approved" and .user.type == "User" and
+              any(.environments[]; .name == "nuget"))] | length')
           if [ "$approvals" -eq 0 ]; then
             echo "::error::Nobody approved this run for the environment nuget"
             exit 1

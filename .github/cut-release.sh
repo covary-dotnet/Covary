@@ -18,8 +18,8 @@ echo "$release" | grep -qE '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || stop "Give tw
 next=${release%.*}.$((${release#*.} + 1)).0
 branch=chore/version-$next
 
-git fetch --quiet origin main || stop "git fetch failed, for the reason above"
-# refs/remotes in full, or a tag with the name origin/main would be taken for the branch
+# Both names in full, or a tag with the name main or origin/main would be taken for the branch
+git fetch --quiet origin +refs/heads/main:refs/remotes/origin/main || stop "git fetch failed, for the reason above"
 commit=$(git rev-parse --verify refs/remotes/origin/main) || stop "git does not know origin/main"
 version=$(git show "$commit:$props" | sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p')
 [ "$version" = "$release.0" ] || stop "main has the version $version, and release/$release needs $release.0"
@@ -68,8 +68,9 @@ mv "$folder/$props.new" "$folder/$props"
 git -C "$folder" commit --quiet --message "Set the version of main to $next" -- $props ||
     stop "git could not commit the new version of main, for the reason above"
 
+# no-follow-tags: a tag v0.1.0 on this computer would go along with some settings of git, and start the release
 # atomic: GitHub takes both branches or neither. An empty lease: only if neither is there yet
-git push --quiet --atomic \
+git push --quiet --atomic --no-follow-tags \
     --force-with-lease="refs/heads/release/$release:" --force-with-lease="refs/heads/$branch:" \
     origin "$commit:refs/heads/release/$release" "$(git -C "$folder" rev-parse HEAD):refs/heads/$branch" || {
     echo "The push failed, for the reason above. If GitHub refused it, nothing has changed there. If the connection" >&2
