@@ -104,6 +104,43 @@ public class PolynomialLimitsTests
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
+    public void ComplexRoots_WhenAPairIsAsCloseAsRoundingAllows_IsNotTakenForARepeatedRoot(double unit)
+    {
+        // b^2 and 4ac round by up to 3 epsilons together. For r^2 * (1 + 6 epsilon) they differ by 6 of them, so the
+        // pair is r +- root(6 epsilon) * i * r. A last digit can make that 4.5 or 7.5, and never 3
+        var epsilon = Math.BitIncrement(1) - 1;
+        for (var i = 1; i <= 100; i++)
+        {
+            var r = i * 0.1 * unit;
+            var pair = new Polynomial(r * r * (1 + 6 * epsilon), -2 * r, 1).ComplexRoots();
+
+            Assert.InRange(pair[1].Imaginary / r, Math.Sqrt(3 * epsilon), Math.Sqrt(9 * epsilon));
+            Assert.Equal(-pair[1].Imaginary, pair[0].Imaginary);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void ComplexRoots_WhenOneMoreRootIsAdded_AnswersUntilRoundingCouldBeTheWholeRoot(double unit)
+    {
+        // the bound on what rounding can do to a root is n * 2n epsilons of the terms that cancel there, divided by the
+        // distances to the others, and up to twice that. For 10, 11, ..., 22 it is 0.4 of a root, and with 23 it is 3
+        double[] roots = [.. Enumerable.Range(10, 13).Select(k => k * unit)];
+
+        var found = WithRoots(1, roots).ComplexRoots();
+
+        Assert.Equal(roots.Length, found.Length);
+        Assert.All(roots.Zip(found), pair =>
+            Assert.InRange((pair.Second - pair.First).Magnitude, 0, 0.01 * pair.First));
+        Assert.Throws<CalculationException>(() => WithRoots(1, [.. roots, 23 * unit]).ComplexRoots());
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
         // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, and 9 keep about 1
