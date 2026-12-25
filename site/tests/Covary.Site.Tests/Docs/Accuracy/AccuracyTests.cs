@@ -439,7 +439,7 @@ public class AccuracyTests
         Assert.Contains("aaaaaaaa", page);
 
         // a link only to what a reader can open
-        Assert.Equal(isPushed, page.Contains($"href=\"https://github.com/covary-dotnet/Covary/commit/{commit}\""));
+        Assert.Equal(isPushed, page.Contains($"href=\"https://github.com/covary-org/Covary/commit/{commit}\""));
     }
 
     [Fact]

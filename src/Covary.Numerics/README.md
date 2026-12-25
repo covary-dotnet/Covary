@@ -2,7 +2,7 @@
 
 Maths and statistics for .NET 10 and 11.
 
-Coming from Math.NET, NumPy or SciPy? See [what everything is called](https://github.com/covary-dotnet/Covary/blob/main/src/Covary.Numerics/ComingFrom.md).
+Coming from Math.NET, NumPy or SciPy? See [what everything is called](https://github.com/covary-org/Covary/blob/main/src/Covary.Numerics/ComingFrom.md).
 
 See [how accurate the answers are](https://covary.org/library/accuracy/), measured against NIST's certified values and calculations with many more digits.
 
