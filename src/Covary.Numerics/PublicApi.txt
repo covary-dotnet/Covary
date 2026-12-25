@@ -1198,11 +1198,11 @@ namespace Covary.Numerics.Regression
 {
     public sealed class BayesianLinearRegression
     {
-        public double LogEvidence { get; }
+        public double LogMarginalLikelihood { get; }
         public double NoiseStandardDeviation { get; }
         public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
         public Covary.Numerics.Distributions.IContinuousDistribution Combination(System.ReadOnlySpan<double> weights) { }
-        public Covary.Numerics.LinearAlgebra.Vector<double> LeaveOneOut() { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> LeaveOneOutLogDensities() { }
         public Covary.Numerics.Distributions.IContinuousDistribution Predict(System.ReadOnlySpan<double> x) { }
         public Covary.Numerics.Distributions.IContinuousDistribution Predict(double x) { }
         public Covary.Numerics.Distributions.IContinuousDistribution PredictObservation(System.ReadOnlySpan<double> x) { }
