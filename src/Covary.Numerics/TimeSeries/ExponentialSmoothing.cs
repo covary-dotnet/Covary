@@ -129,8 +129,8 @@ public sealed class ExponentialSmoothing
     /// <exception cref="CalculationException">
     /// The values follow a season exactly, or a line and a season if a trend was asked for: they miss it by at most
     /// 1e-12 of their range, or 1e-15 of their size. Or the search for the weights did not converge, which can happen
-    /// for values above 1e150 or below 1e-150. Or, with a season and a trend and from about 300 values, the most likely
-    /// weights correct both so hard that what an error at the start does grows with every value.
+    /// for values above 1e150 or below 1e-150. Or, with a trend, a period above 4 and about 300 values or more, the
+    /// most likely weights correct both so hard that what an error at the start does grows with every value.
     /// </exception>
     public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, int period, bool trend = false)
     {
@@ -235,9 +235,7 @@ public sealed class ExponentialSmoothing
                 : Cost(smoothed, isRestricted)
             select (i, j, k, start, cost, isLost: smoothed is null)).ToArray();
 
-        // in a long series with a season and a trend, some weights lose the start, and no search can begin there. They
-        // are nearly always far from the most likely ones, so it is enough to see that their cost is no lower at last
-        var lowestLost = grid.Where(p => p.isLost).Select(p => p.cost).DefaultIfEmpty(double.PositiveInfinity).Min();
+        // in a long series with a season and a trend, some weights lose the start, and no search can begin there
         var usable = grid.Where(p => !p.isLost).ToArray();
         var starts = usable.Where(p => !usable.Any(q =>
             q.cost < p.cost && Math.Abs(p.i - q.i) + Math.Abs(p.j - q.j) + Math.Abs(p.k - q.k) == 1));
@@ -245,20 +243,28 @@ public sealed class ExponentialSmoothing
         // each weight is measured in units of its start, because a change of 0.001 is small for 0.5 and huge for 1 / n
         // one that is not needed starts at 0, and 0 times any number of units is still 0
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 1000);
-        var (found, unit) = starts.Select(p =>
-        {
-            var result = search.Minimize(
-                units => CostIn(p.start, units),
-                initial: [1, 1, 1],
-                lower: [0, 0, 0],
-                upper: Highest(p.start));
+        var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
 
-            return (result, p.start);
-        }).MinBy(end => end.result.Value);
-        if (lowestLost < found.Value) throw LosesStart(misses.Length);
+        // the lost ones are nearly always far from the most likely ones. If one comes near, a valley beside it can be
+        // lower: up to 100 or so in -2 * the log likelihood, which is n times the cost. So go down from there, with a
+        // cost that is slower and has no gradient. A valley that ends among usable weights can be searched as before
+        foreach (var lost in grid.Where(p => p.isLost).OrderBy(p => p.cost))
+        {
+            if ((lost.cost - found.Value) * misses.Length > 100) break;
+
+            var below = search.Minimize(
+                weights => CostInParts(misses, period, hasTrend, weights, isRestricted),
+                lost.start, lower: [0, 0, 0], upper: [1, 1, 1]);
+            if (below.Value > found.Value - 1e-6) continue;
+
+            if (TrySmooth(misses, period, hasTrend, Weights<double>.From(below.Position)) is not null)
+                (found, unit) = SearchFrom(below.Position);
+            if (found.Value > below.Value + 1e-6) throw LosesStart(misses.Length);
+        }
+
         if (found.Reason != TerminationReason.Converged)
         {
-            // a search that comes near such weights ends on rounding, and then the two ways to the cost disagree
+            // a search that comes near lost weights ends on rounding, and then the two ways to the cost disagree
             // divide by the largest miss first, or they also do for values whose squares cannot be stored
             var scaled = misses / misses.ToArray().Max(Math.Abs);
             var weights = found.Position.PointwiseMultiply(unit);
@@ -280,6 +286,13 @@ public sealed class ExponentialSmoothing
                          && Cost(smooth, isRestricted) <= found.Value + 1e-13;
 
         return isNoHigher ? exact : Weights<double>.From(found.Position.PointwiseMultiply(unit));
+
+        (OptimizationResult<double> Result, Vector<double> Unit) SearchFrom(Vector<double> start) =>
+            (search.Minimize(
+                units => CostIn(start, units),
+                initial: [1, 1, 1],
+                lower: [0, 0, 0],
+                upper: Highest(start)), start);
 
         static Vector<double> Highest(Vector<double> unit) => Vector<double>.Create(3, i => 1 / unit[i]);
 

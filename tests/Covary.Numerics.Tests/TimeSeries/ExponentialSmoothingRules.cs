@@ -128,7 +128,7 @@ public class ExponentialSmoothingRules
 
     // a search can end at a trend weight of 0 although the likelihood is higher further in, and rounding decides if it
     // does. That is issue 267, and one such series is Replay.Parse("1558883821089272883:8"). A few pairs may differ so,
-    // with a trend weight of 0 in only one of the two
+    // with a trend weight of 0 in only one of the two. With a level weight of 1 beside it, the same can happen
     [Fact]
     public void Fit_InOtherUnitsAndWithAConstantAdded_GivesTheSameForecast()
     {

@@ -478,18 +478,9 @@ public class ExponentialSmoothingTests
     [Fact]
     public void Fit_WhenALongSeriesNeedsWeightsThatLoseItsStart_SaysSo()
     {
-        // months made with a level weight of 0.15 and others of 0.95. The start is lost after about 420
+        // made with a level weight of 0.15 and others of 0.95. The start is lost after about 420
         var random = new Random(4);
-        var (level, trend, season) = (0.0, 0.0, new double[12]);
-        var values = Enumerable.Range(0, 480).Select(i =>
-        {
-            var miss = Normal.Standard.Sample(random);
-            var value = level + trend + season[i % 12] + miss;
-            level += trend + 0.15 * miss;
-            trend += 0.15 * 0.95 * miss;
-            season[i % 12] += 0.85 * 0.95 * miss;
-            return value;
-        }).ToArray();
+        var values = Months(480, () => Normal.Standard.Sample(random), level: 0.15, trend: 0.95, season: 0.95);
 
         // the whole of it, and 300 values, where the search only comes to such weights at its end
         foreach (var count in new[] { 480, 300 })
@@ -502,6 +493,36 @@ public class ExponentialSmoothingTests
         // as the message says, the latest seasons can be fitted, or all of them without a trend
         ExponentialSmoothing.Fit(values[^120..], 12, trend: true);
         ExponentialSmoothing.Fit(values, 12);
+    }
+
+    [Fact]
+    public void Fit_WhenSuchWeightsAreMostLikelyOnlyBetweenThePointsOfTheGrid_SaysSo()
+    {
+        // twenty years with such weights, and then twenty others with errors of twice the size. Every point of the grid
+        // that loses the start is less likely than the best of the rest, and a place between them is more likely
+        var random = new Random(60);
+        var early = Months(240, () => random.NextDouble() - 0.5, level: 0.1, trend: 0.9, season: 0.9);
+        var late = Months(240, () => 2 * (random.NextDouble() - 0.5), level: 0.25, trend: 0.1, season: 0.95);
+        double[] values = [.. early, .. late.Select(value => value + early[^1])];
+
+        var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, 12, trend: true));
+
+        Assert.StartsWith("The 480 values are too many for the weights that suit them best", error.Message);
+    }
+
+    /// <summary>A series that the model itself makes with these weights, from a start of 0.</summary>
+    private static double[] Months(int count, Func<double> drawMiss, double level, double trend, double season)
+    {
+        var (height, rise, months) = (0.0, 0.0, new double[12]);
+        return [.. Enumerable.Range(0, count).Select(i =>
+        {
+            var miss = drawMiss();
+            var value = height + rise + months[i % 12] + miss;
+            height += rise + level * miss;
+            rise += level * trend * miss;
+            months[i % 12] += (1 - level) * season * miss;
+            return value;
+        })];
     }
 
     [Fact]
