@@ -60,7 +60,7 @@ public class BayesianOptimizerTests
         Run(highest, Bake, tries: 8);
         Run(lowest, x => -Bake(x), tries: 8);
 
-        Assert.Equal(highest.Suggest().ToArray(), lowest.Suggest().ToArray());
+        Assert.Equal(highest.Suggest().X.ToArray(), lowest.Suggest().X.ToArray());
         Assert.Equal(highest.Best.X.ToArray(), lowest.Best.X.ToArray());
         Assert.Equal(highest.Best.Score, -lowest.Best.Score);
         Assert.Equal(highest.Predict([200, 35]).Mean, -lowest.Predict([200, 35]).Mean);
@@ -77,10 +77,9 @@ public class BayesianOptimizerTests
 
         // looking at a prediction, or asking twice, does not change what comes next
         second.Predict([180, 20]);
-        _ = second.ExpectedImprovement;
         second.Suggest();
 
-        Assert.Equal(first.Suggest().ToArray(), second.Suggest().ToArray());
+        Assert.Equal(first.Suggest().X.ToArray(), second.Suggest().X.ToArray());
     }
 
     [Fact]
@@ -101,11 +100,44 @@ public class BayesianOptimizerTests
     {
         var search = new BayesianOptimizer([0], [1], Goal.Maximize, new Random(1));
 
-        var next = search.Suggest();
-        Assert.Equal(next.ToArray(), search.Suggest().ToArray());
+        var next = search.Suggest().X;
+        Assert.Equal(next.ToArray(), search.Suggest().X.ToArray());
 
         search.Observe(next, 1);
-        Assert.NotEqual(next.ToArray(), search.Suggest().ToArray());
+        Assert.NotEqual(next.ToArray(), search.Suggest().X.ToArray());
+    }
+
+    [Theory]
+    [InlineData(0)] // the first point is not chosen by the model
+    [InlineData(5)]
+    public void Suggest_WhenTheCallerChangesThePoint_KeepsItsOwn(int tries)
+    {
+        var search = new BayesianOptimizer([150, 10], [250, 60], Goal.Maximize, new Random(1));
+        Run(search, Bake, tries);
+
+        var next = search.Suggest();
+        var x = next.X.ToArray();
+        next.X[0] = 0;
+
+        Assert.Equal(x, search.Suggest().X.ToArray());
+        Assert.Equal(next.ExpectedImprovement, search.Suggest().ExpectedImprovement);
+    }
+
+    [Fact]
+    public void Suggest_WhenStoppedAtASmallImprovement_HasFoundTheBest()
+    {
+        var search = new BayesianOptimizer([150, 10], [250, 60], Goal.Maximize, new Random(1));
+
+        for (var i = 0; i < 30; i++)
+        {
+            // null for the first tries, which is not below 0.01, so they do not stop it
+            var next = search.Suggest();
+            if (next.ExpectedImprovement < 0.01) break;
+            search.Observe(next.X, Bake(next.X));
+        }
+
+        Assert.InRange(search.Suggest().ExpectedImprovement!.Value, 0, 0.01);
+        Assert.InRange(search.Best.Score, 9.9, 10);
     }
 
     [Fact]
@@ -125,7 +157,7 @@ public class BayesianOptimizerTests
         var search = new BayesianOptimizer([0], [1], Goal.Maximize, new Random(1));
         foreach (var x in (double[])[0, 0.1, 0.2, 0.3, 1]) search.Observe([x], 5);
 
-        Assert.Equal(0.65, search.Suggest()[0], tolerance: 0.1);
+        Assert.Equal(0.65, search.Suggest().X[0], tolerance: 0.1);
     }
 
     [Fact]
@@ -138,7 +170,7 @@ public class BayesianOptimizerTests
         Run(equal, _ => 0.3, tries: 15);
         Run(rounded, x => x[0] < 0.5 ? 0.3 : 0.1 + 0.2, tries: 15);
 
-        Assert.Equal(equal.Suggest()[0], rounded.Suggest()[0], tolerance: 1e-3);
+        Assert.Equal(equal.Suggest().X[0], rounded.Suggest().X[0], tolerance: 1e-3);
     }
 
     [Fact]
@@ -160,14 +192,14 @@ public class BayesianOptimizerTests
         var search = new BayesianOptimizer([0], [10], Goal.Minimize, new PhiloxRandom(seed: 2));
         double Score(double t) => 0.1 * t - 2 * Math.Exp(-(t - 8) * (t - 8) / 0.1);
 
-        Assert.Null(search.ExpectedImprovement); // the first tries are not chosen by the model
+        Assert.Null(search.Suggest().ExpectedImprovement); // the first tries are not chosen by the model
         Run(search, x => Score(x[0]), tries: 3);
-        Assert.InRange(search.ExpectedImprovement!.Value, 0.01, 1);
+        Assert.InRange(search.Suggest().ExpectedImprovement!.Value, 0.01, 1);
 
         Run(search, x => Score(x[0]), tries: 9);
-        Assert.Equal(0, search.Suggest()[0]);
+        Assert.Equal(0, search.Suggest().X[0]);
         Assert.Equal(0, search.Best.X[0]);
-        Assert.InRange(search.ExpectedImprovement!.Value, 0, 1e-6);
+        Assert.InRange(search.Suggest().ExpectedImprovement!.Value, 0, 1e-6);
     }
 
     [Theory]
@@ -180,13 +212,14 @@ public class BayesianOptimizerTests
         foreach (var x in tried) search.Observe([x], unit * Math.Sin(x));
 
         // the average of max(best - score, 0), where low is good and best is the lowest mean at the points tried
+        var next = search.Suggest();
         var best = tried.Min(x => search.Predict([x]).Mean);
-        var (mean, variance) = search.Predict(search.Suggest());
+        var (mean, variance) = search.Predict(next.X);
         var score = Normal.FromVariance(mean, variance);
         var lowest = Math.Min(mean, best) - 12 * score.StandardDeviation;
         var expected = Integral.Between(s => (best - s) * score.Density(s), lowest, best);
 
-        Assert.Equal(1, search.ExpectedImprovement!.Value / expected, tolerance: 1e-6);
+        Assert.Equal(1, next.ExpectedImprovement!.Value / expected, tolerance: 1e-6);
     }
 
     [Fact]
@@ -196,7 +229,7 @@ public class BayesianOptimizerTests
 
         Run(search, _ => 5, tries: 5);
 
-        Assert.Null(search.ExpectedImprovement);
+        Assert.Null(search.Suggest().ExpectedImprovement);
     }
 
     [Fact]
@@ -206,7 +239,7 @@ public class BayesianOptimizerTests
         var search = new BayesianOptimizer([0], [1], Goal.Maximize, new Random(1));
         for (var i = 0; i < 15; i++)
         {
-            var next = search.Suggest();
+            var next = search.Suggest().X;
             if (next[0] > 0.7) search.ObserveFailure(next);
             else search.Observe(next, next[0]);
         }
@@ -234,7 +267,7 @@ public class BayesianOptimizerTests
 
         for (var i = 0; i < 6; i++)
         {
-            var next = search.Suggest();
+            var next = search.Suggest().X;
             Assert.True(tried.Add(next[0]));
             search.ObserveFailure(next);
         }
@@ -361,7 +394,7 @@ public class BayesianOptimizerTests
     {
         for (var i = 0; i < tries; i++)
         {
-            var next = search.Suggest();
+            var next = search.Suggest().X;
             search.Observe(next, experiment(next));
         }
     }

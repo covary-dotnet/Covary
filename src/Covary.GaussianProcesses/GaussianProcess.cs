@@ -167,8 +167,8 @@ public sealed class GaussianProcess(
         CheckKernelIsSymmetric(x);
         if (TryFit(x, y, residuals, standardErrors, out var posterior))
         {
-            new ObservationNoise(this, x, standardErrors).Check(residuals, y, posterior.Alpha);
-            return posterior;
+            var refusal = posterior.Noise.WhyRefused(residuals, y, posterior.Alpha);
+            return refusal is null ? posterior : throw new CalculationException(refusal);
         }
 
         // a covariance that is not finite fails too, so look for one before blaming the noise
