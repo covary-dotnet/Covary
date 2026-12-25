@@ -541,6 +541,49 @@ public class ExponentialSmoothingTests
     }
 
     [Fact]
+    public void Predict_WhenTheTrendDriftsSlowly_FollowsItAndNotOneStraightLine()
+    {
+        // 1,000 values with a level weight of 0.3 and a trend weight of 0.01. With a trend weight of 0 the best line is
+        // 8.3 worse in -2 * the log likelihood, and the forecast 90 steps ahead is 138.32
+        var random = new Random(98);
+        var (level, trend) = (100.0, 0.05);
+        var values = Enumerable.Range(0, 1000).Select(_ =>
+        {
+            var miss = Math.Sqrt(-2 * Math.Log(1 - random.NextDouble())) * Math.Cos(2 * Math.PI * random.NextDouble());
+            var value = level + trend + miss;
+            level += trend + 0.3 * miss;
+            trend += 0.3 * 0.01 * miss;
+            return value;
+        }).ToArray();
+
+        var fit = ExponentialSmoothing.Fit(values, trend: true);
+
+        // from mpmath with 60 digits, at weights of 0.31893 and 0.00916
+        Assert.Equal(135.04249473, fit.Predict(1), 1e-6);
+        Assert.Equal(135.69235407, fit.Predict(90), 1e-6);
+    }
+
+    [Fact]
+    public void Fit_WhenTheSearchEndsBesideATrendWeightOfZero_GivesTheSameInOtherUnits()
+    {
+        // the most likely trend weight is 0.006, and 0 is less likely by only 0.001 in -2 * the log likelihood. A
+        // rounding error, and so the units, once decided which of the two a search came to
+        double[] values =
+        [
+            4, 2, -2, -4, 6, 7, -3, 18, 10, 17, 6, -5, 20, 16, 22, 1, 21, 31, 29, 33, 30, 13, 15, 20, 22, 19, 8, 8, 5,
+            6, 16, 25, 30, 14, 34, 14, 27, 24, 16, 13, 24, 13, 16, 22, 30, 24, 31, 16, 24, 37, 34, 10, 36, 29, 27, 41,
+            20, 19, 20, -1, 9, 10, 15, 7, 17, -4, -1, 15, 11, 10, 21, -2, 10, 20, 23, 8, 24, 12, 3, 13, 18, 23, 25, 8,
+            23, 16, 10, -2, 14, 6, 14, 12, 12, -5, 8, -10, -7, 0, 0, -20, 3, -7, 7, 17, 6, -4
+        ];
+
+        var fit = ExponentialSmoothing.Fit(values, period: 12, trend: true);
+        var other = ExponentialSmoothing.Fit([.. values.Select(value => value * 10_000)], period: 12, trend: true);
+
+        Assert.Equal(fit.Predict(1), other.Predict(1) / 10_000, 1e-6);
+        Assert.Equal(fit.Predict(24), other.Predict(24) / 10_000, 1e-6);
+    }
+
+    [Fact]
     public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
     {
         // a line with a wave of half the size of the errors. One value says little about so slow a bend, so the best

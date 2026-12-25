@@ -126,18 +126,13 @@ public class ExponentialSmoothingRules
         Assert.True(missedByJudge <= Rules.MostOf(fits, judgesShare), result);
     }
 
-    // a search can end where the trend weight is 0, or within 1e-6 of it, although the likelihood is higher further in,
-    // and rounding decides if it does. That is issue 267, and two such series are Replay.Parse("1558883821089272883:8")
-    // and "863714166140130790:19". A few pairs may differ so, with such a weight in only one of the two. With a level
-    // weight of 1 beside it, the same can happen
-    //
-    // the two answers can also be equally likely, and then neither is better. For -1, 0, 2, 5 and 7 a trend weight of
-    // 0.986 is less likely than 1 by 5e-8, as in Replay.Parse("6033039004637938801:17"). Count both kinds together
+    // two different answers can be equally likely, and then neither is better. For -1, 0, 2, 5 and 7 a trend weight of
+    // 0.986 is less likely than 1 by 5e-8, as in Replay.Parse("6033039004637938801:17"). A few pairs may differ so
     [Fact]
     public void Fit_InOtherUnitsAndWithAConstantAdded_GivesTheSameForecast()
     {
-        const double usualShare = 0.00003; // it was 2 of 65,741 on 25 December 2026
-        var (pairs, stuck, equal) = (0, 0, 0);
+        const double usualShare = 0.00001; // it was 0 of 85,926 on 25 December 2026, and has been seen once
+        var (pairs, equal) = (0, 0);
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
             CoverHardCases(series);
@@ -167,7 +162,6 @@ public class ExponentialSmoothingRules
             var (_, other, _) = Judge(series, moved);
             var gap = Math.Abs(one.CostOf(values, isRestricted: true) - other.CostOf(values, isRestricted: true));
             if (gap <= 1e-4) equal++;
-            else if (HasSteadyTrend(one) != HasSteadyTrend(other)) stuck++;
             else Assert.Fail($"{differs}, and -2 * the log likelihood differs by {gap}");
 
             string? Difference(PredictionInterval expected, PredictionInterval actual, int steps)
@@ -181,12 +175,9 @@ public class ExponentialSmoothingRules
             }
         }).CheckOn(40);
 
-        var result = $"Of {pairs} pairs {equal} differ but are equally likely, and {stuck} differ with a trend " +
-            "weight near 0 in one of the two";
+        var result = $"{equal} of {pairs} pairs differ but are equally likely";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
-        Assert.True(equal + stuck <= Rules.MostOf(pairs, usualShare), result);
-
-        static bool HasSteadyTrend(SmoothingModel model) => Math.Abs(model.Rise) < 1e-6;
+        Assert.True(equal <= Rules.MostOf(pairs, usualShare), result);
     }
 
     // the judge of the other rules has a matrix of n * n, which is too slow for these. A search that has lost its way

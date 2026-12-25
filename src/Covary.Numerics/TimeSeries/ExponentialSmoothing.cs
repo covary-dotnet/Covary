@@ -14,7 +14,7 @@ namespace Covary.Numerics.TimeSeries;
 /// </summary>
 /// <remarks>
 /// The interval assumes that the future drifts as the past did, so it cannot foresee a trend that stops. Two years
-/// ahead, with three years of months, 95% held 83% to 99% of the time with a trend, and least often if the trend
+/// ahead, with three years of months, 95% held 79% to 99% of the time with a trend, and least often if the trend
 /// itself drifts. Without one it can miss nearly every time, if the series grows steadily.
 /// <para>
 /// Logarithms need every value above 0. After them, <c>Math.Exp(Predict(step))</c> is the median, and Math.Exp of both
@@ -213,7 +213,8 @@ public sealed class ExponentialSmoothing
 
         // the level of a long series can learn as slowly as a mean of all n values, with a weight of about 1 / n. So
         // go down to there. The 20 keeps it below 0.05 for few values
-        double[] levels = [1.0 / (misses.Length + 20), .. shares];
+        var slowest = 1.0 / (misses.Length + 20);
+        double[] levels = [slowest, .. shares];
 
         // the plain likelihood is often highest at a trend or season weight of 0, in a valley that is as narrow
         var others = isRestricted ? shares : levels;
@@ -239,6 +240,17 @@ public sealed class ExponentialSmoothing
         // one that is not needed starts at 0, and 0 times any number of units is still 0
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 1000);
         var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
+
+        // a trend weight b of 0 is a trap: the slope there is 0, also where the cost falls again further in, at first
+        // only as b^2. A search from 0.05 can step over a low place near 0.01 and end there. So if the lowest one did,
+        // or came close, go on from a little further in, and keep the lower of the two
+        if (hasTrend && found.Position[1] * unit[1] < slowest)
+        {
+            var inside = found.Position.ToArray();
+            inside[1] = slowest / unit[1];
+            var again = Search(unit, inside);
+            if (again.Reason == TerminationReason.Converged && again.Value < found.Value) found = again;
+        }
 
         // the lost ones are nearly always far from the most likely ones. If one comes near, a valley beside it can be
         // lower, rarely by over 100 in -2 * the log likelihood, which is n times the cost. So go down from there, with
@@ -283,11 +295,10 @@ public sealed class ExponentialSmoothing
         return isNoHigher ? exact : Weights<double>.From(found.Position.PointwiseMultiply(unit));
 
         (OptimizationResult<double> Result, Vector<double> Unit) SearchFrom(Vector<double> start) =>
-            (search.Minimize(
-                units => CostIn(start, units),
-                initial: [1, 1, 1],
-                lower: [0, 0, 0],
-                upper: Highest(start)), start);
+            (Search(start, [1, 1, 1]), start);
+
+        OptimizationResult<double> Search(Vector<double> unit, ReadOnlySpan<double> from) =>
+            search.Minimize(units => CostIn(unit, units), from, lower: [0, 0, 0], upper: Highest(unit));
 
         static Vector<double> Highest(Vector<double> unit) => Vector<double>.Create(3, i => 1 / unit[i]);
 
