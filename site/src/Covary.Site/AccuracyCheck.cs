@@ -5,7 +5,18 @@ namespace Covary.Site;
 /// <param name="Digits">How many digits of Covary's answer agree, or of the worst one if there are several.</param>
 /// <param name="Answer">The answer in short, if the name is code.</param>
 /// <param name="Limit">What exact arithmetic reaches, once the data is rounded to doubles, if the file has it.</param>
-public sealed record AccuracyCase(string Name, double Digits, string? Answer = null, double? Limit = null);
+public sealed record AccuracyCase(string Name, double Digits, string? Answer = null, double? Limit = null)
+{
+    /// <summary>Why Covary throws and gives no answer, in a few words, or null if it answers.</summary>
+    public string? Refusal { get; private init; }
+
+    /// <summary>
+    /// A case that Covary refuses, because its answer might be bad. That is not a wrong answer with 0 digits, but it
+    /// counts as lower than any answer, so that a typical case never looks better for it.
+    /// </summary>
+    public static AccuracyCase Refused(string name, string why) =>
+        new(name, double.NegativeInfinity) { Refusal = why };
+}
 
 /// <summary>What a Python library reaches on the cases of a check, all of which it answers.</summary>
 /// <param name="Name">With its version, such as SciPy 1.18.1.</param>
@@ -32,13 +43,24 @@ public sealed record AccuracyCheck(
     /// <summary>What one of <see cref="Python"/> does in its other cases, if a single case makes it look bad.</summary>
     public string? PythonNote { get; init; }
 
-    public AccuracyCase Worst => Cases.MinBy(one => one.Digits)!;
+    /// <summary>The lowest of the cases that Covary answers.</summary>
+    public AccuracyCase Worst => Cases.Where(one => one.Refusal is null).MinBy(one => one.Digits)!;
 
-    /// <summary>At least half of the cases reach it.</summary>
+    /// <summary>At least half of the cases reach it. One that Covary refuses does not.</summary>
     public double Typical => Cases.Select(one => one.Digits).Order().ElementAt((Cases.Count - 1) / 2);
 
     /// <summary>One decimal, rounded down, so that the page never shows more than was measured.</summary>
     public static string Format(double digits) => $"{RoundDown(digits):F1}";
+
+    private IReadOnlyList<AccuracyCase> Refused => [.. Cases.Where(one => one.Refusal is not null)];
+
+    /// <summary>How many cases Covary refuses, to go under its name, or null if it answers them all.</summary>
+    public string? RefusedCount => Refused.Count == 0 ? null : $"refuses {Refused.Count:N0} of {Cases.Count:N0}";
+
+    /// <summary>Which cases Covary refuses and why, or null if it answers them all.</summary>
+    public string? RefusedWords => Refused.Count == 0
+        ? null
+        : string.Join(" ", Refused.Select(one => $"Covary refuses {one.Name}, because {one.Refusal}."));
 
     /// <summary>What exact arithmetic reaches in the worst case, in the digits that the page shows, if known.</summary>
     public string? LimitWords => Worst.Limit switch

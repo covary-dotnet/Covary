@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Numerics;
 using Covary.Site.Pages;
 
 namespace Covary.Site.Tests;
@@ -46,6 +47,58 @@ public class AccuracyTests
 
         thrown = Assert.Throws<AccuracyException>(() => AccuracyChecks.Ask("Ei(0)", () => [1, double.NaN]));
         Assert.Equal("The accuracy page has no result for Ei(0). Covary gave 1, NaN", thrown.Message);
+    }
+
+    [Fact]
+    public void ExpectRefusal_UnlessCovaryRefuses_NamesTheProblem()
+    {
+        var refused = AccuracyChecks.ExpectRefusal(
+            "a hard one", "it is hard", () => throw new CalculationException("no"));
+        Assert.Equal(("a hard one", "it is hard"), (refused.Name, refused.Refusal));
+
+        // Covary answers it now, so its digits have to count
+        var thrown = Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.ExpectRefusal("a hard one", "it is hard", () => [1, 2]));
+        Assert.StartsWith(
+            "The accuracy page says that Covary refuses a hard one, and it gave 1, 2.", thrown.Message);
+
+        // a mistake in the check is not a refusal
+        thrown = Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.ExpectRefusal("a hard one", "it is hard", () => throw new ArgumentException("no")));
+        Assert.Equal("The accuracy page has no result for a hard one. Covary threw: no", thrown.Message);
+
+        // and a refusal that no check names stops the build
+        Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.Ask("a hard one", () => throw new CalculationException("no")));
+    }
+
+    [Fact]
+    public void Check_WithARefusedCase_CountsItAsTheLowestButNotAsTheWorst()
+    {
+        var check = Check([9, 12, 14, 16]) with { Python = [new("SciPy 1.18.1", 9, 12, "a set", "f(x)")] };
+        Assert.Equal((null, null), (check.RefusedCount, check.RefusedWords));
+        var report = TestSite.Accuracy with { Checks = [check] };
+        Assert.NotNull(report.PythonWords);
+
+        check = check with { Cases = [.. check.Cases, .. Enumerable.Range(1, 3).Select(
+            i => AccuracyCase.Refused($"set {i}", "it is hard"))] };
+        Assert.Equal(9, check.Worst.Digits);
+        Assert.Equal(9, check.Typical); // 4 of the 7 reach 9, and only 3 reach 12
+        Assert.Null((report with { Checks = [check] }).PythonWords);
+    }
+
+    [Fact]
+    public void Build_WhenCovaryRefusesACase_SaysWhichAndWhy()
+    {
+        var check = Check([16, 16]);
+        check = check with { Cases = [.. check.Cases, AccuracyCase.Refused("the hard one", "it is hard")] };
+
+        var page = Read(check);
+        Assert.Contains("Covary<span>refuses 1 of 3</span></th><td><span><span>16.0</span>", page);
+        Assert.Contains("Covary refuses the hard one, because it is hard. Every other case has all 16 digits.", page);
+
+        var text = TextPages.Write(Small, TestSite.Accuracy with { Checks = [check] })["/library/accuracy/index.md"];
+        Assert.Contains("Covary refuses the hard one, because it is hard.", text);
     }
 
     // each of these would leave out cases or change a number, and the page would still look right
@@ -116,7 +169,7 @@ public class AccuracyTests
         Assert.All(Checks, check => Assert.Equal(
             [
                 "Library | Worst | Typical",
-                Join("Covary", check.Worst.Digits, check.Typical),
+                Join($"Covary{check.RefusedCount}", check.Worst.Digits, check.Typical),
                 .. check.Python.Select(library => Join(library.Name, library.Worst, library.Typical)),
             ],
             tables[check.What]));
@@ -223,7 +276,8 @@ public class AccuracyTests
             var rows = area.OrderBy(check => check.Worst.Digits).Select(check =>
                 $"<p>{Regex.Escape(check.What)}</p><p>{check.Kind}:<a href=\"{Regex.Escape(check.Url)}\">.*" +
                 $"{check.Cases.Count:N0} cases\\..*{Regex.Escape(check.Worst.Name.Replace("+", "&#x2B;"))}.*" +
-                $"Covary</th><td><span><span>{AccuracyCheck.Format(check.Worst.Digits)}<.*" +
+                $"Covary(<span>{check.RefusedCount}</span>)?</th>" +
+                $"<td><span><span>{AccuracyCheck.Format(check.Worst.Digits)}<.*" +
                 $"<td>{AccuracyCheck.Format(check.Typical)}</td>");
 
             Assert.Matches($"{area.Key}</a></h3>.*{string.Join(".*", rows)}", page);

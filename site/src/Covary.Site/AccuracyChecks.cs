@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using Covary.Numerics;
 
 namespace Covary.Site;
 
@@ -127,6 +128,34 @@ public sealed partial class AccuracyChecks(string folder)
             ? answers
             : throw new AccuracyException(
                 $"The accuracy page has no result for {problem}. Covary gave {string.Join(", ", answers)}");
+    }
+
+    /// <summary>
+    /// A case that Covary refuses on purpose. The check names it and says why, so the build stops at any other refusal,
+    /// and also once Covary answers this one.
+    /// </summary>
+    /// <param name="why">Goes after "because", such as "rounding could change every digit".</param>
+    /// <exception cref="AccuracyException">Covary answers, or throws anything but a CalculationException.</exception>
+    public static AccuracyCase ExpectRefusal(string problem, string why, Func<double[]> covary)
+    {
+        double[] answers;
+        try
+        {
+            answers = covary();
+        }
+        catch (CalculationException)
+        {
+            return AccuracyCase.Refused(problem, why);
+        }
+        catch (Exception exception)
+        {
+            throw new AccuracyException(
+                $"The accuracy page has no result for {problem}. Covary threw: {exception.Message}", exception);
+        }
+
+        throw new AccuracyException(
+            $"The accuracy page says that Covary refuses {problem}, and it gave {string.Join(", ", answers)}. " +
+            "Count its digits instead");
     }
 
     // ----- sources -----

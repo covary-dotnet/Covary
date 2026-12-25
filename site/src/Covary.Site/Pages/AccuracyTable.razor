@@ -10,7 +10,13 @@
         </thead>
         <tbody>
             <tr class="align-baseline font-semibold">
-                <th class="py-1 pr-3" scope="row">Covary</th>
+                <th class="py-1 pr-3" scope="row">
+                    Covary
+                    @if (Check.RefusedCount is { } count)
+                    {
+                        <span class="block text-small font-[400] text-quiet">@count</span>
+                    }
+                </th>
                 <td class="py-1"><AccuracyDigits Digits="Check.Worst.Digits" Color="border-link" /></td>
                 <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(Check.Typical)</td>
             </tr>

@@ -45,11 +45,11 @@
                                     <p class="font-semibold">@check.What</p>
                                     <p class="text-quiet">@check.Kind: <a href="@check.Url">@check.From</a></p>
                                     <p class="pt-2">
-                                        @check.Cases.Count.ToString("N0") cases. @check.Note
+                                        @check.Cases.Count.ToString("N0") cases. @check.Note @check.RefusedWords
                                         @* Razor drops the space before an if, so each sentence brings its own *@
                                         @if (check.Worst.Digits == AgreeingDigits.Most)
                                         {
-                                            @($" Every case has all {AgreeingDigits.Most} digits.")
+                                            @($" Every {(check.RefusedCount is null ? "" : "other ")}case has all {AgreeingDigits.Most} digits.")
                                         }
                                         else if (check.Worst.Answer is { } answer)
                                         {
