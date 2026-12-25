@@ -103,8 +103,8 @@
 </PageFrame>
 
 @code {
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 
     [Parameter, EditorRequired]
     public required AccuracyReport Report { get; set; }
@@ -118,7 +118,7 @@
         .. library.Skip(1).Select(package => (package.Title, package.Address)),
     ];
 
-    private IEnumerable<(string Name, string Address)> Areas => ReadAreas(Library);
+    private IEnumerable<(string Name, string Address)> Areas => ReadAreas(Setup.Library);
 
     /// <summary>The areas that WithoutDigits is about, and those that only draw or hold data.</summary>
     public static readonly IReadOnlyList<string> NothingToMeasure =

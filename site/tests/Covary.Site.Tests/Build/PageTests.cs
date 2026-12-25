@@ -5,6 +5,7 @@ using Covary.Site.Build;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
+using Covary.Site.Shared;
 
 namespace Covary.Site.Tests.Build;
 
@@ -312,7 +313,7 @@ public class PageTests
         "<!--email_off--><a href=\"mailto:hello@covary.org\">hello@covary.org</a><!--/email_off-->",
         TestSite.Build(("Index.md", "# Maths")).Pages["/privacy/"]);
 
-    // slower than the other tests, because it reads all four packages
+    // slower than the other tests, because it reads every package
     [Fact]
     public void Build_WhenGivenTheLibrary_LinksOnlyToWhatIsThere()
     {
@@ -349,8 +350,9 @@ public class PageTests
 
         var home = WebUtility.HtmlDecode(pages["/library/"]);
         Assert.All(library, package => Assert.Contains(LibraryWords.Sentence(package.Name), home));
+        Assert.All(library, package => Assert.True(SiteAssets.HasDrawing(LibraryWords.Drawing(package.Name))));
         Assert.All(library.SelectMany(package => package.Areas).Where(area => area.Name != ""), area =>
-            Assert.NotEqual("", LibraryWords.Sentence($"{area.Package.Name}.{area.Name}")));
+            Assert.NotEqual("", LibraryWords.Sentence(area.Namespace)));
         Assert.All(library, package => Assert.Contains($"href=\"{package.Address}\"", home));
         Assert.All(LibraryWords.Tasks, task => Assert.Contains(task.Task, home));
     }
@@ -361,7 +363,7 @@ public class PageTests
     /// </summary>
     private static bool IsFile(string link)
     {
-        const string gitHub = "https://github.com/covary-dotnet/";
+        const string gitHub = "https://github.com/covary-org/";
         if (link == $"{gitHub}Covary/commit/{TestSite.Accuracy.Version.Commit}") return true;
         if (link == $"{gitHub}Covary/issues") return true;
         if (link.StartsWith(gitHub))

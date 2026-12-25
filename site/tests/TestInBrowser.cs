@@ -203,10 +203,10 @@ async Task TreeStaysStill()
     async Task CheckLink(string page)
     {
         var isInSight = (bool)(await chrome.Run("""
-            [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
-                const box = link.getBoundingClientRect();
-                return box.top >= 64 && box.bottom <= innerHeight;
-            })
+            (() => {
+                const box = document.querySelector("nav[aria-label=Library] [aria-current]")?.getBoundingClientRect();
+                return box !== undefined && box.top >= 64 && box.bottom <= innerHeight;
+            })()
             """))!;
         if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
     }
@@ -274,7 +274,7 @@ async Task ExamplesSwitch()
     await chrome.Expect(
         "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 4");
     await chrome.Run("document.querySelector('[data-copy^=git] button').click()");
-    await chrome.Expect("window.copied === 'git clone https://github.com/covary-dotnet/Covary ../Covary'");
+    await chrome.Expect("window.copied === 'git clone https://github.com/covary-org/Covary ../Covary'");
 
     // each of several examples follows, and Copy takes its own
     await chrome.Open("/guide/fit-data/");

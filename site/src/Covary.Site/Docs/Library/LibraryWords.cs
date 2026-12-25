@@ -2,11 +2,16 @@ using Covary.Site.Shared;
 
 namespace Covary.Site.Docs.Library;
 
-/// <summary>What only the Library page says and shows: a sentence and a drawing for each package and area.</summary>
+/// <summary>What the site says about the library in its own words, beside what comes from the source.</summary>
 public static class LibraryWords
 {
-    public const string Opening =
-        "Maths for .NET: solve equations, fit models, test data and draw charts, all in plain C#.";
+    public const string Headline = "Maths for .NET";
+
+    /// <summary>What the front page says under the headline.</summary>
+    public const string Purpose = "Solve equations, fit models, test data and draw charts, all in plain C#.";
+
+    /// <summary>Both in one sentence, for a search engine or a program.</summary>
+    public static readonly string Opening = $"{Headline}: {char.ToLowerInvariant(Purpose[0])}{Purpose[1..]}";
 
     /// <summary>Things that a reader comes to do, and the type to start from for each.</summary>
     public static readonly IReadOnlyList<(string Task, string Type)> Tasks =

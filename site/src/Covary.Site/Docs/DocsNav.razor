@@ -79,7 +79,6 @@
     [Parameter]
     public LibraryArea? Area { get; set; }
 
-    // a type is not in the tree, so its area is the current one
-    private string? At(string address) =>
-        address == Page ? "page" : address == Area?.Address && Area.Name != "" ? "true" : null;
+    // a type is not in the tree, so its area is the current one, or its package if it is in no area
+    private string? At(string address) => address == Page ? "page" : address == Area?.Address ? "true" : null;
 }

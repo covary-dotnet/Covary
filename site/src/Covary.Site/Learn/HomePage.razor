@@ -9,7 +9,7 @@
                 <a class="button" href="@Addresses.Learn">Learn</a>
             </p>
         </div>
-        <CholeskyExample Equations="Equations" />
+        <CholeskyExample />
     </NavyTop>
     <section class="edge pt-gutter pb-16" id="main:text">
         <h2>Subjects</h2>
@@ -30,9 +30,6 @@
 @code {
     [Parameter, EditorRequired]
     public required MarkdownFile Home { get; set; }
-
-    [Parameter, EditorRequired]
-    public required EquationWriter Equations { get; set; }
 
     [Parameter, EditorRequired]
     public required Contents Contents { get; set; }

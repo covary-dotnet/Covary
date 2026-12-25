@@ -15,19 +15,16 @@ internal static class DocsPages
         IReadOnlyList<LibraryPackage> library,
         AccuracyReport? accuracy)
     {
-        pages.Add(Addresses.GettingStarted, writer.Write<GettingStartedPage>(
-            (nameof(GettingStartedPage.Library), library)));
+        pages.Add(Addresses.GettingStarted, writer.Write<GettingStartedPage>());
         pages.Add(Addresses.Guide, writer.Write<GuidesPage>());
         foreach (var guide in Guide.All)
         {
             pages.Add(guide.Address, writer.Write<GuidePage>((nameof(GuidePage.Guide), guide)));
         }
 
-        pages.Add(Addresses.Library, writer.Write<LibraryPage>((nameof(LibraryPage.Library), library)));
+        pages.Add(Addresses.Library, writer.Write<LibraryPage>());
         if (accuracy is not null)
-            pages.Add(Addresses.Accuracy, writer.Write<AccuracyPage>(
-                (nameof(AccuracyPage.Library), library),
-                (nameof(AccuracyPage.Report), accuracy)));
+            pages.Add(Addresses.Accuracy, writer.Write<AccuracyPage>((nameof(AccuracyPage.Report), accuracy)));
 
         foreach (var package in library)
         {

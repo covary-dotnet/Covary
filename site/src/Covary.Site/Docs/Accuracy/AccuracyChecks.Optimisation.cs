@@ -8,14 +8,13 @@ public sealed partial class AccuracyChecks
     private IEnumerable<AccuracyCheck> CheckOptimisation()
     {
         const string Area = "Optimisation";
-        const string Url = "https://flintlib.org";
 
         yield return new(
             Area,
             "Linear programs",
             ManyDigits,
             Fractions,
-            Url,
+            FlintUrl,
             CheckPrograms("linear-programs", 22, problem =>
             {
                 var costs = ReadNumbers(problem["costs"]);
@@ -32,7 +31,7 @@ public sealed partial class AccuracyChecks
             "Quadratic programs",
             ManyDigits,
             Fractions,
-            Url,
+            FlintUrl,
             CheckPrograms("quadratic-programs", 18, problem =>
             {
                 var costs = ReadNumbers(problem["costs"]);

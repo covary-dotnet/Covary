@@ -64,7 +64,7 @@ public class SearchWordsTests
     [Fact]
     public void Build_ForAType_PutsTheWordsInItsHeadAndKeepsItsNameOnThePage()
     {
-        var site = TestSite.Build([("Index.md", "# Learn maths")], TestSite.Library);
+        var site = TestSite.LibrarySite;
 
         var page = TestSite.ReadPage(site, "/library/numerics/linear-algebra/cholesky/");
         Assert.Contains("<title>Cholesky decomposition: Covary</title>", page);

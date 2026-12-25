@@ -45,7 +45,7 @@
                 </div>
             }
             <h2 class="border-b border-line pb-2.5"><PlainLink Address="@Addresses.Library">Library</PlainLink></h2>
-            @foreach (var package in Library)
+            @foreach (var package in Setup.Library)
             {
                 <section class="grid grid-cols-1 gap-x-gutter border-line py-3.5 not-first-of-type:border-t md:grid-cols-[17rem_minmax(0,1fr)] md:items-baseline">
                     <h3 class="text-base"><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h3>
@@ -74,9 +74,6 @@
 
     [Parameter, EditorRequired]
     public required Contents Contents { get; set; }
-
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<LibraryPackage> Library { get; set; }
 
     /// <summary>What SearchIndex writes.</summary>
     [Parameter, EditorRequired]

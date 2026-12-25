@@ -10,9 +10,9 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
-    <PackageReleaseNotes>https://github.com/covary-dotnet/Covary/blob/main/CHANGELOG.md</PackageReleaseNotes>
-    <RepositoryUrl>https://github.com/covary-dotnet/Covary</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/covary-dotnet/Covary</PackageProjectUrl>
+    <PackageReleaseNotes>https://github.com/covary-org/Covary/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <RepositoryUrl>https://github.com/covary-org/Covary</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/covary-org/Covary</PackageProjectUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>

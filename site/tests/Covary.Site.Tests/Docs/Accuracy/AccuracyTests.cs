@@ -197,7 +197,7 @@ public class AccuracyTests
     [Fact]
     public void Build_ForEveryCheck_HasATableWithCovaryAndThenTheLibraries()
     {
-        var tables = ReadTables(TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy));
+        var tables = ReadTables(TestSite.ReadPage(TestSite.LibrarySite, Addresses.Accuracy));
 
         Assert.Equal(Checks.Select(check => check.What).Order(), tables.Keys.Order());
         Assert.All(Checks, check =>
@@ -293,7 +293,7 @@ public class AccuracyTests
     [Fact]
     public void Build_NamesTheAreasThatHaveNoResultYet()
     {
-        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy);
+        var page = TestSite.ReadPage(TestSite.LibrarySite, Addresses.Accuracy);
         var areas = AccuracyPage.ReadAreas(TestSite.Library).Select(area => area.Name).ToList();
         Assert.All(AccuracyPage.NothingToMeasure, area => Assert.Contains(area, areas));
 
@@ -345,7 +345,7 @@ public class AccuracyTests
         Assert.Contains("We also ask plain R", words);
         Assert.Contains(Checks, check => check.Others.Any(library => library.Name.StartsWith("R ")));
 
-        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), Addresses.Accuracy);
+        var page = TestSite.ReadPage(TestSite.LibrarySite, Addresses.Accuracy);
         Assert.Equal(2, page.Split(words).Length);
         Assert.True(page.IndexOf(words) > page.LastIndexOf("</table>"));
         Assert.Contains(words, TextPages.Write(Small, TestSite.Accuracy)["/library/accuracy/index.md"]);
@@ -372,7 +372,7 @@ public class AccuracyTests
     [Fact]
     public void Build_WithoutDrafts_ShowsEveryCheckWithTheWeakestOfAnAreaFirst()
     {
-        var site = Build(TestSite.Accuracy, TestSite.Library);
+        var site = TestSite.LibrarySite;
         var page = TestSite.ReadPage(site, Addresses.Accuracy);
 
         foreach (var area in Checks.GroupBy(check => check.Area))
@@ -439,7 +439,7 @@ public class AccuracyTests
         Assert.Contains("aaaaaaaa", page);
 
         // a link only to what a reader can open
-        Assert.Equal(isPushed, page.Contains($"href=\"https://github.com/covary-dotnet/Covary/commit/{commit}\""));
+        Assert.Equal(isPushed, page.Contains($"href=\"https://github.com/covary-org/Covary/commit/{commit}\""));
     }
 
     [Fact]
@@ -471,7 +471,7 @@ public class AccuracyTests
         Assert.All(Checks, check => Assert.All(check.Others, library => Assert.Contains(
             $"| {check.What} | {library.Name} | {AccuracyCheck.Format(library.Typical)} " +
             $"| {AccuracyCheck.Format(library.Worst)} | {(check.Worst.Answer is null ? "" : "`")}{library.WorstCase}" +
-            $"{(check.Worst.Answer is null ? "" : "`")} | {library.Missing} | `{library.Calls}` |",
+            $"{(check.Worst.Answer is null ? "" : "`")} | {library.Missing} | `{library.Calls.Replace("|", @"\|")}` |",
             text)));
         Assert.All(
             Checks.SelectMany(check => check.Others),
