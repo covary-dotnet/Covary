@@ -471,7 +471,7 @@ public class AccuracyTests
         Assert.All(Checks, check => Assert.All(check.Others, library => Assert.Contains(
             $"| {check.What} | {library.Name} | {AccuracyCheck.Format(library.Typical)} " +
             $"| {AccuracyCheck.Format(library.Worst)} | {(check.Worst.Answer is null ? "" : "`")}{library.WorstCase}" +
-            $"{(check.Worst.Answer is null ? "" : "`")} | {library.Missing} | `{library.Calls}` |",
+            $"{(check.Worst.Answer is null ? "" : "`")} | {library.Missing} | `{library.Calls.Replace("|", @"\|")}` |",
             text)));
         Assert.All(
             Checks.SelectMany(check => check.Others),
