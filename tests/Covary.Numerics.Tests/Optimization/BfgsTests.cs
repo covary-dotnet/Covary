@@ -199,7 +199,7 @@ public class BfgsTests
     {
         // f = -x^2 / 2 is the top of a hill, with no value from 3 on. The first step goes from 1 to 2, as 3 is too far
         // so s = 1 and y = -1, and s . y is negative
-        // keeping H = 1 gives p = 2, and a quarter of that is short enough, so x = 2.5
+        // keeping H = 1 gives p = 2, which is cut to 1. That reaches 3, where f has no value, so half: 2.5
         // the update would give H = -1, which points back uphill
         var result = new Bfgs<double>(1e-8, 2).Minimize(
             p => new Evaluation<double>(p[0] < 3 ? -p[0] * p[0] / 2 : double.NaN, -p), Vector<double>.From([1]));
@@ -213,7 +213,8 @@ public class BfgsTests
     {
         // f = -x + x^2 / 2 + k * (x * y + y^2 / 2) with k = 2^30, so g = (-1 + x + k * y, k * (x + y))
         // from (0, 0) to (1, 0), s = (1, 0) and y = (1, k), so s . y = 1 is tiny next to |s| * |y| = 2^30
-        // keeping H = I gives p = -g = (0, -k), and 30 halvings reach (1, -1). The update would give p = (1, -1 / k)
+        // keeping H = I gives p = -g = (0, -k), which is cut to a length of 1 and reaches (1, -1)
+        // the update would give p = (1, -1 / k)
         const double k = 1 << 30;
 
         var result = new Bfgs<double>(1e-8, 2).Minimize(

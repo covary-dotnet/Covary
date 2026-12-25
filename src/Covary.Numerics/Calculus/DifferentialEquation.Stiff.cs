@@ -38,10 +38,13 @@ public static partial class DifferentialEquation
     /// jump. If it jumps at 0 and $y$ dies away, end once $y$ is small, such as <c>y[0] &lt; 1e-12</c>, because after
     /// that rounding decides the sign of $y$. In a log, keep such a $y$ above a limit, as with
     /// <c>Math.Max(1e-20, y[0])</c>. It should be far below any $y$ that matters, but a limit much smaller than
-    /// $10^{-20}$ can give a wrong answer without an error.
+    /// $10^{-20}$ can give a wrong answer without an error. What follows from the log is less exact: with a tolerance
+    /// of $10^{-8}$ it can be off by $10^{-5}$, and by more over a long range.
     /// <para>
     /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
-    /// with a tolerance 100 times smaller to see how many digits are right.
+    /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than $y$ usually
+    /// is, and about 1,000 times smaller than a constant beside it, such as $K$ in $y' = -y / (K + y)$. SolveAdaptively
+    /// says why.
     /// </para>
     /// <para>
     /// Each step solves simultaneous equations, one for each value of $y$, so its time grows with the cube of their
