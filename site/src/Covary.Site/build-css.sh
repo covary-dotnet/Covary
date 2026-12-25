@@ -29,4 +29,4 @@ if [ ! -x "$tailwind" ]; then
     mv "$tailwind.part" "$tailwind"
 fi
 
-exec "$tailwind" --input "$project/assets/site.css" --output "$output/site.css" --minify "$@"
+exec "$tailwind" --input "$project/styles/site.css" --output "$output/site.css" --minify "$@"

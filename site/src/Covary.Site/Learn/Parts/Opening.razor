@@ -1,0 +1,11 @@
+@* The words that open a page, larger than the rest. *@
+@using Markdig.Syntax
+@if (Words.Count > 0)
+{
+    <div class="space-y-4.5 text-lead leading-body">@((MarkupString)MarkdownFile.ToHtml(Words))</div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<ParagraphBlock> Words { get; set; }
+}
