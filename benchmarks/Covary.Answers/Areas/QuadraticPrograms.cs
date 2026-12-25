@@ -439,9 +439,10 @@ internal sealed class QuadraticPrograms : IArea
                     isRight: found => found.Zip(all).All(pair => Math.Abs(pair.First - pair.Second) <= 1e-14 * money));
 
                 // p for each 1 of money and q for each 1 of return pay for the slopes H x: p + return * q is the slope
-                // of what is held, and no more than that of the others. A tiny variance is then beside the rounding
+                // of what is held, and no more than that of the others. A tiny variance is then beside the rounding.
+                // If cash pays more than is wanted, the return has no price
                 double Slope(int j) => hessian[j][to] * money;
-                var paid = Enumerable.Range(0, n).Where(j => returns[j] < returns[to])
+                var paid = Enumerable.Range(0, n).Where(j => wanted == returns[to] && returns[j] < returns[to])
                     .Select(j => (Slope(to) - Slope(j)) / (returns[to] - returns[j])).Append(0).Max();
                 var held = new ProvedProgram(
                     hessian, costs, rows, lower, upper, [.. all.Select(x => (Fraction)x)],

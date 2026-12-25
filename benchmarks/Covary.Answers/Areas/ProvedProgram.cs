@@ -196,10 +196,12 @@ internal sealed record ProvedProgram(
             if (price != 0 && !IsNear(SumOf(k), limit, room)) return false;
         }
 
+        // how far the last digits of the inputs move the slopes. Prices of that size can be right beside a tiny slope
+        double[] moved = [.. Hessian.Select(row => row.Zip(rooms, (bend, by) => Math.Abs(bend * by)).Sum())];
         var explained = this with { Prices = [.. prices.Select(price => (Fraction)price)] };
         for (var i = 0; i < Inputs; i++)
         {
-            // prices far above the right ones do not get more room for being so large
+            // other prices far above these do not get more room for being so large
             var (terms, found) = (Math.Abs(Costs[i]), 0.0);
             for (var j = 0; j < Inputs; j++) terms += Math.Abs(Hessian[i][j] * Lowest[j].ToDouble());
             for (var k = 0; k < prices.Length; k++)
@@ -208,8 +210,7 @@ internal sealed record ProvedProgram(
                 found += Math.Abs(prices[k] * Constraints[k].Factors[i]);
             }
 
-            var room = 1e-12 * (terms + Math.Min(found, 100 * terms));
-            for (var j = 0; j < Inputs; j++) room += Math.Abs(Hessian[i][j] * rooms[j]);
+            var room = 1e-12 * (terms + Math.Min(found, 100 * terms + moved.Max())) + moved[i];
 
             var push = explained.Push(i).ToDouble();
             if (push > room && !IsNear(Lowest[i], Lower[i], rooms[i])) return false;
