@@ -4,16 +4,21 @@ namespace Covary.BayesianOptimization
     {
         public BayesianOptimizer(System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, Covary.BayesianOptimization.Goal goal, System.Random random) { }
         public Covary.BayesianOptimization.Trial Best { get; }
-        public double? ExpectedImprovement { get; }
         public void Observe(System.ReadOnlySpan<double> x, double score) { }
         public void ObserveFailure(System.ReadOnlySpan<double> x) { }
         public Covary.GaussianProcesses.Prediction Predict(System.ReadOnlySpan<double> x) { }
-        public Covary.Numerics.LinearAlgebra.Vector<double> Suggest() { }
+        public Covary.BayesianOptimization.Suggestion Suggest() { }
     }
     public enum Goal
     {
         Maximize = 0,
         Minimize = 1,
+    }
+    public sealed class Suggestion : System.IEquatable<Covary.BayesianOptimization.Suggestion>
+    {
+        public Suggestion(Covary.Numerics.LinearAlgebra.Vector<double> X, double? ExpectedImprovement) { }
+        public double? ExpectedImprovement { get; init; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> X { get; init; }
     }
     public sealed class Trial : System.IEquatable<Covary.BayesianOptimization.Trial>
     {

@@ -83,8 +83,8 @@ const string AllFive = """
     Console.WriteLine($"{model.Fit(x, y).Predict(1.5).Mean:F3}");
 
     var search = new BayesianOptimizer(lower: [-5], upper: [5], Goal.Minimize, new Random(1));
-    search.Observe(search.Suggest(), score: 1);
-    Console.WriteLine($"{search.Suggest()[0]:F3}");
+    search.Observe(search.Suggest().X, score: 1);
+    Console.WriteLine($"{search.Suggest().X[0]:F3}");
 
     var plot = new Plot { Title = "Readings" };
     plot.Scatter(x, y);
