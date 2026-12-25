@@ -29,11 +29,11 @@ internal static class Proof
     /// <summary>What is wrong with a position and its shadow prices, or null if they are the lowest point.</summary>
     /// <remarks>
     /// An input of 1e29 has large terms, and so would excuse a slope of 1e13. So terms count for no more than the
-    /// numbers of the caller can make of them.
+    /// numbers of the caller can make of them. The sums are those of the doubles that go back.
     /// </remarks>
     public static string? FaultOf(ScaledProgram program, DoubleDouble[] position, DoubleDouble[] prices) =>
         FaultOfInputs(program, position)
-        ?? FaultOfSums(program, position, prices)
+        ?? FaultOfSums(program, [.. position.Select(x => (DoubleDouble)x.High)], prices)
         ?? FaultOfSlopes(program, position, prices);
 
     private static string? FaultOfInputs(ScaledProgram program, DoubleDouble[] position)
@@ -56,9 +56,6 @@ internal static class Proof
             if (!double.IsFinite(price)) return $"Price {i} is {price}";
 
             var sum = SumOf(program.Row(i), position);
-            if (IsOnlyRounding(sum.Size, program.Sizes[entry]))
-                return $"The inputs of sum {i} are only rounding";
-
             var fault = FaultAt(program.Low[entry], 1) ?? FaultAt(program.High[entry], -1);
             if (fault is not null) return fault;
 
@@ -68,7 +65,9 @@ internal static class Proof
                 if (double.IsInfinity(limit)) return hasPrice ? $"Price {i} is for a limit that is not there" : null;
 
                 var beyond = side * (limit - sum.Sum).High;
-                var room = Rounding(program.Inputs) * Math.Min(sum.Size + Math.Abs(limit), program.Sizes[entry]);
+                // inputs that cancel can be longer than the numbers of the caller say, but not by any amount
+                var size = Math.Min(sum.Size + Math.Abs(limit), 100 * program.Widths[i]);
+                var room = Rounding(program.Inputs) * size;
                 if (!(beyond <= room)) return $"Sum {i} breaks its limit by {beyond * program.Units[entry]:G3}";
                 return hasPrice && !(-beyond <= room) ? $"Sum {i} has a price, but is not on that limit" : null;
             }
@@ -112,10 +111,10 @@ internal static class Proof
     }
 
     /// <summary>
-    /// An answer goes back as doubles. If the last two digits of a term are worth more than its sum or its slope can be,
-    /// it only cancels against others, and what is left of that is lost on the way.
+    /// Prices go back as doubles too. If the last three digits of a term are worth more than any slope can be, it only
+    /// cancels against others, and what is left of that is lost on the way.
     /// </summary>
-    private static bool IsOnlyRounding(double term, double size) => Math.Abs(term) * 100 * LastDigit > size;
+    private static bool IsOnlyRounding(double term, double size) => Math.Abs(term) * 1000 * LastDigit > size;
 
     // what working in pairs of doubles leaves of a slope of 0, where the terms at the answer are small
     private const double LastDigitsOfPairs = 1e-29;

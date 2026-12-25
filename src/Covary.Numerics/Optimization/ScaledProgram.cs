@@ -34,6 +34,7 @@ internal sealed class ScaledProgram
         FillZeros(Steepest);
         FillZeros(steepness);
         Sizes = [.. steepness, .. Enumerable.Range(0, Sums).Select(Width)];
+        Widths = FindWidths();
 
         DoubleDouble Scaled(int i, int j) => hessian[i, j] * Units[i] / 2 * Units[j];
     }
@@ -74,6 +75,9 @@ internal sealed class ScaledProgram
     /// </summary>
     public double[] Sizes { get; }
 
+    /// <summary>How wide each sum can be if its limit says nothing about its inputs, as in x - y = 1e-17.</summary>
+    public double[] Widths { get; }
+
     /// <summary>The steepness of each input, or what a price passes on to it from another, if that is more.</summary>
     public double[] Steepest { get; }
 
@@ -82,6 +86,8 @@ internal sealed class ScaledProgram
 
     /// <summary>The limit of an entry that is furthest from 0, or 0 if it has none.</summary>
     private double LargestLimit(int entry) => Math.Max(SizeOf(Low[entry]), SizeOf(High[entry]));
+
+    private bool HasTwoLimits(int input) => double.IsFinite(Low[input]) && double.IsFinite(High[input]);
 
     private static double SizeOf(double limit) => double.IsInfinity(limit) ? 0 : Math.Abs(limit);
 
@@ -92,7 +98,7 @@ internal sealed class ScaledProgram
         {
             // two limits say it all. Without them the constraints say it, and without those the cost and the bend
             lengths[j] = LargestLimit(j);
-            if (double.IsFinite(Low[j]) && double.IsFinite(High[j])) continue;
+            if (HasTwoLimits(j)) continue;
 
             for (var i = 0; i < Sums; i++)
             {
@@ -114,6 +120,50 @@ internal sealed class ScaledProgram
         for (var j = 0; j < Inputs; j++) width += Math.Abs(row[j]) * Lengths[j];
 
         return width;
+    }
+
+    /// <summary>
+    /// Here an input also counts for where its cost and bend alone would put it. And the largest term of a sum counts
+    /// for the other inputs in it, if nothing has said more about those yet: x near 3 makes y near 3 in x - y = 1e-17.
+    /// </summary>
+    private double[] FindWidths()
+    {
+        var lengths = (double[])Lengths.Clone();
+        for (var j = 0; j < Inputs; j++)
+        {
+            if (!HasTwoLimits(j) && Given[j, j].High > 0)
+                lengths[j] = Math.Max(lengths[j], Math.Abs(Costs[j]) / Given[j, j].High);
+        }
+
+        // the sum with the largest term goes first, so the order that they are given in does not matter
+        var widths = new double[Sums];
+        var isSaid = Enumerable.Range(0, Inputs).Select(HasTwoLimits).ToArray();
+        var open = Enumerable.Range(0, Sums).ToList();
+        while (open.Count > 0)
+        {
+            var (largest, next) = open.Select(i => (LargestTerm(i), i)).Max();
+            open.Remove(next);
+            var row = Row(next);
+            widths[next] = LargestLimit(Inputs + next);
+            for (var j = 0; j < Inputs; j++)
+            {
+                if (row[j] == 0) continue;
+                if (!isSaid[j]) lengths[j] = Math.Max(lengths[j], largest / Math.Abs(row[j]));
+                isSaid[j] = true;
+                widths[next] += Math.Abs(row[j]) * lengths[j];
+            }
+        }
+
+        return widths;
+
+        double LargestTerm(int constraint)
+        {
+            var row = Row(constraint);
+            var largest = LargestLimit(Inputs + constraint);
+            for (var j = 0; j < Inputs; j++) largest = Math.Max(largest, Math.Abs(row[j]) * lengths[j]);
+
+            return largest;
+        }
     }
 
     /// <summary>What costs and bends make of inputs of these sizes, for the slope of each input.</summary>

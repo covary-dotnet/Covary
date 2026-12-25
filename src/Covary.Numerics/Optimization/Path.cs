@@ -337,7 +337,7 @@ internal sealed class Path<T> where T : struct,
             return true;
         }
 
-        _best = Stuck(k, column.Numbers, way) ?? _best;
+        _best ??= Stuck(k, column.Numbers, way);
         return false;
     }
 
@@ -437,32 +437,62 @@ internal sealed class Path<T> where T : struct,
     /// </summary>
     private bool CleanSlopes(int k, T[] raw, T[] clean)
     {
-        var isNew = false;
+        var (slopes, doubts) = SlopesOf(k, raw);
+        for (var j = 0; j < _n; j++)
+        {
+            if (SizeOf(slopes[j]) <= doubts[j]) clean[j] = default;
+        }
+
+        // 7x + y at most 4 is 1/3 of 21x + 3y at least 15, but for a last digit. A third held sum mends that digit, and
+        // then it seems to have a part in the conflict. So see if the others do without it
+        var mix = (T[])raw.Clone();
+        for (var i = _n; i < _count; i++)
+        {
+            var doubt = 0.0;
+            for (var j = 0; j < _n; j++) doubt += _isHeld[j] ? 0 : SizeOf(At(i, j)) * doubts[j];
+            if (_isHeld[i] && SizeOf(raw[i]) <= doubt) mix[i] = default;
+        }
+
+        if (!IsMix(SlopesOf(k, mix))) return !IsMix((slopes, doubts));
+        for (var i = 0; i < _count; i++)
+        {
+            if (i < _n != _isHeld[i]) clean[i] = i < _n ? default : mix[i];
+        }
+
+        return false;
+
+        bool IsMix((T[] Slopes, double[] Doubts) left) =>
+            Enumerable.Range(0, _n).All(j => _isHeld[j] || SizeOf(left.Slopes[j]) <= left.Doubts[j]);
+    }
+
+    /// <summary>What a price of 1 for k and those of the held sums leave of each slope, and its rounding.</summary>
+    private (T[] Slopes, double[] Doubts) SlopesOf(int k, T[] prices)
+    {
         var largest = 1.0;
         for (var i = _n; i < _count; i++)
         {
-            if (_isHeld[i]) largest = Math.Max(largest, SizeOf(raw[i]));
+            if (_isHeld[i]) largest = Math.Max(largest, SizeOf(prices[i]));
         }
 
         var rounding = Noise * largest / _same;
+        var (slopes, doubts) = (new T[_n], new double[_n]);
         for (var j = 0; j < _n; j++)
         {
-            var slope = k >= _n ? Of(_program.Row(k - _n)[j]) : j == k ? Of(1) : default;
-            var size = SizeOf(slope);
+            slopes[j] = k >= _n ? Of(_program.Row(k - _n)[j]) : j == k ? Of(1) : default;
+            var size = SizeOf(slopes[j]);
             for (var i = 0; i < _m; i++)
             {
                 var factor = _program.Row(i)[j];
                 if (!_isHeld[_n + i] || factor == 0) continue;
-                var term = Of(factor) * raw[_n + i];
-                slope += term;
+                var term = Of(factor) * prices[_n + i];
+                slopes[j] += term;
                 size += SizeOf(term) + Math.Abs(factor) * rounding;
             }
 
-            if (SizeOf(slope) <= _same * size) clean[j] = default;
-            else if (!_isHeld[j]) isNew = true;
+            doubts[j] = _same * size;
         }
 
-        return isNew;
+        return (slopes, doubts);
     }
 
     /// <summary>
@@ -958,7 +988,30 @@ internal sealed class Path<T> where T : struct,
         var nothing = (double[])_doubts.Clone();
         for (var j = 0; j < _n; j++) nothing[j] = 1e-26 * _program.Lengths[j];
 
-        return Round(unknowns, nothing) ?? Round(unknowns, new double[_count]) ?? Round(unknowns, _doubts);
+        return Round(unknowns, nothing) ?? Round(unknowns, new double[_count]) ?? Round(unknowns, _doubts)
+            ?? Round(unknowns, WithoutLastPrices(nothing));
+    }
+
+    /// <summary>
+    /// The same, where a price is also 0 if no input feels it by more than its last digit. Two costs in a ratio of 0.3
+    /// and 0.1 leave a price of 3e-18 in place of 0, and that is all there is of the slope of an input without costs.
+    /// </summary>
+    private double[] WithoutLastPrices(double[] nothing)
+    {
+        var all = (double[])nothing.Clone();
+        for (var i = 0; i < _m; i++)
+        {
+            var row = _program.Row(i);
+            var least = double.PositiveInfinity;
+            for (var j = 0; j < _n; j++)
+            {
+                if (row[j] != 0) least = Math.Min(least, _program.Steepest[j] / Math.Abs(row[j]));
+            }
+
+            all[_n + i] = Math.Max(all[_n + i], Proof.LastDigit * least);
+        }
+
+        return all;
     }
 
     private WalkResult? Round(T[] unknowns, double[] nothing)
