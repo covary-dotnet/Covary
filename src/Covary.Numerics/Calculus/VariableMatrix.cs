@@ -289,7 +289,8 @@ public sealed class VariableMatrix : ITapeStep
 
     /// <summary>The Cholesky factorisation, for a symmetric, positive definite matrix.</summary>
     /// <exception cref="CalculationException">
-    /// The matrix is not positive definite, or too close to singular, or an entry is not finite.
+    /// The matrix is not positive definite, or too close to singular: at a condition number of $4.5 \times 10^{14}$, as
+    /// in <see cref="Cholesky{T}"/>. Or an entry is not finite.
     /// </exception>
     public VariableCholesky Cholesky() => new(this);
 
