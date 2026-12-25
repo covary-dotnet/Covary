@@ -102,9 +102,14 @@ public static class TextPages
             """);
         foreach (var check in accuracy.Checks)
         {
-            text.Append($"| {check.Area} | {check.What} | {check.From} | {check.Cases.Count} ");
-            text.Append($"| {AccuracyCheck.Format(check.Typical)} ");
-            text.Append($"| {AccuracyCheck.Format(check.Worst.Digits)} | {WorstOf(check)} |\n");
+            text.Append(Row(
+                check.Area,
+                check.What,
+                check.From,
+                $"{check.Cases.Count}",
+                AccuracyCheck.Format(check.Typical),
+                AccuracyCheck.Format(check.Worst.Digits),
+                WorstOf(check)));
         }
 
         text.Append("\n## What the cases are, and what limits the worst\n\n");
@@ -131,10 +136,14 @@ public static class TextPages
         {
             foreach (var library in check.Others)
             {
-                text.Append($"| {check.What} | {library.Name} ");
-                text.Append($"| {AccuracyCheck.Format(library.Typical)} | {AccuracyCheck.Format(library.Worst)} ");
-                text.Append($"| {(check.Worst.Answer is null ? library.WorstCase : $"`{library.WorstCase}`")} ");
-                text.Append($"| {library.Missing} | `{library.Calls}` |\n");
+                text.Append(Row(
+                    check.What,
+                    library.Name,
+                    AccuracyCheck.Format(library.Typical),
+                    AccuracyCheck.Format(library.Worst),
+                    check.Worst.Answer is null ? library.WorstCase : $"`{library.WorstCase}`",
+                    $"{library.Missing}",
+                    $"`{library.Calls}`"));
             }
         }
 
@@ -152,6 +161,10 @@ public static class TextPages
 
         static string WorstOf(AccuracyCheck check) =>
             check.Worst.Answer is null ? check.Worst.Name : $"`{check.Worst.Name}`";
+
+        // in a table, | starts a column even inside code, as in |rfft(d)|
+        static string Row(params string[] cells) =>
+            $"| {string.Join(" | ", cells.Select(cell => cell.Replace("|", @"\|")))} |\n";
     }
 
     private static string WritePackage(LibraryPackage package) =>

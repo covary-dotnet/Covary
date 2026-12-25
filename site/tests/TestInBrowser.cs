@@ -203,10 +203,10 @@ async Task TreeStaysStill()
     async Task CheckLink(string page)
     {
         var isInSight = (bool)(await chrome.Run("""
-            [...document.querySelectorAll("nav[aria-label=Library] [aria-current]")].every(link => {
-                const box = link.getBoundingClientRect();
-                return box.top >= 64 && box.bottom <= innerHeight;
-            })
+            (() => {
+                const box = document.querySelector("nav[aria-label=Library] [aria-current]")?.getBoundingClientRect();
+                return box !== undefined && box.top >= 64 && box.bottom <= innerHeight;
+            })()
             """))!;
         if (!isInSight) chrome.Errors.Add($"The tree does not show the link to {page}");
     }

@@ -49,8 +49,7 @@ internal static class AberthMethod
 
             // the bound in RootWithoutDigits holds for any n points, but it is large if two are almost equal, as the
             // last steps can make them. Then ask it of the places where the guesses settled. The answer is still the
-            // last places, which are closer. With a share of 1 for the settled ones too, 497 of 268,633 polynomials
-            // with groups of roots came back with a wrong number at some place, and with 0.35 none did
+            // last places, which are closer. A share of 1 for the settled ones too would let some wrong roots through
             if (RootWithoutDigits(p, guesses, share: 1) is { } root
                 && RootWithoutDigits(p, [.. settled.Select(z => z!.Value)], share: 0.35) is not null)
                 throw new CalculationException(

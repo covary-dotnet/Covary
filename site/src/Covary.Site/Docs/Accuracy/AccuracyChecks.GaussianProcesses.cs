@@ -43,7 +43,7 @@ public sealed partial class AccuracyChecks
 
         foreach (var (quantity, what) in rows)
         {
-            yield return new("Gaussian processes", what, ManyDigits, "mpmath, 50 digits", "https://mpmath.org",
+            yield return new("Gaussian processes", what, ManyDigits, "mpmath, 50 digits", MpmathUrl,
             [
                 .. problems.Select(problem => new AccuracyCase(
                     problem.Name,

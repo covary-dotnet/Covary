@@ -202,7 +202,7 @@ public class MetropolisRules
         double[] spread = [.. target.Unknowns.Select((x, i) =>
             0.1 * Math.Min(x.Unit, Math.Min(start[i] - target.Lower[i], target.Upper[i] - start[i])))];
         var draws = Metropolis.Sample(
-            logDensity, start.AsSpan(), spread, random, Kept, target.Lower, target.Upper, WarmUp);
+            logDensity, start.AsSpan(), spread, random, target.Lower, target.Upper, Kept, WarmUp);
 
         var all = new List<Vector<double>>();
         draws.Values(x =>

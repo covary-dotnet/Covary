@@ -41,6 +41,28 @@ public class IntegerProgramTests
     }
 
     [Fact]
+    public void Minimize_WhenHalfOfAFreeInputWouldDo_StillTakesAWholeOne()
+    {
+        // x + 2y is at least 1, x costs 1 and may be a fraction, and y is free. Half a y would do, and rounds to 0,
+        // which leaves x = 1. But a whole y costs nothing either
+        var program = IntegerProgram.Minimize([1, 0], [AtLeast([1, 2], 1)], [0, 0], [3, 3], fractional: [0]);
+
+        AssertIs([0, 1], program);
+        Assert.Equal(0, program.Value);
+    }
+
+    [Fact]
+    public void Maximize_WhenPiecesFillABarExactly_WastesNothing()
+    {
+        // pieces of 83 and 10 mm from a bar of 6802 mm, at most 100 of each. The last digit of 83x has to be 2, so x is
+        // 4, 14, ..., 74, and only 83 * 74 + 10 * 66 = 6142 + 660 fits. With 77 and 41, 1 mm is left
+        var bar = IntegerProgram.Maximize([83, 10], [AtMost([83, 10], 6802)], lower: [0, 0], upper: [100, 100]);
+
+        AssertIs([74, 66], bar);
+        Assert.Equal(6802, bar.Value);
+    }
+
+    [Fact]
     public void Minimize_WhenEveryPositionCanBeTried_FindsTheSameValue()
     {
         // 500 programs with up to 4 inputs, of whole numbers from -9 to 9. Every fifth has an equality, a factor of
@@ -271,6 +293,23 @@ public class IntegerProgramTests
 
         var error = Assert.Throws<ArgumentException>("lower", () => IntegerProgram.Minimize([1], [], [0.2], [0.8]));
         Assert.Contains("No whole number is from lower[0], 0.2, to upper[0], 0.8", error.Message);
+    }
+
+    [Fact]
+    public void MinimizeAndMaximize_WhenTheCostsOrGainsAreWrong_SayWhich()
+    {
+        AssertThrows("At least one value", "costs", () => IntegerProgram.Minimize([], [], []));
+        AssertThrows("costs[1] is NaN", "costs", () => IntegerProgram.Minimize([1, double.NaN], [], [0, 0], [1, 1]));
+        AssertThrows(
+            "costs[0] is ", "costs", () => IntegerProgram.Minimize([double.PositiveInfinity], [], [0], [1]));
+
+        AssertThrows("At least one value", "gains", () => IntegerProgram.Maximize([], [], []));
+        AssertThrows("gains[1] is NaN", "gains", () => IntegerProgram.Maximize([1, double.NaN], [], [0, 0], [1, 1]));
+        AssertThrows(
+            "gains[0] is ", "gains", () => IntegerProgram.Maximize([double.PositiveInfinity], [], [0], [1]));
+
+        static void AssertThrows(string message, string name, Func<IntegerProgram> solve) =>
+            Assert.StartsWith(message, Assert.Throws<ArgumentException>(name, solve).Message);
     }
 
     private static void AssertIs(double[] expected, IntegerProgram program) =>

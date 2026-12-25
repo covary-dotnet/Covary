@@ -25,7 +25,7 @@ namespace Covary.Numerics.Regression;
 /// <para>
 /// For several readings of each person or school, use <see cref="MixedEffectsRegression"/>. If each error keeps part of
 /// the one before, add $y$ and the inputs of the point before as inputs, but not time or months, and leave out the
-/// first point. The slopes of the other inputs keep their meaning, with right intervals. Then test the residuals again.
+/// first point. Then test the residuals again.
 /// </para>
 /// </remarks>
 public sealed class LinearRegression

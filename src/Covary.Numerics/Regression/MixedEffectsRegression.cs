@@ -128,8 +128,8 @@ public sealed class MixedEffectsRegression
     /// It takes three groups, and one more for each slope that varies and each input that never changes inside a group.
     /// Five or more is better.
     /// <para>
-    /// An input whose slope varies should change inside most groups. Where it did in only 3 of 10, a 95% interval held
-    /// the true slope 75 to 90% of the time. Each slope that varies also makes the fit about five times slower.
+    /// An input whose slope varies should change inside most groups, or its interval is too narrow. Each slope that
+    /// varies also makes the fit about five times slower.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

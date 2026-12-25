@@ -23,9 +23,9 @@ public class SamplerLimitsTests
     private static readonly (string Name, Sampler Sample)[] Samplers =
     [
         ("Metropolis", (logDensity, initial, spread, draws, warmUp, lower, upper) => Metropolis.Sample(
-            p => logDensity(p).Value, initial, spread, new Random(1), draws, lower, upper, warmUp)),
+            p => logDensity(p).Value, initial, spread, new Random(1), lower, upper, draws, warmUp)),
         ("Nuts", (logDensity, initial, spread, draws, warmUp, lower, upper) => Nuts.Sample(
-            logDensity, initial, spread, new Random(1), draws, lower, upper, warmUp))
+            logDensity, initial, spread, new Random(1), lower, upper, draws, warmUp))
     ];
 
     [Fact]

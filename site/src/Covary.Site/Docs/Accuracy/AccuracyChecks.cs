@@ -56,12 +56,16 @@ public sealed partial class AccuracyChecks(string folder)
     /// <summary>Where the right answers are from.</summary>
     public const string References =
         "The data and certified values of NIST are from its Standard Reference Database 140, at " +
-        "https://www.itl.nist.gov/div898/strd/. The other right answers are from Arb (FLINT 3.6.0) and mpmath 1.3.0, " +
+        $"https://www.itl.nist.gov/div898/strd/. The other right answers are from Arb ({Flint}) and mpmath 1.3.0, " +
         "with 40 digits or more.";
 
     private const string Certified = "Certified values";
     private const string ManyDigits = "Many digits";
-    private const string Fractions = "FLINT 3.6.0, in exact fractions";
+    private const string Flint = "FLINT 3.6.0";
+    private const string FlintUrl = "https://flintlib.org";
+    private const string Arb = $"Arb, in {Flint}";
+    private const string Fractions = $"{Flint}, in exact fractions";
+    private const string MpmathUrl = "https://mpmath.org";
     private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
     private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
 
@@ -210,7 +214,7 @@ public sealed partial class AccuracyChecks(string folder)
 
     private static AccuracyCheck CompareWithArb(
         string area, string what, string note, IReadOnlyList<AccuracyCase> cases) =>
-        new(area, what, ManyDigits, "Arb, in FLINT 3.6.0", "https://flintlib.org", cases) { Note = note };
+        new(area, what, ManyDigits, Arb, FlintUrl, cases) { Note = note };
 
     /// <summary>Each line of the file has the numbers that go in, and then the answer.</summary>
     /// <param name="code">

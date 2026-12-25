@@ -1,7 +1,7 @@
 @* The worked example at the top of the home page. #ffce98 is the apricot of site.css. *@
 <section class="space-y-4.5">
     <h2>Cholesky factorisation</h2>
-    @((MarkupString)Equations.Write(Factors, onItsOwn: true))
+    @((MarkupString)Setup.Equations.Write(Factors, onItsOwn: true))
     <ol>
         <li>@InLine(@"\sqrt{4} = 2") is the top left entry.</li>
         <li>@InLine(@"2 \div 2 = 1") is the entry below it.</li>
@@ -16,8 +16,8 @@
         \begin{pmatrix} \textcolor{#ffce98}{2} & 1 \\ 0 & \sqrt{2} \end{pmatrix}
         """;
 
-    [Parameter, EditorRequired]
-    public required EquationWriter Equations { get; set; }
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
 
-    private MarkupString InLine(string tex) => (MarkupString)Equations.Write(tex, onItsOwn: false);
+    private MarkupString InLine(string tex) => (MarkupString)Setup.Equations.Write(tex, onItsOwn: false);
 }

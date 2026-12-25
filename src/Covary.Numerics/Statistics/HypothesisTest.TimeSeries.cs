@@ -26,9 +26,8 @@ public static partial class HypothesisTest
     /// some of the noise, such as a curve with many parameters or a Gaussian process with a short length scale.
     /// </para>
     /// <para>
-    /// For the residuals of an ARIMA model the p-value is too large. Use
-    /// <c>new ChiSquared(lags - c).ProbabilityAbove(Statistic)</c> then, for its $c$ autoregressive and moving average
-    /// coefficients.
+    /// If the values of $c$ points before are inputs of the fit, as in an ARIMA model, the p-value is too large. Use
+    /// <c>new ChiSquared(lags - c).ProbabilityAbove(Statistic)</c> then.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

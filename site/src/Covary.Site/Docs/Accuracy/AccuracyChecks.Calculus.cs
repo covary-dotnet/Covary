@@ -6,7 +6,6 @@ namespace Covary.Site.Docs.Accuracy;
 public sealed partial class AccuracyChecks
 {
     private const string Mpmath = "mpmath, 60 digits";
-    private const string MpmathUrl = "https://mpmath.org";
     private const double Infinity = double.PositiveInfinity;
 
     private IEnumerable<AccuracyCheck> CheckCalculus()
@@ -30,8 +29,8 @@ public sealed partial class AccuracyChecks
             Area,
             "Differential equations, with a tolerance of 1e-10",
             ManyDigits,
-            "Arb, in FLINT 3.6.0, and mpmath",
-            "https://flintlib.org",
+            $"{Arb}, and mpmath",
+            FlintUrl,
             CheckEquations())
         {
             Note = "9 ordinary equations and 6 stiff ones, with up to 20 values. Covary and every library got the " +

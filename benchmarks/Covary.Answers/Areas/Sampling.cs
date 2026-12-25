@@ -35,7 +35,7 @@ internal sealed class Sampling : IArea
                         return new(
                             q.constant - 2 * Math.Log(1 + z * z / 3), [q.factor * -4 * z / (3 + z * z) / q.width]);
                     },
-                    [q.centre], [q.spread], new Random(q.seed), 100).Values(p => p[0]).Length,
+                    [q.centre], [q.spread], new Random(q.seed), drawsPerChain: 100).Values(p => p[0]).Length,
                 known: model.factor == 1 ? 400 : NoAnswer);
         }
     }

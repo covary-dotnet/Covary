@@ -55,11 +55,12 @@ internal static class CalibrationModels
         }
 
         public static Draws SampleWithNuts(Func<VariableVector, Variable> logDensity, Random random) => Nuts.Sample(
-            WithGradient(logDensity), [20, 1], [3, 1], random, NutsDraws, lower: [None, 0], warmUpPerChain: NutsWarmUp);
+            WithGradient(logDensity), [20, 1], [3, 1], random,
+            lower: [None, 0], drawsPerChain: NutsDraws, warmUpPerChain: NutsWarmUp);
 
         public static Draws SampleWithMetropolis(Func<VariableVector, Variable> logDensity, Random random) =>
             Metropolis.Sample(
-                Value(logDensity), [20, 1], [3, 1], random, MetropolisDraws, lower: [None, 0],
+                Value(logDensity), [20, 1], [3, 1], random, lower: [None, 0], drawsPerChain: MetropolisDraws,
                 warmUpPerChain: MetropolisWarmUp);
     }
 
@@ -97,12 +98,12 @@ internal static class CalibrationModels
         }
 
         public static Draws SampleWithNuts(Func<VariableVector, Variable> logDensity, Random random) => Nuts.Sample(
-            WithGradient(logDensity), [0.5, 3], [0.2, 2], random, NutsDraws, [0, 0], [1, double.PositiveInfinity],
+            WithGradient(logDensity), [0.5, 3], [0.2, 2], random, [0, 0], [1, double.PositiveInfinity], NutsDraws,
             NutsWarmUp);
 
         public static Draws SampleWithMetropolis(Func<VariableVector, Variable> logDensity, Random random) =>
             Metropolis.Sample(
-                Value(logDensity), [0.5, 3], [0.2, 2], random, MetropolisDraws, [0, 0], [1, double.PositiveInfinity],
+                Value(logDensity), [0.5, 3], [0.2, 2], random, [0, 0], [1, double.PositiveInfinity], MetropolisDraws,
                 MetropolisWarmUp);
     }
 
@@ -140,7 +141,8 @@ internal static class CalibrationModels
         }
 
         public static Draws SampleWithNuts(Func<VariableVector, Variable> logDensity, Random random) => Nuts.Sample(
-            WithGradient(logDensity), [0, 0, 0], [1.5, 1.5, 1.5], random, NutsDraws, warmUpPerChain: NutsWarmUp);
+            WithGradient(logDensity), [0, 0, 0], [1.5, 1.5, 1.5], random,
+            drawsPerChain: NutsDraws, warmUpPerChain: NutsWarmUp);
     }
 
     /// <summary>
@@ -180,7 +182,7 @@ internal static class CalibrationModels
             [0, 10, .. new double[Errors.Length]],
             [10, 7, .. Enumerable.Repeat(1.0, Errors.Length)],
             random,
-            NutsDraws,
+            drawsPerChain: NutsDraws,
             lower: [None, 0, .. Enumerable.Repeat(None, Errors.Length)],
             warmUpPerChain: NutsWarmUp);
     }

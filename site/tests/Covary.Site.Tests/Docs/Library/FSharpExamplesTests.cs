@@ -10,8 +10,7 @@ namespace Covary.Site.Tests.Docs.Library;
 // RunExamples.cs runs the examples themselves
 public class FSharpExamplesTests
 {
-    private static readonly SiteResult Site =
-        TestSite.Build([("Index.md", "# Learn maths")], TestSite.Library);
+    private static readonly SiteResult Site = TestSite.LibrarySite;
 
     [Fact]
     public void All_ForTheLibrary_HasEachExampleAndNoOther()

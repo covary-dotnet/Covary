@@ -38,6 +38,9 @@ public sealed record LibraryArea(LibraryPackage Package, string Name, IReadOnlyL
 {
     public string Title => Name == "" ? "Types" : Names.ToTitle(Name);
 
+    /// <summary>Such as Covary.Numerics.LinearAlgebra.</summary>
+    public string Namespace => Name == "" ? Package.Name : $"{Package.Name}.{Name}";
+
     /// <summary>Such as linear-algebra.</summary>
     public string Id => Names.ToAddress(Name);
 

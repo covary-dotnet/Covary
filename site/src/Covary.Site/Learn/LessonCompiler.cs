@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using Covary.Lessons;
 using Covary.Site.Generator;
+using Covary.Site.Shared.Code;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
@@ -15,24 +16,6 @@ namespace Covary.Site.Learn;
 /// </summary>
 public static class LessonCompiler
 {
-    // what ImplicitUsings adds to every project
-    private const string ImplicitUsings = """
-        global using System;
-        global using System.Collections.Generic;
-        global using System.IO;
-        global using System.Linq;
-        global using System.Net.Http;
-        global using System.Threading;
-        global using System.Threading.Tasks;
-        """;
-
-    private static readonly MetadataReference[] References =
-    [
-        .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Select(path => MetadataReference.CreateFromFile(path)),
-    ];
-
     /// <param name="files">
     /// Markdown files, and C# files that lessons share, by their path in the content folder. A type in a shared file
     /// has to be internal, because Covary.Lessons.dll is a reference here and has the public ones already.
@@ -47,8 +30,8 @@ public static class LessonCompiler
         var shared = files.Where(file => file.Name.EndsWith(".cs"));
         var compilation = CSharpCompilation.Create(
             "Lessons",
-            [Parse("ImplicitUsings.cs", ImplicitUsings), .. shared.Select(file => Parse(file.Name, file.Text))],
-            References,
+            [Parse("ImplicitUsings.cs", BuildDefaults.Usings), .. shared.Select(file => Parse(file.Name, file.Text))],
+            BuildDefaults.References,
             new CSharpCompilationOptions(
                 OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
 

@@ -18,12 +18,12 @@
                         You need the <a href="https://dotnet.microsoft.com/download">.NET SDK</a>, version 10 or 11.
                         If you have a project already, run only the last command, in its folder.
                     </p>
-                    <AddPackage Name="@Library[0].Name" NewProject="true" />
+                    <AddPackage Name="@Setup.Library[0].Name" NewProject="true" />
                 </section>
                 <section class="space-y-4">
                     <h2>Write your first program</h2>
                     <p>Put this in <code>Program.cs</code>, or in <code>Program.fs</code> for F#, and run <code>dotnet run</code>. The comments show what it prints.</p>
-                    <CodeBlock CSharp="@Library[0].Example" FSharp="@FSharpExamples.Find(Library[0].Name)" />
+                    <CodeBlock CSharp="@Setup.Library[0].Example" FSharp="@FSharpExamples.Find(Setup.Library[0].Name)" />
                     <p class="max-w-reading">
                         @Maths("The matrix $A$ and the vector $b$ stand for two equations, $2x + y = 4$ and $x + 2y = 5$. `Lu` solves them, and gives $x = 1$ and $y = 2$.")
                         @Maths("The last line finds the eigenvalues of $A$: it stretches one direction to 3 times its length, and leaves the direction across it as it is.")
@@ -78,9 +78,6 @@
 @code {
     [CascadingParameter]
     public required SiteSetup Setup { get; set; }
-
-    [Parameter, EditorRequired]
-    public required IReadOnlyList<LibraryPackage> Library { get; set; }
 
     /// <summary>With equations between dollars, and code between backticks.</summary>
     private MarkupString Maths(string text) =>

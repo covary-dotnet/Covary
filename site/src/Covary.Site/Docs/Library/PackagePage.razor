@@ -35,7 +35,7 @@
                                     <PlainLink Address="@area.Address">@area.Title</PlainLink>
                                 }
                             </h2>
-                            @if (area.Name != "" && LibraryWords.Sentence($"{Package.Name}.{area.Name}") is { Length: > 0 } words)
+                            @if (area.Name != "" && LibraryWords.Sentence(area.Namespace) is { Length: > 0 } words)
                             {
                                 <p class="text-base">@words</p>
                             }

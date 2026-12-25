@@ -26,11 +26,11 @@ public static class Nuts
     /// <param name="random">
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
-    /// <param name="drawsPerChain">How many to keep from each of the four chains, at least 100.</param>
     /// <param name="lower">
     /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
+    /// <param name="drawsPerChain">How many to keep from each of the four chains, at least 100.</param>
     /// <param name="warmUpPerChain">
     /// How many draws each chain makes first and throws away, while it learns the shape of the density and how long its
     /// steps should be. At least 100.
@@ -44,9 +44,8 @@ public static class Nuts
     /// numbers, or that a condition such as $p_0 &lt; p_1$ cuts off.
     /// <para>
     /// Where the density bends too sharply for a step, the step diverges, and the draws can miss that part, so Draws
-    /// refuses to answer. PyMC and Stan only warn there, which is why targetAcceptance is 0.95 here and not their 0.8.
-    /// If steps still diverge, try 0.99, and then write the model in another way, or narrow the prior of a value that
-    /// goes far out.
+    /// refuses to answer. That is why targetAcceptance is 0.95 here, and not the usual 0.8. If steps still diverge, try
+    /// 0.99, and then write the model in another way, or narrow the prior of a value that goes far out.
     /// </para>
     /// </remarks>
     /// <example>
@@ -75,9 +74,9 @@ public static class Nuts
         ReadOnlySpan<double> initial,
         ReadOnlySpan<double> initialSpread,
         Random random,
-        int drawsPerChain = 4_000,
         ReadOnlySpan<double> lower = default,
         ReadOnlySpan<double> upper = default,
+        int drawsPerChain = 4_000,
         int warmUpPerChain = 2_000,
         double targetAcceptance = 0.95)
     {

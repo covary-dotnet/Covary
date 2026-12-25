@@ -64,8 +64,7 @@ public sealed class Lu<T> where T : INumberBase<T>
     /// <remarks>
     /// A small determinant does not mean this: $0.1 I$ with 400 rows has a determinant of $10^{-400}$, but is easy to
     /// solve. Rounding can hide a singular matrix, and can make a matrix that is very close to singular count as one: a
-    /// pivot under 100 epsilon of what elimination took from it counts as 0, which is $2.2 \times 10^{-14}$ for a
-    /// double.
+    /// pivot counts as 0 under 100 epsilon of what elimination took from it, or about $2 \times 10^{-14}$ for a double.
     /// </remarks>
     public bool IsSingular { get; }
 

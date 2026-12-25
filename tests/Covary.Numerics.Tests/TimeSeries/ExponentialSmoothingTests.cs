@@ -155,7 +155,7 @@ public class ExponentialSmoothingTests
         // the squares add up to 6, and k = 3 numbers were fitted: the level, its weight and the size of the errors
         // so 6 * log(6 / 6) + 2 * 3 + 2 * 3 * 4 / (6 - 3 - 1) = 0 + 6 + 12
         // the best weight is 0, and the search may stop a little above it
-        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 0.001);
+        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc(), 0.001);
     }
 
     [Theory]
@@ -170,9 +170,9 @@ public class ExponentialSmoothingTests
         // start and a weight more. And n - k - 1 has to be above 0
         double[] values = [3, 5, 4, 8, 2, 6, 5, 9, 4, 7, 5];
 
-        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period, hasTrend).Aicc));
+        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period, hasTrend).Aicc()));
         var fit = ExponentialSmoothing.Fit(values[..(fewest - 1)], period, hasTrend);
-        var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc);
+        var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc());
         Assert.Equal($"Aicc needs at least {fewest} values for this fit, but there are {fewest - 1}", error.Message);
     }
 
@@ -183,8 +183,8 @@ public class ExponentialSmoothingTests
         // out the unknown start
         double[] values = [11, 11, 15, 18, 18, 18, 18, 23, 18, 23, 20, 22];
 
-        Assert.Equal(33.624, ExponentialSmoothing.Fit(values).Aicc, 0.001);
-        Assert.Equal(36.286, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(33.624, ExponentialSmoothing.Fit(values).Aicc(), 0.001);
+        Assert.Equal(36.286, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -192,9 +192,9 @@ public class ExponentialSmoothingTests
     {
         double[] years = [100, 111, 119, 130, 141, 149, 160, 170];
 
-        Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc < ExponentialSmoothing.Fit(years).Aicc);
+        Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc() < ExponentialSmoothing.Fit(years).Aicc());
         var six = ExponentialSmoothing.Fit(years[..6], trend: true);
-        Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc).Message);
+        Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc()).Message);
     }
 
     [Fact]
@@ -203,8 +203,8 @@ public class ExponentialSmoothingTests
         // both are from SmoothingModel. At the weights of the forecasts they are 52.38 and 56.47, the other way round
         double[] quarters = [12, 15, 21, 18, 18, 21, 26, 20, 19, 28, 32, 25, 22, 32, 34, 30, 28, 34, 38];
 
-        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc, 0.001);
-        Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc, 0.001);
+        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc(), 0.001);
+        Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class ExponentialSmoothingTests
         double[] values = [1, 1, 4, 8, 13, 18, 22, 23, 25, 30, 31, 31, 30, 30, 32, 33, 33, 38, 37, 40, 39];
 
         var expected = 21 * Math.Log(91.8 / 21) + 2 * 5 + 2 * 5 * 6 / 15.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class ExponentialSmoothingTests
         double[] values = [2, 4, 6, 5, 4, 6, 7, 9, 10, 10, 9, 8, 8, 9, 11, 13, 15, 17, 18];
 
         var expected = 19 * Math.Log((40 - 256 / 18.0) / 19) + 2 * 5 + 2 * 5 * 6 / 13.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class ExponentialSmoothingTests
         ];
 
         var expected = 48 * Math.Log((30 - 30 * 30 / 48.0) / 48) + 2 * 3 + 2 * 3 * 4 / 44.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc(), 0.001);
     }
 
     [Theory]
@@ -257,7 +257,7 @@ public class ExponentialSmoothingTests
         double[] months = [-1, -1, 0, 0, 3, 2, 0, 0, 1, 0, -2, -1, 0, -1, 0, 0, -1, 0, 1, 1, 3, 1, 1, 3];
         double[] values = [.. months.Select(value => constant + unit * value)];
 
-        var aicc = ExponentialSmoothing.Fit(values, period: 12, trend: true).Aicc;
+        var aicc = ExponentialSmoothing.Fit(values, period: 12, trend: true).Aicc();
 
         Assert.Equal(129.445, aicc - 2 * 24 * Math.Log(unit), 0.001);
     }
@@ -294,7 +294,7 @@ public class ExponentialSmoothingTests
             // the best weights lie between those of the grid, so it can only be a little lower
             var aicc = (period == 1
                 ? ExponentialSmoothing.Fit(values, hasTrend)
-                : ExponentialSmoothing.Fit(values, period, hasTrend)).Aicc;
+                : ExponentialSmoothing.Fit(values, period, hasTrend)).Aicc();
             Assert.InRange(aicc, onGrid - 0.2, onGrid + 1e-4);
         }
     }
@@ -438,6 +438,108 @@ public class ExponentialSmoothingTests
         }
     }
 
+    // from mpmath with 60 digits, for the next value, the one after it and the last one of two seasons. At some of the
+    // weights that the search starts from, a start grows 1e7 times larger or more on the way
+    [Theory]
+    [InlineData(420, 12, 1772.4456069809735, 1819.2463359371308, 1903.7704508100398)]
+    [InlineData(600, 7, 2120.6766077069452, 2150.8766077069452, 2087.2294315051051)]
+    [InlineData(1000, 12, 2734.0911577079649, 2792.9385013481477, 2816.4808917276946)]
+    [InlineData(2000, 12, 4726.0491244250311, 4669.9316649419002, 4799.1873579482359)]
+    public void Predict_WhenTheSeriesIsLong_HasTheDigitsOfAShortOne(
+        int count, int period, double next, double second, double last)
+    {
+        // whole numbers: a line, a season, a level that drifts, and noise. The cubes look random
+        var level = 0L;
+        var values = Enumerable.Range(0, count).Select(i =>
+        {
+            var cube = (long)i * i * i;
+            var month = i % period;
+            level += (cube % 211 - 105) / 4;
+            return (double)(1000 + 2 * i + 10 * (5 * month * month % 13) + level + cube % 101 - 50);
+        }).ToArray();
+
+        AssertPredicts(unit: 1, shift: 0);
+        if (count > 600) return; // these take longer
+        AssertPredicts(unit: 1e-6, shift: 0);
+        AssertPredicts(unit: 1, shift: 1e9);
+
+        void AssertPredicts(double unit, double shift)
+        {
+            var fit = ExponentialSmoothing.Fit([.. values.Select(v => v * unit + shift)], period, trend: true);
+
+            // near 1e9 a double is rounded by 1e-7
+            var room = shift == 0 ? 1e-6 : 1e-5;
+            Assert.Equal(next, (fit.Predict(1) - shift) / unit, room);
+            Assert.Equal(second, (fit.Predict(2) - shift) / unit, room);
+            Assert.Equal(last, (fit.Predict(2 * period) - shift) / unit, room);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenALongSeriesNeedsWeightsThatLoseItsStart_SaysSo()
+    {
+        // made with a level weight of 0.15 and others of 0.95. The start is lost after about 420
+        var random = new Random(4);
+        var values = Months(480, () => Normal.Standard.Sample(random), level: 0.15, trend: 0.95, season: 0.95);
+
+        var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, 12, trend: true));
+        Assert.StartsWith("The 480 values are too many for the weights that suit them best", error.Message);
+
+        // as the message says, the latest seasons can be fitted, or all of them without a trend
+        ExponentialSmoothing.Fit(values[^120..], 12, trend: true);
+        ExponentialSmoothing.Fit(values, 12);
+    }
+
+    [Fact]
+    public void Fit_WhenASeriesHasNearlyLostItsStart_IsRightOrRefused()
+    {
+        // the last 300 of the same series. A start grows 2e4 times larger there, and rounding decides whether the
+        // search ends well. So the last digit of a value, or another processor, can turn an answer into a refusal
+        var random = new Random(4);
+        var values = Months(480, () => Normal.Standard.Sample(random), level: 0.15, trend: 0.95, season: 0.95)[^300..];
+
+        for (var copy = 0; copy < 8; copy++)
+        {
+            double[] moved = [.. values.Select(value => random.Next(2) == 0 ? value : Math.BitIncrement(value))];
+            var next = double.NaN;
+            var refusal = Record.Exception(() => next = ExponentialSmoothing.Fit(moved, 12, trend: true).Predict(1));
+
+            // from mpmath with 60 digits. The 95% interval is 2 to each side
+            if (refusal is null) Assert.Equal(-5.1736438, next, 1e-4);
+            else Assert.StartsWith("The 300 values are too many", Assert.IsType<CalculationException>(refusal).Message);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenSuchWeightsAreMostLikelyOnlyBetweenThePointsOfTheGrid_SaysSo()
+    {
+        // twenty years with such weights, and then twenty others with errors of twice the size. Every point of the grid
+        // that loses the start is less likely than the best of the rest, and a place between them is more likely
+        var random = new Random(60);
+        var early = Months(240, () => random.NextDouble() - 0.5, level: 0.1, trend: 0.9, season: 0.9);
+        var late = Months(240, () => 2 * (random.NextDouble() - 0.5), level: 0.25, trend: 0.1, season: 0.95);
+        double[] values = [.. early, .. late.Select(value => value + early[^1])];
+
+        var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, 12, trend: true));
+
+        Assert.StartsWith("The 480 values are too many for the weights that suit them best", error.Message);
+    }
+
+    /// <summary>A series that the model itself makes with these weights, from a start of 0.</summary>
+    private static double[] Months(int count, Func<double> drawMiss, double level, double trend, double season)
+    {
+        var (height, rise, months) = (0.0, 0.0, new double[12]);
+        return [.. Enumerable.Range(0, count).Select(i =>
+        {
+            var miss = drawMiss();
+            var value = height + rise + months[i % 12] + miss;
+            height += rise + level * miss;
+            rise += level * trend * miss;
+            months[i % 12] += (1 - level) * season * miss;
+            return value;
+        })];
+    }
+
     [Fact]
     public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
     {
@@ -486,6 +588,8 @@ public class ExponentialSmoothingTests
                 Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights), isRestricted);
 
             Assert.Equal(CostAt(0, 0), cost, 1e-10);
+            Assert.Equal(cost, ExponentialSmoothing.CostInParts(
+                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights), isRestricted), 1e-10);
             Assert.All(gradient.ToArray(), (slope, i) =>
             {
                 // the formulas go on smoothly beyond 0 and 1, so look to both sides

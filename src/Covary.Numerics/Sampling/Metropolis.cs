@@ -17,7 +17,7 @@ public static class Metropolis
     // the best step for a normal, in standard deviations
     private const double UsualStep = 2.38;
 
-    // half of this left more ranges of a Cauchy too narrow, and more would slow down the others
+    // enough far steps to reach the tails of a Cauchy. More would slow down the others
     private const double ShareOfFarSteps = 0.2;
 
     /// <summary>
@@ -36,13 +36,13 @@ public static class Metropolis
     /// <param name="random">
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
-    /// <param name="drawsPerChain">
-    /// How many to keep from each of the four chains, at least 100. More unknowns need more.
-    /// </param>
     /// <param name="lower">
     /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
+    /// <param name="drawsPerChain">
+    /// How many to keep from each of the four chains, at least 100. More unknowns need more.
+    /// </param>
     /// <param name="warmUpPerChain">
     /// How many draws each chain makes first and throws away, while it learns the shape of the density and how long its
     /// steps should be. At least 100, and more unknowns need more.
@@ -77,9 +77,9 @@ public static class Metropolis
         ReadOnlySpan<double> initial,
         ReadOnlySpan<double> initialSpread,
         Random random,
-        int drawsPerChain = 50_000,
         ReadOnlySpan<double> lower = default,
         ReadOnlySpan<double> upper = default,
+        int drawsPerChain = 50_000,
         int warmUpPerChain = 25_000)
     {
         ArgumentNullException.ThrowIfNull(logDensity);

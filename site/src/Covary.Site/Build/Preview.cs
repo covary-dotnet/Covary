@@ -14,7 +14,8 @@ using Microsoft.Extensions.Logging;
 namespace Covary.Site.Build;
 
 /// <summary>
-/// Shows the site on this computer, to somebody who is writing it. When they save a file, every open page loads again.
+/// Shows the site on this computer, to somebody who is writing it. When they save a lesson, every open page loads
+/// again. The guide, the library and the look are read once, so a change to them needs a restart.
 /// </summary>
 public sealed class Preview
 {

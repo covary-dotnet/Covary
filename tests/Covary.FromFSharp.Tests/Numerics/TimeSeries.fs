@@ -18,7 +18,7 @@ let ExponentialSmoothing_OfASteadyRise_GoesOnRising () =
     Assert.InRange(rising.Predict 1, next.Lower, next.Upper)
     Assert.True(year.Lower < year.Upper)
     Assert.Equal(16, rising.Residuals.Length)
-    Assert.True(Double.IsFinite rising.Aicc)
+    Assert.True(Double.IsFinite(rising.Aicc()))
 
 [<Fact>]
 let ExponentialSmoothing_WithASeason_RepeatsIt () =

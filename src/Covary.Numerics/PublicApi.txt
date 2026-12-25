@@ -1341,11 +1341,11 @@ namespace Covary.Numerics.Sampling
     }
     public static class Metropolis
     {
-        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, int drawsPerChain = 50000, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int warmUpPerChain = 25000) { }
+        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int drawsPerChain = 50000, int warmUpPerChain = 25000) { }
     }
     public static class Nuts
     {
-        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.Calculus.Evaluation<double>> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, int drawsPerChain = 4000, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int warmUpPerChain = 2000, double targetAcceptance = 0.95) { }
+        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.Calculus.Evaluation<double>> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int drawsPerChain = 4000, int warmUpPerChain = 2000, double targetAcceptance = 0.95) { }
     }
     public sealed class PhiloxRandom : System.Random
     {
@@ -1718,9 +1718,9 @@ namespace Covary.Numerics.TimeSeries
 {
     public sealed class ExponentialSmoothing
     {
-        public double Aicc { get; }
         public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
         public double Trend { get; }
+        public double Aicc() { }
         public double Predict(int step) { }
         public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(int step, double probability) { }
         public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalForSum(int steps, double probability) { }

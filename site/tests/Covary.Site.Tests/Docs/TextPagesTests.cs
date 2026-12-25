@@ -106,6 +106,20 @@ public class TextPagesTests
         });
     }
 
+    [Fact]
+    public void Write_ForTheAccuracy_GivesEachRowAsManyColumnsAsItsHead()
+    {
+        var tables = Regex.Matches(Pages["/library/accuracy/index.md"], @"(?m)(^\|.*\n)+");
+
+        Assert.Equal(2, tables.Count);
+        Assert.All(tables, table =>
+        {
+            // a program reads | as the start of a column, also inside code, but not \|
+            var rows = table.Value.Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            Assert.Single(rows.Select(row => Regex.Count(row, @"(?<!\\)\|")).Distinct());
+        });
+    }
+
     private static LibraryComment Comment(string summary, string remarks = "") =>
         new(summary, summary, remarks, "", "", [], []);
 }
