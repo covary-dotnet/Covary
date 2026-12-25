@@ -42,7 +42,8 @@ public static partial class DifferentialEquation
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The steps from the guess lead to no solution, slope has no value on the way, or 100,000 intervals are not enough
-    /// for the tolerance.
+    /// for the tolerance. Or rounding moves $y$ by over a hundredth of the tolerance, as with $10^{-15}$
+    /// for a $y$ near 1.
     /// </exception>
     public static Trajectory<Vector<double>> SolveBoundaryValues(
         Func<double, Vector<double>, Vector<double>> slope,

@@ -43,8 +43,8 @@ public static class Derivative
     /// <para>If $f$ can be written with Dual, that gives the exact derivative.</para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The estimates do not agree, as at a corner or a jump, the rounding of $f$ hides the slope, or $f$ is not finite
-    /// at a point it uses.
+    /// The estimates do not agree to within $10^{-7}$ of the slope, or at most $10^{-4}$ where $f(x)$ is large beside
+    /// it, as at a corner or a jump. Or the rounding of $f$ hides the slope, or $f$ is not finite at a point it uses.
     /// </exception>
     public static double At(Func<double, double> f, double x, double largestStep) =>
         At(f, x, largestStep, allowedError: 0);

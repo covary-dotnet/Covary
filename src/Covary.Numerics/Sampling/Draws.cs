@@ -72,8 +72,8 @@ public sealed class Draws
     /// The value with this probability below it. Those for 0.025 and 0.975 are the ends of a 95% credible interval.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The chains have not settled, or fewer than 50 independent draws lie beyond it, or a step of Nuts diverged. So
-    /// 0.025 needs 2000 independent draws.
+    /// The chains have not settled, or the draws are worth fewer than 400 independent ones, or fewer than 50 of those
+    /// lie beyond it, or a step of Nuts diverged. So 0.025 needs 2000 independent draws.
     /// </exception>
     public double Quantile(Func<Vector<double>, double> value, double probability)
     {
