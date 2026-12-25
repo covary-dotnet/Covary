@@ -261,12 +261,15 @@ internal sealed class Path<T> where T : struct,
         _isHeld[k] ? _isHigh[k] ? 'h' : 'l' : _isHigh[k] && IsUnlimited(k) ? '+' : '-'));
 
     /// <summary>
-    /// Keeps the later of two answers. But prices that are 100 times larger only cancel, and lose their last digits by
-    /// that: 1e11 and -1e11 for two constraints that are nearly the same, where 1 and 0 are as right.
+    /// Keeps the later of two answers. But prices or inputs that are 100 times larger only cancel, and lose their last
+    /// digits by that: 1e11 and -1e11 for two constraints that are nearly the same, where 1 and 0 are as right.
     /// </summary>
     private void Keep(WalkResult? answer)
     {
-        if (answer is not null && (_best is null || answer.Steepness <= 100 * _best.Steepness)) _best = answer;
+        if (answer is null) return;
+        var onlyCancels = _best is not null
+            && (answer.Steepness > 100 * _best.Steepness || answer.Width > 100 * _best.Width);
+        if (!onlyCancels) _best = answer;
     }
 
     /// <summary>

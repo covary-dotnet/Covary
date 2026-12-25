@@ -176,9 +176,15 @@ public class ProofTests
             [Infinity, Infinity, Infinity, 16]);
         Assert.Null(FaultOf(program, [16, 0.25, 0, 0], [0.5]));
 
-        var much = Math.ScaleB(1, 94);
-        DoubleDouble[] huge = [(DoubleDouble)16 + 7 * much, (DoubleDouble)0.25 - 5 * much, -much, 0];
-        Assert.StartsWith("Input 2 has a slope of -0.0625", FaultOf(program, huge, [0]));
+        Assert.StartsWith("Input 2 has a slope of -0.0625", FaultOf(program, With(Math.ScaleB(1, 46)), [0]));
+
+        // (x + y - 2)^2 / 2 has slopes of 0 at (1e20 + 2, -1e20), but the 2 is lost in a double
+        var flat = Unlimited(2) with { Hessian = [[1, 1], [1, 1]], Costs = [-2, -2] };
+        Assert.Null(FaultOf(flat, [5, -3], []));
+        Assert.Equal("Input 0 is only rounding", FaultOf(flat, [(DoubleDouble)1e20 + 2, -1e20], []));
+
+        static DoubleDouble[] With(double much) =>
+            [(DoubleDouble)16 + 7 * much, (DoubleDouble)0.25 - 5 * much, -much, 0];
     }
 
     [Fact]
@@ -189,8 +195,11 @@ public class ProofTests
             [[0, 0], [0, 0]], [0, 0], [new Row([1, -1], 1, 1)], [-Infinity, -Infinity], [Infinity, Infinity]);
 
         Assert.Null(FaultOf(program, [5, 4], [0]));
-        Assert.StartsWith("Sum 0 breaks its limit by 1", FaultOf(program, [1e20, 1e20], [0]));
+        Assert.StartsWith("Sum 0 breaks its limit by 1", FaultOf(program, [1e13, 1e13], [0]));
         Assert.StartsWith("Sum 0 breaks its limit", FaultOf(program, [1e13 + 1.01, 1e13], [0]));
+
+        // in pairs 1e20 + 1 - 1e20 is 1. But as a double the first goes back without the 1
+        Assert.Equal("The inputs of sum 0 are only rounding", FaultOf(program, [(DoubleDouble)1e20 + 1, 1e20], [0]));
     }
 
     [Theory]

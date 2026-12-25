@@ -37,6 +37,12 @@ internal sealed class WalkResult
         }
 
         Steepness = steepness.Append(0).Max();
+        for (var i = 0; i < program.Sums; i++)
+        {
+            var width = 0.0;
+            for (var j = 0; j < program.Inputs; j++) width += Math.Abs(program.Row(i)[j]) * sizes[j];
+            Width = Math.Max(Width, width / program.Sizes[program.Inputs + i]);
+        }
     }
 
     public SimplexOutcome Outcome { get; }
@@ -57,4 +63,7 @@ internal sealed class WalkResult
 
     /// <summary>The largest size that the terms of a slope add up to, with the prices.</summary>
     public double Steepness { get; }
+
+    /// <summary>The same for the terms of a sum, as a share of the width that it can be expected to have.</summary>
+    public double Width { get; }
 }

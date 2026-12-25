@@ -56,6 +56,8 @@ internal static class Proof
             if (!double.IsFinite(price)) return $"Price {i} is {price}";
 
             var sum = SumOf(program.Row(i), position);
+            if (IsOnlyRounding(sum.Size, program.Sizes[entry]))
+                return $"The inputs of sum {i} are only rounding";
 
             var fault = FaultAt(program.Low[entry], 1) ?? FaultAt(program.High[entry], -1);
             if (fault is not null) return fault;
@@ -77,18 +79,23 @@ internal static class Proof
 
     private static string? FaultOfSlopes(ScaledProgram program, DoubleDouble[] position, DoubleDouble[] prices)
     {
-        // an input counts for no more than its length, and the prices do not count
+        // an input counts for no more than its length, and the prices do not count at all
         var n = program.Inputs;
         double[] sizes = [.. position.Select((x, j) => Math.Min(Math.Abs(x.High), program.Lengths[j]))];
         var steepest = program.PassOn(program.Steepness(sizes));
 
-        // prices go back as doubles. If their last two digits are worth more than all slopes, they only cancel
-        var most = steepest.Append(0).Max() / (100 * LastDigit);
-        for (var i = 0; i < program.Sums; i++)
+        var most = steepest.Append(0).Max();
+        for (var j = 0; j < n; j++)
         {
-            foreach (var factor in program.Row(i))
+            for (var i = 0; i < program.Sums; i++)
             {
-                if (Math.Abs(factor * prices[i].High) > most) return $"Price {i} is only rounding";
+                if (IsOnlyRounding(program.Row(i)[j] * prices[i].High, most)) return $"Price {i} is only rounding";
+            }
+
+            for (var k = 0; k < n; k++)
+            {
+                var isLost = IsOnlyRounding(program.Given[j, k].High * position[k].High, most);
+                if (isLost) return $"Input {k} is only rounding";
             }
         }
 
@@ -103,6 +110,12 @@ internal static class Proof
 
         return null;
     }
+
+    /// <summary>
+    /// An answer goes back as doubles. If the last two digits of a term are worth more than its sum or its slope can be,
+    /// it only cancels against others, and what is left of that is lost on the way.
+    /// </summary>
+    private static bool IsOnlyRounding(double term, double size) => Math.Abs(term) * 100 * LastDigit > size;
 
     // what working in pairs of doubles leaves of a slope of 0, where the terms at the answer are small
     private const double LastDigitsOfPairs = 1e-29;
