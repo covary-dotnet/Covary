@@ -246,8 +246,8 @@ public class GaussianProcessTrainerTests
     [Fact]
     public void Train_WhenAnOptimizerWalksIntoSettingsThatFitRefuses_SaysWhy()
     {
-        // the first step of Adam moves each log setting by the learning rate. These readings are far from 0 and smooth,
-        // so the variance goes from 1 to e^40, and the noise from 0.1 to almost nothing
+        // these readings are far from 0, so Adam raises the variance at every step, by a factor of up to e^40
+        // after five steps it is about e^118, and the rounding of that is more than the noise and the readings
         double[] x = [0, 1, 2, 3];
         double[] y = [10, 11, 12, 13];
         var trainer = new GaussianProcessTrainer(new Adam<double>(learningRate: 40, tolerance: 1e-5, maxIterations: 5));
