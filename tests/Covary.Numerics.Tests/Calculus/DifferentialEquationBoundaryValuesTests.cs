@@ -197,6 +197,24 @@ public class DifferentialEquationBoundaryValuesTests
         Assert.Equal(0.427296911, path.At(0.5)[0] / unit, 1e-8);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-9)]
+    [InlineData(1e-12)]
+    public void SolveBoundaryValues_WhenSlopeSaturatesWithinTheFirstMove_GivesTheSameCurve(double k)
+    {
+        // an enzyme uses up what diffuses in, at a rate of y / (k + y). For a small k that has levelled off long before
+        // y = 1e-8, the first move from a guess of 0. The value in the middle is from SciPy's solve_bvp, for k = 1
+        var path = DifferentialEquation.SolveBoundaryValues(
+            (_, y) => [y[1], 30 * k * y[0] / (k + y[0])],
+            (start, end) => [start[0] - 3 * k, end[0]],
+            guess: _ => [0, 0],
+            range: (0, 1),
+            tolerance: 1e-6 * k);
+
+        Assert.Equal(0.377348304, path.At(0.5)[0] / k, 1e-7);
+    }
+
     [Fact]
     public void SolveBoundaryValues_WhenTheGuessIsZeroBesideALargeNumber_FindsTheCurve()
     {
