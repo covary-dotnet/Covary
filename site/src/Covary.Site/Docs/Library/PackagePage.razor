@@ -8,7 +8,7 @@
                 <div class="space-y-4">
                     <Breadcrumb Steps="@([Addresses.LibraryStep])" />
                     <h1><TypeName Name="@Package.Name" /></h1>
-                    <p class="max-w-reading text-lead leading-body">@Lead</p>
+                    <Lead>@Lead</Lead>
                     <p class="text-small"><a href="@($"{SiteSetup.Repository}/tree/main/src/{Package.Name}")">Source on GitHub</a></p>
                     <div class="max-w-reading pt-2"><AddPackage Name="@Package.Name" /></div>
                 </div>

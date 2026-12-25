@@ -8,7 +8,7 @@
                 <h1>@Area.Title</h1>
                 @if (LibraryWords.Sentence($"{Area.Package.Name}.{Area.Name}") is { Length: > 0 } words)
                 {
-                    <p class="max-w-reading text-lead leading-body">@words</p>
+                    <Lead>@words</Lead>
                 }
                 <p class="text-small text-quiet"><code>using @Area.Types[0].Namespace;</code></p>
             </div>
