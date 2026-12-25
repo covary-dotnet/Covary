@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Build;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Guides;
 

@@ -1,8 +1,9 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Build;
 using Covary.Site.Docs.Library;
 using Jint;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Search;
 
 // The functions of search.js that find and describe, on the index of a page. The browser is not here, so nothing
 // checks what the script does with the field, the results and the keyboard.

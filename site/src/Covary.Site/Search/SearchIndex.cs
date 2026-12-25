@@ -7,7 +7,7 @@ using Covary.Site.Learn;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 
-namespace Covary.Site;
+namespace Covary.Site.Search;
 
 /// <summary>What the search page knows about one lesson, type or member.</summary>
 /// <param name="Name">Such as Binomial distribution, Binomial or Binomial.Probability.</param>

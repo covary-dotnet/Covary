@@ -1,9 +1,10 @@
 using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
+using Covary.Site.Build;
 using Covary.Site.Shared;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Build;
 
 /// <summary>Each test serves a small content folder of its own, and changes a file in it.</summary>
 public sealed class PreviewTests : IAsyncLifetime

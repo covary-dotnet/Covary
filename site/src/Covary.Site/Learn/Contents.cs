@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Guides;
 using Covary.Site.Docs.Library;
-using Covary.Site.Pages;
+using Covary.Site.Search;
 using Covary.Site.Shared.Pages;
 using Covary.Site.Shared.Prose;
 using Markdig.Renderers.Html;

@@ -6,7 +6,7 @@ using Covary.Site.Docs.Guides;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
 using Covary.Site.Learn.Parts;
-using Covary.Site.Pages;
+using Covary.Site.Search;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Maths;
 using Covary.Site.Shared.Pages;
@@ -16,7 +16,7 @@ using Markdig.Helpers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Covary.Site;
+namespace Covary.Site.Build;
 
 /// <param name="Pages">The HTML of each page, by its address. Empty if there are mistakes.</param>
 /// <param name="Drafts">The lessons that Index.md does not list, by address, whether they are built or not.</param>

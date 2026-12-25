@@ -1,11 +1,12 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Covary.Lessons;
+using Covary.Site.Build;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Build;
 
 public class PageTests
 {

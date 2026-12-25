@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Covary.Lessons;
+using Covary.Site.Build;
 using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
@@ -93,6 +94,9 @@ internal static class TestSite
             .Select(mistake => mistake.ToString());
 
     /// <param name="name">Such as src, which is a folder of the repository.</param>
-    public static string FindFolder(string name, [CallerFilePath] string thisFile = "") =>
-        Path.Combine(Path.GetDirectoryName(thisFile)!, "../../..", name);
+    public static string FindFolder(string name) =>
+        Path.Combine(Path.GetDirectoryName(FindThisFile())!, "../../..", name);
+
+    // a default value is the file of the caller, so only a call from this file gives this one
+    private static string FindThisFile([CallerFilePath] string file = "") => file;
 }

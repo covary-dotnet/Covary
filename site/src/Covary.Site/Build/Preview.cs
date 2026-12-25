@@ -12,7 +12,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Logging;
 
-namespace Covary.Site;
+namespace Covary.Site.Build;
 
 /// <summary>
 /// Shows the site on this computer, to somebody who is writing it. When they save a file, every open page loads again.
