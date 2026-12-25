@@ -5,6 +5,7 @@ using Covary.Numerics;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
+using Covary.Site.Learn;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests.Docs.Accuracy;

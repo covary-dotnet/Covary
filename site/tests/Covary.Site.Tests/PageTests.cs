@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Covary.Lessons;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Library;
+using Covary.Site.Learn;
 
 namespace Covary.Site.Tests;
 

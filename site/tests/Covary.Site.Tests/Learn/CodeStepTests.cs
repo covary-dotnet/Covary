@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Learn;
 
 public class CodeStepTests
 {

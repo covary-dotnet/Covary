@@ -3,7 +3,7 @@
 
 <PageFrame Address="@Lesson.Address" Title="@Lesson.Title" Description="@Entry?.Summary" Section="@LearnPage.Address"
            HasEquations="@(Lesson.Equations.Count > 0)">
-    <PageWithLists Address="@Lesson.Address" Contents="Contents" Lesson="Lesson">
+    <LearnLayout Address="@Lesson.Address" Contents="Contents" Lesson="Lesson">
         <Breadcrumb Steps="Above" />
         <h1 class="mb-4">@Lesson.Title</h1>
         @if (Entry is { Needs.Count: > 0 })
@@ -33,7 +33,7 @@
                 }
             </nav>
         }
-    </PageWithLists>
+    </LearnLayout>
 </PageFrame>
 
 @code {

@@ -1,7 +1,7 @@
 @* The lessons of one subject, in reading order, with a sentence about each. *@
 <PageFrame Address="@Subject.Address" Title="@Subject.Name"
            Description="@MarkdownFile.TextOf(Subject.Opening)" Section="@LearnPage.Address">
-    <PageWithLists Address="@Subject.Address" Contents="Contents">
+    <LearnLayout Address="@Subject.Address" Contents="Contents">
         <div class="max-w-reading">
             <Breadcrumb Steps="@([LearnPage.Step])" />
             <h1 class="mb-4">@Subject.Name</h1>
@@ -19,7 +19,7 @@
                 }
             </ol>
         </div>
-    </PageWithLists>
+    </LearnLayout>
 </PageFrame>
 
 @code {

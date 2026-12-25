@@ -9,7 +9,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Covary.Site;
+namespace Covary.Site.Learn;
 
 /// <param name="Address">Its page, such as /probability/.</param>
 public sealed record Subject(string Name, string Address)

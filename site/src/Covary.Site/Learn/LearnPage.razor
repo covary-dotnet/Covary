@@ -1,6 +1,6 @@
 @* Every lesson, by subject. *@
 <PageFrame Address="@Address" Title="Learn" Description="Every lesson, by subject.">
-    <PageWithLists Address="@Address" Contents="Contents">
+    <LearnLayout Address="@Address" Contents="Contents">
         <h1 class="mb-2">Learn</h1>
         @foreach (var subject in Contents.Subjects)
         {
@@ -17,7 +17,7 @@
                 </div>
             </section>
         }
-    </PageWithLists>
+    </LearnLayout>
 </PageFrame>
 
 @code {

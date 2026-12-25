@@ -1,6 +1,6 @@
 using Covary.Site.Shared.Prose;
 
-namespace Covary.Site;
+namespace Covary.Site.Learn;
 
 /// <summary>The Markdown files of the content folder.</summary>
 public sealed class ContentFolder(IEnumerable<MarkdownFile> files)

@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Emit;
 using Microsoft.CodeAnalysis.Text;
 
-namespace Covary.Site;
+namespace Covary.Site.Learn;
 
 /// <summary>
 /// Compiles lessons while this program runs, for the preview and the tests. A build of the site does not need it,
