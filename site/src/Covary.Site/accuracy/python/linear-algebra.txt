@@ -1,0 +1,32 @@
+# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Only a library that answers every case of a row is here. The best has the highest worst case, and then the highest typical one,
+# in the digits that the page shows: one decimal, rounded down.
+# Equal ones come by name. There are at most three, and "also" has those that are equal to the last.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, and what was called for each
+# part of the row. SciPy is scipy.special and scipy.stats, JAX is jax.scipy, PyTorch is torch.special, and TensorFlow
+# Probability is tfp.math and tfp.distributions. Where a library has no such function, the call shows how its others give the answer.
+# Where one can be called in several ways, the best one counts, and for a Gaussian process that is also one place at a time or all at once.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: 290d12969368d4e99fb8cc72f4ccf01ba94d64fdbfb301c3c972543e2473d04a
+
+row: Solving a linear system
+TensorFlow 2.22.1: 5.58 14.81 11 tf.linalg.solve(A, b); tf.linalg.cholesky_solve(tf.linalg.cholesky(A), b)
+PyTorch 2.16.0: 4.74 14.66 11 torch.linalg.solve(A, b); torch.cholesky_solve(b, torch.linalg.cholesky(A))
+SciPy 1.18.1: 4.78 14.65 11 scipy.linalg.lapack.dgesvx(A, b, fact='E'); scipy.linalg.solve(A, b)
+
+row: Least squares
+JAX 0.12.2: 5.47 12.82 15 jax.numpy.linalg.qr(A), then jax.scipy.linalg.solve_triangular(R, Q.T @ b)
+TensorFlow 2.22.1: 4.57 12.85 15 tf.linalg.lstsq(A, b, fast=False)
+PyTorch 2.16.0: 4.41 13.05 15 torch.linalg.qr(A), then torch.linalg.solve_triangular(R, Q.T @ b)
+
+row: Eigenvalues of a symmetric matrix, and singular values
+NumPy 2.5.5: 15.10 15.50 14 numpy.linalg.eigh(A); numpy.linalg.svdvals(A)
+SciPy 1.18.1: 15.10 15.50 14 scipy.linalg.eigh(A, driver='evd'); scipy.linalg.svdvals(A)
+PyTorch 2.16.0: 14.99 15.56 14 torch.linalg.eigh(A); torch.linalg.svdvals(A)
+
+row: Eigenvalues of a general matrix
+JAX 0.12.2: 8.89 14.76 13 jax.numpy.linalg.eigvals(A)
+NumPy 2.5.5: 8.89 14.72 13 numpy.linalg.eigvals(A)
+SciPy 1.18.1: 8.89 14.72 13 scipy.linalg.eigvals(A)

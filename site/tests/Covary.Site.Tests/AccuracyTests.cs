@@ -31,6 +31,7 @@ public class AccuracyTests
     [Theory]
     [InlineData("Distributions", 2000, 6000, 5000)]
     [InlineData("Gaussian processes", 56, 56, 56)]
+    [InlineData("Linear algebra", 36, 16, 30, 19)]
     [InlineData("Signals", 9)]
     [InlineData("Special functions", 4000, 2859, 2000, 6000, 4000, 5000, 4000)] // 141 answers are below 1e-300
     [InlineData("Statistics", 9, 9, 11)]
@@ -57,6 +58,7 @@ public class AccuracyTests
     [InlineData("arb/GammaFunction.Log.txt", "1197074.8811825352032", "1197074.8811825352", "has 17")]
     [InlineData("arb/GammaFunction.RegularizedLower.txt", null, null, "Could not find")]
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
+    [InlineData("linear-algebra/least-squares.txt", "about: a line and two switches", "# ", "")]
     [InlineData("python/statistics.txt", "row: Mean\n", "row: Median\n", "Mean")]
     [InlineData("python/signals.txt", "checksum: ", "checksum: 0", "It was made for other cases")]
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
@@ -222,7 +224,7 @@ public class AccuracyTests
         {
             var rows = area.OrderBy(check => check.Worst.Digits).Select(check =>
                 $"<p>{Regex.Escape(check.What)}</p><p>{check.Kind}:<a href=\"{Regex.Escape(check.Url)}\">.*" +
-                $"{check.Cases.Count:N0} cases\\..*{Regex.Escape(check.Worst.Name.Replace("+", "&#x2B;"))}.*" +
+                $"{check.Cases.Count:N0} cases\\..*{Regex.Escape(NameWorst(check))}.*" +
                 $"Covary</th><td><span><span>{AccuracyCheck.Format(check.Worst.Digits)}<.*" +
                 $"<td>{AccuracyCheck.Format(check.Typical)}</td>");
 
@@ -230,6 +232,10 @@ public class AccuracyTests
         }
 
         Assert.Contains($"href=\"{AccuracyPage.Address}\"", site.Pages["/library/"]);
+
+        static string NameWorst(AccuracyCheck check) => check.Worst.Digits == AgreeingDigits.Most
+            ? "Every case has all 16 digits."
+            : check.Worst.Name.Replace("+", "&#x2B;");
     }
 
     [Fact]
