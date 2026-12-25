@@ -93,12 +93,13 @@ public sealed class NonlinearRegression
     /// double throughout, because the rounding of a float can look like an answer.
     /// <para>
     /// If the curve is tiny beside a constant, such as 1e-12 beside 1, leave the constant out of $y$ from the start.
-    /// Adding it rounds the curve away, and subtracting it afterwards does not bring that back. Below $10^{-14}$ of the
-    /// constant, the parameters can be refused.
+    /// Adding it rounds the curve away, and subtracting it afterwards does not bring that back. Below
+    /// $2 \times 10^{-14}$ of the constant, the parameters can be refused.
     /// </para>
     /// <para>
-    /// Measure $x$ from near the points, such as seconds since the first. If $x$ is $10^5$ times its range away from 0,
-    /// a line can be refused, and a parabola from $10^3$ times, because their parameters then do nearly the same.
+    /// Measure $x$ from near the points, such as seconds since the first. If $x$ is 100 times its range away from 0, a
+    /// line can be refused even from a good guess, and a parabola from 10 times, because their parameters then do
+    /// nearly the same.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

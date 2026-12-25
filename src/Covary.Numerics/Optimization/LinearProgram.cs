@@ -12,9 +12,10 @@ namespace Covary.Numerics.Optimization;
 /// This is the simplex method, and suits up to about 500 constraints. A step takes time proportional to the inputs
 /// times the constraints, also where a factor is 0. For thousands of constraints, use a solver such as HiGHS.
 /// <para>
-/// Rounding can hide the answer if two constraints agree to 7 digits or more, or if factors are over $10^5$ apart and
-/// no choice of units brings them together. Some of these programs are still solved, and the others throw. But from 9
-/// digits, or $10^9$, the value can also be wrong. So leave out a constraint that nearly repeats another.
+/// Rounding can hide the answer if two constraints agree to 7 digits or more, or to 2 if many positions are equally
+/// good. It also can if factors are over $10^3$ apart and no choice of units brings them together, but rarely below
+/// $10^6$. Some of these programs are still solved, and the others throw. But from 9 digits, or $10^9$, the value can
+/// also be wrong. So leave out a constraint that nearly repeats another.
 /// </para>
 /// <para>If only whole numbers make sense, such as how many vans to send, use <see cref="IntegerProgram"/>.</para>
 /// </remarks>
@@ -62,7 +63,8 @@ public sealed class LinearProgram
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
     /// No position keeps every limit, the value can fall without end, or rounding became too large: a constraint would
-    /// miss its limit by over $10^{-9}$ of its terms, or the value may be off by over $10^{-5}$ of its terms.
+    /// miss its limit by over $10^{-9}$ of its terms, the value may be off by over $10^{-5}$ of its terms, or it is not
+    /// certain whether any position keeps every limit.
     /// </exception>
     public static LinearProgram Minimize(
         ReadOnlySpan<double> costs,
@@ -82,7 +84,8 @@ public sealed class LinearProgram
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
     /// No position keeps every limit, the value can rise without end, or rounding became too large: a constraint would
-    /// miss its limit by over $10^{-9}$ of its terms, or the value may be off by over $10^{-5}$ of its terms.
+    /// miss its limit by over $10^{-9}$ of its terms, the value may be off by over $10^{-5}$ of its terms, or it is not
+    /// certain whether any position keeps every limit.
     /// </exception>
     public static LinearProgram Maximize(
         ReadOnlySpan<double> gains,

@@ -276,8 +276,8 @@ public class RegressionLimitTests
     }
 
     [Theory]
-    [InlineData(1, 3e4, 1e8)]
-    [InlineData(2, 3e2, 1e5)]
+    [InlineData(1, 1e2, 1e8)]
+    [InlineData(2, 10, 1e5)]
     public void NonlinearFit_WhenXIsFarFromZero_FindsTheCurveUntilItsParametersDoTheSame(
         int degree, double near, double far)
     {
@@ -286,15 +286,25 @@ public class RegressionLimitTests
         foreach (var range in new[] { 1e-6, 1, 1e6 })
         {
             double[] t = [0, 0.25, 0.5, 0.75, 1];
-            NonlinearRegression Fit(double ranges) => NonlinearRegression.Fit(
+            NonlinearRegression Fit(double ranges, double[] initial) => NonlinearRegression.Fit(
                 [.. t.Select(share => range * (ranges + share))],
                 [.. t.Select(share => degree == 1 ? 2 * share : share * share)],
                 (x, p) => degree == 1 ? p[0] + p[1] * x : p[0] + p[1] * x + p[2] * x * x,
-                degree == 1 ? [0, 1 / range] : [0, 1 / range, 1 / range / range]);
+                initial);
 
-            Assert.Equal(degree == 1 ? 2 : 1, Fit(near).Parameters[degree] * Math.Pow(range, degree), 1e-6);
+            // the right parameters, 1% off: those of 2 * (x / range - near), or of (x / range - near)^2
+            double[] good = degree == 1
+                ? [-2 * near * 1.01, 2 / range * 0.99]
+                : [near * near * 1.01, -2 * near / range * 0.99, 1.01 / range / range];
+            double[] plain = degree == 1 ? [0, 1 / range] : [0, 1 / range, 1 / range / range];
 
-            var error = Assert.Throws<CalculationException>(() => Fit(far));
+            foreach (var initial in new[] { plain, good })
+            {
+                var last = Fit(near, initial).Parameters[degree] * Math.Pow(range, degree);
+                Assert.Equal(degree == 1 ? 2 : 1, last, 1e-6);
+            }
+
+            var error = Assert.Throws<CalculationException>(() => Fit(far, plain));
             Assert.Contains("did not converge", error.Message);
         }
     }
