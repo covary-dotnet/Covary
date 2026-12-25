@@ -38,6 +38,9 @@ public sealed record AccuracyCheck(
     /// <summary>What one of <see cref="Python"/> does in its other cases, if a single case makes it look bad.</summary>
     public string? PythonNote { get; init; }
 
+    /// <summary>What to say in place of the worst case, if every one has all the digits.</summary>
+    public static readonly string NothingLost = $"Every case has all {AgreeingDigits.Most} digits.";
+
     public AccuracyCase Worst => Cases.MinBy(one => one.Digits)!;
 
     /// <summary>At least half of the cases reach it.</summary>

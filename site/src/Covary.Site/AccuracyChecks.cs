@@ -27,7 +27,7 @@ public sealed partial class AccuracyChecks(string folder)
     /// <summary>Why the numbers of a library and those of Covary can differ without a fault in either.</summary>
     public const string Computers =
         "The Python libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
-        "worst case of a Gaussian process, or of a badly conditioned matrix, by a digit or more.";
+        "worst case of a Gaussian process by a digit or more, and that of a badly conditioned matrix by two or more.";
 
     public const string OwnFormulas =
         "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
