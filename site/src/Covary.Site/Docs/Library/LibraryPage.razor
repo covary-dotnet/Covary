@@ -34,57 +34,57 @@
                         </ul>
                     </div>
                 }
-            <div class="space-y-4">
-                <h2>Packages</h2>
-                <PackageCards Link="@(package => $"#{package.Id}")" />
-            </div>
-            @foreach (var package in Setup.Library)
-            {
-                <section class="space-y-5" id="@package.Id">
-                    <div class="border-b-2 border-ink pb-3">
-                        <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
-                        <p>@LibraryWords.Sentence(package.Name)</p>
-                    </div>
-                    @foreach (var area in Ordered(package))
-                    {
-                        <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{package.Id}-{area.Id}")">
-                            @if (area.Name != "")
-                            {
-                                <div class="bg-cream px-5 py-3.5">
-                                    <h3><PlainLink Address="@area.Address">@area.Title</PlainLink></h3>
-                                    @if (LibraryWords.Sentence(area.Namespace) is { Length: > 0 } words)
-                                    {
-                                        <p>@words</p>
-                                    }
-                                </div>
-                            }
-                            <div class="space-y-3 px-5 py-4">
-                                @if (area.Types.Any(type => !LibraryWords.IsHelper(type)))
+                <div class="space-y-4">
+                    <h2>Packages</h2>
+                    <PackageCards Link="@(package => $"#{package.Id}")" />
+                </div>
+                @foreach (var package in Setup.Library)
+                {
+                    <section class="space-y-5" id="@package.Id">
+                        <div class="border-b-2 border-ink pb-3">
+                            <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
+                            <p>@LibraryWords.Sentence(package.Name)</p>
+                        </div>
+                        @foreach (var area in Ordered(package))
+                        {
+                            <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{package.Id}-{area.Id}")">
+                                @if (area.Name != "")
                                 {
-                                    <ul class="columns-[15rem] gap-x-6">
-                                        @foreach (var type in area.Types.Where(type => !LibraryWords.IsHelper(type)))
+                                    <div class="bg-cream px-5 py-3.5">
+                                        <h3><PlainLink Address="@area.Address">@area.Title</PlainLink></h3>
+                                        @if (LibraryWords.Sentence(area.Namespace) is { Length: > 0 } words)
                                         {
-                                            <li class="break-inside-avoid"><PlainLink Address="@type.Address" Class="block py-1"><TypeName Name="@type.Name" /></PlainLink></li>
+                                            <p>@words</p>
                                         }
-                                    </ul>
-                                }
-                                @if (area.Types.Any(LibraryWords.IsHelper))
-                                {
-                                    <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-small text-quiet">
-                                        <span>Results and helpers</span>
-                                        <ul class="contents">
-                                            @foreach (var type in area.Types.Where(LibraryWords.IsHelper))
-                                            {
-                                                <li><a class="text-quiet decoration-line" href="@type.Address"><TypeName Name="@type.Name" /></a></li>
-                                            }
-                                        </ul>
                                     </div>
                                 }
+                                <div class="space-y-3 px-5 py-4">
+                                    @if (area.Types.Any(type => !LibraryWords.IsHelper(type)))
+                                    {
+                                        <ul class="columns-[15rem] gap-x-6">
+                                            @foreach (var type in area.Types.Where(type => !LibraryWords.IsHelper(type)))
+                                            {
+                                                <li class="break-inside-avoid"><PlainLink Address="@type.Address" Class="block py-1"><TypeName Name="@type.Name" /></PlainLink></li>
+                                            }
+                                        </ul>
+                                    }
+                                    @if (area.Types.Any(LibraryWords.IsHelper))
+                                    {
+                                        <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-small text-quiet">
+                                            <span>Results and helpers</span>
+                                            <ul class="contents">
+                                                @foreach (var type in area.Types.Where(LibraryWords.IsHelper))
+                                                {
+                                                    <li><a class="text-quiet decoration-line" href="@type.Address"><TypeName Name="@type.Name" /></a></li>
+                                                }
+                                            </ul>
+                                        </div>
+                                    }
+                                </div>
                             </div>
-                        </div>
-                    }
-                </section>
-            }
+                        }
+                    </section>
+                }
             </div>
         </ChildContent>
     </DocsLayout>
