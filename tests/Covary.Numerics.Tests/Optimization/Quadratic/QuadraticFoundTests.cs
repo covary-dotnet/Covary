@@ -440,28 +440,17 @@ public class QuadraticFoundTests
     }
 
     [Fact]
-    public void Minimize_WhenEqualitiesAreRepeatedInOtherUnits_RefusesOneOfTwelveHundred()
+    public void Minimize_WhenEqualitiesAreRepeatedInOtherUnits_RefusesNoneOfTwelveHundred()
     {
         // six equalities, where 1, 3 and 5 are the same but for a factor and its last digit, and so are 2, 4 and 6. The
         // amounts are chosen first, so there is an answer to the rounding. In fractions there is often none
         var random = new Random(1);
-        var refused = new List<int>();
         for (var trial = 0; trial < 1200; trial++)
         {
             var program = Repeated(random);
-            try
-            {
-                var answer = program.Minimize();
-                if (trial % 20 == 0) Assert.Null(OptimalityJudge.FaultOf(program, answer));
-            }
-            catch (CalculationException)
-            {
-                refused.Add(trial);
-                Assert.Equal(Verdict.Impossible, ExactAnswer.Of(program).Verdict);
-            }
+            var answer = program.Minimize();
+            if (trial % 20 == 0) Assert.Null(OptimalityJudge.FaultOf(program, answer));
         }
-
-        Assert.Equal([1111], refused);
     }
 
     [Fact]
@@ -525,7 +514,8 @@ public class QuadraticFoundTests
 
         var error = Assert.Throws<CalculationException>(() => program.Minimize());
         Assert.StartsWith(
-            "The lowest point depends on the rounding of hessian, which is flat to its last digits along inputs 0, 1, 2",
+            "The lowest point depends on the rounding of hessian, which is flat to its last digits along " +
+            "inputs 0, 1, 2",
             error.Message);
     }
 
