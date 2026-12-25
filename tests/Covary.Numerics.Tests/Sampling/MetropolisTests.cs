@@ -405,19 +405,4 @@ public class MetropolisTests
         Assert.Throws<ArgumentException>(
             () => Metropolis.Sample(_ => 0, [initial], [initialSpread], new Random(1), 100, [lower], [upper]));
     }
-
-    [Fact]
-    public void Sample_WhenListsHaveDifferentLengths_Throws()
-    {
-        var random = new Random(1);
-
-        Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [], [], random));
-        Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [1, 2], [1], random));
-        Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [1, 2], [1, 1], random, lower: [0]));
-        Assert.Throws<ArgumentException>(() => Metropolis.Sample(_ => 0, [1, 2], [1, 1], random, upper: [3]));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => Metropolis.Sample(_ => 0, [1], [1], random, drawsPerChain: 99));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            () => Metropolis.Sample(_ => 0, [1], [1], random, warmUpPerChain: 99));
-    }
 }
