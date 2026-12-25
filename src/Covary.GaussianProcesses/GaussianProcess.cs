@@ -59,8 +59,8 @@ public sealed class GaussianProcess(
     /// The distribution of the curve before any observations, at points with one input. Each sample is one curve.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have, by more than
-    /// about $10^{-11}$ of their size.
+    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have. Up to
+    /// $10^{-11}$ of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal Prior(ReadOnlySpan<double> points) =>
         Prior(Matrix<double>.FromColumns(points.ToArray()));
@@ -69,8 +69,8 @@ public sealed class GaussianProcess(
     /// The same for points with several inputs. Each row is one point, so a sample has a value for each row.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have, by more than
-    /// about $10^{-11}$ of their size.
+    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have. Up to
+    /// $10^{-11}$ of a variance counts as rounding.
     /// </exception>
     public MultivariateNormal Prior(Matrix<double> points)
     {
