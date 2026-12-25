@@ -88,7 +88,9 @@ public class KernelLimitsTests
 
                 return setting switch
                 {
-                    0 => kernel.LengthScales[0], 1 => kernel.Variance, _ => changed.NoiseVariance
+                    0 => kernel.LengthScales[0],
+                    1 => kernel.Variance,
+                    _ => changed.NoiseVariance
                 };
             }
 

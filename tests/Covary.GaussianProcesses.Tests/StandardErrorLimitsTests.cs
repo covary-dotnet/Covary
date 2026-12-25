@@ -13,8 +13,7 @@ public class StandardErrorLimitsTests
     [Fact]
     public void Fit_ForStandardErrorsInAnyUnits_WeighsReadingsByTheirPrecisions()
     {
-        // 1 +- 1, 5 +- root(3) and the prior 0 +- root(3) have the precisions 1, 1/3 and 1/3, together 5/3
-        // so the variance is 3/5, and the mean is (1 * 1 + 5 * 1/3) * 3/5 = 1.6
+        // the example of StandardErrorTests, where the mean is 1.6 and the variance 3/5, in other units
         foreach (var (width, height) in UnitPairs)
             foreach (var start in new[] { 0, 1e6 * width })
                 foreach (var kernel in new Kernel[]

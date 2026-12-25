@@ -44,7 +44,7 @@ public class RoundingLimitsTests
         foreach (var (width, height) in UnitPairs)
         {
             // y = -1 and 1, at a distance of d - 1 and d + 1 from the center. The variance is 2 * d^2 there, and
-            // 6.2e-15 of that is y^2 / 100 at d = 897,000
+            // 6.2e-15 of that is y^2 / 100 at d = 896,000
             double AtTheSecond(double d, double center)
             {
                 var slopeVariance = height * height / (width * width);
