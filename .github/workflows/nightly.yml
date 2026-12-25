@@ -1,6 +1,7 @@
 # Checks each rule on new random problems, for 20 seconds, or up to 6 times that for a slow one. The rules are in the
 # test classes whose names end in Rules. Calibrating the samplers has a job of its own, as it keeps every processor busy
-# for many minutes, and the rules that run for a fixed time would then check fewer problems
+# for many minutes, and the rules that run for a fixed time would then check fewer problems.
+# The known faults are counted after the rules, in the classes whose names end in KnownFaults
 name: Nightly
 
 on:
@@ -14,7 +15,7 @@ permissions:
 jobs:
   rules:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       COVARY_RULE_SECONDS: 20
     steps:
@@ -33,6 +34,17 @@ jobs:
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*Rules'
           --filter-not-class '*CalibrationRules' --ignore-exit-code 8 --minimum-expected-tests 6 --output Detailed
           --show-stdout All
+      # tee shows it all here, and sed puts one line for each fault in the summary of the run. If the count breaks down,
+      # this step is red and the run is not. Without shell: bash, only the exit code of sed would count
+      - name: Count the problems that Covary is known to get wrong, which never makes the run fail
+        if: '!cancelled()'
+        continue-on-error: true
+        timeout-minutes: 5
+        shell: bash
+        run: >
+          dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*KnownFaults'
+          --ignore-exit-code 8 --output Detailed | tee /dev/stderr
+          | sed -n 's/^ *Known fault:/-/p' >> "$GITHUB_STEP_SUMMARY"
 
   # Most loops have a fast path with vector instructions and a plain one for what is left over, or for an older
   # processor. This runs every test on the plain one
