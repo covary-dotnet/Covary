@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '23 2 * * *' # not on the hour, when GitHub is busiest
   workflow_dispatch:
+    inputs:
+      seconds:
+        description: Seconds for each rule. 300 takes 2 to 3 hours
+        type: choice
+        options: ['20', '300']
 
 permissions:
   contents: read
@@ -15,9 +20,9 @@ permissions:
 jobs:
   rules:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: ${{ inputs.seconds == '300' && 350 || 35 }}
     env:
-      COVARY_RULE_SECONDS: 20
+      COVARY_RULE_SECONDS: ${{ inputs.seconds || 20 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,7 +32,8 @@ jobs:
           dotnet-version: '10.0.x'
       - run: dotnet build Covary.slnx --configuration Release
       - name: Check the rules
-        timeout-minutes: 20 # before the job runs out of time, as GitHub calls that cancelled and not failed
+        # before the job runs out of time, as GitHub calls that cancelled and not failed
+        timeout-minutes: ${{ inputs.seconds == '300' && 240 || 20 }}
         # most test projects have none, which is exit code 8. The 6 only shows that the filter still finds rules, so it
         # need not grow with them
         run: >
@@ -39,7 +45,7 @@ jobs:
       - name: Count the problems that Covary is known to get wrong, which never makes the run fail
         if: '!cancelled()'
         continue-on-error: true
-        timeout-minutes: 5
+        timeout-minutes: ${{ inputs.seconds == '300' && 75 || 5 }}
         shell: bash
         run: >
           dotnet test --solution Covary.slnx --configuration Release --no-build --filter-class '*KnownFaults'
