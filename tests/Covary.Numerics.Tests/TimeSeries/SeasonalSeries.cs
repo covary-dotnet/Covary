@@ -48,6 +48,23 @@ internal sealed record SeasonalSeries(
             Generate.Between(-noise, noise), (d, b, t, e) => new Step(d, b, t, e)).Array(length, length)
         select new SeasonalSeries(unit, level, trend, period == 1 ? [0] : season, jump, jumpAt, askForTrend, steps);
 
+    /// <summary>Years of months or days, 400 values or more: a line, a season, a jump and a drifting level.</summary>
+    public static Generator<SeasonalSeries> DrawLong { get; } =
+        from unit in HardNumbers.Unit
+        from level in HardNumbers.Offset
+        from trend in Generate.Between(-5, 5)
+        from period in Generate.Elements(7, 12)
+        from season in Generate.Between(-9, 9).Array(period, period)
+        from jump in OftenZero(50)
+        from jumpAt in Generate.Between(1, 30)
+        from drift in Generate.Between(0, 5)
+        from noise in Generate.Between(1, 9)
+        from length in Generate.Between(400, 1000)
+        from steps in Generate.Build(
+            Generate.Between(-drift, drift), Generate.Between(-noise, noise),
+            (d, e) => new Step(d, Bend: 0, Turn: 0, e)).Array(length, length)
+        select new SeasonalSeries(unit, level, trend, season, jump, jumpAt, AskForTrend: true, steps);
+
     public double[] Values() =>
         [.. Changes().Select((change, i) => Unit * (Level + Trend * i + Season[i % Period] + change))];
 

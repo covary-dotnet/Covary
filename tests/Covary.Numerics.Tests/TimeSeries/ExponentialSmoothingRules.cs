@@ -158,6 +158,23 @@ public class ExponentialSmoothingRules
             }
         }).CheckOn(40);
 
+    // the judge of the other rules has a matrix of n * n, which is too slow for these. A search that has lost its way
+    // hardly ends at the same forecast twice
+    [Fact]
+    public void Fit_ForYearsOfMonthsOrDays_GivesTheSameForecastInOtherUnits() =>
+        Property.ForAll(SeasonalSeries.DrawLong, series =>
+        {
+            Property.Cover(series.Period == 12, 20, "months");
+            Property.Cover(series.Steps.Length >= 700, 20, "700 values or more");
+
+            var plain = Fit(series with { Unit = 1, Level = 0 });
+            var moved = Fit(series);
+
+            var interval = plain.PredictionIntervalAt(1, 0.9);
+            var room = 1e-3 * (interval.Upper - interval.Lower);
+            Assert.Equal(plain.Predict(1), moved.Predict(1) / series.Unit - series.Level, room);
+        }).CheckOn(8);
+
     private static string CallOf(SeasonalSeries series) =>
         $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
 

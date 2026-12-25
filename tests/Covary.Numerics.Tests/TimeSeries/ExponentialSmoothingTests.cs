@@ -438,6 +438,72 @@ public class ExponentialSmoothingTests
         }
     }
 
+    // from mpmath with 60 digits, for the next value, the one after it and the last one of two seasons. At some of the
+    // weights that the search starts from, a start grows 1e7 times larger or more on the way
+    [Theory]
+    [InlineData(420, 12, 1772.4456069809735, 1819.2463359371308, 1903.7704508100398)]
+    [InlineData(600, 7, 2120.6766077069452, 2150.8766077069452, 2087.2294315051051)]
+    [InlineData(1000, 12, 2734.0911577079649, 2792.9385013481477, 2816.4808917276946)]
+    [InlineData(2000, 12, 4726.0491244250311, 4669.9316649419002, 4799.1873579482359)]
+    public void Predict_WhenTheSeriesIsLong_HasTheDigitsOfAShortOne(
+        int count, int period, double next, double second, double last)
+    {
+        // whole numbers: a line, a season, a level that drifts, and noise. The cubes look random
+        var level = 0L;
+        var values = Enumerable.Range(0, count).Select(i =>
+        {
+            var cube = (long)i * i * i;
+            var month = i % period;
+            level += (cube % 211 - 105) / 4;
+            return (double)(1000 + 2 * i + 10 * (5 * month * month % 13) + level + cube % 101 - 50);
+        }).ToArray();
+
+        AssertPredicts(unit: 1, shift: 0);
+        if (count > 600) return; // these take longer
+        AssertPredicts(unit: 1e-6, shift: 0);
+        AssertPredicts(unit: 1, shift: 1e9);
+
+        void AssertPredicts(double unit, double shift)
+        {
+            var fit = ExponentialSmoothing.Fit([.. values.Select(v => v * unit + shift)], period, trend: true);
+
+            // near 1e9 a double is rounded by 1e-7
+            var room = shift == 0 ? 1e-6 : 1e-5;
+            Assert.Equal(next, (fit.Predict(1) - shift) / unit, room);
+            Assert.Equal(second, (fit.Predict(2) - shift) / unit, room);
+            Assert.Equal(last, (fit.Predict(2 * period) - shift) / unit, room);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenALongSeriesNeedsWeightsThatLoseItsStart_SaysSo()
+    {
+        // months made with a level weight of 0.15 and others of 0.95. The start is lost after about 420
+        var random = new Random(4);
+        var (level, trend, season) = (0.0, 0.0, new double[12]);
+        var values = Enumerable.Range(0, 480).Select(i =>
+        {
+            var miss = Normal.Standard.Sample(random);
+            var value = level + trend + season[i % 12] + miss;
+            level += trend + 0.15 * miss;
+            trend += 0.15 * 0.95 * miss;
+            season[i % 12] += 0.85 * 0.95 * miss;
+            return value;
+        }).ToArray();
+
+        // the whole of it, and 300 values, where the search only comes to such weights at its end
+        foreach (var count in new[] { 480, 300 })
+        {
+            var latest = values[^count..];
+            var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(latest, 12, trend: true));
+            Assert.StartsWith($"The {count} values are too many for the weights that suit them best", error.Message);
+        }
+
+        // as the message says, the latest seasons can be fitted, or all of them without a trend
+        ExponentialSmoothing.Fit(values[^120..], 12, trend: true);
+        ExponentialSmoothing.Fit(values, 12);
+    }
+
     [Fact]
     public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
     {
@@ -486,6 +552,8 @@ public class ExponentialSmoothingTests
                 Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights), isRestricted);
 
             Assert.Equal(CostAt(0, 0), cost, 1e-10);
+            Assert.Equal(cost, ExponentialSmoothing.CostInParts(
+                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights), isRestricted), 1e-10);
             Assert.All(gradient.ToArray(), (slope, i) =>
             {
                 // the formulas go on smoothly beyond 0 and 1, so look to both sides
