@@ -10,12 +10,9 @@
                    href="@LibraryPage.Address">Browse the library</a>
             </div>
         </div>
-        <div class="space-y-6">
+        <div class="space-y-1">
             <AddPackage Name="@Library[0].Name" />
-            @if (Accuracy is not null)
-            {
-                <AccuracySummary Report="Accuracy" />
-            }
+            <p class="text-small text-quiet">Checked against NIST and SciPy. <a href="@AccuracyPage.Address">See how accurate it is</a></p>
         </div>
     </header>
     <div class="edge space-y-5 pt-gutter pb-16" id="main:text">
@@ -27,8 +24,4 @@
 @code {
     [Parameter, EditorRequired]
     public required IReadOnlyList<LibraryPackage> Library { get; set; }
-
-    /// <summary>Only a preview may be without it.</summary>
-    [Parameter]
-    public AccuracyReport? Accuracy { get; set; }
 }

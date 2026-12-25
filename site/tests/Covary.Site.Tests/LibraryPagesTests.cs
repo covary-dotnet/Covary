@@ -96,9 +96,7 @@ public class LibraryPagesTests
         Assert.Contains("""href="/library/numerics/">Numerics</a>""", home);
         Assert.Contains("""href="/getting-started/">Getting started</a>""", home);
 
-        // the number of an area is its check with the fewest digits, as this build measured them
-        var digits = TestSite.Accuracy.Checks.Where(check => check.Area == "Statistics").Min(check => check.Typical);
-        Assert.Matches($"Statistics</dt>.*?<span>{Regex.Escape(AccuracyCheck.Format(digits))}</span>", home);
+        Assert.Contains("""<a href="/library/accuracy/">See how accurate it is</a>""", home);
         Assert.Matches("""<footer>.*href="/library/accuracy/">Accuracy</a>""", home);
 
         var start = TestSite.ReadPage(site, "/getting-started/");
