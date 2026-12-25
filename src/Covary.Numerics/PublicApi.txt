@@ -9,7 +9,7 @@ namespace Covary.Numerics.Algebra
         public System.Numerics.Complex[] ComplexRoots() { }
         public Covary.Numerics.Algebra.Polynomial Derivative() { }
         public double Integral(double from, double to) { }
-        public double[] Roots() { }
+        public double[] RealRoots() { }
         public override string ToString() { }
         public static Covary.Numerics.Algebra.Polynomial op_Implicit(double value) { }
         public static Covary.Numerics.Algebra.Polynomial operator *(Covary.Numerics.Algebra.Polynomial a, Covary.Numerics.Algebra.Polynomial b) { }

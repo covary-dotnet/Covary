@@ -84,7 +84,7 @@ Here $\cos x - x$ is 1 at $x = 0$ and about $-0.46$ at $x = 1$. If you do not kn
 ```csharp
 using Covary.Numerics.Algebra;
 
-var roots = new Polynomial(-6, 11, -6, 1).Roots();
+var roots = new Polynomial(-6, 11, -6, 1).RealRoots();
 Console.WriteLine(string.Join(", ", roots.Select(x => $"{x:F4}")));   // 1.0000, 2.0000, 3.0000
 ```
 
@@ -92,8 +92,8 @@ Console.WriteLine(string.Join(", ", roots.Select(x => $"{x:F4}")));   // 1.0000,
 open Covary.Numerics.Algebra
 
 let coefficients = [| -6.0; 11.0; -6.0; 1.0 |]
-let roots = Polynomial(coefficients).Roots()
+let roots = Polynomial(coefficients).RealRoots()
 printfn $"{roots[0]:F4}, {roots[1]:F4}, {roots[2]:F4}"   // 1.0000, 2.0000, 3.0000
 ```
 
-`Roots` leaves out complex roots. `ComplexRoots` gives every one.
+`RealRoots` leaves out complex roots. `ComplexRoots` gives every one.
