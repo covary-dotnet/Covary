@@ -1,11 +1,10 @@
 # SiRstv: the certified values and the data of NIST, Standard Reference Database 140, from
 # https://www.itl.nist.gov/div898/strd/anova/SiRstv.dat, read on 23 December 2026.
-# The next two are what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0), and SciPy 1.18.1 in December 2026.
+# F of the doubles is what exact arithmetic gives, once each value is rounded to a double (mpmath 1.3.0).
 
 about: the resistance of silicon, from 5 instruments
 F: 1.18046237440255E+00
 F of the doubles: 1.1804623744024467803
-F of SciPy 1.18.1: 1.1804623744024465
 group 1: 196.3052 196.1240 196.1890 196.2569 196.3403
 group 2: 196.3042 196.3825 196.1669 196.3257 196.0422
 group 3: 196.1303 196.2005 196.2889 196.0343 196.1811
