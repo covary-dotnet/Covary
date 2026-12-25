@@ -138,7 +138,7 @@ public sealed class LinearProgram
         return limits.Length == 0 ? first : $"{first}, and the limits of {Inputs(limits)}";
     }
 
-    private static string Inputs(IEnumerable<int> inputs)
+    internal static string Inputs(IEnumerable<int> inputs)
     {
         var numbers = inputs.Order().ToArray();
 
