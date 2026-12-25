@@ -17,10 +17,9 @@ namespace Covary.GaussianProcesses;
 /// can stay there.
 /// </para>
 /// <para>
-/// Training does not change the prior mean, which is 0 if none is given. If the average of $y$ is far from it, training
-/// can give a useless curve and still converge. Temperatures of 290 K with a standard deviation of 5 K are 58 of those
-/// deviations from 0: with an Rbf kernel, that spoiled a third of our trials with 10 observations of a smooth curve,
-/// and a tenth with 30. Up to 5 deviations it spoiled none. <c>new ConstantMean(y.Mean())</c> avoids it.
+/// Training does not change the prior mean. If the average of $y$ is far from it, training can give a useless curve and
+/// still converge. With a mean of 0, temperatures of 290 K with a standard deviation of 5 K did that in over a third of
+/// trials with 10 observations. <c>new ConstantMean(y.Mean())</c> avoids it.
 /// </para>
 /// </remarks>
 /// <param name="optimizer">What searches for the best settings, such as Bfgs.</param>

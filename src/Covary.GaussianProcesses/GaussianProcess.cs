@@ -17,8 +17,8 @@ namespace Covary.GaussianProcesses;
 /// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
 /// </param>
 /// <param name="mean">
-/// The prior mean $m$, or null for 0 everywhere. If the average of $y$ is more than about 5 standard deviations of $y$
-/// away from 0, pass <c>new ConstantMean(y.Mean())</c>, or training can give a useless curve.
+/// The prior mean $m$, or null for 0 everywhere. Unless $y$ varies around 0, pass <c>new ConstantMean(y.Mean())</c>, or
+/// training can give a useless curve.
 /// </param>
 public sealed class GaussianProcess(
     Kernel kernel,
