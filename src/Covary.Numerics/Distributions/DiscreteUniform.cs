@@ -98,7 +98,7 @@ public sealed record DiscreteUniform
         var valuesSoFar = (long)(probability * Count);
         var value = (int)Math.Max(Min, Min + valuesSoFar - 1);
 
-        return CumulativeProbability(value) >= probability ? value : value + 1;
+        return Quantiles.Reaches(CumulativeProbability(value), probability) ? value : value + 1;
     }
 
     /// <summary>Draws one value.</summary>

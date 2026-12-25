@@ -180,7 +180,7 @@ public sealed class Polynomial
     /// Use <see cref="RealRoots"/> for only the real ones, each listed once. Here a real root has an imaginary part of
     /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs $m$ times comes back as
     /// $m$ nearby numbers with about $16 / m$ right digits, and fewer beside other close roots, or at a high degree.
-    /// $(x - 4)^6 (x - 5)^6$ leaves 1. Some of them can be complex.
+    /// Some of them can be complex.
     /// </remarks>
     /// <exception cref="CalculationException">
     /// This is the zero polynomial, where every $x$ is a root. Or rounding could move a root by a third of its size or
