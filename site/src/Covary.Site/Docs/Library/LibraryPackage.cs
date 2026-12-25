@@ -1,6 +1,6 @@
 using Covary.Site.Shared;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>A package of the library, as its page shows it.</summary>
 /// <param name="Description">What the project file says about it.</param>

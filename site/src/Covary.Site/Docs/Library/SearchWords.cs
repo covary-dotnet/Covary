@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>
 /// What a browser tab and a search engine say about the page of a type, in words that somebody would search for.

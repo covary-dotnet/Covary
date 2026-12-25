@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Covary.Site.Docs.Guides;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 

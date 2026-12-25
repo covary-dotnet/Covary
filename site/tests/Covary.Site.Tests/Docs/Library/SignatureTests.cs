@@ -1,7 +1,8 @@
-using Covary.Site.Pages;
+using Covary.Site.Docs.Library;
+using Covary.Site.Docs.Library.Parts;
 using Covary.Site.Shared.Code;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs.Library;
 
 public class SignatureTests
 {

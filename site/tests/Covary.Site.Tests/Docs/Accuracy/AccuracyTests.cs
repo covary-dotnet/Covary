@@ -2,7 +2,9 @@ using System.Net;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using Covary.Numerics;
+using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests.Docs.Accuracy;

@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Site.Docs;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared.Code;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs.Library;
 
 // RunExamples.cs runs the examples themselves
 public class FSharpExamplesTests

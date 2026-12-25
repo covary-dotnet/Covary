@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Docs;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared.Code;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs;
 
 public class TextPagesTests
 {

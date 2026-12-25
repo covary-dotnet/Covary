@@ -1,4 +1,4 @@
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>What only the Library page says and shows: a sentence and a drawing for each package and area.</summary>
 public static class LibraryWords

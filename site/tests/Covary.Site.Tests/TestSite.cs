@@ -2,6 +2,7 @@ using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Covary.Lessons;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests;

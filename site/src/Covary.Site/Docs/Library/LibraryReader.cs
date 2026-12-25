@@ -5,7 +5,7 @@ using Covary.Site.Shared.Code;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>Reads the public types of the packages, and their XML comments, from the source.</summary>
 public sealed class LibraryReader

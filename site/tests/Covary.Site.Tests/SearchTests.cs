@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Docs.Library;
 using Jint;
 
 namespace Covary.Site.Tests;

@@ -1,6 +1,8 @@
 using Covary.Lessons;
 using Covary.Site;
+using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Library;
 using Covary.Site.Pages;
 using Covary.Site.Shared;
 

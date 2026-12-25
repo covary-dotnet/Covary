@@ -1,6 +1,6 @@
 using Covary.Site.Shared.Code;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>A public type of a package, as its page shows it.</summary>
 /// <param name="Name">With its type parameters, such as Vector&lt;T&gt;.</param>

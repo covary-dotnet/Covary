@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using Covary.Lessons;
+using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Guides;
+using Covary.Site.Docs.Library;
 using Covary.Site.Pages;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Maths;

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>
 /// The examples of the site in F#, from site/fsharp. Each file is a whole program, which RunExamples.cs runs. What only

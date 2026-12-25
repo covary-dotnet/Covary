@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Docs;
+using Covary.Site.Docs.Guides;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs.Guides;
 
 // RunExamples.cs runs the programs of the guide
 public class GuideTests

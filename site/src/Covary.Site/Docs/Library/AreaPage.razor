@@ -1,7 +1,7 @@
 @* The types of one area of a package. *@
 <PageFrame Address="@Area.Address" Title="@($"{Area.Title} in {Area.Package.Name}")"
            Description="@LibraryWords.Sentence(Area.Types[0].Namespace)" Section="@LibraryPage.Address" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
-    <DocsPage Page="@Area.Address" Area="Area">
+    <DocsLayout Page="@Area.Address" Area="Area">
         <Top>
             <div class="space-y-4">
                 <Breadcrumb Steps="@([LibraryPage.Step, (Area.Package.Name, Area.Package.Address)])" />
@@ -19,7 +19,7 @@
                 <TypeTable Area="Area" />
             </section>
         </ChildContent>
-    </DocsPage>
+    </DocsLayout>
 </PageFrame>
 
 @code {

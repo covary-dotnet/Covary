@@ -1,4 +1,6 @@
-namespace Covary.Site.Tests;
+using Covary.Site.Docs.Library;
+
+namespace Covary.Site.Tests.Docs.Library;
 
 public class SearchWordsTests
 {

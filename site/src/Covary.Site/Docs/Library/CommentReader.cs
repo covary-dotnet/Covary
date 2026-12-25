@@ -4,7 +4,7 @@ using Covary.Site.Shared;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs.Library;
 
 /// <summary>Turns XML comments into HTML.</summary>
 /// <param name="addresses">The pages that a comment can link to.</param>

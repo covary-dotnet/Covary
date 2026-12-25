@@ -31,7 +31,7 @@
     <None Include="../../guide/*.md" LinkBase="guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../guide/*.svg" LinkBase="assets/guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../fsharp/*.fs" LinkBase="fsharp" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="titles.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Docs/Library/titles.txt" Link="titles.txt" CopyToOutputDirectory="PreserveNewest" />
     <None
       Include="Docs/Accuracy/cases/**"
       Link="accuracy/%(RecursiveDir)%(Filename)%(Extension)"

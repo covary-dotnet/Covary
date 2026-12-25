@@ -1,7 +1,7 @@
 @* One type of the library, from its source. *@
 <PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
            Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
-    <DocsPage Page="@Type.Address" Area="Area">
+    <DocsLayout Page="@Type.Address" Area="Area">
         <Top>
             @* the name and the code on the left, and all of the text on the right, where the words of the properties start
                too. It has one size, as a second one would look like another kind of text *@
@@ -89,7 +89,7 @@
                 </nav>
             }
         </ChildContent>
-    </DocsPage>
+    </DocsLayout>
 </PageFrame>
 
 @code {

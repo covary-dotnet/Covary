@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared.Maths;
 
 namespace Covary.Site.Shared;

@@ -2,10 +2,12 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Guides;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Code;
 
-namespace Covary.Site;
+namespace Covary.Site.Docs;
 
 /// <summary>
 /// The library as Markdown, for a program that reads it, such as a coding assistant. /llms.txt lists the pages. The

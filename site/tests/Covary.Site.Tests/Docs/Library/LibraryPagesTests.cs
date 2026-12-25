@@ -1,10 +1,11 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Library;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Prose;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Docs.Library;
 
 public class LibraryPagesTests
 {
