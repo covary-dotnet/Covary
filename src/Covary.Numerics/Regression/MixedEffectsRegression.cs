@@ -133,9 +133,9 @@ public sealed class MixedEffectsRegression
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// An input does not vary, or is a linear combination of the others, or nearly: to within 1e-10 of its standard
-    /// deviation if their slopes vary. Or the readings do not scatter around the lines of their groups, or the search
-    /// for how the groups differ does not end.
+    /// An input does not vary, or is a linear combination of the others: to within about 1e-14 of its size, or 1e-10 of
+    /// its standard deviation if their slopes vary. Or the readings scatter around the lines of their groups by at most
+    /// 1e-15 of the largest $y$, or the search for how the groups differ does not end.
     /// </exception>
     public static MixedEffectsRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<string> groups, ReadOnlySpan<int> varyingSlopes)

@@ -82,19 +82,19 @@ public class ExponentialSmoothingRules
             if (excess > worst.Excess) worst = (excess, CallOf(series));
         }).CheckOn(25, turns: 3);
 
-        // the count varies by the root of what is expected, and 5 times that is no chance
-        var expected = usualShare * fits;
         var result = $"{missed} of {fits} fits are less likely than other weights. The worst: {worst}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
-        Assert.True(missed <= expected + 5 * Math.Sqrt(expected) + 1, result);
+        Assert.True(missed <= Rules.MostOf(fits, usualShare), result);
     }
 
-    // Aicc has a search of its own, which can miss the lowest point in the same way
+    // Aicc has a search of its own, which can miss the lowest point in the same way. So can the judge, and it does so
+    // more often. If Aicc were worked out wrongly, it would be lower than the judge's nearly every time, or higher
     [Fact]
     public void Aicc_ComparedWithAllWeights_IsSeldomHigher()
     {
-        const double usualShare = 0.0003; // it was 4 of 13,163 on 25 December 2026
-        var (fits, missed, worst) = (0, 0, (Excess: 0.0, Series: ""));
+        const double usualShare = 0.0006, judgesShare = 0.006; // 17 of 29,652 and 130 of 20,524 on 25 December 2026
+        var (fits, missed, missedByJudge) = (0, 0, 0);
+        var (highest, lowest) = ((Excess: 0.0, Series: ""), (Excess: 0.0, Series: ""));
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
             CoverHardCases(series);
@@ -113,15 +113,17 @@ public class ExponentialSmoothingRules
 
             fits++;
             var excess = fit.Aicc - SmoothingModel.LowestAicc(values, series.Period, series.AskForTrend);
-            Assert.InRange(excess, -1, double.PositiveInfinity); // the search of the judge can miss a little as well
             if (excess > 0.02) missed++;
-            if (excess > worst.Excess) worst = (excess, CallOf(series));
+            if (excess < -0.02) missedByJudge++;
+            if (excess > highest.Excess) highest = (excess, CallOf(series));
+            if (excess < lowest.Excess) lowest = (excess, CallOf(series));
         }).CheckOn(25, turns: 3);
 
-        var expected = usualShare * fits;
-        var result = $"{missed} of {fits} have a higher Aicc than the lowest. The worst: {worst}";
+        var result = $"{missed} of {fits} have a higher Aicc than the judge, and {missedByJudge} a lower one. " +
+            $"The furthest: {highest} and {lowest}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
-        Assert.True(missed <= expected + 5 * Math.Sqrt(expected) + 1, result);
+        Assert.True(missed <= Rules.MostOf(fits, usualShare), result);
+        Assert.True(missedByJudge <= Rules.MostOf(fits, judgesShare), result);
     }
 
     [Fact]
