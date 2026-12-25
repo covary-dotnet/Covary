@@ -101,6 +101,8 @@ internal static class LevenbergMarquardt
         // exact, so least squares hardly moves the line for that one point. Each step leaves a share of a, such as 0.7
         // with 12 points, and a = 0 is more than 2000 steps away
         // so leave the exact points out, and move as little as the others need
+        // each step makes a about 1e16 times smaller, so from 1 to below the smallest double, 5e-324, takes about 20.
+        // The most seen is 24, so 100 is plenty
         for (var step = 0; step < 100; step++)
         {
             var jacobian = Jacobian.At(curve, parameters);

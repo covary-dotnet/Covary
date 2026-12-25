@@ -607,6 +607,38 @@ public class NonlinearRegressionTests
         Assert.Contains("cannot be told apart from the others", error.Message);
     }
 
+    [Fact]
+    public void Fit_WhenItEndsFarFromThePoints_DoesNotLookForACurveThroughThem()
+    {
+        // no S goes through these. Looking for one anyway would end at a steep S whose derivative is NaN, and Fit would
+        // complain of a place that nobody asked for
+        double[] y = [0, 0, 0, -0.002, -0.001, 0.002, -0.001, 0.758, 0.768, 0.769];
+
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+            y,
+            (x, p) => p[0] / (1 + Dual.Exp(-p[1] * (x - p[2]))),
+            [0.81, 11.61, 6.62]));
+
+        Assert.StartsWith("The fit did not converge", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenTheDerivativeIsInfiniteWhereAParameterIsZero_SaysSo()
+    {
+        // y = x again, but this curve has no derivative where p0 is exactly 0, which is the answer
+        double[] x = [.. Enumerable.Range(0, 12).Select(i => (double)i)];
+
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            x,
+            x,
+            (t, p) => p[0] + p[1] * t + (p[0].Value == 0 ? Dual.Sqrt(p[1] - p[1].Value) : 0),
+            [1, 2]));
+
+        Assert.StartsWith(
+            $"The derivative of the curve is {double.PositiveInfinity} at point 0, for parameter 1", error.Message);
+    }
+
     // ----- when the points are far from the curve ------
 
     [Fact]
