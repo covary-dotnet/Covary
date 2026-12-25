@@ -34,8 +34,9 @@ public sealed partial class AccuracyChecks(string folder)
         "that we round well, and less about whether the formula is right.";
 
     public const string WithoutDigits =
-        "Fractions and whole numbers are exact, random draws are tested in another way, and a search for a good " +
-        "place has no single right answer, so they are not here.";
+        "Fractions and whole numbers are exact until you turn them into a double. Random draws are tested in " +
+        "another way, and so is Bayesian optimisation, where the next point to try has no single right answer. So " +
+        "they are not here.";
 
     /// <summary>Where the right answers are from.</summary>
     public const string References =
@@ -85,11 +86,14 @@ public sealed partial class AccuracyChecks(string folder)
         });
     }
 
+    /// <summary>The parts of a row that are not a library.</summary>
+    private static readonly string[] Facts = ["row", "highest typical", "also", "note"];
+
     private static AccuracyCheck AddPython(AccuracyCheck check, Dictionary<string, string[]> row) => check with
     {
         Python =
         [
-            .. row.Where(part => part.Key is not ("row" or "also" or "note")).Select(part => new PythonLibrary(
+            .. row.Where(part => !Facts.Contains(part.Key)).Select(part => new PythonLibrary(
                 part.Key,
                 ReadNumbers(part.Value[..1])[0],
                 ReadNumbers(part.Value[1..2])[0],
@@ -97,8 +101,19 @@ public sealed partial class AccuracyChecks(string folder)
                 string.Join(" ", part.Value[3..]))),
         ],
         AlsoPython = row.TryGetValue("also", out var names) ? string.Join(" ", names).Split(", ") : [],
+        HighestTypical = ReadHighestTypical(check.What, row),
         PythonNote = row.TryGetValue("note", out var note) ? string.Join(" ", note) : null,
     };
+
+    /// <summary>Null if no library answers every case, and then the row has nothing but its name.</summary>
+    private static double? ReadHighestTypical(string what, Dictionary<string, string[]> row)
+    {
+        if (row.Count == 1) return null;
+
+        return row.TryGetValue("highest typical", out var digits)
+            ? ReadNumbers(digits)[0]
+            : throw new FormatException($"It has no highest typical for {what}");
+    }
 
     /// <summary>The SHA-256 of the cases that an area read: each file by name, without its comments.</summary>
     private string SumCases()

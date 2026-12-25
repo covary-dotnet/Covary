@@ -60,6 +60,7 @@ public class AccuracyTests
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
     [InlineData("linear-algebra/least-squares.txt", "about: a line and two switches", "# ", "")]
     [InlineData("python/statistics.txt", "row: Mean\n", "row: Median\n", "Mean")]
+    [InlineData("python/signals.txt", "highest typical: 1", "# ", "It has no highest typical for Autocorrelation")]
     [InlineData("python/signals.txt", "checksum: ", "checksum: 0", "It was made for other cases")]
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
     {
@@ -93,6 +94,7 @@ public class AccuracyTests
         Assert.All(Checks, check =>
         {
             Assert.InRange(check.Python.Count, 1, 3);
+            Assert.InRange(check.HighestTypical!.Value, check.Python.Max(library => library.Typical), 16);
             Assert.Equal(
                 check.Python
                     .OrderByDescending(library => Shown(library.Worst))
@@ -152,12 +154,11 @@ public class AccuracyTests
     {
         const string Words =
             "In a typical case, Covary is within one digit of the best Python library in every table below.";
-        PythonLibrary far = new("SciPy 1.18.1", 9, typical, "a set", "f(x)"), near = far with { Typical = 13 };
-        var report = TestSite.Accuracy with
-        {
-            // the worst case says nothing about it, and one library in one table is enough to break it
-            Checks = [Check([9, 14, 16]) with { Python = [near] }, Check([1, 14, 16]) with { Python = [near, far] }],
-        };
+        PythonLibrary library = new("SciPy 1.18.1", 9, 13, "a set", "f(x)");
+        var near = Check([1, 14, 16]) with { Python = [library], HighestTypical = 13 };
+
+        // one check is enough to break it, by a library that its table leaves out, and a check without a library is not
+        var report = TestSite.Accuracy with { Checks = [Check([2]), near, near with { HighestTypical = typical }] };
 
         Assert.Equal(expected, TestSite.ReadPage(Build(report, Small), AccuracyPage.Address).Contains(Words));
         Assert.Equal(expected, TextPages.Write(Small, report)["/library/accuracy/index.md"].Contains(Words));
