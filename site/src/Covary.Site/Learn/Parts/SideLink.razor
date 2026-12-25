@@ -1,0 +1,17 @@
+@* A link in a list beside a page. *@
+<li>
+    <a class="block border-l-2 border-line py-1.5 pl-3 text-quiet no-underline hover:text-link current:border-link current:font-semibold current:text-link"
+       href="@Address" aria-current="@(Address == Page ? "page" : null)">@ChildContent</a>
+</li>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Address { get; set; }
+
+    /// <summary>The address of the page that the link is on.</summary>
+    [Parameter, EditorRequired]
+    public required string Page { get; set; }
+
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+}

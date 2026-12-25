@@ -1,0 +1,11 @@
+@* The drawing of a subject or a package, or nothing if there is none yet. *@
+@if (SiteAssets.HasDrawing(Name))
+{
+    <svg class="aspect-8/5 w-full" aria-hidden="true"><use href="@($"/drawings/{Name}.svg#drawing")"/></svg>
+}
+
+@code {
+    /// <summary>A file in assets/drawings, such as linear-algebra.</summary>
+    [Parameter, EditorRequired]
+    public required string Name { get; set; }
+}

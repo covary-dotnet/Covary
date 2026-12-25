@@ -17,22 +17,39 @@
   </ItemGroup>
 
   <!--
-    Three files are not for a browser: site.css is for Tailwind, which writes the one that a browser gets, the script of
+    The site gets the assets as they are, and the scripts at its top. Two scripts are not for a browser to load: that of
     KaTeX runs here, and tree.js goes inside the pages. The katex folder is KaTeX 0.19.1, without its woff and ttf fonts
     for old browsers.
   -->
   <ItemGroup>
     <Content
       Include="assets/**"
-      Exclude="assets/site.css;assets/tree.js;assets/katex/katex.min.js"
+      Exclude="assets/katex/katex.min.js"
+      CopyToOutputDirectory="PreserveNewest" />
+    <Content
+      Include="scripts/*.js"
+      Exclude="scripts/tree.js"
+      Link="assets/%(Filename)%(Extension)"
       CopyToOutputDirectory="PreserveNewest" />
     <None Include="assets/katex/katex.min.js" Link="katex.min.js" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="assets/tree.js" Link="tree.js" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="scripts/tree.js" Link="tree.js" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../guide/*.md" LinkBase="guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../guide/*.svg" LinkBase="assets/guide" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../fsharp/*.fs" LinkBase="fsharp" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="titles.txt" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="accuracy/**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Docs/Library/titles.txt" Link="titles.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None
+      Include="Docs/Accuracy/cases/**"
+      Link="accuracy/%(RecursiveDir)%(Filename)%(Extension)"
+      CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The certified regressions of NIST and their curves, which the tests of the library use too. -->
+  <ItemGroup>
+    <None
+      Include="../../../tests/Covary.Numerics.Tests/Regression/Nist/*.dat"
+      Link="accuracy/nist/regression/%(Filename).txt"
+      CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="../../../tests/Covary.Numerics.Tests/Regression/NistCurves.cs" Link="NistCurves.cs" />
   </ItemGroup>
 
 </Project>

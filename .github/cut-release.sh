@@ -5,7 +5,7 @@
 # Stop all merging first, and merge its pull request before you go on. Until then, main still has the version 0.1.0.
 set -eu
 
-repository=covary-dotnet/Covary
+repository=covary-org/Covary
 props=src/Directory.Build.props
 
 stop() {

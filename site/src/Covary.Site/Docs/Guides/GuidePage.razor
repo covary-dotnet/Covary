@@ -1,0 +1,64 @@
+@* How to do one common thing. The text comes from site/guide. *@
+@using Markdig.Syntax
+
+<PageFrame Address="@Guide.Address" Title="@Guide.Title" Description="@Guide.Opening"
+           HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
+    <DocsLayout Page="@Guide.Address">
+        <Top>
+            <Breadcrumb Steps="@([Addresses.GuideStep])" />
+            <h1>@Guide.Title</h1>
+        </Top>
+        <ChildContent>
+            <div class="markdown">
+                @foreach (var part in Parts)
+                {
+                    @if (part is [FencedCodeBlock first, ..])
+                    {
+                        <CodeBlock CSharp="@(first.Info == "csharp" ? first.Lines.ToString() : null)"
+                                   FSharp="@((part[^1] as FencedCodeBlock)?.Info == "fsharp" ? ((FencedCodeBlock)part[^1]).Lines.ToString() : null)" />
+                    }
+                    else
+                    {
+                        @((MarkupString)MarkdownFile.ToHtml(part))
+                    }
+                }
+            </div>
+            <PageTurn Label="Previous and next page of the guide" Before="@FileAt(Place - 1)" After="@FileAt(Place + 1)" />
+        </ChildContent>
+    </DocsLayout>
+</PageFrame>
+
+@code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Guide Guide { get; set; }
+
+    /// <summary>Where the page is in the order of the guide.</summary>
+    private int Place => Covary.Site.Docs.Guides.Guide.All.ToList().FindIndex(guide => guide.Name == Guide.Name);
+
+    private static MarkdownFile? FileAt(int place) => Covary.Site.Docs.Guides.Guide.All.ElementAtOrDefault(place)?.File;
+
+    /// <summary>The blocks of the page. A program in C# is together with the same one in F# below it.</summary>
+    private List<List<Block>> Parts
+    {
+        get
+        {
+            var file = Guide.Open();
+            if (file.WriteEquations(Setup.Equations) is [var mistake, ..])
+                throw new InvalidOperationException(mistake.ToString());
+
+            var parts = new List<List<Block>>();
+            foreach (var block in file.Document)
+            {
+                var follows = block is FencedCodeBlock { Info: "fsharp" }
+                    && parts is [.., [FencedCodeBlock { Info: "csharp" }]];
+                if (follows) parts[^1].Add(block);
+                else parts.Add([block]);
+            }
+
+            return parts;
+        }
+    }
+}

@@ -1,0 +1,36 @@
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: 8b93d7f95e5c4c311f423b78145c0375c5175cc4cc7cb50a686b7e9fe89b3578
+
+row: Linear regression: coefficients and standard errors
+scikit-learn 1.10.0: 6.43 12.45 11 0 LinearRegression(tol=1e-17) after StandardScaler(), and the errors from numpy.linalg.qr(X)
+SciPy 1.18.1: 6.40 11.13 11 0 scipy.linalg.lstsq(X, y, cond=None, lapack_driver='gelsy'), and the errors from qr(X) with OpenBLAS
+NumPy 2.5.5: 6.42 10.95 11 0 numpy.linalg.qr(X), and the errors from it with Accelerate
+PyTorch 2.16.0: 6.40 10.94 11 0 torch.linalg.lstsq(X, y, rcond=None, driver='gels'), and the errors from qr(X) with Accelerate
+statsmodels 0.15.0: 6.42 10.95 11 0 OLS(y, X).fit(method='qr'), and the errors from numpy.linalg.qr(X)
+R 4.6.2: 6.31 10.85 11 0 qr.coef(qr(X, LAPACK = TRUE), y), and the errors from it
+TensorFlow 2.22.1: 5.89 12.43 11 0 tf.linalg.qr(X), tf.linalg.triangular_solve(R, Q^T y, lower=False), and the errors from the same QR
+JAX 0.12.2: 5.75 10.92 11 0 jax.numpy.linalg.qr(X), jax.scipy.linalg.solve_triangular(R, Q.T @ y), and the errors from the same QR
+
+row: Nonlinear regression: parameters and standard errors
+SciPy 1.18.1: 2.94 9.15 13 0 curve_fit(f, x, y, p0, jac=J, method='trf', x_scale='jac'), tolerances of 2.3e-16
+lmfit 1.3.4: 2.94 8.95 13 0 Minimizer(nan_policy='propagate').minimize(method='least_squares', jac=J, x_scale='jac'), tolerances of 2.3e-16
+R 4.6.2: 3.21 9.64 13 6 nls(y ~ deriv(f), start, nls.control(maxiter = 1000, tol = 1e-15, minFactor = 2^-50, warnOnly = TRUE, scaleOffset = 1))
+note: The lowest of each is Lanczos1.
+
+row: Logistic and Poisson regression: coefficients and standard errors
+R 4.6.2: 13.53 14.72 13 0 glm(y ~ X, family, control = glm.control(epsilon = 1e-300, maxit = 100))
+TensorFlow Probability 0.25.0: 13.32 14.82 13 0 tfp.glm.fit(X, y, model, fast_unsafe_numerics=False), from the mean of y, tolerance of 1e-14, and the errors from numpy.linalg.qr
+scikit-learn 1.10.0: 11.63 14.69 20 0 LogisticRegression(C=inf, solver='newton-cholesky', tol=1e-14) and PoissonRegressor(alpha=0, solver='newton-cholesky', tol=1e-14) after StandardScaler(), and the errors from numpy.linalg.qr
+statsmodels 0.15.0: 11.25 14.68 13 0 GLM(y, X, family).fit(tol=0, maxiter=50, tol_criterion='params', wls_method='qr')

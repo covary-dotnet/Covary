@@ -1,0 +1,21 @@
+@* C# or F# in its colours. A type of the library is a link to its page. *@
+@foreach (var part in Parts)
+{
+    if (part.Address is not null)
+    {
+        <a class="@($"decoration-quiet hover:decoration-current {part.Color}")" href="@part.Address">@part.Text</a>
+    }
+    else if (part.Color != "")
+    {
+        <span class="@part.Color">@part.Text</span>
+    }
+    else
+    {
+        @part.Text
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public required IEnumerable<CodePart> Parts { get; set; }
+}

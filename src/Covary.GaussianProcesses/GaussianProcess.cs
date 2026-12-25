@@ -16,7 +16,10 @@ namespace Covary.GaussianProcesses;
 /// <param name="noiseVariance">
 /// The variance $\sigma^2$ of the noise in each observation, in the units of $y$ squared.
 /// </param>
-/// <param name="mean">The prior mean $m$, or null for 0 everywhere.</param>
+/// <param name="mean">
+/// The prior mean $m$, or null for 0 everywhere. Unless $y$ varies around 0, pass <c>new ConstantMean(y.Mean())</c>, or
+/// training can give a useless curve.
+/// </param>
 public sealed class GaussianProcess(
     Kernel kernel,
     double noiseVariance,

@@ -1,0 +1,20 @@
+@* What Cloudflare Pages shows for an address that does not exist. *@
+<PageFrame Address="@Addresses.NotFound" Title="Page not found" Description="There is no page at this address.">
+    <div class="edge space-y-4.5 py-gutter" id="main:text">
+        <h1>Page not found</h1>
+        <p class="text-lead leading-body">There is no page at this address.</p>
+        @if (Setup.HasLessons)
+        {
+            <p><a href="@Addresses.Learn">See all lessons</a></p>
+        }
+        else
+        {
+            <p><a href="@Addresses.Library">Browse the library</a></p>
+        }
+    </div>
+</PageFrame>
+
+@code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+}

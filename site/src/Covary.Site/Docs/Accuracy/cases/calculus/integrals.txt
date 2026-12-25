@@ -1,0 +1,30 @@
+# Integrals, and their exact values to 20 digits, from formulas in mpmath 1.3.0 with 60 digits. Its quad found
+# the same. The constants in a function are doubles, so 0.3 is the double beside it, as in a program.
+
+exp(-x^2) from 0 to 1: 0.74682413281242702540
+exp(x) cos(x) from 0 to 3: -9.0250298558299922543
+1 / (1 + x^2) from 0 to 1: 0.78539816339744830962
+x^3 - 2x + 1 from -1 to 2: 3.7500000000000000000
+sqrt(x) from 0 to 1: 0.66666666666666666667
+x sin(100x) from 0 to 1: -0.0086738252869878152204
+1 / (1 + 25x^2) from -1 to 1: 0.54936030677800634434
+1 / (0.0001 + (x - 0.3)^2) from 0 to 1: 309.39869151241493346
+exp(-(50(x - 0.7))^2 / 2) from 0 to 1: 0.050132565492620010048
+1 / (0.00000001 + x^2) from -1 to 2: 31414.426535901682056
+|3x - 1| from 0 to 1: 0.83333333333333333333
+1 / cosh(200(x - 0.4)) from 0 to 1: 0.015707963267948966192
+exp(-x^2 / 2) from -infinity to infinity: 2.5066282746310005024
+1 / (1 + x^2) from -infinity to infinity: 3.1415926535897932385
+exp(-(x - 5)^2) from -infinity to infinity: 1.7724538509055160273
+x^2 exp(-x) from 0 to infinity: 2.0000000000000000000
+exp(-x) cos(3x) from 0 to infinity: 0.10000000000000000000
+1 / (1 + x^4) from 0 to infinity: 1.1107207345395915618
+x^3 / (exp(x) - 1) from 0 to infinity: 6.4939394022668291491
+1 / (x sqrt(x)) from 1 to infinity: 2.0000000000000000000
+1 / sqrt(x) from 0 to 1: 2.0000000000000000000
+log(x) from 0 to 1: -1.0000000000000000000
+log(x) / sqrt(x) from 0 to 1: -4.0000000000000000000
+1 / x^0.9 from 0 to 1: 10.000000000000002220
+1 / sqrt(1 - x) from 0 to 1: 2.0000000000000000000
+exp(-1 / x) / x^2 from 0 to 1: 0.36787944117144232160
+1 / (sqrt(x) (1 + x)) from 0 to infinity: 3.1415926535897932385

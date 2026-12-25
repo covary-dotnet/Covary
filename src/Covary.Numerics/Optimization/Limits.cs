@@ -49,6 +49,17 @@ internal sealed class Limits<T>(ReadOnlySpan<T> lower, ReadOnlySpan<T> upper)
     }
 
     /// <summary>
+    /// The position with every input that is beyond a limit as far inside it as it was outside. From 0 to 1, that takes
+    /// -0.2 to 0.2, and 1.3 to 0.7.
+    /// </summary>
+    public Vector<T> Reflect(Vector<T> position) => Clamp(Vector<T>.Create(position.Length, i =>
+    {
+        // more than a whole box outside would come out beyond the other limit, and Clamp puts it there
+        var nearest = T.Clamp(position[i], _lower[i], _upper[i]);
+        return nearest + (nearest - position[i]);
+    }));
+
+    /// <summary>
     /// 1 for an input that is free to move, and 0 for one that is held: it is on a limit, and the objective only gets
     /// lower beyond it.
     /// </summary>
