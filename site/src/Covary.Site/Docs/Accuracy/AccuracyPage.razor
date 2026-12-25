@@ -24,7 +24,7 @@
                             @Report.System, @Report.Runtime and commit
                             @if (Report.Version.IsPushed)
                             {
-                                <a href="https://github.com/covary-dotnet/Covary/commit/@Report.Version.Commit">@Report.Version.ShortCommit</a>
+                                <a href="@SiteSetup.Repository/commit/@Report.Version.Commit">@Report.Version.ShortCommit</a>
                             }
                             else
                             {
@@ -115,7 +115,7 @@
     public static IEnumerable<(string Name, string Address)> ReadAreas(IReadOnlyList<LibraryPackage> library) =>
     [
         .. library[0].Areas.Where(area => area.Name != "").Select(area => (area.Title, area.Address)),
-        .. library.Skip(1).Select(package => (Names.ToTitle(package.Name.Replace("Covary.", "")), package.Address)),
+        .. library.Skip(1).Select(package => (package.Title, package.Address)),
     ];
 
     private IEnumerable<(string Name, string Address)> Areas => ReadAreas(Library);

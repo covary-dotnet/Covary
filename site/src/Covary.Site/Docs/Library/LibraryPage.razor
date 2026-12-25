@@ -35,18 +35,18 @@
                 }
             <div class="space-y-4">
                 <h2>Packages</h2>
-                <PackageCards Library="Library" Link="@(package => $"#{Id(package)}")" />
+                <PackageCards Library="Library" Link="@(package => $"#{package.Id}")" />
             </div>
             @foreach (var package in Library)
             {
-                <section class="space-y-5" id="@Id(package)">
+                <section class="space-y-5" id="@package.Id">
                     <div class="border-b-2 border-ink pb-3">
                         <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
                         <p>@LibraryWords.Sentence(package.Name)</p>
                     </div>
                     @foreach (var area in Ordered(package))
                     {
-                        <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{Id(package)}-{area.Address.Split('/')[^2]}")">
+                        <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{package.Id}-{area.Id}")">
                             @if (area.Name != "")
                             {
                                 <div class="bg-cream px-5 py-3.5">
@@ -102,9 +102,6 @@
            where type.Name == task.Type
            select (task.Task, type),
     ];
-
-    /// <summary>Such as gaussian-processes, for a link further down.</summary>
-    private static string Id(LibraryPackage package) => package.Address.Split('/')[^2];
 
     // types in no area that are all helpers, such as an exception, come last
     private static IEnumerable<LibraryArea> Ordered(LibraryPackage package) =>

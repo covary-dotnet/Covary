@@ -11,6 +11,9 @@ public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPac
     /// <summary>Where the site is. An address such as /library/ comes after it.</summary>
     public const string Home = "https://covary.org";
 
+    /// <summary>Where the code of Covary is.</summary>
+    public const string Repository = "https://github.com/covary-dotnet/Covary";
+
     /// <summary>
     /// The HTML of a comment, with its equations written. They are TeX between dollars, as in a lesson, and a dollar
     /// inside code stays a dollar.

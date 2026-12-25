@@ -9,7 +9,7 @@ public class SearchWordsTests
     [Fact]
     public void Titles_WhenATypeIsRenamed_StillNameATypeOfTheLibrary()
     {
-        var names = Types.Select(type => type.Name.Split('<')[0]).ToHashSet();
+        var names = Types.Select(type => type.PlainName).ToHashSet();
 
         Assert.All(SearchWords.Titles.Keys, name => Assert.Contains(name, names));
     }

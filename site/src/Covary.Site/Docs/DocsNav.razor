@@ -27,11 +27,11 @@
 
                     <li class="relative">
                         <a class="@($"{Link} mr-10 font-semibold text-ink")" href="@package.Address" aria-current="@At(package.Address)"
-                           data-part="@Part(package)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
+                           data-part="@package.Id">@package.Title</a>
                         @if (areas.Count > 0)
                         {
-                            @List(Part(package), package.Name, Area?.Package.Name == package.Name,
-                                areas.Select(area => (area.Title, area.Address, (string?)$"{Part(package)}-{area.Address.Split('/')[^2]}")))
+                            @List(package.Id, package.Name, Area?.Package.Name == package.Name,
+                                areas.Select(area => (area.Title, area.Address, (string?)$"{package.Id}-{area.Id}")))
                         }
                     </li>
                 }
@@ -82,7 +82,4 @@
     // a type is not in the tree, so its area is the current one
     private string? At(string address) =>
         address == Page ? "page" : address == Area?.Address && Area.Name != "" ? "true" : null;
-
-    /// <summary>Such as gaussian-processes, as the Library page names the part of a package.</summary>
-    private static string Part(LibraryPackage package) => package.Address.Split('/')[^2];
 }

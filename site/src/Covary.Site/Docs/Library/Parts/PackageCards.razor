@@ -8,7 +8,7 @@
                 <div class="w-48"><PackageDrawing Package="@package.Name" /></div>
             </div>
             <div class="space-y-1.5 p-5">
-                <h3><a class="text-ink no-underline after:absolute after:inset-0" href="@Link(package)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a></h3>
+                <h3><a class="text-ink no-underline after:absolute after:inset-0" href="@Link(package)">@package.Title</a></h3>
                 <p class="text-small text-quiet"><TypeName Name="@package.Name" /></p>
                 <p class="text-base">@LibraryWords.Sentence(package.Name)</p>
             </div>

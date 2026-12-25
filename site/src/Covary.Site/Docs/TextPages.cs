@@ -59,8 +59,7 @@ public static class TextPages
             source, with the name of the package that you need at the end:
 
             ```
-            git clone https://github.com/covary-dotnet/Covary ../Covary
-            dotnet add reference ../Covary/src/{library[0].Name}
+            {string.Join('\n', LibraryWords.CommandsToAdd(library[0].Name))}
             ```
 
             The page of a package has a program to start from. The page of a type has all of its members.
@@ -167,7 +166,7 @@ public static class TextPages
     {
         var text = new StringBuilder($"# {type.Name}\n\n");
         text.Append(Code($"using {type.Namespace};\n\n{Join(type.Declaration)}"));
-        text.Append(WriteComment(type.Comment, type.Name.Split('<')[0]));
+        text.Append(WriteComment(type.Comment, type.PlainName));
         foreach (var group in type.Groups)
         {
             foreach (var member in group.Members)
@@ -175,7 +174,7 @@ public static class TextPages
                 text.Append($"\n\n## {NameOf(member)}\n\n");
                 if (group.Receiver is not null) text.Append($"Called on `{Join(group.Receiver)}`.\n\n");
                 text.Append(Code(Join(member.Signature)));
-                text.Append(WriteComment(member.Comment, FSharpExamples.NameOf(type.Name, member)));
+                text.Append(WriteComment(member.Comment, FSharpExamples.NameOf(type, member)));
             }
         }
 

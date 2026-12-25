@@ -11,7 +11,7 @@
                     <PackageDrawing Package="@package.Name" />
                 </span>
                 <a class="text-small leading-snug text-ink no-underline after:absolute after:inset-0 current:font-semibold"
-                   href="@package.Address" aria-current="@(isHere ? "page" : null)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
+                   href="@package.Address" aria-current="@(isHere ? "page" : null)">@package.Title</a>
             </li>
         }
     </ul>

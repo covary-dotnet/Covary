@@ -67,19 +67,16 @@ internal static class SearchIndex
         foreach (var overloads in members.Where(overloads => overloads.Key != ""))
         {
             var entry = ReadComments(
-                $"{type.Name.Split('<')[0]}.{overloads.Key}",
+                $"{type.PlainName}.{overloads.Key}",
                 place,
                 $"{type.Address}#{overloads.Key}",
                 [.. overloads.Select(CommentOf)]);
 
-            yield return entry with { IsProperty = overloads.All(IsProperty) };
+            yield return entry with { IsProperty = overloads.All(member => member.IsProperty) };
         }
     }
 
     private static LibraryComment CommentOf(LibraryMember member) => member.Comment;
-
-    /// <summary>Or a value of an enum.</summary>
-    private static bool IsProperty(LibraryMember member) => member.Signature.All(part => part.Text != "(");
 
     private static SearchEntry ReadComments(string name, string place, string address, LibraryComment[] comments)
     {
