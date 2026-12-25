@@ -31,3 +31,10 @@ let Trial_TakenApart_GivesItsPointAndScore () =
     let x, score = Trial(Vector<float>.From(ReadOnlySpan [| 2.0 |]), 3.0).Deconstruct()
 
     Assert.Equal((2.0, 3.0), (x[0], score))
+
+[<Fact>]
+let Suggestion_TakenApart_GivesItsPointAndExpectedImprovement () =
+    let suggestion = Suggestion(Vector<float>.From(ReadOnlySpan [| 2.0 |]), Nullable 0.5)
+    let x, improvement = suggestion.Deconstruct()
+
+    Assert.Equal((2.0, Nullable 0.5), (x[0], improvement))
