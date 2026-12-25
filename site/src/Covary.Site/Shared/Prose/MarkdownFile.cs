@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
+using Covary.Site.Shared.Maths;
 using Markdig;
 using Markdig.Extensions.AutoIdentifiers;
 using Markdig.Extensions.Mathematics;
+using Markdig.Helpers;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
@@ -82,6 +84,34 @@ public sealed class MarkdownFile
             " ",
             Document.Descendants<LeafBlock>().Select(block => block.Inline).OfType<Inline>().Select(TextOf));
         Equations = [.. Document.Descendants().Where(node => node is MathBlock or MathInline)];
+    }
+
+    /// <summary>Puts the HTML of each equation in its place.</summary>
+    /// <returns>The equations that KaTeX cannot read, which stay as they are.</returns>
+    public IReadOnlyList<Mistake> WriteEquations(EquationWriter writer)
+    {
+        var mistakes = new List<Mistake>();
+        foreach (var equation in Equations)
+        {
+            try
+            {
+                if (equation is MathBlock block && MarkdownRules.IsClosed(block)) Replace(block, writer.Write(block));
+                if (equation is MathInline inline) inline.ReplaceBy(new HtmlInline(writer.Write(inline)));
+            }
+            catch (EquationException problem)
+            {
+                mistakes.Add(new Mistake(Name, problem.Line, problem.Message));
+            }
+        }
+
+        return mistakes;
+    }
+
+    /// <summary>Puts HTML where a block was.</summary>
+    public static void Replace(Block block, string html)
+    {
+        var parent = block.Parent!;
+        parent[parent.IndexOf(block)] = new HtmlBlock(null) { Lines = new StringLineGroup(html) };
     }
 
     public string ToHtml() => ToHtml(Document);

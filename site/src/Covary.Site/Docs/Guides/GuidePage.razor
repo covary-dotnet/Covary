@@ -1,7 +1,5 @@
 @* How to do one common thing. The text comes from site/guide. *@
-@using Markdig.Extensions.Mathematics
 @using Markdig.Syntax
-@using Markdig.Syntax.Inlines
 
 <PageFrame Address="@Guide.Address" Title="@Guide.Title" Description="@Guide.Opening"
            HasText="true" HasEquations="@(Guide.File.Equations.Count > 0)">
@@ -48,10 +46,8 @@
         get
         {
             var file = Guide.Open();
-            foreach (var equation in file.Equations.OfType<MathInline>())
-            {
-                equation.ReplaceBy(new HtmlInline(Setup.Equations.Write(equation)));
-            }
+            if (file.WriteEquations(Setup.Equations) is [var mistake, ..])
+                throw new InvalidOperationException(mistake.ToString());
 
             var parts = new List<List<Block>>();
             foreach (var block in file.Document)

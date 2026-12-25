@@ -4,8 +4,6 @@ using Covary.Site.Learn.Parts;
 using Covary.Site.Shared;
 using Covary.Site.Shared.Maths;
 using Covary.Site.Shared.Prose;
-using Markdig.Extensions.Mathematics;
-using Markdig.Helpers;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
@@ -28,27 +26,9 @@ internal sealed class LessonBuilder(
     /// <param name="published">The files that get a page, which a link can lead to.</param>
     public void Prepare(MarkdownFile file, IReadOnlySet<MarkdownFile> published)
     {
-        WriteEquations(file);
+        _mistakes.AddRange(file.WriteEquations(equations));
         RunCode(file);
         FollowLinks(file, published);
-    }
-
-    /// <summary>Puts the HTML of each equation in its place.</summary>
-    private void WriteEquations(MarkdownFile file)
-    {
-        foreach (var equation in file.Equations)
-        {
-            try
-            {
-                if (equation is MathBlock block && MarkdownRules.IsClosed(block))
-                    Replace(block, equations.Write(block));
-                if (equation is MathInline inline) inline.ReplaceBy(new HtmlInline(equations.Write(inline)));
-            }
-            catch (EquationException problem)
-            {
-                _mistakes.Add(new Mistake(file.Name, problem.Line, problem.Message));
-            }
-        }
     }
 
     /// <summary>Puts what each csharp block showed below its code.</summary>
@@ -67,7 +47,7 @@ internal sealed class LessonBuilder(
         foreach (var block in blocks)
         {
             // Markdig counts from 0 and starts at the backticks, so the code starts two lines later
-            if (steps.TryGetValue(block.Line + 2, out var step)) Replace(block, WriteStep(block, step));
+            if (steps.TryGetValue(block.Line + 2, out var step)) MarkdownFile.Replace(block, WriteStep(block, step));
             else Report(file, block, "this code did not run. Start its ``` at the left edge");
         }
     }
@@ -119,12 +99,6 @@ internal sealed class LessonBuilder(
 
     private string WriteStep(FencedCodeBlock block, LessonStep step) =>
         writer.Write<CodeStep>((nameof(CodeStep.Block), block), (nameof(CodeStep.Step), step));
-
-    private static void Replace(Block block, string html)
-    {
-        var parent = block.Parent!;
-        parent[parent.IndexOf(block)] = new HtmlBlock(null) { Lines = new StringLineGroup(html) };
-    }
 
     /// <summary>Turns links to Markdown files into addresses on the site.</summary>
     private void FollowLinks(MarkdownFile file, IReadOnlySet<MarkdownFile> published)
