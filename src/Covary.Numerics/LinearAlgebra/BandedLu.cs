@@ -37,7 +37,7 @@ public sealed class BandedLu<T> where T : IFloatingPointIeee754<T>
     /// <summary>Finds what elimination does to $A$, so that Solve only has to do it to $b$.</summary>
     /// <exception cref="CalculationException">
     /// $A$ is singular, to within rounding: one of its rows is a combination of the others. A pivot counts as 0 under
-    /// 100 epsilon of what elimination took from it, or $2.2 \times 10^{-14}$ for a double.
+    /// 100 epsilon of what elimination took from it, or about $2 \times 10^{-14}$ for a double.
     /// </exception>
     public static BandedLu<T> Factorize(BandedMatrix<T> a)
     {

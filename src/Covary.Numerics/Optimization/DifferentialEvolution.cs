@@ -10,8 +10,7 @@ namespace Covary.Numerics.Optimization;
 /// </summary>
 /// <remarks>
 /// Converged means that the candidates have gathered in one place, and not that this is the lowest valley, which no
-/// method can know. So run it about three times with one Random, and keep the lowest Value. On 36 test functions with 2
-/// to 10 inputs, one run found the lowest in 90% of cases and the best of three in 94%. On two of them none ever did.
+/// method can know. So run it about three times with one Random, and keep the lowest Value.
 /// <para>
 /// Suits up to about 20 inputs. For a smooth objective with few valleys, several starts of LimitedMemoryBfgs need
 /// fewer values.
@@ -29,8 +28,8 @@ public sealed class DifferentialEvolution
     /// How close together the candidates must be at the end, as a share of the box in each input. Start with $10^{-6}$.
     /// </param>
     /// <param name="maxIterations">
-    /// The most rounds. Each asks for 5 values of the objective for each input, and at least 20. Two inputs often take
-    /// 70 to 160 rounds, five 200 to 900, ten 500 to 3,000 and twenty 1,300 to 8,000.
+    /// The most rounds. Each asks for 5 values of the objective for each input, and at least 20. Ten inputs often take
+    /// 500 to 3,000 rounds.
     /// </param>
     public DifferentialEvolution(double tolerance, int maxIterations)
     {

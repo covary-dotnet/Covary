@@ -58,8 +58,8 @@ public sealed class Eigen
 
     /// <summary>
     /// True if $A$ is defective, which means that it has too few eigenvectors, or so nearly that a column of Vectors is
-    /// almost a linear combination of the others: within about $1.5 \times 10^{-6}$, once the units of the axes are
-    /// matched. Do not rely on the inverse of Vectors then.
+    /// almost a linear combination of the others: within about $10^{-6}$, once the units of the axes are matched. Do
+    /// not rely on the inverse of Vectors then.
     /// </summary>
     /// <remarks>
     /// $\begin{pmatrix} 1 &amp; 1 \\ 0 &amp; 1 \end{pmatrix}$ has the eigenvalue 1 twice, but only the vector $(1, 0)$,

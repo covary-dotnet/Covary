@@ -17,7 +17,7 @@ public static class Metropolis
     // the best step for a normal, in standard deviations
     private const double UsualStep = 2.38;
 
-    // half of this left more ranges of a Cauchy too narrow, and more would slow down the others
+    // enough far steps to reach the tails of a Cauchy. More would slow down the others
     private const double ShareOfFarSteps = 0.2;
 
     /// <summary>

@@ -11,8 +11,8 @@ namespace Covary.Numerics.Distributions;
 /// it takes their mean.
 /// </summary>
 /// <remarks>
-/// Rounding is up to $1.5 \times 10^{-8}$ of the product of the two standard deviations, which is about what the
-/// inverse of a matrix with a condition number of $10^8$ can lose. If they differ by more, it throws.
+/// Rounding is up to about $10^{-8}$ of the product of the two standard deviations, which is what the inverse of a
+/// matrix with a condition number of $10^8$ can lose. If they differ by more, it throws.
 /// </remarks>
 public sealed class MultivariateNormal
 {

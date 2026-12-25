@@ -38,8 +38,8 @@ public sealed class GaussianProcessTrainer(
     /// 1e-5 for each 1,000.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
-    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
+    /// to within about $10^{-8}$ of its variance.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -50,8 +50,8 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
-    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
+    /// to within about $10^{-8}$ of its variance.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// A start was trained with standard errors, and these observations have none.
@@ -70,8 +70,8 @@ public sealed class GaussianProcessTrainer(
     /// <param name="starts">The starting models, as for observations without errors.</param>
     /// <remarks>The trained model remembers that it had errors, and throws if you fit it without any.</remarks>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
-    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
+    /// to within about $10^{-8}$ of its variance.
     /// </exception>
     public TrainingResult Train(
         ReadOnlySpan<double> x,
@@ -82,8 +82,8 @@ public sealed class GaussianProcessTrainer(
 
     /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <exception cref="CalculationException">
-    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric,
-    /// by more than $1.5 \cdot 10^{-8}$ of its variance.
+    /// Every start failed numerically, the mean of one is not finite at an observation, or its kernel is not symmetric
+    /// to within about $10^{-8}$ of its variance.
     /// </exception>
     public TrainingResult Train(
         Matrix<double> x,

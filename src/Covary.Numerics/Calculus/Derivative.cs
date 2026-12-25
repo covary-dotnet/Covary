@@ -31,10 +31,10 @@ public static class Derivative
     /// has values that far out.
     /// </param>
     /// <remarks>
-    /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $f(x)$ keeps fewer
-    /// digits: 5 at $10^{-8} |f(x)| / h$, where $h$ is largestStep, and 4 at $3 \times 10^{-9}$ of $|f(x)| / h$. Below
-    /// that a curve can throw, and below $1.8 \times 10^{-10}$ a line does too. It is given as 0 if $f$ moves by at
-    /// most two gaps between doubles, or if rounding hides it and slopes further out are $10^7$ times larger.
+    /// Detail finer than about an eighth of largestStep can be missed. A slope that is small beside $|f(x)| / h$, where
+    /// $h$ is largestStep, keeps fewer digits: 5 at $10^{-8}$ of it and 4 at $3 \times 10^{-9}$, and below that it can
+    /// throw. It is given as 0 if $f$ moves by at most two gaps between doubles, or if rounding hides it and slopes
+    /// further out are $10^7$ times larger.
     /// <para>
     /// Calculate $f$ in double, and without large numbers that cancel: rounding can hide the slope of a float, or of
     /// <c>1e9 + Math.Sin(x) - 1e9</c>. This usually throws, but the estimates can agree by accident, and then the slope
@@ -62,7 +62,6 @@ public static class Derivative
 
         // the derivative is the limit of (f(x + step) - f(x)) / step as the step shrinks, and it has to be the same
         // from both sides. For |x| at 0 it is -1 from the left and 1 from the right, so there is no derivative
-        // tiny steps lose digits, as sin(1 + 1e-10) and sin(1) share their first 10. Extrapolate from longer ones
         var valueAtX = f.FiniteValueAt(x);
         var roundingError = Rounding.MachineEpsilon<double>() * Math.Abs(valueAtX);
         var largestChange = 0.0; // the furthest that any value of f has been from f(x)
@@ -72,6 +71,7 @@ public static class Derivative
         double[] left = [];
         double[] right = [];
 
+        // tiny steps lose digits, as sin(1 + 1e-10) and sin(1) share 10 digits. So halve a long one, and extrapolate
         for (var i = 0; i < MostSteps; i++)
         {
             // take x away again, so that this is the real distance to x + step after rounding
@@ -101,8 +101,9 @@ public static class Derivative
 
             // 1 + 1e-8 * x changes by 1e-9 for a step of 1/8, which leaves 7 of its 16 digits for the slope, and a
             // shorter step leaves fewer. Extrapolation makes the rounding error up to 8 times larger
-            // below a thousandth of the first step, estimates that agree are more often ripples of f than its slope
             var slopeError = 10 * roundingError / step;
+
+            // below a thousandth of the first step, estimates that agree are more often ripples of f than its slope
             if (i < MostSteps / 2)
             {
                 if (slopeError <= AccuracyBesideRounding * Math.Abs(slope)) allowed = Math.Max(allowed, slopeError);

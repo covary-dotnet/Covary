@@ -23,7 +23,7 @@ public static class NonNegativeLeastSquares
     /// </remarks>
     /// <exception cref="CalculationException">
     /// Many answers may be equally close, as with two equal columns. The limit is that of <see cref="Qr{T}"/>, a
-    /// condition number of $4.5 \times 10^{14}$ for a double.
+    /// condition number of about $5 \times 10^{14}$ for a double.
     /// </exception>
     public static Vector<T> SolveClosest<T>(Matrix<T> a, ReadOnlySpan<T> b) where T : IFloatingPointIeee754<T>
     {

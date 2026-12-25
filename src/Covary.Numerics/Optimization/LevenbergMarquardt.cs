@@ -18,9 +18,9 @@ internal static class LevenbergMarquardt
     /// The curve gives one value for each value in y. The Qr is that of its Jacobian at the parameters found.
     /// </summary>
     /// <exception cref="CalculationException">
-    /// The curve is not finite at the initial parameters, or the search does not converge. Or the parameters cannot be
-    /// told apart: one moves the curve by at most 1e-14 of the most that it did on the way, rounding hides what it
-    /// does, or it can change by a tenth, and by 10 standard errors, while the others make up for it.
+    /// The curve is not finite at the initial parameters, or the search does not converge. Or the points do not settle
+    /// a parameter: rounding hides what it does, or it can change by a tenth, and by 10 standard errors, while the
+    /// others make up for it.
     /// </exception>
     public static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian) Fit(
         Func<Vector<Dual>, Vector<Dual>> curve, Vector<double> y, Vector<double> initial)
@@ -128,9 +128,8 @@ internal static class LevenbergMarquardt
         // in a + b * x with b = 1, an a of 1e-20 is lost in the rounding of every point but x = 0. The others seem
         // exact, so least squares hardly moves the line for that one point. Each step leaves a share of a, such as 0.7
         // with 12 points, and a = 0 is more than 2000 steps away
-        // so leave the exact points out, and move as little as the others need
-        // each step makes a about 1e16 times smaller, so from 1 to below the smallest double, 5e-324, takes about 20.
-        // The most seen is 24, so 100 is plenty
+        // so leave the exact points out, and move as little as the others need. Each step makes a about 1e16 times
+        // smaller, so from 1 to below the smallest double, 5e-324, takes about 20, and 100 is plenty
         for (var step = 0; step < 100; step++)
         {
             var jacobian = Jacobian.At(curve, parameters);
@@ -309,8 +308,7 @@ internal static class LevenbergMarquardt
             clear = Math.Max(clear, 10 * rounding / jacobian.Column(j).Norm);
 
             // if rounding moves the curve by this much, and the other parameters make up for what they can, p_j moves
-            // by up to rounding * spread. A curve that bends can hide more, so leave room for 10 times that.
-            // Nearly every fit is settled far better than this, and stops here
+            // by up to rounding * spread. A curve that bends can hide more, so leave room for 10 times that
             if (!(10 * rounding * spread >= clear)) continue;
 
             if ((Others(j, clear) ?? Others(j, -clear)) is { } others) throw NotSettled(j, parameters, others);
@@ -326,8 +324,7 @@ internal static class LevenbergMarquardt
 
             // in a + b * x, a b of 1e-17 is as good as one of 1e-16, but a line is always settled, and no column of J
             // changes. If one does, the other parameters mean another curve between the points. When an S gets a tenth
-            // steeper, its columns change by about a tenth, so the 5% has to stay well below that. At 20%, this finds
-            // almost none of them
+            // steeper, its columns change by about a tenth, so the 5% has to stay well below that
             if (!Enumerable.Range(0, parameters.Length).Any(k => Changes(k, jacobian, after, 0.05))) return null;
 
             // b and -b give the same b^2 * x, but nothing between them does. That is no fault of the points
