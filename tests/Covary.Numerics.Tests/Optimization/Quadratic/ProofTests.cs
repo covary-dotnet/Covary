@@ -30,6 +30,29 @@ public class ProofTests
         Assert.Equal("Input 1 is beyond its limits", FaultOf(program, [1, Math.BitIncrement(3.0)], []));
     }
 
+    [Theory]
+    [InlineData(1e20)]
+    [InlineData(1e30)]
+    [InlineData(1e300)]
+    [InlineData(double.MaxValue)]
+    public void FaultOf_WhenLimitsAreFar_GivesNoRoomForThem(double far)
+    {
+        // at 0 the terms of the slopes are 2 and 6, wherever the limits are. So a slope of -2 is no rounding
+        QuadraticCase[] programs =
+        [
+            Program with { Upper = [far, far] },
+            Program with { Lower = [-far, -far] },
+            Program with { Rows = [new Row([1, 1], -far, 3)] },
+        ];
+
+        Assert.All(programs, program =>
+        {
+            Assert.Null(FaultOf(program, [0.5, 2.5], [-1]));
+            Assert.Equal("Input 0 has a slope of -2", FaultOf(program, [0, 0], [0]));
+            Assert.StartsWith("Sum 0 breaks its limit by", FaultOf(program, [1, 2.0000001], [-1]));
+        });
+    }
+
     [Fact]
     public void FaultOf_WhenANumberIsNoPlainNumber_SaysWhich()
     {

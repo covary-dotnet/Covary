@@ -10,7 +10,7 @@ internal static class QuadraticAssert
 
     /// <summary>Solves the program, and checks each condition of the lowest point.</summary>
     public static QuadraticProgram Solves(
-        QuadraticCase program, OptimalityJudge.Known? right = null, double bendRoom = 0)
+        QuadraticCase program, OptimalityJudge.Known? right = null, double bendRoom = 0, QuadraticCase? judge = null)
     {
         QuadraticProgram answer;
         try
@@ -22,8 +22,21 @@ internal static class QuadraticAssert
             throw Failure(program, $"This has an answer, but: {error.Message}");
         }
 
-        return OptimalityJudge.FaultOf(program, answer, right, bendRoom) is { } fault
+        judge ??= program;
+        var x = answer.Position.ToArray()[..judge.Inputs];
+        var prices = answer.ShadowPrices.ToArray()[..judge.Rows.Length];
+        return OptimalityJudge.FaultOf(judge, x, answer.Value, prices, right, bendRoom) is { } fault
             ? throw Failure(program, $"{fault}\n{Describe(answer)}") : answer;
+    }
+
+    /// <summary>
+    /// Solves a program to which something was added that may not matter, and checks the answer by the program without
+    /// it. So a limit of 1e30 cannot make room for a wrong answer here either.
+    /// </summary>
+    public static void SolvesWithMore(QuadraticCase program, QuadraticCase more)
+    {
+        var answer = Solves(more, judge: program);
+        Assert.All(answer.ShadowPrices.ToArray()[program.Rows.Length..], price => Assert.Equal(0, price));
     }
 
     /// <summary>

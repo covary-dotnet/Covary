@@ -38,7 +38,8 @@ internal static class QuadraticGap
 
             for (var k = 0; k < prices.Length; k++) slope -= (Exact)prices[k] * program.Rows[k].Factors[j];
 
-            var end = slope.Sign > 0 ? Math.Max(program.Lower[j], -reach) : Math.Min(program.Upper[j], reach);
+            var end = slope.Sign > 0 ? program.Lower[j] : program.Upper[j];
+            if (double.IsInfinity(end)) end = Math.CopySign(reach, end);
             gap += Exact.Abs(slope * ((Exact)x[j] - end));
             terms += size * Math.Max(1, Math.Abs(x[j]));
         }
