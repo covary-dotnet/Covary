@@ -16,20 +16,25 @@ internal sealed record Limit(string Kind, double[] Factors, double Value);
 /// </remarks>
 internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] Limits)
 {
-    // 2^-20 is about 1e-6. Limits that differ by less than 2^-10 are left out, as LinearProgram and QuadraticProgram
-    // can still refuse those, or miss the lowest value a little
+    // 2^-20 is about 1e-6
     private const int SmallestFactor = 20;
-    private const int ClosestToParallel = 10;
 
     public const double Most = 5;
 
     /// <summary>A program with straight lines only, where the Hessian is 0.</summary>
-    public static Generator<SmallProgram> Linear { get; } = Draw(mostCurves: 0);
+    public static Generator<SmallProgram> Linear { get; } = Draw(mostCurves: 0, closestToParallel: 10);
 
     /// <summary>The Hessian is the sum of up to three squares (g . x)^2, so the value bends down nowhere.</summary>
-    public static Generator<SmallProgram> Quadratic { get; } = Draw(mostCurves: 3);
+    public static Generator<SmallProgram> Quadratic { get; } = Draw(mostCurves: 3, closestToParallel: 10);
 
-    private static Generator<SmallProgram> Draw(int mostCurves)
+    /// <summary>
+    /// The same, with limits that differ by as little as 2^-40. LinearProgram and QuadraticProgram can still refuse
+    /// those, or miss the lowest value a little, so they are a known fault and not in the rule.
+    /// </summary>
+    public static Generator<SmallProgram> NearlyParallel { get; } = Draw(mostCurves: 3, closestToParallel: 40);
+
+    /// <summary>Limits that are nearly parallel differ by as little as 2^-closestToParallel.</summary>
+    private static Generator<SmallProgram> Draw(int mostCurves, int closestToParallel)
     {
         var row = Generate.Between(-3, 3).Array(3, 3).Select(whole => whole.Select(x => (double)x).ToArray());
         var curve = Generate.Build(row, OftenOr(1, SmallestFactor), (g, small) => new[] { small * g[0], g[1], g[2] });
@@ -44,7 +49,7 @@ internal sealed record SmallProgram(double[][] Hessian, double[] Costs, Limit[] 
             Generate.Between(2, 3),
             row,
             curve.Array(0, mostCurves),
-            Generate.Tuple(limit, OftenOr(0, ClosestToParallel)).Array(0, 4),
+            Generate.Tuple(limit, OftenOr(0, closestToParallel)).Array(0, 4),
             (inputs, costs, curves, drawn) =>
             {
                 var limits = new List<Limit>();

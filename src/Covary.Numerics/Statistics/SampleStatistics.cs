@@ -99,7 +99,7 @@ public static class SampleStatistics
         /// The sample covariance $\sum_i (x_i - \bar{x})(y_i - \bar{y}) / (n - 1)$ of the pairs $(x_i, y_i)$, in the
         /// units of $x$ times those of $y$.
         /// </summary>
-        public double Covariance<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
+        public double SampleCovariance<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
             if (x.Length != y.Length)
                 throw new ArgumentException($"x has {x.Length} values, but y has {y.Length}", nameof(y));
@@ -131,7 +131,7 @@ public static class SampleStatistics
         /// </exception>
         public double Correlation<TY>(ReadOnlySpan<TY> y) where TY : INumber<TY>
         {
-            var covariance = x.Covariance(y);
+            var covariance = x.SampleCovariance(y);
             var deviationX = Math.Sqrt(SumOfSquares(x, nameof(x)) / (x.Length - 1));
             var deviationY = Math.Sqrt(SumOfSquares(y, nameof(y)) / (y.Length - 1));
 

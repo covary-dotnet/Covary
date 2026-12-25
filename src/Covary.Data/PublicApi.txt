@@ -1,0 +1,26 @@
+namespace Covary.Data
+{
+    public static class Csv
+    {
+        public static System.Collections.Generic.IEnumerable<T> Read<T>(System.IO.TextReader input, System.Func<Covary.Data.CsvRow, T> map, params string[] missing) { }
+        public static System.Collections.Generic.IEnumerable<T> Read<T>(string path, System.Func<Covary.Data.CsvRow, T> map, params string[] missing) { }
+    }
+    public readonly struct CsvRow
+    {
+        public T Convert<T>(string column, System.Func<string, T> convert) { }
+        public T? ConvertOrNull<T>(string column, System.Func<string, T> convert)
+            where T :  struct { }
+        public System.DateOnly Date(string column) { }
+        public System.DateOnly? DateOrNull(string column) { }
+        public double Double(string column) { }
+        public double? DoubleOrNull(string column) { }
+        public double GroupedDouble(string column) { }
+        public double? GroupedDoubleOrNull(string column) { }
+        public int Int(string column) { }
+        public int? IntOrNull(string column) { }
+        public string String(string column) { }
+        public string? StringOrNull(string column) { }
+        public System.DateTimeOffset Timestamp(string column) { }
+        public System.DateTimeOffset? TimestampOrNull(string column) { }
+    }
+}

@@ -86,8 +86,8 @@ public class SampleStatisticsTests
 
         Assert.Equal(1, values.PopulationVariance());
         Assert.Equal(2, values.SampleVariance());
-        Assert.Equal(2, values.Covariance(values));
-        Assert.Equal(-2, values.Covariance(falling));
+        Assert.Equal(2, values.SampleCovariance(values));
+        Assert.Equal(-2, values.SampleCovariance(falling));
     }
 
     [Fact]
@@ -106,7 +106,7 @@ public class SampleStatisticsTests
     }
 
     [Fact]
-    public void Covariance_WhenGivenWorkedExample_TakesItsSignFromTheDirection()
+    public void SampleCovariance_WhenGivenWorkedExample_TakesItsSignFromTheDirection()
     {
         double[] x = [1, 3, 8];
         double[] rising = [2, 2, 5];
@@ -114,8 +114,8 @@ public class SampleStatisticsTests
 
         // the means of x and rising are 4 and 3, so the products total (-3 * -1) + (-1 * -1) + (4 * 2) = 12
         // and the covariance is 12 / 2 = 6
-        Assert.Equal(6, x.Covariance(rising), precision: 12);
-        Assert.Equal(-6, x.Covariance(falling), precision: 12);
+        Assert.Equal(6, x.SampleCovariance(rising), precision: 12);
+        Assert.Equal(-6, x.SampleCovariance(falling), precision: 12);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public class SampleStatisticsTests
         double[] y = [2, 1, 4, 3, 5];
 
         Assert.Equal(0.8, meters.Correlation(y), precision: 12);
-        Assert.Equal(200, centimeters.Covariance(y), precision: 10);
+        Assert.Equal(200, centimeters.SampleCovariance(y), precision: 10);
         Assert.Equal(0.8, centimeters.Correlation(y), precision: 12);
     }
 
@@ -145,7 +145,7 @@ public class SampleStatisticsTests
         Assert.Equal(5.0 / 3, rolls.SampleVariance(), precision: 14);
 
         // each payout is twice the roll, so the covariance is twice the variance
-        Assert.Equal(10.0 / 3, rolls.Covariance(payouts), precision: 14);
+        Assert.Equal(10.0 / 3, rolls.SampleCovariance(payouts), precision: 14);
         Assert.Equal(1, rolls.Correlation(payouts), precision: 14);
 
         // the distance between these does not fit in an int
@@ -163,9 +163,9 @@ public class SampleStatisticsTests
 
         Assert.Equal(100_000, ticks.SampleVariance());
         Assert.Equal(80_000, ticks.PopulationVariance());
-        Assert.Equal(100_000, ticks.Covariance(ticks));
-        Assert.Equal(1000, ticks.Covariance<long, double>([1, 2, 3, 5, 9]));
-        Assert.Equal(1000, new double[] { 1, 2, 3, 5, 9 }.Covariance<double, long>(ticks));
+        Assert.Equal(100_000, ticks.SampleCovariance(ticks));
+        Assert.Equal(1000, ticks.SampleCovariance<long, double>([1, 2, 3, 5, 9]));
+        Assert.Equal(1000, new double[] { 1, 2, 3, 5, 9 }.SampleCovariance<double, long>(ticks));
 
         AssertStepsOfOne(long.MaxValue - 9, long.MinValue, i => i);
         AssertStepsOfOne(ulong.MaxValue - 9, ulong.MinValue, i => (ulong)i);
@@ -184,7 +184,7 @@ public class SampleStatisticsTests
 
                 Assert.Equal(double.CreateChecked(start + from(4)), values.Mean());
                 Assert.Equal(10, values.SampleVariance(), precision: 12);
-                Assert.Equal(-10, values.Covariance(falling), precision: 12);
+                Assert.Equal(-10, values.SampleCovariance(falling), precision: 12);
                 Assert.Equal(-1, values.Correlation(falling), precision: 12);
             }
         }
@@ -202,7 +202,7 @@ public class SampleStatisticsTests
         Assert.Equal(Math.Pow(2, 63), ulongs.Mean());
         Assert.Equal(Math.Pow(2, 127), longs.SampleVariance());
         Assert.Equal(Math.Pow(2, 127), ulongs.SampleVariance());
-        Assert.Equal(-Math.Pow(2, 127), longs.Covariance(ulongs));
+        Assert.Equal(-Math.Pow(2, 127), longs.SampleCovariance(ulongs));
         Assert.Equal(Math.Pow(2, 255), int128s.SampleVariance());
     }
 
@@ -213,7 +213,7 @@ public class SampleStatisticsTests
         decimal[] amounts = [1e20m + 0.01m, 1e20m + 0.02m, 1e20m + 0.03m, 1e20m + 0.05m, 1e20m + 0.09m];
 
         Assert.Equal(0.001, amounts.SampleVariance(), precision: 15);
-        Assert.Equal(0.1, amounts.Covariance<decimal, int>([1, 2, 3, 5, 9]), precision: 13);
+        Assert.Equal(0.1, amounts.SampleCovariance<decimal, int>([1, 2, 3, 5, 9]), precision: 13);
         Assert.Equal(1, amounts.Correlation<decimal, int>([1, 2, 3, 5, 9]), precision: 13);
     }
 
@@ -275,7 +275,7 @@ public class SampleStatisticsTests
 
         Assert.Equal(1700000001.9, time.Mean());
         Assert.Equal(3.83125, time.SampleVariance(), precision: 10);
-        Assert.Equal(1.40875, time.Covariance(temperature), precision: 10);
+        Assert.Equal(1.40875, time.SampleCovariance(temperature), precision: 10);
         Assert.Equal(0.964353110298398, time.Correlation(temperature), precision: 10);
     }
 
@@ -313,7 +313,7 @@ public class SampleStatisticsTests
 
         // the covariance adds up in the same way, and that with 3 * x + 1 is 3 times the variance
         var line = values.Select(value => 3 * value + 1).ToArray();
-        Assert.Equal(3, values.Covariance<double, double>(line) / exact, 1.5e-14);
+        Assert.Equal(3, values.SampleCovariance<double, double>(line) / exact, 1.5e-14);
         Assert.Equal(1, values.Correlation<double, double>(line), 5e-15);
     }
 
@@ -374,7 +374,7 @@ public class SampleStatisticsTests
 
         Assert.Throws<ArgumentException>("values", () => values.SampleVariance());
         Assert.Throws<ArgumentException>("values", () => values.SampleStandardDeviation());
-        Assert.Throws<ArgumentException>("x", () => values.Covariance(values));
+        Assert.Throws<ArgumentException>("x", () => values.SampleCovariance(values));
     }
 
     [Fact]
@@ -424,7 +424,7 @@ public class SampleStatisticsTests
         Assert.Throws<ArgumentException>("values", () => values.PopulationVariance());
         Assert.Throws<ArgumentException>("values", () => values.PopulationStandardDeviation());
         Assert.Throws<ArgumentException>("values", () => values.SampleVariance());
-        Assert.Throws<ArgumentException>("x", () => values.Covariance(values));
+        Assert.Throws<ArgumentException>("x", () => values.SampleCovariance(values));
     }
 
     [Theory]
@@ -438,7 +438,7 @@ public class SampleStatisticsTests
 
         var mean = Assert.Throws<ArgumentException>("values", () => values.Mean());
         var median = Assert.Throws<ArgumentException>("values", () => values.Median());
-        var covariance = Assert.Throws<ArgumentException>("y", () => x.Covariance(y));
+        var covariance = Assert.Throws<ArgumentException>("y", () => x.SampleCovariance(y));
 
         Assert.Contains("values[2]", mean.Message);
         Assert.Contains("values[2]", median.Message);
@@ -446,13 +446,13 @@ public class SampleStatisticsTests
     }
 
     [Fact]
-    public void Covariance_WhenLengthsDiffer_Throws()
+    public void SampleCovariance_WhenLengthsDiffer_Throws()
     {
         double[] two = [1, 2];
         double[] three = [1, 2, 3];
 
-        Assert.Throws<ArgumentException>("y", () => three.Covariance(two));
-        Assert.Throws<ArgumentException>("y", () => two.Covariance(three));
+        Assert.Throws<ArgumentException>("y", () => three.SampleCovariance(two));
+        Assert.Throws<ArgumentException>("y", () => two.SampleCovariance(three));
     }
 
     [Fact]
@@ -468,7 +468,7 @@ public class SampleStatisticsTests
         double[] tooFarToSquare = [-1e200, 1e200];
 
         AssertTooLarge("values", () => tooFarToSquare.SampleVariance());
-        AssertTooLarge("x and y", () => tooFarToSquare.Covariance(tooFarToSquare));
+        AssertTooLarge("x and y", () => tooFarToSquare.SampleCovariance(tooFarToSquare));
     }
 
     [Fact]
@@ -478,8 +478,8 @@ public class SampleStatisticsTests
         double[] tooFarToSubtract = [-1.5e308, 1.5e308];
         double[] tooFarToSquare = [-1e200, 1e200];
 
-        AssertTooLarge("x", () => tooFarToSubtract.Covariance(near));
-        AssertTooLarge("y", () => near.Covariance(tooFarToSubtract));
+        AssertTooLarge("x", () => tooFarToSubtract.SampleCovariance(near));
+        AssertTooLarge("y", () => near.SampleCovariance(tooFarToSubtract));
 
         // the covariance of these is only about 1e200, but the correlation needs the square of each distance
         AssertTooLarge("x", () => tooFarToSquare.Correlation(near));
