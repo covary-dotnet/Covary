@@ -36,7 +36,8 @@ public static partial class DifferentialEquation
     /// It measures the error, by solving again with every interval halved. The tolerance has to be far below $y$
     /// itself, such as the sag of a beam in metres. A change of slope shorter than 1/200 of the range can be missed.
     /// Two conditions that say the same can get an answer if only rounding tells them apart, as when a constant that
-    /// cancels in one of them rounds by more than the tolerance.
+    /// cancels in one of them rounds by more than the tolerance. If many $y$ meet a condition, as with
+    /// <c>Math.Min(y, 1) = 1</c>, one of them can come back.
     /// <para>
     /// An exception does not prove that there is no solution. Try another guess, or solve an easier problem first, such
     /// as one with a smaller load, and pass the At of its path as the guess. For an unknown constant, such as a
