@@ -398,6 +398,20 @@ public class DifferentialEquationTests
         }
     }
 
+    [Fact]
+    public void SolveAdaptively_WhenATankIsMeasuredInMillionths_StillChecksItsFirstStep()
+    {
+        // the tank above in units of 1e-6, so a tolerance of 1e-17 asks for 11 digits. Rounding moves y by about 1e-22
+        const double unit = 1e-6, tolerance = 1e-17;
+        var path = DifferentialEquation.SolveAdaptively(
+            (_, y) => unit * (1 - Math.Sqrt(y / unit)), initial: 0, range: (0, 2), tolerance);
+
+        for (var s = 0.01; s < 0.75; s += 0.01)
+        {
+            Assert.Equal(unit * s * s, path.At(-2 * (s + Math.Log(1 - s))), 4 * tolerance);
+        }
+    }
+
     [Theory]
     [InlineData(0.1, 1)]
     [InlineData(1.0 / 3, 1)]

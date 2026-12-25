@@ -201,7 +201,9 @@ public static partial class DifferentialEquation
             {
                 var middle = (t + next) / 2;
                 var halves = Step(Step(y, t, middle), middle, next);
-                var difference = LargestScaledError(yNext - halves, y, Math.Max(tolerance, 1e-15));
+                var beyondRounding = Vector<double>.Create(
+                    y.Length, i => Math.Max(0, Math.Abs(yNext[i] - halves[i]) - 1e-15 * Math.Abs(yNext[i])));
+                var difference = LargestScaledError(beyondRounding, y, tolerance);
                 if (difference > 1) scaledError = difference;
             }
 
