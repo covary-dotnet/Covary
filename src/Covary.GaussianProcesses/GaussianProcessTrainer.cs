@@ -16,6 +16,11 @@ namespace Covary.GaussianProcesses;
 /// For new observations, begin with new starts and not with a trained model. Its noise can be almost 0, and training
 /// can stay there.
 /// </para>
+/// <para>
+/// Training does not change the prior mean. If the average of $y$ is far from it, training can give a useless curve and
+/// still converge. With a mean of 0, temperatures of 290 K with a standard deviation of 5 K did that in over a third of
+/// trials with 10 observations. <c>new ConstantMean(y.Mean())</c> avoids it.
+/// </para>
 /// </remarks>
 /// <param name="optimizer">What searches for the best settings, such as Bfgs.</param>
 public sealed class GaussianProcessTrainer(
