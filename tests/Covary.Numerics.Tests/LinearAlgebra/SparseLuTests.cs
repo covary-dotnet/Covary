@@ -56,12 +56,13 @@ public class SparseLuTests
     }
 
     [Theory]
-    [InlineData(1, 1e-12)]
-    [InlineData(0.1, 1e-12)] // tenths are rounded, so where a pivot should be 0 there is often about 1e-17
-    public void Solve_WhenPatternsAreRandom_AgreesWithLu(double unit, double tolerance)
+    [InlineData(1, 149)]
+    [InlineData(0.1, 148)] // tenths are rounded, so where a pivot should be 0 there is often about 1e-17
+    public void Solve_WhenPatternsAreRandom_AgreesWithLu(double unit, int singular)
     {
-        // small whole numbers make many of them singular, and both must refuse the same ones. There are empty rows,
-        // zeros on the diagonal, and blocks that do not touch
+        // small whole numbers make 149 of them singular, counted by elimination in whole numbers without rounding, and
+        // both must refuse those and no other. Some have empty rows, zeros on the diagonal, or separate blocks
+        // in tenths one has an answer: its first unknown touches no other, and 0.1 + 0.2 - 0.1 - 0.2 is -3e-17 there
         var random = new Random(1);
         var refused = 0;
         for (var trial = 0; trial < 1000; trial++)
@@ -80,10 +81,10 @@ public class SparseLuTests
 
             Assert.Equal(expected is null, x is null);
             if (x is null) refused++;
-            else AssertClose(expected!, x, tolerance * (1 + expected!.Norm) / unit);
+            else AssertClose(expected!, x, 1e-12 * (1 + expected!.Norm) / unit);
         }
 
-        Assert.InRange(refused, 100, 900);
+        Assert.Equal(singular, refused);
     }
 
     [Fact]
