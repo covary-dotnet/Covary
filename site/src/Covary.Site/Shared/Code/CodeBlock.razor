@@ -1,0 +1,49 @@
+@* An example in a box, with its language above it and a button that copies it. If it has both languages, a reader can
+   switch, and every example of the page follows *@
+<CodeBox Tabs="@([.. Languages.Select(language => (language.Name, language.Title))])">
+    @foreach (var (name, _, lines) in Languages)
+    {
+        <pre data-language="@name" class="@(lines.Count > 1 ? "numbered" : null)"><code>@foreach (var line in lines)
+        {<span class="line"><ColoredCode Parts="line" /></span>}</code></pre>
+    }
+</CodeBox>
+@* a module runs once, however many examples a page has *@
+<script type="module" src="/code.js"></script>
+
+@code {
+    [Parameter]
+    public string? CSharp { get; set; }
+
+    [Parameter]
+    public string? FSharp { get; set; }
+
+    private List<(string Name, string Title, List<List<CodePart>> Lines)> Languages
+    {
+        get
+        {
+            var languages = new List<(string, string, List<List<CodePart>>)>();
+            if (CSharp is not null) languages.Add(("csharp", "C#", SplitLines(CSharpColors.Split(CSharp))));
+            if (FSharp is not null) languages.Add(("fsharp", "F#", SplitLines(FSharpColors.Split(FSharp))));
+            return languages;
+        }
+    }
+
+    /// <summary>Each line ends with its line end, so that the text of the box is the code as it was.</summary>
+    private static List<List<CodePart>> SplitLines(IEnumerable<CodePart> parts)
+    {
+        var lines = new List<List<CodePart>> { new() };
+        foreach (var part in parts)
+        {
+            foreach (var (i, text) in part.Text.Split('\n').Index())
+            {
+                if (i > 0)
+                {
+                    lines[^1].Add(new CodePart("\n", ""));
+                    lines.Add([]);
+                }
+                if (text != "") lines[^1].Add(part with { Text = text });
+            }
+        }
+        return lines;
+    }
+}

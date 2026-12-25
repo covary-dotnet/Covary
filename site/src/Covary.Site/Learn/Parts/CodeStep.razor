@@ -1,0 +1,30 @@
+@* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp. *@
+@using Markdig.Renderers.Html
+@using Markdig.Syntax
+<pre id="@Block.TryGetAttributes()?.Id"><code><ColoredCode Parts="CSharpColors.Split(Block.Lines.ToString())" /></code></pre>
+@foreach (var slider in Step.Sliders)
+{
+    <div class="relative mx-auto max-w-144 noscript:hidden" data-slider>
+        <label>
+            <span class="block pr-16">@slider.Label</span>
+            <input class="block min-h-11 w-full accent-link" type="range" autocomplete="off"
+                   min="@slider.From" max="@slider.To" step="@slider.Step" value="@slider.Start">
+        </label>
+        @* a screen reader gets the value from the slider itself *@
+        <span class="absolute top-0 right-0" aria-hidden="true" data-value>@slider.Start</span>
+    </div>
+}
+@if (Step.Sliders.Count > 0)
+{
+    <p class="mx-auto mt-0 min-h-[1lh] max-w-144 text-small text-quiet noscript:hidden" role="status" data-message></p>
+    <script type="module" src="/sliders.js" data-runtime-src="/_framework/dotnet.js"></script>
+}
+<div class="contents" data-result>@((MarkupString)Step.Html)</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public required FencedCodeBlock Block { get; set; }
+
+    [Parameter, EditorRequired]
+    public required LessonStep Step { get; set; }
+}

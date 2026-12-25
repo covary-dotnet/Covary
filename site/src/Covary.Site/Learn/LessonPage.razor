@@ -1,0 +1,47 @@
+@* One lesson. A draft is not in the contents yet, so it has no subject and no neighbours. *@
+@using System.Text.RegularExpressions
+
+<PageFrame Address="@Lesson.Address" Title="@Lesson.Title" Description="@Entry?.Summary" Section="@Addresses.Learn"
+           HasEquations="@(Lesson.Equations.Count > 0)">
+    <LearnLayout Address="@Lesson.Address" Contents="Contents" Lesson="Lesson">
+        <Breadcrumb Steps="Above" />
+        <h1 class="mb-4">@Lesson.Title</h1>
+        @if (Entry is { Needs.Count: > 0 })
+        {
+            <p class="mb-4 text-small text-quiet">
+                Read first:
+                @foreach (var needed in Entry.Needs)
+                {
+                    <a href="@needed.Address">@needed.Title</a>@(needed == Entry.Needs[^1] ? "" : ", ")
+                }
+            </p>
+        }
+        <div class="markdown" data-lesson="@Lesson.Name">
+            @((MarkupString)Text)
+        </div>
+        @if (Entry is not null)
+        {
+            <PageTurn Label="Previous and next lesson" Before="@Contents.Before(Entry)?.Lesson" After="@Contents.After(Entry)?.Lesson" />
+        }
+    </LearnLayout>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required MarkdownFile Lesson { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Contents Contents { get; set; }
+
+    private ContentsEntry? Entry => Contents.Find(Lesson);
+
+    private (string Name, string Address)[] Above =>
+        Entry is null ? [Addresses.LearnStep] : [Addresses.LearnStep, (Entry.Subject.Name, Entry.Subject.Address)];
+
+    /// <summary>A wide table scrolls in a box of its own, so that the page does not.</summary>
+    private string Text => Regex.Replace(
+        Lesson.ToHtml(),
+        "<table.*?</table>",
+        """<div class="overflow-x-auto">$0</div>""",
+        RegexOptions.Singleline);
+}

@@ -1,0 +1,39 @@
+@* The page at /. Its title and first words come from Index.md. *@
+<PageFrame Address="@Home.Address" Title="@Home.Title" Description="@MarkdownFile.TextOf(Contents.Opening)"
+           HasEquations="true">
+    <NavyTop>
+        <div class="space-y-4.5">
+            <h1>@Home.Title</h1>
+            <Opening Words="Contents.Opening" />
+            <p>
+                <a class="button" href="@Addresses.Learn">Learn</a>
+            </p>
+        </div>
+        <CholeskyExample Equations="Equations" />
+    </NavyTop>
+    <section class="edge pt-gutter pb-16" id="main:text">
+        <h2>Subjects</h2>
+        <ul class="mt-5 grid grid-cols-[repeat(auto-fill,minmax(clamp(9rem,20vw,14rem),1fr))] gap-x-gutter gap-y-8">
+            @foreach (var subject in Contents.Subjects)
+            {
+                <li>
+                    <a class="group block text-ink no-underline" href="@subject.Address">
+                        <Drawing Name="@subject.Address.Trim('/')" />
+                        <span class="mt-3 block border-t border-line pt-3 group-hover:border-link">@subject.Name</span>
+                    </a>
+                </li>
+            }
+        </ul>
+    </section>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required MarkdownFile Home { get; set; }
+
+    [Parameter, EditorRequired]
+    public required EquationWriter Equations { get; set; }
+
+    [Parameter, EditorRequired]
+    public required Contents Contents { get; set; }
+}

@@ -1,0 +1,85 @@
+@* The guide, the accuracy, and every package and area. It is the same on every page, so that it does not move under the pointer. *@
+<div class="border-line max-md:border-b md:border-r">
+    <details class="@Tree">
+        <summary class="min-h-11 px-5 md:supports-[selector(::details-content)]:hidden">Contents</summary>
+        <nav class="px-4 py-6" aria-label="Library">
+            <ul class="space-y-0.5">
+                <li>
+                    <a class="@Link" href="@Addresses.GettingStarted" aria-current="@At(Addresses.GettingStarted)">Getting started</a>
+                </li>
+                <li class="relative">
+                    <a class="@($"{Link} mr-10")" href="@Addresses.Guide" aria-current="@At(Addresses.Guide)">Guide</a>
+                    @List("guide", "the guide", Page.StartsWith(Addresses.Guide), Guide.All.Select(guide => (guide.Title, guide.Address, (string?)null)))
+                </li>
+                <li>
+                    <a class="@Link" href="@Addresses.Accuracy" aria-current="@At(Addresses.Accuracy)">Accuracy</a>
+                </li>
+            </ul>
+            <p class="mt-7 mb-2 px-3 text-quiet">Packages</p>
+            <ul class="space-y-0.5">
+                <li>
+                    <a class="@($"{Link} font-semibold text-ink")" href="@Addresses.Library" aria-current="@At(Addresses.Library)"
+                       data-part="overview">Overview</a>
+                </li>
+                @foreach (var package in Setup.Library)
+                {
+                    var areas = package.Areas.Where(area => area.Name != "").ToList();
+
+                    <li class="relative">
+                        <a class="@($"{Link} mr-10 font-semibold text-ink")" href="@package.Address" aria-current="@At(package.Address)"
+                           data-part="@package.Id">@package.Title</a>
+                        @if (areas.Count > 0)
+                        {
+                            @List(package.Id, package.Name, Area?.Package.Name == package.Name,
+                                areas.Select(area => (area.Title, area.Address, (string?)$"{package.Id}-{area.Id}")))
+                        }
+                    </li>
+                }
+            </ul>
+        </nav>
+    </details>
+</div>
+@* in the page itself, as a browser can draw the closed tree while it waits for a file, and then the tree jumps *@
+@((MarkupString)$"<script>{SiteAssets.TreeScript}</script>")
+
+@code {
+    // the scrollbar shows only under the mouse, or it would flash on each page, where the script scrolls the tree
+    private const string Tree =
+        "text-small leading-snug [view-transition-name:site-tree] print:hidden md:sticky md:top-16 " +
+        "md:max-h-[calc(100vh-4rem)] md:overflow-y-auto md:[overflow-anchor:none] md:[scrollbar-width:thin] " +
+        "md:[scrollbar-color:transparent_transparent] md:hover:[scrollbar-color:var(--color-line)_transparent] " +
+        "md:details-content:[content-visibility:visible]";
+
+    // the one that is current keeps its weight, so no word changes width. No name takes two lines, as some would in a
+    // wider font that stands in until Inter arrives, and then the tree would move
+    private const string Link =
+        "block rounded-box px-3 py-2 whitespace-nowrap no-underline hover:bg-wash hover:text-link current:bg-wash current:text-link";
+
+    /// <summary>A list that an arrow opens and closes. The name beside it stays a link.</summary>
+    private RenderFragment List(string name, string of, bool isOpen, IEnumerable<(string Title, string Address, string? Part)> links) => @<details data-list="@name" open="@isOpen">
+        <summary class="absolute top-0 right-0 size-9 justify-center rounded-box hover:bg-wash">
+            <span class="sr-only">Show what is in @of</span>
+        </summary>
+        <ul class="ml-3 space-y-0.5 overflow-hidden border-l border-line py-1 pl-2">
+            @foreach (var (title, address, part) in links)
+            {
+                <li><a class="@($"{Link} text-quiet")" href="@address" aria-current="@At(address)" data-part="@part">@title</a></li>
+            }
+        </ul>
+    </details>;
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    /// <summary>The address of the page.</summary>
+    [Parameter, EditorRequired]
+    public required string Page { get; set; }
+
+    /// <summary>The area that the page is in, or about.</summary>
+    [Parameter]
+    public LibraryArea? Area { get; set; }
+
+    // a type is not in the tree, so its area is the current one
+    private string? At(string address) =>
+        address == Page ? "page" : address == Area?.Address && Area.Name != "" ? "true" : null;
+}

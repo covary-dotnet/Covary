@@ -1,0 +1,119 @@
+@* What every page has around its own content: the head, the menu and the footer. *@
+<!doctype html>
+<html lang="en" class="@(HasTree ? "scroll-pt-22" : "scroll-pt-6")">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width">
+    <title>@Title: Covary</title>
+    @if (!string.IsNullOrEmpty(Description))
+    {
+        <meta name="description" content="@Description">
+    }
+    @if (Address != Addresses.NotFound)
+    {
+        <link rel="canonical" href="@(SiteSetup.Home + Address)">
+    }
+    @if (HasText)
+    {
+        <link rel="alternate" type="text/markdown" href="@Addresses.TextOf(Address)">
+    }
+    @if (HasTree)
+    {
+        @* draws nothing before the tree is there, with its lists open *@
+        <link rel="expect" href="#main:text" blocking="render">
+        @* the examples start in the language that the reader chose *@
+        <script>try { document.documentElement.dataset.code = sessionStorage.getItem("code") ?? "csharp"; } catch { document.documentElement.dataset.code = "csharp"; }</script>
+    }
+    @* a message with a link to the page shows the title and the icon *@
+    <meta property="og:title" content="@Title">
+    <meta property="og:site_name" content="Covary">
+    <link rel="icon" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="preload" href="/fonts/inter-regular.woff2" as="font" type="font/woff2" crossorigin>
+    @if (HasEquations)
+    {
+        <link rel="stylesheet" href="/katex/katex.min.css">
+    }
+    <link rel="stylesheet" href="/site.css">
+    <script src="/search.js" defer></script>
+</head>
+<body class="flex min-h-screen flex-col bg-ground text-body leading-body text-ink">
+    <a class="absolute z-20 m-3 bg-apricot px-4 py-2 text-navy not-focus:-translate-y-[200%]"
+       href="#main:text">Skip to the main text</a>
+    <header class="navy @Sides [view-transition-name:site-header] flex min-h-16 items-center justify-between border-b border-line @(HasTree ? "sticky top-0 z-10" : "")">
+        <Wordmark />
+        <nav class="print:hidden" aria-label="Main">
+            <ul class="flex gap-3 max-md:text-small md:gap-7">
+                @foreach (var (name, address) in Menu)
+                {
+                    <li>
+                        <a class="@MenuLink" href="@address" aria-current="@CurrentAt(address)">@name</a>
+                    </li>
+                }
+                @if (!Setup.HasLessons)
+                {
+                    <li><a class="@MenuLink" href="@SiteSetup.Repository">GitHub</a></li>
+                }
+                <li>
+                    @* on a narrow screen, the icon has no room for its word *@
+                    <a class="@($"{MenuLink} max-md:-mx-3 max-md:min-w-11 max-md:text-center")"
+                       href="@Addresses.Search" aria-current="@CurrentAt(Addresses.Search)" title="Search (Ctrl+K, or Cmd+K on a Mac)" aria-keyshortcuts="Control+K Meta+K">
+                        <svg class="mr-2 inline size-[1em] align-[calc((1cap-1em)/2)] max-md:mr-0" aria-hidden="true"><use href="/search.svg#icon" /></svg><span class="max-md:sr-only">Search</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+    </header>
+    <main class="flex-1">
+        @ChildContent
+    </main>
+    <PageFooter Sides="@Sides" />
+</body>
+</html>
+
+@code {
+    private const string MenuLink =
+        "block py-2 text-ink no-underline decoration-link decoration-2 underline-offset-8 hover:underline " +
+        "current:underline max-md:py-2.75";
+
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    private (string Name, string Address)[] Menu =>
+        Setup.HasLessons ? [Addresses.LearnStep, Addresses.LibraryStep] : [Addresses.LibraryStep];
+
+    // a site of docs reaches the sides of the window, as the tree beside a page does
+    private string Sides => Setup.HasLessons ? "edge" : "px-5";
+
+    /// <summary>Where the page is, such as /learn/.</summary>
+    [Parameter, EditorRequired]
+    public required string Address { get; set; }
+
+    [Parameter, EditorRequired]
+    public required string Title { get; set; }
+
+    /// <summary>What a search engine shows under the title, if there is anything to say.</summary>
+    [Parameter, EditorRequired]
+    public required string? Description { get; set; }
+
+    /// <summary>The entry of the menu that the page belongs to, such as /learn/.</summary>
+    [Parameter]
+    public string? Section { get; set; }
+
+    /// <summary>Only a page with an equation loads the style sheet and the fonts of KaTeX.</summary>
+    [Parameter]
+    public bool HasEquations { get; set; }
+
+    /// <summary>TextPages writes the page as Markdown too.</summary>
+    [Parameter]
+    public bool HasText { get; set; }
+
+    /// <summary>Something in it has the id main:text. No heading gives a name with a colon.</summary>
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+
+    // the menu stays at the top of the pages of the docs, which have the tree, and a jump lands below it
+    private bool HasTree => Addresses.IsDocs(Address);
+
+    private string? CurrentAt(string link) => link == Address ? "page" : link == Section ? "true" : null;
+}

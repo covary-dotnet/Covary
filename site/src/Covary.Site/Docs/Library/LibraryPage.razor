@@ -1,0 +1,109 @@
+@* The overview of the packages: a card for each, and every area and type. *@
+<PageFrame Address="@Addresses.Library" Title="Library" Description="@LibraryWords.Opening">
+    <DocsLayout Page="@Addresses.Library">
+        <Top>
+            <div class="space-y-5" id="overview">
+                <h1>Library</h1>
+                <Lead>
+                    Look up a type or a package, or start from what you want to do. If you are new to Covary, begin with
+                    <a href="@Addresses.GettingStarted">Getting started</a>.
+                </Lead>
+                <form class="flex max-w-reading gap-2" action="@Addresses.Search" role="search">
+                    <input class="min-w-0 flex-1 rounded-box border border-quiet px-4 py-2.5 text-base"
+                           name="q" type="search" aria-label="Find a type or a method" placeholder="Find a type or method" autocomplete="off">
+                    <button class="button cursor-pointer py-2.5">Search</button>
+                </form>
+                <p class="text-base"><a href="@Addresses.Accuracy">See how accurate the answers are</a></p>
+            </div>
+        </Top>
+        <ChildContent>
+            <div class="space-y-14">
+                @if (Tasks.Count > 0)
+                {
+                    <div class="space-y-4">
+                        <h2>I want to&hellip;</h2>
+                        <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+                            @foreach (var (task, type) in Tasks)
+                            {
+                                <li class="relative rounded-box border border-line px-4 py-3 hover:border-link hover:bg-wash">
+                                    <a class="block text-base text-ink no-underline after:absolute after:inset-0" href="@type.Address">@task</a>
+                                    <span class="text-small text-quiet"><TypeName Name="@type.Name" /></span>
+                                </li>
+                            }
+                        </ul>
+                    </div>
+                }
+            <div class="space-y-4">
+                <h2>Packages</h2>
+                <PackageCards Library="Library" Link="@(package => $"#{package.Id}")" />
+            </div>
+            @foreach (var package in Library)
+            {
+                <section class="space-y-5" id="@package.Id">
+                    <div class="border-b-2 border-ink pb-3">
+                        <h2><PlainLink Address="@package.Address"><TypeName Name="@package.Name" /></PlainLink></h2>
+                        <p>@LibraryWords.Sentence(package.Name)</p>
+                    </div>
+                    @foreach (var area in Ordered(package))
+                    {
+                        <div class="overflow-hidden rounded-box border border-line text-base" id="@(area.Name == "" ? null : $"{package.Id}-{area.Id}")">
+                            @if (area.Name != "")
+                            {
+                                <div class="bg-cream px-5 py-3.5">
+                                    <h3><PlainLink Address="@area.Address">@area.Title</PlainLink></h3>
+                                    @if (LibraryWords.Sentence($"{package.Name}.{area.Name}") is { Length: > 0 } words)
+                                    {
+                                        <p>@words</p>
+                                    }
+                                </div>
+                            }
+                            <div class="space-y-3 px-5 py-4">
+                                @if (area.Types.Any(type => !LibraryWords.IsHelper(type)))
+                                {
+                                    <ul class="columns-[15rem] gap-x-6">
+                                        @foreach (var type in area.Types.Where(type => !LibraryWords.IsHelper(type)))
+                                        {
+                                            <li class="break-inside-avoid"><PlainLink Address="@type.Address" Class="block py-1"><TypeName Name="@type.Name" /></PlainLink></li>
+                                        }
+                                    </ul>
+                                }
+                                @if (area.Types.Any(LibraryWords.IsHelper))
+                                {
+                                    <div class="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-small text-quiet">
+                                        <span>Results and helpers</span>
+                                        <ul class="contents">
+                                            @foreach (var type in area.Types.Where(LibraryWords.IsHelper))
+                                            {
+                                                <li><a class="text-quiet decoration-line" href="@type.Address"><TypeName Name="@type.Name" /></a></li>
+                                            }
+                                        </ul>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    }
+                </section>
+            }
+            </div>
+        </ChildContent>
+    </DocsLayout>
+    <script src="/contents.js" defer></script>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required IReadOnlyList<LibraryPackage> Library { get; set; }
+
+    // a task whose type this build does not have is left out
+    private List<(string Task, LibraryType Type)> Tasks =>
+    [
+        .. from task in LibraryWords.Tasks
+           from type in Library.SelectMany(package => package.Types)
+           where type.Name == task.Type
+           select (task.Task, type),
+    ];
+
+    // types in no area that are all helpers, such as an exception, come last
+    private static IEnumerable<LibraryArea> Ordered(LibraryPackage package) =>
+        package.Areas.OrderBy(area => area.Name == "" && area.Types.All(LibraryWords.IsHelper));
+}
