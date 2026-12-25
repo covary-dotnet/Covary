@@ -12,8 +12,8 @@ public sealed partial class AccuracyChecks
             "Algebra",
             "Roots of polynomials, real and complex",
             ManyDigits,
-            "Arb, in FLINT 3.6.0",
-            "https://flintlib.org",
+            Arb,
+            FlintUrl,
             Use("algebra/polynomials.txt", lines =>
             {
                 var problems = ReadBlocks(lines);
