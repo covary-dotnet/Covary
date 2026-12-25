@@ -46,6 +46,25 @@ jobs:
           --ignore-exit-code 8 --output Detailed | tee /dev/stderr
           | sed -n 's/^ *Known fault:/-/p' >> "$GITHUB_STEP_SUMMARY"
 
+  # Most loops have a fast path with vector instructions and a plain one for what is left over, or for an older
+  # processor. This runs every test on the plain one
+  without-vectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet build Covary.slnx --configuration Release
+      - name: Run the tests without vector instructions
+        timeout-minutes: 25 # before the job runs out of time, as above
+        env:
+          DOTNET_EnableHWIntrinsic: 0
+        run: dotnet test --solution Covary.slnx --configuration Release --no-build
+
   calibration:
     runs-on: ubuntu-latest
     timeout-minutes: 40
