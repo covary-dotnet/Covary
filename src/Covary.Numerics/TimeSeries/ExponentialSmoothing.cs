@@ -75,7 +75,10 @@ public sealed class ExponentialSmoothing
     /// values. The first read takes up to about as long as the fit, for a second search.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
-    /// <exception cref="CalculationException">The search for the weights did not converge.</exception>
+    /// <exception cref="CalculationException">
+    /// The search for the weights did not converge. Or its own weights let an error at the start grow, as for
+    /// <see cref="Fit(ReadOnlySpan{double}, int, bool)"/>.
+    /// </exception>
     public double Aicc
     {
         get
@@ -246,7 +249,7 @@ public sealed class ExponentialSmoothing
         var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
 
         // the lost ones are nearly always far from the most likely ones. If one comes near, a valley beside it can be
-        // lower: up to 100 or so in -2 * the log likelihood, which is n times the cost. So go down from there, with a
+        // lower, rarely by over 100 in -2 * the log likelihood, which is n times the cost. So go down from there, with a
         // cost that is slower and has no gradient. A valley that ends among usable weights can be searched as before
         foreach (var lost in grid.Where(p => p.isLost).OrderBy(p => p.cost))
         {
