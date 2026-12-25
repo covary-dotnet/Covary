@@ -21,17 +21,7 @@
         </div>
         @if (Entry is not null)
         {
-            <nav class="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 print:hidden"
-                 aria-label="Previous and next lesson">
-                @if (Contents.Before(Entry)?.Lesson is { } before)
-                {
-                    <a rel="prev" href="@before.Address">@before.Title</a>
-                }
-                @if (Contents.After(Entry)?.Lesson is { } after)
-                {
-                    <a class="ml-auto" rel="next" href="@after.Address">@after.Title</a>
-                }
-            </nav>
+            <PageTurn Label="Previous and next lesson" Before="@Contents.Before(Entry)?.Lesson" After="@Contents.After(Entry)?.Lesson" />
         }
     </LearnLayout>
 </PageFrame>

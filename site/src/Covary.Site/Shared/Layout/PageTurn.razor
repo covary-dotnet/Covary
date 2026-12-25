@@ -1,0 +1,25 @@
+@* The links to the page before this one and to the page after it. *@
+<nav class="mt-14 flex flex-wrap justify-between gap-x-8 gap-y-2 border-t border-line pt-5 print:hidden" aria-label="@Label">
+    @if (Before is not null)
+    {
+        <a rel="prev" href="@Before.Address">@Before.Title</a>
+    }
+    @if (After is not null)
+    {
+        <a class="ml-auto" rel="next" href="@After.Address">@After.Title</a>
+    }
+</nav>
+
+@code {
+    /// <summary>What a screen reader calls these links.</summary>
+    [Parameter, EditorRequired]
+    public required string Label { get; set; }
+
+    /// <summary>Null on the first page.</summary>
+    [Parameter, EditorRequired]
+    public required MarkdownFile? Before { get; set; }
+
+    /// <summary>Null on the last page.</summary>
+    [Parameter, EditorRequired]
+    public required MarkdownFile? After { get; set; }
+}
