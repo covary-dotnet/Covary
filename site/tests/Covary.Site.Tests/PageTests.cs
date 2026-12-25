@@ -347,12 +347,14 @@ public class PageTests
     }
 
     /// <summary>
-    /// Whether a link leads to an asset, to a file on GitHub that is here too, or to the commit that is measured.
+    /// Whether a link leads to an asset, to a file on GitHub that is here too, to the commit that is measured, or to
+    /// the reported problems.
     /// </summary>
     private static bool IsFile(string link)
     {
         const string gitHub = "https://github.com/covary-dotnet/";
         if (link == $"{gitHub}Covary/commit/{TestSite.Accuracy.Version.Commit}") return true;
+        if (link == $"{gitHub}Covary/issues") return true;
         if (link.StartsWith(gitHub))
         {
             var path = Regex.Replace(link, $"^{gitHub}Covary($|/(blob|tree)/main)", "");
