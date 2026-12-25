@@ -1,11 +1,11 @@
 @* How many of 16 digits agree, as a number and as a row of blocks. *@
-<span class="inline-flex flex-wrap items-baseline gap-x-4">
-    <span class="min-w-[6.5rem]"><strong class="text-lead tabular-nums">@AccuracyCheck.Format(Digits)</strong> digits</span>
+<span class="inline-flex items-baseline">
+    <span class="w-11 tabular-nums">@AccuracyCheck.Format(Digits)</span>
     @* drawn with borders, because a printer and high contrast leave out backgrounds *@
-    <span class="inline-flex gap-0.75" aria-hidden="true">
+    <span class="inline-flex gap-0.5 md:gap-0.75" aria-hidden="true">
         @for (var i = 1; i <= AgreeingDigits.Most; i++)
         {
-            <span class="@($"h-3.5 {(i <= Digits ? "border-l-8 border-link" : "w-2 border-b-2 border-quiet")}")"></span>
+            <span class="@($"h-3 {(i <= Digits ? $"border-l-4 md:border-l-8 {Color}" : "w-1 border-b-2 border-line md:w-2")}")"></span>
         }
     </span>
 </span>
@@ -13,4 +13,8 @@
 @code {
     [Parameter, EditorRequired]
     public required double Digits { get; set; }
+
+    /// <summary>The class for the colour of the blocks.</summary>
+    [Parameter, EditorRequired]
+    public required string Color { get; set; }
 }
