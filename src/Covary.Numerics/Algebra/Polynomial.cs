@@ -40,7 +40,7 @@ public sealed class Polynomial
     public int Degree => _coefficients.Length - 1;
 
     /// <summary>
-    /// A number is a constant polynomial, so <c>2 * p</c> works, and <c>(p - 3).Roots()</c> is where $p$ reaches 3.
+    /// A number is a constant polynomial, so <c>2 * p</c> works, and <c>(p - 3).RealRoots()</c> is where $p$ reaches 3.
     /// </summary>
     public static implicit operator Polynomial(double value) => new(value);
 
@@ -155,7 +155,7 @@ public sealed class Polynomial
     /// This is the zero polynomial, where every $x$ is a root. Or rounding could change a root by more than 1%, and
     /// hide others close by, as with $(x - 1)^7$.
     /// </exception>
-    public double[] Roots()
+    public double[] RealRoots()
     {
         var (zeros, rest) = ScaledForRoots().WithoutZeros();
 
@@ -177,7 +177,7 @@ public sealed class Polynomial
     /// there are as many as the degree: $(x - 1)^2$ gives 1 and 1, and $x^2 + 1$ gives $-i$ and $i$.
     /// </summary>
     /// <remarks>
-    /// Use <see cref="Roots"/> for only the real ones, each listed once. Here a real root has an imaginary part of
+    /// Use <see cref="RealRoots"/> for only the real ones, each listed once. Here a real root has an imaginary part of
     /// exactly 0, and the others are exact conjugate pairs. Above degree 2, a root that occurs $m$ times comes back as
     /// $m$ nearby numbers with about $16 / m$ right digits, and some of them can be complex.
     /// </remarks>

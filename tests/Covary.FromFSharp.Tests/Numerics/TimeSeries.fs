@@ -52,13 +52,12 @@ let KalmanFilter_AfterOneReading_IsHalfway () =
         Assert.Equal(1.5, filter.Covariance[0, 0], 1e-12)
 
 [<Fact>]
-let KalmanSmoother_AfterOneReading_GivesStructTuples () =
+let KalmanSmoother_AfterOneReading_GivesBothStates () =
     let smoother = KalmanSmoother(ReadOnlySpan [| 0.0 |], one)
     smoother.Predict(one, 0.0 * one)
     smoother.Update(reading, one, one)
 
     let states = smoother.Smooth()
-    let struct (mean, covariance) = states[0]
     Assert.Equal(2, states.Length)
-    Assert.Equal(1.0, mean[0], 1e-9)
-    Assert.Equal(0.5, covariance[0, 0], 1e-9)
+    Assert.Equal(1.0, states[0].Mean[0], 1e-9)
+    Assert.Equal(0.5, states[0].Covariance[0, 0], 1e-9)

@@ -19,12 +19,15 @@ public class ProgramRules
 
     [Fact]
     public void QuadraticProgram_WhenSmall_FindsTheLowestPoint() =>
-        Property.ForAll(SmallProgram.Quadratic, program => AssertIsLowest(program, (constraints, lower, upper) =>
+        Property.ForAll(SmallProgram.Quadratic, AssertFindsTheLowestPoint).CheckOn(100, turns: 6);
+
+    internal static void AssertFindsTheLowestPoint(SmallProgram program) =>
+        AssertIsLowest(program, (constraints, lower, upper) =>
         {
             var hessian = Matrix<double>.From(program.Hessian);
             var result = QuadraticProgram.Minimize(hessian, program.Costs, constraints, lower, upper);
             return (result.Position, result.Value);
-        })).CheckOn(100, turns: 6);
+        });
 
     private static void AssertIsLowest(
         SmallProgram program, Func<LinearConstraint[], double[], double[], (Vector<double>, double)> minimize)

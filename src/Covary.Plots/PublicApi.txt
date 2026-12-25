@@ -1,0 +1,107 @@
+namespace Covary.Plots
+{
+    public sealed class Figure
+    {
+        public Figure(params Covary.Plots.Plot[][] rows) { }
+        public System.Collections.Generic.IReadOnlyList<System.Collections.Generic.IReadOnlyList<Covary.Plots.Plot>> Rows { get; }
+        public string? Title { get; set; }
+        public void Save(string path, int width = 800, int? height = default) { }
+        public string ToSvg(int width = 800, int? height = default) { }
+    }
+    public sealed class Plot
+    {
+        public Plot() { }
+        public bool Axes { get; set; }
+        public bool DateX { get; init; }
+        public bool EqualScales { get; set; }
+        public bool LogX { get; init; }
+        public bool LogY { get; init; }
+        public string? Title { get; set; }
+        public string? XLabel { get; set; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})]
+        public System.ValueTuple<double, double>? XLimits { get; set; }
+        public string? YLabel { get; set; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})]
+        public System.ValueTuple<double, double>? YLimits { get; set; }
+        public void Arrow([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> from, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> to, Covary.Plots.PlotColor? color = default) { }
+        public void Bars(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> heights, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void Bars(System.ReadOnlySpan<string> names, System.ReadOnlySpan<double> heights, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void BoxPlot(System.ReadOnlySpan<string> names, System.ReadOnlySpan<double[]> groups, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void Circle([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> center, double radius, Covary.Plots.PlotColor? fill = default, Covary.Plots.PlotColor? outline = default) { }
+        public void Contours(System.Func<double, double, double> f, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y) { }
+        public void ErrorBars(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> margins, string? label = null, Covary.Plots.PlotColor? color = default, bool horizontal = false) { }
+        public void ErrorBars(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, string? label = null, Covary.Plots.PlotColor? color = default, bool horizontal = false) { }
+        public void FillBetween(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void FillUnder(System.Func<double, double> f, double from, double to, int samples = 257, Covary.Plots.PlotColor? fill = default) { }
+        public void Function(System.Func<double, double> f, double from, double to, int samples = 257, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void HeatMap(System.Func<double, double, double> f, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y) { }
+        public void Histogram(System.ReadOnlySpan<double> values, int? bins = default, bool density = false, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void Line(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void LineAtX(double x, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void LineAtY(double y, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void Polygon([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ReadOnlySpan<System.ValueTuple<double, double>> corners, Covary.Plots.PlotColor? fill = default, Covary.Plots.PlotColor? outline = default) { }
+        public void Rectangle([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> corner, double width, double height, Covary.Plots.PlotColor? fill = default, Covary.Plots.PlotColor? outline = default) { }
+        public void Save(string path, int width = 800, int height = 450) { }
+        public void Scatter(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, string? label = null, Covary.Plots.PlotColor? color = default) { }
+        public void Segment([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> from, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> to, Covary.Plots.PlotColor? color = default, double width = 2) { }
+        public void SlopeField(System.Func<double, double, double> f, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y, Covary.Plots.PlotColor? color = default) { }
+        public void Text([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.ValueTuple<double, double> middle, string text, Covary.Plots.PlotColor? color = default, double size = 16) { }
+        public string ToSvg(int width = 800, int height = 450) { }
+        public void VectorField([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})] System.Func<double, double, System.ValueTuple<double, double>> f, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Min",
+                "Max"})] System.ValueTuple<double, double> y, Covary.Plots.PlotColor? color = default) { }
+        public static double ToX(System.DateOnly date) { }
+        public static double ToX(System.DateTime date) { }
+    }
+    public readonly struct PlotColor : System.IEquatable<Covary.Plots.PlotColor>
+    {
+        public PlotColor(byte R, byte G, byte B) { }
+        public byte B { get; init; }
+        public byte G { get; init; }
+        public byte R { get; init; }
+        public static Covary.Plots.PlotColor Apricot { get; }
+        public static Covary.Plots.PlotColor Blue { get; }
+        public static Covary.Plots.PlotColor Green { get; }
+        public static Covary.Plots.PlotColor Ink { get; }
+        public static Covary.Plots.PlotColor Rust { get; }
+        public static Covary.Plots.PlotColor White { get; }
+        public override string ToString() { }
+        public static Covary.Plots.PlotColor FromHex(string hex) { }
+    }
+}

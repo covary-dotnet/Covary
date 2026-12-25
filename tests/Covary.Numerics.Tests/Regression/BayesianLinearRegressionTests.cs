@@ -26,7 +26,7 @@ public class BayesianLinearRegressionTests
         Assert.Equal(2.51627452211734, slope.Quantile(0.025), 1e-11);
         Assert.Equal(4.46764586536987, slope.Quantile(0.975), 1e-11);
         Assert.Equal(0.937588142351756, slope.ProbabilityAbove(3), 1e-11);
-        Assert.Equal(-8.37307784571051, fit.LogEvidence, 1e-11);
+        Assert.Equal(-8.37307784571051, fit.LogMarginalLikelihood, 1e-11);
         Assert.Equal(1.24486037194719, fit.NoiseStandardDeviation, 1e-11);
         Assert.Equal(5.11980973427798, fit.PredictObservation(6).Variance, 1e-10);
 
@@ -37,7 +37,7 @@ public class BayesianLinearRegressionTests
 
         AssertClose(
             [-1.629019628703, -2.3561386563108, -2.1681359639742, -1.3239797668419, -1.629019628703],
-            fit.LeaveOneOut(),
+            fit.LeaveOneOutLogDensities(),
             1e-11);
     }
 
@@ -62,7 +62,7 @@ public class BayesianLinearRegressionTests
         Assert.Equal(next.Upper, fit.PredictObservation([1, 2, 3]).Quantile(0.975), 1e-9);
 
         // each point against a line through the others, where the miss has Student's t distribution
-        var left = fit.LeaveOneOut();
+        var left = fit.LeaveOneOutLogDensities();
         for (var i = 0; i < y.Length; i++)
         {
             var others = LinearRegression.Fit(Without(x, i), [.. y.Where((_, j) => j != i)]);
@@ -106,13 +106,13 @@ public class BayesianLinearRegressionTests
 
                 var fit = BayesianLinearRegression.Fit(x, y, prior);
                 var (mean, deviation, next, logEvidence) = IntegrateOverSlope(x, y, prior);
-                var others = IntegrateOverSlope(x[1..], y[1..], prior).LogEvidence;
+                var others = IntegrateOverSlope(x[1..], y[1..], prior).LogMarginalLikelihood;
 
                 Assert.Equal(0, (fit.Slope(0).Mean - mean) / deviation, 1e-10);
                 Assert.Equal(1, fit.Slope(0).StandardDeviation / deviation, 1e-10);
                 Assert.Equal(1, fit.PredictObservation(3).StandardDeviation / next, 1e-10);
-                Assert.Equal(logEvidence, fit.LogEvidence, 1e-10);
-                Assert.Equal(logEvidence - others, fit.LeaveOneOut()[0], 1e-10);
+                Assert.Equal(logEvidence, fit.LogMarginalLikelihood, 1e-10);
+                Assert.Equal(logEvidence - others, fit.LeaveOneOutLogDensities()[0], 1e-10);
                 Assert.InRange(fit.Slope(0).CumulativeProbability(1e12), 1 - 1e-12, 1);
                 Assert.InRange(fit.Slope(0).ProbabilityAbove(-1e12), 1 - 1e-12, 1);
             }
@@ -163,7 +163,7 @@ public class BayesianLinearRegressionTests
         Assert.Equal(0.00064613425398332, fit.Slope(0).ProbabilityAbove(7.9), 1e-10);
         Assert.Equal(13.546000423897, fit.NoiseStandardDeviation, 1e-10);
         Assert.Equal(1.0464804241397, fit.Slope(0).StandardDeviation, 1e-10);
-        Assert.Equal(-11.774628359729, fit.LogEvidence, 1e-10);
+        Assert.Equal(-11.774628359729, fit.LogMarginalLikelihood, 1e-10);
     }
 
     [Fact]
@@ -206,7 +206,7 @@ public class BayesianLinearRegressionTests
     }
 
     [Fact]
-    public void LogEvidence_WhenASlopeIsAdded_IsTheDensityAtZeroBeforeOverThatAfter()
+    public void LogMarginalLikelihood_WhenASlopeIsAdded_IsTheDensityAtZeroBeforeOverThatAfter()
     {
         // the rule of Savage and Dickey: the Bayes factor for a slope of 0 is density after / density before, at 0
         var x = Matrix<double>.FromColumns([1, 2, 3, 4, 5, 6, 7, 8], [0, 1, 1, 0, 1, 0, 0, 1]);
@@ -217,7 +217,7 @@ public class BayesianLinearRegressionTests
         var first = BayesianLinearRegression.Fit(x.Column(0), y, priors[0]);
 
         var logFactor = both.Slope(1).LogDensity(0) - priors[1].LogDensity(0);
-        Assert.Equal(first.LogEvidence - both.LogEvidence, logFactor, 1e-10);
+        Assert.Equal(first.LogMarginalLikelihood - both.LogMarginalLikelihood, logFactor, 1e-10);
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public class BayesianLinearRegressionTests
         Assert.Equal(one.Slope(0).Quantile(0.9), two.Combination([1, 1]).Quantile(0.9), 1e-12);
         Assert.Equal(0, two.Combination([1, -1]).Mean, 1e-12);
         Assert.Equal(2, two.Combination([1, -1]).Variance, 1e-12);
-        Assert.Equal(one.LogEvidence, two.LogEvidence, 1e-11);
+        Assert.Equal(one.LogMarginalLikelihood, two.LogMarginalLikelihood, 1e-11);
     }
 
     [Fact]
@@ -282,13 +282,13 @@ public class BayesianLinearRegressionTests
             Hours, [.. Marks.Select(mark => mark * unit)], Normal.FromStandardDeviation(2 * unit, unit));
 
         Assert.Equal(fit.Slope(0).Quantile(0.1), other.Slope(0).Quantile(0.1) / unit, 1e-11);
-        Assert.Equal(fit.LeaveOneOut()[2], other.LeaveOneOut()[2] + Math.Log(unit), 1e-10);
+        Assert.Equal(fit.LeaveOneOutLogDensities()[2], other.LeaveOneOutLogDensities()[2] + Math.Log(unit), 1e-10);
     }
 
     [Theory]
     [InlineData(1, 3)]
     [InlineData(1e-5, 1000)]
-    public void LeaveOneOut_WhenAPointAloneDecidesASlope_AsksItsPrior(double noise, double deviation)
+    public void LeaveOneOutLogDensities_WhenAPointAloneDecidesASlope_AsksItsPrior(double noise, double deviation)
     {
         // the only one of its category, 700 above: without it the others say nothing about that slope but its prior
         // rounding leaves about 1e-13 of 1000 at that point, which must not count beside the small noise
@@ -301,18 +301,18 @@ public class BayesianLinearRegressionTests
         var fit = BayesianLinearRegression.Fit(x, y, priors);
         var others = BayesianLinearRegression.Fit(Without(x, 3), [.. y.Where((_, i) => i != 3)], priors);
 
-        Assert.Equal(others.PredictObservation(x.Row(3)).LogDensity(y[3]), fit.LeaveOneOut()[3], 1e-10);
+        Assert.Equal(others.PredictObservation(x.Row(3)).LogDensity(y[3]), fit.LeaveOneOutLogDensities()[3], 1e-10);
     }
 
     [Fact]
-    public void LeaveOneOut_WhenOnlyTheFarPointRulesOutALargeNoise_CountsItForTheOthers()
+    public void LeaveOneOutLogDensities_WhenOnlyTheFarPointRulesOutALargeNoise_CountsItForTheOthers()
     {
         // a prior of 0 +- 1 denies a slope of 8. Twelve points near 0 could also have a small slope and much noise, and
         // only the one at 1000 rules that out. Expected value from mpmath, as the evidence of 13 points over that of 12
         double[] x = [.. Enumerable.Range(1, 12), 1000];
         double[] y = [.. x.Select((value, i) => 8 * value + i % 3 - 1)];
 
-        var left = BayesianLinearRegression.Fit(x, y, StandardNormal).LeaveOneOut();
+        var left = BayesianLinearRegression.Fit(x, y, StandardNormal).LeaveOneOutLogDensities();
 
         Assert.Equal(-5.36189309207805, left[12], 1e-10);
     }
@@ -320,14 +320,15 @@ public class BayesianLinearRegressionTests
     [Theory]
     [InlineData(500, -14.5527374124042)]
     [InlineData(1000, -15.2558601526505)]
-    public void LeaveOneOut_WhenThePriorDoesNotFitTheOthers_CountsTheirLargeNoise(double far, double expected)
+    public void LeaveOneOutLogDensities_WhenThePriorDoesNotFitTheOthers_CountsTheirLargeNoise(
+        double far, double expected)
     {
         // here the far point makes a noise above 1 less than e^-30 as likely, and without it that is the likeliest
         // expected values from mpmath, as above
         double[] x = [.. Enumerable.Range(1, 20), far];
         double[] y = [.. x.Select((value, i) => 8 * value + 0.1 * (i % 3 - 1))];
 
-        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(0, 0.5)).LeaveOneOut();
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(0, 0.5)).LeaveOneOutLogDensities();
 
         Assert.Equal(expected, left[20], 1e-10);
     }
@@ -339,13 +340,14 @@ public class BayesianLinearRegressionTests
     [InlineData(6, 1e6, 1e-5, -0.0505309430780938)]
     [InlineData(6, 130, 1e-3, 4.32027371877632)]
     [InlineData(6, 1000, 1e-5, 6.86090673291143)]
-    public void LeaveOneOut_WhenAPointIsVeryFar_AgreesWithMpmath(int near, double far, double scale, double expected)
+    public void LeaveOneOutLogDensities_WhenAPointIsVeryFar_AgreesWithMpmath(
+        int near, double far, double scale, double expected)
     {
         double[] errors = [0.1, -0.2, 0.1, 0, 0.2, -0.1, 0.1];
         double[] x = [.. Enumerable.Range(1, near), far];
         double[] y = [.. x.Select((value, i) => 2 * value + scale * errors[i])];
 
-        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(2, 1)).LeaveOneOut();
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromStandardDeviation(2, 1)).LeaveOneOutLogDensities();
 
         Assert.Equal(expected, left[near], 1e-10);
     }
@@ -354,14 +356,14 @@ public class BayesianLinearRegressionTests
     [InlineData(0.1, -101.773240294878)]
     [InlineData(1e-3, -134.009445425097)]
     [InlineData(1e-5, -166.245636847062)]
-    public void LeaveOneOut_WhenAPointIsFarAboveTheLine_AgreesWithMpmath(double scale, double expected)
+    public void LeaveOneOutLogDensities_WhenAPointIsFarAboveTheLine_AgreesWithMpmath(double scale, double expected)
     {
         // one point is 10,000 above the others, whose own errors are up to 1e9 times smaller
         double[] errors = [0.1, -0.2, 0.1, 0, 0.2, -0.1, 0.1, 0.1, -0.2, 0.1];
         double[] y = [.. errors.Select((error, i) => 2 * (i + 1) + scale * error + (i == 5 ? 1e4 : 0))];
 
         double[] x = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-        var left = BayesianLinearRegression.Fit(x, y, Normal.FromVariance(2, 1)).LeaveOneOut();
+        var left = BayesianLinearRegression.Fit(x, y, Normal.FromVariance(2, 1)).LeaveOneOutLogDensities();
 
         Assert.Equal(expected, left[5], 1e-9);
     }
@@ -373,7 +375,8 @@ public class BayesianLinearRegressionTests
     [InlineData(12, 0, 0)]
     [InlineData(12, 1e2, 0)]
     [InlineData(1, 0, 1e2)]
-    public void LeaveOneOut_WhenThereIsOneInput_AgreesWithAnIntegralOverTheSlope(double slope, double far, double above)
+    public void LeaveOneOutLogDensities_WhenThereIsOneInput_AgreesWithAnIntegralOverTheSlope(
+        double slope, double far, double above)
     {
         // the evidence of all points over that of the others. A prior of 1 +- 1 does not fit a slope of 12
         var random = new Random(4);
@@ -385,12 +388,12 @@ public class BayesianLinearRegressionTests
             double[] y = [.. x.Select(value => 5 + slope * value + 0.3 * StandardNormal.Sample(random))];
             y[2] += above;
 
-            var left = BayesianLinearRegression.Fit(x, y, prior).LeaveOneOut();
+            var left = BayesianLinearRegression.Fit(x, y, prior).LeaveOneOutLogDensities();
 
-            var all = IntegrateOverSlope(x, y, prior).LogEvidence;
+            var all = IntegrateOverSlope(x, y, prior).LogMarginalLikelihood;
             for (var i = 0; i < points; i++)
             {
-                var others = IntegrateOverSlope(Without(x, i), Without(y, i), prior).LogEvidence;
+                var others = IntegrateOverSlope(Without(x, i), Without(y, i), prior).LogMarginalLikelihood;
                 Assert.Equal(all - others, left[i], 1e-9);
             }
         }
@@ -402,7 +405,7 @@ public class BayesianLinearRegressionTests
     [InlineData(1, 1e4)]
     [InlineData(1, 1e7)]
     [InlineData(12, 0)]
-    public void LeaveOneOut_WhenThereAreSeveralInputs_AgreesWithAFitOfTheOthers(double slope, double far)
+    public void LeaveOneOutLogDensities_WhenThereAreSeveralInputs_AgreesWithAFitOfTheOthers(double slope, double far)
     {
         var random = new Random(5);
         foreach (var (points, inputs) in new[] { (6, 2), (12, 2), (7, 3), (15, 3), (150, 3) })
@@ -414,7 +417,7 @@ public class BayesianLinearRegressionTests
             var priors = Repeat(Normal.FromVariance(1, 1), inputs);
 
             var fit = BayesianLinearRegression.Fit(x, y, priors);
-            var left = fit.LeaveOneOut();
+            var left = fit.LeaveOneOutLogDensities();
 
             for (var i = 0; i < Math.Min(points, 15); i++)
             {
@@ -422,23 +425,23 @@ public class BayesianLinearRegressionTests
 
                 // at 1e7 the slopes times x are rounded by 1e-9, which counts for more where few points are left
                 Assert.Equal(others.PredictObservation(x.Row(i)).LogDensity(y[i]), left[i], 1e-7);
-                Assert.Equal(fit.LogEvidence - others.LogEvidence, left[i], 1e-7);
+                Assert.Equal(fit.LogMarginalLikelihood - others.LogMarginalLikelihood, left[i], 1e-7);
             }
         }
     }
 
     [Fact]
-    public void LeaveOneOut_WhenXAndYChangeAfterTheFit_IsNotAffected()
+    public void LeaveOneOutLogDensities_WhenXAndYChangeAfterTheFit_IsNotAffected()
     {
         var x = Matrix<double>.FromColumns([1, 2, 3, 4, 5, 1e6]);
         double[] y = [2.1, 3.9, 6.2, 7.8, 10.1, 2e6];
         var fit = BayesianLinearRegression.Fit(x, y, [StandardNormal]);
-        var before = fit.LeaveOneOut();
+        var before = fit.LeaveOneOutLogDensities();
 
         x[0, 0] = 100;
         y[0] = 100;
 
-        AssertClose(before, fit.LeaveOneOut(), 0);
+        AssertClose(before, fit.LeaveOneOutLogDensities(), 0);
     }
 
     [Fact]
@@ -462,7 +465,7 @@ public class BayesianLinearRegressionTests
 
         // only the last one is off, so the others give it no density
         var oneOff = BayesianLinearRegression.Fit(Hours, [1, 2, 3, 4, 9], prior);
-        error = Assert.Throws<CalculationException>(oneOff.LeaveOneOut);
+        error = Assert.Throws<CalculationException>(oneOff.LeaveOneOutLogDensities);
         Assert.StartsWith("Without point 4", error.Message);
     }
 
@@ -503,8 +506,8 @@ public class BayesianLinearRegressionTests
     /// The other order of the two integrals. That over the noise is known: with the sum of squares r around a line of
     /// slope b, it goes as (r / 2)^(-d / 2) for d = n - 1, and noise^2 has the mean r / (d - 2).
     /// </summary>
-    private static (double Mean, double Deviation, double NextDeviation, double LogEvidence) IntegrateOverSlope(
-        double[] x, double[] y, Normal prior)
+    private static (double Mean, double Deviation, double NextDeviation, double LogMarginalLikelihood)
+        IntegrateOverSlope(double[] x, double[] y, Normal prior)
     {
         var (meanX, meanY, d) = (x.Average(), y.Average(), x.Length - 1);
         var spread = x.Sum(value => (value - meanX) * (value - meanX));

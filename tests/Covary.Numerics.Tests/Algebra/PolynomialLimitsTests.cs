@@ -2,14 +2,14 @@ using Covary.Numerics.Algebra;
 
 namespace Covary.Numerics.Tests.Algebra;
 
-/// <summary>Both sides of what Roots and ComplexRoots accept, with roots that were chosen first.</summary>
+/// <summary>Both sides of what RealRoots and ComplexRoots accept, with roots that were chosen first.</summary>
 public class PolynomialLimitsTests
 {
     [Theory]
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
-    public void Roots_WhenOneIsRepeatedBesideOthers_FindsEach(double unit)
+    public void RealRoots_WhenOneIsRepeatedBesideOthers_FindsEach(double unit)
     {
         // near a double root the curve only touches the axis, and near a triple one it is flat. A triple root moves by
         // the cube root of the rounding, about 1e-5
@@ -27,13 +27,13 @@ public class PolynomialLimitsTests
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
-    public void Roots_WhenDegreeRises_AnswersUntilRoundingMovesARootByOnePercent(double unit)
+    public void RealRoots_WhenDegreeRises_AnswersUntilRoundingMovesARootByOnePercent(double unit)
     {
         // (x - 1)(x - 2)...(x - n)
         double[] Count(int n) => [.. Enumerable.Range(1, n).Select(k => (double)k)];
 
         for (var n = 3; n <= 15; n++) AssertRoots(Count(n), unit, 1e-4, Count(n));
-        for (var n = 20; n <= 24; n++) Assert.Throws<CalculationException>(() => WithRoots(unit, Count(n)).Roots());
+        for (var n = 20; n <= 24; n++) Assert.Throws<CalculationException>(() => WithRoots(unit, Count(n)).RealRoots());
 
         // roots on both sides of 0 cancel less, and those that double each time do not disturb each other
         for (var n = 3; n <= 25; n++)
@@ -47,14 +47,14 @@ public class PolynomialLimitsTests
     }
 
     [Fact]
-    public void Roots_WhenDegreeIsHigh_AgreesWithClosedForms()
+    public void RealRoots_WhenDegreeIsHigh_AgreesWithClosedForms()
     {
         for (var n = 20; n <= 60; n += 5)
         {
             // x^n = 2, and 1 + x + ... + x^n, which is (x^(n + 1) - 1) / (x - 1)
             var root = Math.Pow(2, 1.0 / n);
-            var power = new Polynomial([-2, .. new double[n - 1], 1]).Roots();
-            var sum = new Polynomial([.. Enumerable.Repeat(1.0, n + 1)]).Roots();
+            var power = new Polynomial([-2, .. new double[n - 1], 1]).RealRoots();
+            var sum = new Polynomial([.. Enumerable.Repeat(1.0, n + 1)]).RealRoots();
 
             Assert.Equal(n % 2 == 0 ? [-root, root] : [root], power.Select(x => Math.Round(x, 12)), Close);
             Assert.Equal(n % 2 == 0 ? [] : [-1], sum, Close);
@@ -67,17 +67,17 @@ public class PolynomialLimitsTests
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
-    public void Roots_WhenTwoAreAMillionthApart_FindsBothUntilRoundingHidesTheGap(double unit)
+    public void RealRoots_WhenTwoAreAMillionthApart_FindsBothUntilRoundingHidesTheGap(double unit)
     {
         // halfway between them, (x - a)(x - b) is -gap^2 / 4, beside terms that add up to 4. Rounding hides 2.7e-15,
         // so a gap of 1e-7
         foreach (var a in new[] { 1, 7, -100 })
         {
-            var apart = WithRoots(unit, a, a * (1 + 2e-7)).Roots();
+            var apart = WithRoots(unit, a, a * (1 + 2e-7)).RealRoots();
             Assert.Equal(2, apart.Length);
             Assert.Equal(2e-7, Math.Abs(apart[1] - apart[0]) / Math.Abs(a * unit), 2e-8);
 
-            var joined = Assert.Single(WithRoots(unit, a, a * (1 + 7e-8)).Roots());
+            var joined = Assert.Single(WithRoots(unit, a, a * (1 + 7e-8)).RealRoots());
             Assert.Equal(a * unit, joined, 1e-7 * Math.Abs(a * unit));
         }
     }
@@ -121,7 +121,7 @@ public class PolynomialLimitsTests
     /// <summary>Checks the roots of the polynomial with these factors, relative to each root.</summary>
     private static void AssertRoots(double[] expected, double unit, double tolerance, params double[] factors)
     {
-        var found = WithRoots(unit, factors).Roots();
+        var found = WithRoots(unit, factors).RealRoots();
 
         Assert.Equal(expected.Length, found.Length);
         Assert.All(expected.Order().Zip(found), pair =>
