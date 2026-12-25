@@ -47,9 +47,6 @@ public class ExponentialSmoothingRules
             AssertInterval(first: last, last, fit.PredictionIntervalAt(last, 0.9));
             AssertInterval(first: 1, last, fit.PredictionIntervalForSum(last, 0.9));
 
-            if (model.Aicc(misses) is { } aicc) Assert.Equal(aicc, fit.Aicc, 1e-9 * misses.Length);
-            else Assert.Throws<InvalidOperationException>(() => fit.Aicc);
-
             void AssertInterval(int first, int last, PredictionInterval interval)
             {
                 var (deviation, degreesOfFreedom) = model.ErrorOfSum(misses, first, last);
@@ -77,21 +74,52 @@ public class ExponentialSmoothingRules
             var (values, model, _) = Judge(series, fit);
 
             // both are -2 * a log likelihood, so 0.02 more is 1% less likely
-            var best = SmoothingModel.MostLikely(values, series.Period, series.AskForTrend);
-            var excess = model.CostOf(values) - best.CostOf(values);
+            var best = SmoothingModel.MostLikely(values, series.Period, series.AskForTrend, isRestricted: true);
+            var excess = model.CostOf(values, isRestricted: true) - best.CostOf(values, isRestricted: true);
 
             fits++;
             if (excess > 0.02) missed++;
-            if (excess > worst.Excess)
-            {
-                var call = $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
-                worst = (excess, call);
-            }
+            if (excess > worst.Excess) worst = (excess, CallOf(series));
         }).CheckOn(25, turns: 3);
 
         // the count varies by the root of what is expected, and 5 times that is no chance
         var expected = usualShare * fits;
         var result = $"{missed} of {fits} fits are less likely than other weights. The worst: {worst}";
+        TestContext.Current.TestOutputHelper?.WriteLine(result);
+        Assert.True(missed <= expected + 5 * Math.Sqrt(expected) + 1, result);
+    }
+
+    // Aicc has a search of its own, which can miss the lowest point in the same way
+    [Fact]
+    public void Aicc_ComparedWithAllWeights_IsSeldomHigher()
+    {
+        const double usualShare = 0.001; // it was 8 of 7,739 on 25 December 2026
+        var (fits, missed, worst) = (0, 0, (Excess: 0.0, Series: ""));
+        Property.ForAll(SeasonalSeries.Draw, series =>
+        {
+            CoverHardCases(series);
+            if (series.HasNoErrors) return;
+            var fit = Fit(series);
+            var first = series.Values()[0];
+            double[] values = [.. series.Values().Select(value => value - first)];
+
+            var isEnough = SmoothingModel.HasAicc(values.Length, series.Period, series.AskForTrend);
+            Property.Cover(!isEnough, 5, "too few values");
+            if (!isEnough)
+            {
+                Assert.Throws<InvalidOperationException>(() => fit.Aicc);
+                return;
+            }
+
+            fits++;
+            var excess = fit.Aicc - SmoothingModel.LowestAicc(values, series.Period, series.AskForTrend);
+            Assert.InRange(excess, -1, double.PositiveInfinity); // the search of the judge can miss a little as well
+            if (excess > 0.02) missed++;
+            if (excess > worst.Excess) worst = (excess, CallOf(series));
+        }).CheckOn(25, turns: 3);
+
+        var expected = usualShare * fits;
+        var result = $"{missed} of {fits} have a higher Aicc than the lowest. The worst: {worst}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
         Assert.True(missed <= expected + 5 * Math.Sqrt(expected) + 1, result);
     }
@@ -103,12 +131,17 @@ public class ExponentialSmoothingRules
             CoverHardCases(series);
             if (series.HasNoErrors) return;
 
-            // left out: with exactly two periods, many weights can be equally likely, and the unit decides between them
-            if (series.Period > 1 && series.Steps.Length == 2 * series.Period) return;
-
             // whole numbers up to 1e9, against the same ones up to 9e10 higher and in units from 1e-6 to 1e6
             var plain = Fit(series with { Unit = 1, Level = 0 });
             var moved = Fit(series);
+
+            // the unit adds the same to every Aicc of these values, so it cannot change which one is lower
+            var n = series.Steps.Length;
+            if (SmoothingModel.HasAicc(n, series.Period, series.AskForTrend))
+                Assert.Equal(plain.Aicc, moved.Aicc - 2 * n * Math.Log(series.Unit), 0.02);
+
+            // left out: with exactly two periods, many weights can be equally likely, and the unit decides between them
+            if (series.Period > 1 && n == 2 * series.Period) return;
 
             var last = 2 * series.Period + 3;
             AssertSame(plain.PredictionIntervalAt(1, 0.9), moved.PredictionIntervalAt(1, 0.9), 1);
@@ -122,6 +155,9 @@ public class ExponentialSmoothingRules
                 Assert.Equal(expected.Upper, actual.Upper / series.Unit - steps * series.Level, room);
             }
         }).CheckOn(40);
+
+    private static string CallOf(SeasonalSeries series) =>
+        $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
 
     private static void CoverHardCases(SeasonalSeries series)
     {

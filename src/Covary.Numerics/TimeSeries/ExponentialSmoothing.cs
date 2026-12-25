@@ -39,42 +39,42 @@ public sealed class ExponentialSmoothing
     private readonly Smoothed _smoothed;
     private readonly double _deviation;
     private readonly int _degreesOfFreedom;
-    private readonly double _aicc;
+    private readonly Lazy<double> _aicc;
 
     private ExponentialSmoothing(
-        double first, State<double> line, Smoothed smoothed, Weights<double> weights, int weightsFitted)
+        double first, Smoothed regression, Smoothed smoothed, Weights<double> weights, bool hasTrend)
     {
         _first = first;
-        _line = line;
+        _line = regression.End;
         _smoothed = smoothed;
         _weights = weights;
         Residuals = smoothed.Misses;
 
-        // k counts what was fitted: the start, the weights and the variance. n * log(sum / n) falls with each of them,
-        // also if it only follows noise, and the rest is the price for that
-        double n = Residuals.Length;
-        double k = smoothed.UnitEnds.Length + weightsFitted + 1;
-        var sum = Residuals.SquaredNorm;
-        _aicc = n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
-
+        var period = smoothed.End.Period;
+        var weightsFitted = 1 + (hasTrend ? 1 : 0) + (period > 1 ? 1 : 0);
         _degreesOfFreedom = Residuals.Length - smoothed.UnitEnds.Length - weightsFitted;
-        _deviation = Math.Sqrt(sum / _degreesOfFreedom);
+        _deviation = Math.Sqrt(Residuals.SquaredNorm / _degreesOfFreedom);
+
+        // this searches again, which can take as long as the fit, so it waits until somebody asks
+        _aicc = new Lazy<double>(() => LowestAicc(regression.Misses, period, hasTrend, weightsFitted));
     }
 
     /// <summary>How much the forecast rises with each step. It is 0 if no trend was asked for.</summary>
     public double Trend => _line.Trend + _smoothed.End.Trend;
 
     /// <summary>
-    /// Akaike's information criterion, corrected for short series (AICc). Of two fits to the same values, the lower one
-    /// is better: it rewards small misses, and has a price for each number that was fitted.
+    /// A score for the choice of a season and a trend: of two fits to the same values, the lower one is better. It is
+    /// Akaike's information criterion, corrected for short series (AICc). It does not judge the forecasts of this very
+    /// fit: it chooses anew how much recent values count, so as to be as low as it can.
     /// </summary>
     /// <remarks>
     /// To see whether a series has a trend, fit it with one and without, and compare. A difference below 2 says little.
-    /// With fewer than four years of quarters, three years of months, or 10 values without a season, it nearly always
-    /// prefers no trend, even if the values plainly rise. Decide from a chart then. The logarithms of a series are not
-    /// the same values.
+    /// With two years of months, three of quarters, or fewer than 10 values without a season, it nearly always prefers
+    /// no trend, even if the values plainly rise. Decide from a chart then. The logarithms of a series are not the same
+    /// values. The first read takes up to about as long as the fit, for a second search.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
+    /// <exception cref="CalculationException">The search for the weights did not converge.</exception>
     public double Aicc
     {
         get
@@ -85,7 +85,7 @@ public sealed class ExponentialSmoothing
                 throw new InvalidOperationException(
                     $"Aicc needs at least {fewest} values for this fit, but there are {Residuals.Length}");
 
-            return _aicc;
+            return _aicc.Value;
         }
     }
 
@@ -172,8 +172,6 @@ public sealed class ExponentialSmoothing
 
     private static ExponentialSmoothing FitWeights(Vector<double> values, double first, int period, bool hasTrend)
     {
-        var hasSeason = period > 1;
-
         // with weights of 0 nothing is learned on the way: a regression with a line and a mean for each month
         var regression = Smooth(values, period, hasTrend, new Weights<double>(0, 0, 0));
         var rounding = SmallestShare * values.AsSpan().ToArray().Max(Math.Abs) + RoundingOfValues * Math.Abs(first);
@@ -184,7 +182,29 @@ public sealed class ExponentialSmoothing
         // a line and a season only change the start, as a constant does. So go on with what the regression missed, or
         // the tiny misses of a steep line would lose their digits
         var misses = regression.Misses;
+        var weights = LowestCost(misses, period, hasTrend, isRestricted: true);
+        var smoothed = Smooth(misses, period, hasTrend, weights);
 
+        return new ExponentialSmoothing(first, regression, smoothed, weights, hasTrend);
+    }
+
+    private static double LowestAicc(Vector<double> values, int period, bool hasTrend, int weightsFitted)
+    {
+        // the restricted likelihood leaves out what a line can explain, so it cannot tell whether a line is needed.
+        // The plain one can: -2 * its log is n * log(sum / n), apart from a constant
+        var best = Smooth(values, period, hasTrend, LowestCost(values, period, hasTrend, isRestricted: false));
+
+        // k counts what was fitted: the start, the weights and the variance. n * log(sum / n) falls with each of them,
+        // also if it only follows noise, and the rest is the price for that
+        double n = values.Length;
+        double k = best.UnitEnds.Length + weightsFitted + 1;
+
+        return n * Math.Log(best.Misses.SquaredNorm / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
+    }
+
+    /// <summary>Searches for the weights with the highest likelihood.</summary>
+    private static Weights<double> LowestCost(Vector<double> misses, int period, bool hasTrend, bool isRestricted)
+    {
         // the cost can have several valleys, and a search ends in the one where it starts. So work it out on a grid,
         // and search from each point that has no lower one next to it. No weight starts at 0 or 1: at a level weight
         // of 0 the slope can be 0 although the cost falls further on, and a search would stay there
@@ -192,15 +212,18 @@ public sealed class ExponentialSmoothing
 
         // the level of a long series can learn as slowly as a mean of all n values, with a weight of about 1 / n. So
         // go down to there. The 20 keeps it below 0.05 for few values
-        double[] levels = [1.0 / (values.Length + 20), .. shares];
-        var trends = hasTrend ? shares : [0];
-        var seasons = hasSeason ? shares : [0];
+        double[] levels = [1.0 / (misses.Length + 20), .. shares];
+
+        // the plain likelihood is often highest at a trend or season weight of 0, in a valley that is as narrow
+        var others = isRestricted ? shares : levels;
+        var trends = hasTrend ? others : [0];
+        var seasons = period > 1 ? others : [0];
         var grid = (
             from i in Enumerable.Range(0, levels.Length)
             from j in Enumerable.Range(0, trends.Length)
             from k in Enumerable.Range(0, seasons.Length)
             let start = Vector<double>.From([levels[i], trends[j], seasons[k]])
-            let cost = Cost(Smooth(misses, period, hasTrend, Weights<double>.From(start)))
+            let cost = Cost(Smooth(misses, period, hasTrend, Weights<double>.From(start)), isRestricted)
             select (i, j, k, start, cost)).ToArray();
         var starts = grid.Where(p => !grid.Any(q =>
             q.cost < p.cost && Math.Abs(p.i - q.i) + Math.Abs(p.j - q.j) + Math.Abs(p.k - q.k) == 1));
@@ -213,7 +236,8 @@ public sealed class ExponentialSmoothing
             var result = search.Minimize(
                 units =>
                 {
-                    var (cost, gradient) = CostAndGradient(misses, period, hasTrend, units.PointwiseMultiply(p.start));
+                    var (cost, gradient) =
+                        CostAndGradient(misses, period, hasTrend, units.PointwiseMultiply(p.start), isRestricted);
                     return new Evaluation<double>(cost, gradient.PointwiseMultiply(p.start));
                 },
                 initial: [1, 1, 1],
@@ -224,22 +248,20 @@ public sealed class ExponentialSmoothing
         }).MinBy(end => end.result.Value);
         if (found.Reason != TerminationReason.Converged)
             throw new CalculationException(
-                "The search for the weights did not converge, so there is no forecast to rely on. Values above 1e150 " +
+                "The search for the weights did not converge, so there is no result to rely on. Values above 1e150 " +
                 "or below 1e-150 can cause this: use other units");
 
-        var weights = Weights<double>.From(best);
-        var weightsFitted = 1 + (hasTrend ? 1 : 0) + (hasSeason ? 1 : 0);
-
-        return new ExponentialSmoothing(
-            first, regression.End, Smooth(misses, period, hasTrend, weights), weights, weightsFitted);
+        return Weights<double>.From(best);
     }
 
     /// <summary>
-    /// -2 * the log likelihood of normal errors, apart from a constant, as a mean over the values. The determinant
-    /// allows for the start, which is not known but fitted. This is restricted maximum likelihood (REML).
+    /// -2 * the log likelihood of normal errors, apart from a constant, as a mean over the values. If it is restricted,
+    /// the determinant allows for the start, which is not known but fitted (REML).
     /// </summary>
-    private static double Cost(Smoothed s)
+    private static double Cost(Smoothed s, bool isRestricted)
     {
+        if (!isRestricted) return Math.Log(s.Misses.SquaredNorm);
+
         var free = s.Misses.Length - s.UnitEnds.Length;
 
         return (free * Math.Log(s.Misses.SquaredNorm) + s.Root.LogDeterminant) / s.Misses.Length;
@@ -247,14 +269,14 @@ public sealed class ExponentialSmoothing
 
     /// <summary>The cost and its exact derivative in each weight.</summary>
     internal static Evaluation<double> CostAndGradient(
-        Vector<double> values, int period, bool hasTrend, Vector<double> weights)
+        Vector<double> values, int period, bool hasTrend, Vector<double> weights, bool isRestricted)
     {
         // write ' for the derivative in one weight, m for the misses and A for U^T * U
         // log(m . m)' = 2 * m . m' / (m . m). The start x makes m . m least, so moving x a little changes nothing, and
         // m' may leave it where it is
         // log(det(A))' = trace(A^-1 * A') = 2 * trace(A^-1 * U^T * U'), as A' = U'^T * U + U^T * U'
         var s = Smooth(values, period, hasTrend, Weights<double>.From(weights));
-        var solved = s.Root.Solve(s.U.Transpose()); // A^-1 * U^T
+        var solved = isRestricted ? s.Root.Solve(s.U.Transpose()) : null; // A^-1 * U^T
         var (n, unknowns) = (values.Length, s.UnitEnds.Length);
 
         var gradient = Vector<double>.Create(3, i =>
@@ -268,13 +290,15 @@ public sealed class ExponentialSmoothing
                 Array.ConvertAll(State<Dual>.From(start, period).Follow(series, dual), miss => miss.Derivative);
 
             var ofMisses = TensorPrimitives.Dot(s.Misses.AsSpan(), Changes(values.AsSpan(), s.Start));
+            if (solved is null) return 2 * ofMisses / s.Misses.SquaredNorm;
+
             var trace = Enumerable.Range(0, unknowns).Sum(j =>
                 TensorPrimitives.Dot(solved.Row(j), Changes(new double[n], Unit(j, unknowns))));
 
             return 2 * ((n - unknowns) * ofMisses / s.Misses.SquaredNorm + trace) / n;
         });
 
-        return new Evaluation<double>(Cost(s), gradient);
+        return new Evaluation<double>(Cost(s, isRestricted), gradient);
     }
 
     /// <summary>Finds the start that suits the values best, and follows them from there.</summary>
