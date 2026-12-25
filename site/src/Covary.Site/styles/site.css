@@ -8,6 +8,7 @@
 @source "../**/*.razor";
 @source "../Shared/Code/CSharpColors.cs";
 @source "../Shared/Code/FSharpColors.cs";
+@source "../Shared/Prose/MarkdownFile.cs";
 
 /* ---- names. Nothing of Tailwind's own theme is left, so a colour that is not listed here does not exist ---- */
 
@@ -323,6 +324,9 @@ html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
             border-bottom: 1px solid var(--color-line);
             text-align: left;
             vertical-align: top;
+
+            /* a call breaks only at its spaces. If that is too wide for a phone, the table scrolls */
+            code { overflow-wrap: break-word; }
         }
 
         /* a proof, a note or an answer to open */

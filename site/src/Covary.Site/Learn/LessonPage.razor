@@ -1,5 +1,4 @@
 @* One lesson. A draft is not in the contents yet, so it has no subject and no neighbours. *@
-@using System.Text.RegularExpressions
 
 <PageFrame Address="@Lesson.Address" Title="@Lesson.Title" Description="@Entry?.Summary" Section="@Addresses.Learn"
            HasEquations="@(Lesson.Equations.Count > 0)">
@@ -17,7 +16,7 @@
             </p>
         }
         <div class="markdown" data-lesson="@Lesson.Name">
-            @((MarkupString)Text)
+            @((MarkupString)Lesson.ToHtml())
         </div>
         @if (Entry is not null)
         {
@@ -37,11 +36,4 @@
 
     private (string Name, string Address)[] Above =>
         Entry is null ? [Addresses.LearnStep] : [Addresses.LearnStep, (Entry.Subject.Name, Entry.Subject.Address)];
-
-    /// <summary>A wide table scrolls in a box of its own, so that the page does not.</summary>
-    private string Text => Regex.Replace(
-        Lesson.ToHtml(),
-        "<table.*?</table>",
-        """<div class="overflow-x-auto">$0</div>""",
-        RegexOptions.Singleline);
 }

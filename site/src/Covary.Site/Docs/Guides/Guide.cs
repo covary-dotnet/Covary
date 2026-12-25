@@ -10,7 +10,11 @@ public sealed record Guide(string Name, string Text)
     /// <summary>In the order of the menu.</summary>
     public static readonly IReadOnlyList<Guide> All =
     [
-        .. new[] { "SolveEquations", "FitData", "CompareGroups", "Probability", "Calculus", "DrawCharts", "UseFsharp" }
+        .. new[]
+            {
+                "SolveEquations", "FitData", "CompareGroups", "Probability", "Calculus", "DrawCharts", "UseFsharp",
+                "MoveFromMathNet",
+            }
             .Select(name => new Guide(
                 name, System.IO.File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "guide", $"{name}.md"))
                     .ReplaceLineEndings("\n"))), // git on Windows writes \r\n
