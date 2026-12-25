@@ -41,9 +41,9 @@ public static partial class DifferentialEquation
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The steps from the guess lead to no solution, the conditions do not decide $y$ or have no value for the guess,
-    /// slope has no value on the way, or 100,000 intervals are not enough for the tolerance. Or rounding moves $y$ by
-    /// over a hundredth of the tolerance, as with $10^{-15}$ for a $y$ near 1.
+    /// The steps from the guess lead to no solution, the conditions do not decide $y$ or have no value for the guess or
+    /// just beside it, slope has no value on the way, or 100,000 intervals are not enough for the tolerance. Or
+    /// rounding moves $y$ by over a hundredth of the tolerance, as with $10^{-15}$ for a $y$ near 1.
     /// </exception>
     public static Trajectory<Vector<double>> SolveBoundaryValues(
         Func<double, Vector<double>, Vector<double>> slope,
@@ -227,6 +227,9 @@ public static partial class DifferentialEquation
         var derivatives = Matrix<double>.Create(size, ends.Length, (_, _) => 0);
         var errors = Matrix<double>.Create(size, ends.Length, (_, _) => double.PositiveInfinity);
 
+        // p + 101325 - 101345 rounds by 1e-11, which the size of what is left does not show
+        var hiddenRounding = new double[size];
+
         // 1e-300 keeps the move above 0 for any tolerance
         var shortest = Vector<double>.Create(
             ends.Length, j => Math.Max(1e-8 * Math.Abs(ends[j]), Math.Max(1e-4 * tolerance, 1e-300)));
@@ -242,15 +245,20 @@ public static partial class DifferentialEquation
             try
             {
                 var lu = BandedLu<double>.Factorize(matrix);
-                if (DeterminantChange(lu) < 0.5) return lu;
+                if (DeterminantChange(lu) < 0.1) return lu;
             }
             catch (CalculationException error)
             {
                 singular = error;
             }
 
-            if (Enumerable.Range(0, ends.Length).All(j => moves[j] >= longest[j]))
-                throw NoSolution("The conditions do not decide y, as if one of them repeats another", singular);
+            if (!Enumerable.Range(0, ends.Length).All(j => moves[j] >= longest[j])) continue;
+
+            // a move that gives a condition no value leaves all of its errors infinite
+            if (Enumerable.Range(0, size).Any(i => double.IsPositiveInfinity(errors[i, 0])))
+                throw new CalculationException(
+                    $"conditions have no value if y moves a little from {y[0]} at the start and {y[^1]} at the end");
+            throw NoSolution("The conditions do not decide y, as if one of them repeats another", singular);
         }
 
         void ImproveDerivatives(Vector<double> moves)
@@ -263,18 +271,25 @@ public static partial class DifferentialEquation
                 var terms = Math.Abs(missed[i]) + Enumerable.Range(0, ends.Length)
                     .Sum(j => Math.Abs(changes[j][i] / moves[j] * ends[j]));
 
+                // a short move changes a condition along a straight line, and what differs from it is rounding, unless
+                // the change is far above that and the condition bends. One value of y can show little of the rounding
+                // by luck, so take the largest for all of them
+                bool IsFarAboveRounding(int j) => Math.Abs(changes[j][i]) > 1e-6 * terms;
+                if (hiddenRounding[i] == 0)
+                    hiddenRounding[i] = Enumerable.Range(0, ends.Length)
+                        .Max(j => IsFarAboveRounding(j) ? 0 : Math.Abs(changes[j][i] - further[j][i] / 10));
+
                 for (var j = 0; j < ends.Length; j++)
                 {
                     var derivative = changes[j][i] / moves[j];
                     var change = Math.Abs(changes[j][i]);
-                    var error = 1e-15 * (terms + change) / moves[j];
+                    var error = (1e-15 * (terms + change) + hiddenRounding[i]) / moves[j];
 
                     // a move 10 times as long gives another derivative if larger terms cancel and leave their rounding,
                     // or if the condition bends. y^2 - 4 bends at 0, where its derivative is 0, and still depends on y.
                     // So a bend is no error if the change is far above rounding, and does not go past the solution
-                    var onlyBends = change > 1e-6 * terms && change <= Math.Abs(missed[i]);
-                    var isKnown = errors[i, j] <= 1e-3 * Math.Abs(derivatives[i, j]);
-                    if (isKnown || !onlyBends) error += Math.Abs(derivative - further[j][i] / (10 * moves[j]));
+                    var onlyBends = IsFarAboveRounding(j) && change <= Math.Abs(missed[i]);
+                    if (!onlyBends) error += Math.Abs(derivative - further[j][i] / (10 * moves[j]));
 
                     // no change at all can come from rounding beside large terms that cancel, so any change beats it
                     var isFirstChange = derivatives[i, j] == 0 && change > 0;
@@ -288,13 +303,13 @@ public static partial class DifferentialEquation
             var moved = ends[..];
             moved[j] += move;
 
-            // y + move is rounded too, so scale the change to the move that was asked for
-            return move / (moved[j] - ends[j]) * (ConditionsAt(conditions, moved[..size], moved[size..]) - missed);
+            return ConditionsAt(conditions, moved[..size], moved[size..]) - missed;
         }
 
         // the largest share by which these errors can change the determinant of J. At 1 it could be 0, and then the
-        // conditions do not decide y. By Jacobi's formula, a change E of J changes it by the share trace(J^-1 * E),
-        // which stays the same if a condition is multiplied by a constant, or if y has other units
+        // conditions do not decide y. The errors are estimates, so the limit is a tenth. By Jacobi's formula, a change
+        // E of J changes it by the share trace(J^-1 * E), which stays the same if a condition is multiplied by a
+        // constant, or if y has other units
         double DeterminantChange(BandedLu<double> lu)
         {
             var sum = 0.0;
