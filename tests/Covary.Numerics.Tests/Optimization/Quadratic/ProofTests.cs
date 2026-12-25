@@ -183,6 +183,9 @@ public class ProofTests
         Assert.Null(FaultOf(flat, [5, -3], []));
         Assert.Equal("Input 0 is only rounding", FaultOf(flat, [(DoubleDouble)1e20 + 2, -1e20], []));
 
+        // 0.001 is less than the last digits of terms of 1e12, but costs of 2 have none as large
+        Assert.StartsWith("Input 0 has a slope of 0.001", FaultOf(flat, [(DoubleDouble)1e12 + 2.001, -1e12], []));
+
         static DoubleDouble[] With(double much) =>
             [(DoubleDouble)16 + 7 * much, (DoubleDouble)0.25 - 5 * much, -much, 0];
     }
@@ -197,6 +200,9 @@ public class ProofTests
         Assert.Null(FaultOf(program, [5, 4], [0]));
         Assert.StartsWith("Sum 0 breaks its limit by 1", FaultOf(program, [1e12, 1e12], [0]));
         Assert.StartsWith("Sum 0 breaks its limit", FaultOf(program, [1e12 + 1.01, 1e12], [0]));
+
+        // 0.0625 is less than the last digits of terms of 1e14, but not of a sum of 1
+        Assert.StartsWith("Sum 0 breaks its limit by 0.0625", FaultOf(program, [1e14, 1e14 - 1.0625], [0]));
 
         // in pairs 1e20 + 1 - 1e20 is 1. But as a double the first goes back without the 1
         Assert.StartsWith("Sum 0 breaks its limit by 1", FaultOf(program, [(DoubleDouble)1e20 + 1, 1e20], [0]));
@@ -222,8 +228,11 @@ public class ProofTests
         var program = Program with { Rows = [new Row([1, 1], 3, 3), new Row([2, 2], 6, 6)] };
 
         Assert.Null(FaultOf(program, [0.5, 2.5], [2e12 - 1, -1e12]));
-        Assert.Equal(
-            "Price 0 is only rounding", FaultOf(program, [0.5, 2.5], [(DoubleDouble)2e18 - 1, -1e18]));
+        foreach (var huge in new[] { 1e15, 1e18 })
+        {
+            DoubleDouble[] prices = [(DoubleDouble)2 * huge - 1, -huge];
+            Assert.Equal("Price 0 is only rounding", FaultOf(program, [0.5, 2.5], prices));
+        }
     }
 
     [Fact]

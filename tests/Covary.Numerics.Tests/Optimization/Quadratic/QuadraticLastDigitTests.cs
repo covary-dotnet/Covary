@@ -1,3 +1,4 @@
+using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
 using static Covary.Numerics.Optimization.LinearConstraint;
 
@@ -73,6 +74,19 @@ public class QuadraticLastDigitTests
     }
 
     [Fact]
+    public void Minimize_WhenOneEqualityIsGivenTwice_StillFallsAlongIt()
+    {
+        // 2x + 1.3y = 5.96, and the same in hundredths. In fractions the two cross at (4.03, -1.62), but only as 0.013
+        // is 0.013000000000000001. Along the line -0.1x - 0.9y falls without end
+        var program = Program(
+            [[0, 0], [0, 0]], [-0.1, -0.9],
+            [Exactly([0.02, 0.013000000000000001], 0.0596), Exactly([2, 1.3], 5.96)],
+            [-Infinity, -Infinity], [Infinity, Infinity]);
+
+        QuadraticAssert.IsEndless(program);
+    }
+
+    [Fact]
     public void Minimize_WhenNoInputFeelsAPriceButByItsLastDigit_LeavesItOut()
     {
         // the dual of a program with the value -0.298. The first two costs ask for prices of -0.2 and 3e-18, and an
@@ -141,6 +155,56 @@ public class QuadraticLastDigitTests
             [0, 0, 0], [Infinity, Infinity, Infinity]));
         Assert.Equal(11.82, near.Value, 1e-11);
     }
+
+    [Fact]
+    public void Minimize_WhenOnlyDifferencesOfInputsMatter_DoesNotSendAllOfThemFarAway()
+    {
+        // three stations in a grid, where the flows follow from the differences of the angles. Any amount can be added
+        // to all angles, and with 1e16 their differences would be lost
+        var program = Program(
+            Diagonal(180000000, 0.0006944444444444445, 0, 0, 0, 0), [5600000000, 6944.444444444444, 0, 0, 0, 0],
+            [
+                Exactly([0, 0, -22500, 22.5, 3.6, 0], 0),
+                Exactly([0, 0, 588.235294117647, -0.588235294117647, 0, 100], 0),
+                Exactly([100, 0, 0, 0, -0.001, 1], 60), Exactly([0, 1, 0, 0, 3.6, -3600], 255600),
+            ],
+            [0, 0, -Infinity, -Infinity, -Infinity, -Infinity],
+            [10, 3600000, Infinity, Infinity, Infinity, Infinity]);
+
+        var answer = QuadraticAssert.Solves(program);
+
+        Assert.Equal(3352224500, answer.Value, 1e-3);
+        Assert.InRange(answer.Position.ToArray().Max(Math.Abs), 0, 1e7);
+    }
+
+    [Fact]
+    public void Minimize_WhenManySlopesComeToZeroAtOnce_StillEndsOnAnAnswer()
+    {
+        // five squares of three ways, in mixed units, so that many positions are as low
+        var program = Program(
+            [
+                [127937028888.88889, 15352443466666.666, -4637494833333.333, -83665960000000, -5472369466.666667],
+                [15352443466666.666, 1842293216000000, -556499380000000, -10039915200000000, -656684336000],
+                [-4637494833333.333, -556499380000000, 747367020000000, -21450566600000000, -319186908000],
+                [-83665960000000, -10039915200000000, -21450566600000000, 6.66969102E+18, 54252378400000],
+                [-5472369466.666667, -656684336000, -319186908000, 54252378400000, 1077865112],
+            ],
+            [-2151497300000, -258179676000000, 330718824000000, -37538472400000000, -148645530000], [],
+            [0, 0, 0, 0, 0], [300, 5, 5, 0.05, 5000]);
+
+        Assert.Equal(-132735822643306.22, QuadraticAssert.Solves(program).Value, 1);
+    }
+
+    [Fact]
+    public void Position_WhenALimitIsMinusZero_IsZero()
+    {
+        var answer = QuadraticProgram.Minimize(Matrix<double>.From([[1]]), [1], [], [-0.0], [-0.0]);
+
+        Assert.False(double.IsNegative(answer.Position[0]));
+    }
+
+    private static double[][] Diagonal(params double[] bends) => [.. bends.Select((bend, i) =>
+        Enumerable.Range(0, bends.Length).Select(j => i == j ? bend : 0).ToArray())];
 
     private static QuadraticCase Program(
         double[][] hessian, double[] costs, LinearConstraint[] constraints, double[] lower, double[] upper) => new(
