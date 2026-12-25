@@ -62,7 +62,7 @@ See [how accurate the answers are](https://covary.org/library/accuracy/), measur
 </tr>
 <tr>
 <td width="300"><img src="examples/Co2/co2.svg" width="280" alt="Carbon dioxide by year, and its rise"></td>
-<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from NOAA, and checks whether a straight line is good enough.</td>
+<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from <a href="examples/Co2/co2.txt">NOAA and Scripps</a>, and checks whether a straight line is good enough.</td>
 </tr>
 <tr>
 <td width="300"><img src="examples/Houses/houses.svg" width="280" alt="House prices against area for three districts"></td>
