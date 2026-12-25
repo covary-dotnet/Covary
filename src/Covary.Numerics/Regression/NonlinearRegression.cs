@@ -100,7 +100,8 @@ public sealed class NonlinearRegression
     /// Measure $x$ from near the points, such as seconds since the first. If it is $k$ times its range away from 0, the
     /// terms cancel: the rounding left is about $10^{-15} k$ of the height for a line, and $10^{-14} k^2$ for a
     /// parabola. From $k = 5 \times 10^{13}$ and $2 \times 10^6$ they can be refused, as their parameters do the same.
-    /// A wave can be refused from $k = 10^3$, even from a good guess.
+    /// A curve with $bx$ inside, such as $\sin(bx + c)$ or $e^{a - bx}$, can be refused from $k = 10^3$, even from a
+    /// good guess.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

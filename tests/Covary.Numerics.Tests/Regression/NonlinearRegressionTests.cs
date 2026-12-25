@@ -831,6 +831,7 @@ public class NonlinearRegressionTests
     [InlineData(1e-5, 0.02, false)] // |r| rises by 2e-4 of itself, where 1e-4 is allowed
     [InlineData(1e-4, 0.004, true)]
     [InlineData(1e-4, 0.006, false)] // the curve moves by 6e-7, where root(1000 * 2.2e-16) = 4.7e-7 is allowed
+    [InlineData(1e-2, 1e-4, false)] // by 1e-6, and the whole step goes further from the points
     public void Fit_WhenTheLastStepIsTooLong_KeepsTheAnswerIfThatIsLittle(double slope, double step, bool isLittle)
     {
         // the curve gives slope * p and p^2 / 2 for the y 0 and -1, so p = 0 is closest. Next to that, the Gauss-Newton
