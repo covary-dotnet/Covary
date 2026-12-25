@@ -155,22 +155,24 @@ public class ExponentialSmoothingTests
     {
         // the squares add up to 6, and k = 3 numbers were fitted: the level, its weight and the size of the errors
         // so 6 * log(6 / 6) + 2 * 3 + 2 * 3 * 4 / (6 - 3 - 1) = 0 + 6 + 12
-        // the best weight is 0, but the search stops at about 1e-4, which makes the squares 0.0005 larger
+        // the best weight is 0, and the search may stop a little above it
         Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 0.001);
     }
 
     [Theory]
-    [InlineData(2, 7)]
-    [InlineData(3, 8)]
-    [InlineData(4, 9)]
-    public void Aicc_WhenThereAreTooFewValues_SaysHowManyItNeeds(int period, int fewest)
+    [InlineData(2, false, 7)]
+    [InlineData(3, false, 8)]
+    [InlineData(4, false, 9)]
+    [InlineData(2, true, 9)]
+    [InlineData(4, true, 11)]
+    public void Aicc_WhenThereAreTooFewValues_SaysHowManyItNeeds(int period, bool hasTrend, int fewest)
     {
-        // k is the period + 3, for a level and each other month, two weights and the size of the errors, and n - k - 1
-        // has to be above 0
-        double[] values = [3, 5, 4, 8, 2, 6, 5, 9, 4];
+        // k is the period + 3, for a level and each other month, two weights and the size of the errors. A trend has a
+        // start and a weight more. And n - k - 1 has to be above 0
+        double[] values = [3, 5, 4, 8, 2, 6, 5, 9, 4, 7, 5];
 
-        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period).Aicc));
-        var fit = ExponentialSmoothing.Fit(values[..(fewest - 1)], period);
+        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period, hasTrend).Aicc));
+        var fit = ExponentialSmoothing.Fit(values[..(fewest - 1)], period, hasTrend);
         var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc);
         Assert.Equal($"Aicc needs at least {fewest} values for this fit, but there are {fewest - 1}", error.Message);
     }
@@ -178,12 +180,12 @@ public class ExponentialSmoothingTests
     [Fact]
     public void Aicc_WhenAShortSeriesRisesUnevenly_CountsWhatATrendCosts()
     {
-        // from a separate program with dense matrices. A trend fits these closer, and wins if the price leaves out the
-        // unknown start
+        // from a search over every weight, in SmoothingModel. A trend fits these closer, and wins if the price leaves
+        // out the unknown start
         double[] values = [11, 11, 15, 18, 18, 18, 18, 23, 18, 23, 20, 22];
 
-        Assert.Equal(33.63, ExponentialSmoothing.Fit(values).Aicc, 0.01);
-        Assert.Equal(39.34, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.01);
+        Assert.Equal(33.624, ExponentialSmoothing.Fit(values).Aicc, 0.001);
+        Assert.Equal(36.286, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
     }
 
     [Fact]
@@ -194,6 +196,108 @@ public class ExponentialSmoothingTests
         Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc < ExponentialSmoothing.Fit(years).Aicc);
         var six = ExponentialSmoothing.Fit(years[..6], trend: true);
         Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc).Message);
+    }
+
+    [Fact]
+    public void Aicc_WhenQuartersRiseUnevenly_FindsTheTrend()
+    {
+        // both are from SmoothingModel. At the weights of the forecasts they are 52.38 and 56.47, the other way round
+        double[] quarters = [12, 15, 21, 18, 18, 21, 26, 20, 19, 28, 32, 25, 22, 32, 34, 30, 28, 34, 38];
+
+        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc, 0.001);
+        Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc, 0.001);
+    }
+
+    [Fact]
+    public void Aicc_WhenTheTrendStaysTheSame_IsAsByHand()
+    {
+        // with a level weight of 1 and a trend weight of 0, each forecast is the last value and the average step, 1.9.
+        // The 20 steps miss that by squares that add up to 164 - 20 * 1.9^2 = 91.8, and k = 5 numbers were fitted
+        double[] values = [1, 1, 4, 8, 13, 18, 22, 23, 25, 30, 31, 31, 30, 30, 32, 33, 33, 38, 37, 40, 39];
+
+        var expected = 21 * Math.Log(91.8 / 21) + 2 * 5 + 2 * 5 * 6 / 15.0;
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+    }
+
+    [Fact]
+    public void Aicc_WhenTheLowestGridPointLeadsToAnotherValley_IsAsByHand()
+    {
+        // the same weights are best here. The steps add up to 16 and their squares to 40, so the 18 steps miss their
+        // average by squares that add up to 40 - 16^2 / 18. A search from the lowest grid point alone ends 0.8 higher
+        double[] values = [2, 4, 6, 5, 4, 6, 7, 9, 10, 10, 9, 8, 8, 9, 11, 13, 15, 17, 18];
+
+        var expected = 19 * Math.Log((40 - 256 / 18.0) / 19) + 2 * 5 + 2 * 5 * 6 / 13.0;
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+    }
+
+    [Fact]
+    public void Aicc_WhenAWeightOfZeroIsBest_IsAsByHand()
+    {
+        // 30 of the 48 values are 1, so they miss their mean by squares that add up to 30 - 30^2 / 48
+        double[] values =
+        [
+            1, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1,
+            1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1
+        ];
+
+        var expected = 48 * Math.Log((30 - 30 * 30 / 48.0) / 48) + 2 * 3 + 2 * 3 * 4 / 44.0;
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc, 0.001);
+    }
+
+    [Theory]
+    [InlineData(1, 0)]
+    [InlineData(2, 0)]
+    [InlineData(10, 0)]
+    [InlineData(1e-6, 0)]
+    [InlineData(1e6, 0)]
+    [InlineData(1, 1e10)]
+    public void Aicc_WhenTwoSetsOfWeightsFitAboutAsWell_IsTheSameInEveryUnit(double unit, double constant)
+    {
+        // two years of months. Rounding decides which weights the forecasts get, and Aicc may not depend on that
+        // in another unit each log(sum / n) is 2 * log(unit) higher. The number is from SmoothingModel
+        double[] months = [-1, -1, 0, 0, 3, 2, 0, 0, 1, 0, -2, -1, 0, -1, 0, 0, -1, 0, 1, 1, 3, 1, 1, 3];
+        double[] values = [.. months.Select(value => constant + unit * value)];
+
+        var aicc = ExponentialSmoothing.Fit(values, period: 12, trend: true).Aicc;
+
+        Assert.Equal(129.445, aicc - 2 * 24 * Math.Log(unit), 0.001);
+    }
+
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(1, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public void Aicc_WhenComparedWithEveryWeightOnAGrid_IsTheLowest(int period, bool hasTrend)
+    {
+        var random = new Random(5);
+        var steps = period > 1 && hasTrend ? 10 : 20; // three weights need a coarser grid, or it takes seconds
+        double[] shares = [.. Enumerable.Range(0, steps + 1).Select(i => (double)i / steps)];
+        for (var trial = 0; trial < 10; trial++)
+        {
+            var (n, height, drift) = (random.Next(12, 24), 0.0, random.Next(4));
+            double[] values = [.. Enumerable.Range(0, n).Select(i =>
+            {
+                height += 1 + drift * (random.NextDouble() - 0.5);
+                return Math.Round(height + 5 * (i % period) + 4 * random.NextDouble());
+            })];
+            var k = hasTrend ? period + 4 : period + 2; // the start, the weights and the size of the errors
+            if (period > 1) k++;
+
+            var lowest = (
+                from level in shares
+                from trend in hasTrend ? shares : [0]
+                from season in period == 1 ? [0] : shares
+                select CostAndForecast(values, period, hasTrend, [level, trend, season], isRestricted: false).Cost)
+                .Min();
+            var onGrid = lowest - n * Math.Log(n) + 2.0 * k * n / (n - k - 1);
+
+            // the best weights lie between those of the grid, so it can only be a little lower
+            var aicc = (period == 1
+                ? ExponentialSmoothing.Fit(values, hasTrend)
+                : ExponentialSmoothing.Fit(values, period, hasTrend)).Aicc;
+            Assert.InRange(aicc, onGrid - 0.2, onGrid + 1e-4);
+        }
     }
 
     [Fact]
@@ -335,11 +439,13 @@ public class ExponentialSmoothingTests
     }
 
     [Theory]
-    [InlineData(1, false)]
-    [InlineData(1, true)]
-    [InlineData(4, false)]
-    [InlineData(4, true)]
-    public void CostAndGradient_WhenTheWeightsVary_AgreesWithDifferences(int period, bool hasTrend)
+    [InlineData(1, false, true)]
+    [InlineData(1, true, true)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, true)]
+    [InlineData(1, true, false)]
+    [InlineData(4, true, false)]
+    public void CostAndGradient_WhenTheWeightsVary_AgreesWithDifferences(int period, bool hasTrend, bool isRestricted)
     {
         var random = new Random(2);
         double[] values =
@@ -352,7 +458,7 @@ public class ExponentialSmoothingTests
             double[] weights = [Weight(), hasTrend ? Weight() : 0, period > 1 ? Weight() : 0];
 
             var (cost, gradient) = ExponentialSmoothing.CostAndGradient(
-                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights));
+                Vector<double>.From(values), period, hasTrend, Vector<double>.From(weights), isRestricted);
 
             Assert.Equal(CostAt(0, 0), cost, 1e-10);
             Assert.All(gradient.ToArray(), (slope, i) =>
@@ -368,16 +474,17 @@ public class ExponentialSmoothingTests
             {
                 double[] moved = [.. weights];
                 moved[i] += step;
-                return CostAndForecast(values, period, hasTrend, moved).Cost / values.Length;
+                return CostAndForecast(values, period, hasTrend, moved, isRestricted).Cost / values.Length;
             }
         }
     }
 
     /// <summary>
-    /// -2 * the log likelihood of these weights, apart from a constant, and the forecast of the next value.
+    /// -2 * the log likelihood of these weights, apart from a constant, and the forecast of the next value. The
+    /// restricted likelihood is the one that the forecasts are chosen by, and the plain one belongs to Aicc.
     /// </summary>
     private static (double Cost, double Forecast) CostAndForecast(
-        double[] values, int period, bool hasTrend, double[] weights)
+        double[] values, int period, bool hasTrend, double[] weights, bool isRestricted = true)
     {
         // the misses are linear in the start. Take each column of U, the misses from a start of 1 in one unknown, out
         // of the later columns and of the misses (Gram-Schmidt). The squares left multiply to det(U^T * U)
@@ -400,7 +507,9 @@ public class ExponentialSmoothingTests
             }
         }
 
-        return ((n - unknowns) * Math.Log(Dot(columns[^1], columns[^1])) + logDeterminant, -columns[^1][n]);
+        var logSquares = Math.Log(Dot(columns[^1], columns[^1]));
+
+        return (isRestricted ? (n - unknowns) * logSquares + logDeterminant : n * logSquares, -columns[^1][n]);
 
         double Dot(double[] a, double[] b) => TensorPrimitives.Dot<double>(a.AsSpan(0, n), b.AsSpan(0, n));
 

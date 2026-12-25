@@ -16,7 +16,7 @@ internal sealed class MaximumLikelihoodLine
     private readonly Vector<double> _meanX;
     private readonly Vector<double> _coefficients;
 
-    // the inputs, with each point multiplied by the root of its weight
+    // the inputs, with each point multiplied by the root of its weight at this line
     private readonly Qr<double> _weighted;
 
     private MaximumLikelihoodLine(Vector<double> meanX, Vector<double> coefficients, Qr<double> weighted)
@@ -70,11 +70,8 @@ internal sealed class MaximumLikelihoodLine
             // multiply each row by root(weight), and it is a plain one
             // for a count of 6 where the mean is 4, residual = 2 and weight = 4, so m = 0.5 and the mean becomes 6.6
             var line = design * coefficients;
-            var points = y.Select((value, i) => derivatives(line[i], value)).ToArray();
-
-            // where the curve is sure, residual and weight both round to 0. The floor avoids 0 / 0, and the point has
-            // no say
-            var roots = Vector<double>.Create(y.Length, i => Math.Sqrt(Math.Max(points[i].Weight, 1e-300)));
+            var points = DerivativesAt(line);
+            var roots = RootsOfWeights(points);
             if (Qr<double>.TryFactorize(design.ScaleRows(roots), out _) is not { } qr) break;
 
             var move = qr.SolveOnce(Vector<double>.Create(y.Length, i => points[i].Residual / roots[i]));
@@ -82,11 +79,15 @@ internal sealed class MaximumLikelihoodLine
             var change = moves.AsSpan().ToArray().Max(Math.Abs);
 
             // each step about squares the error, so after this one it is far below 1e-5
-            // qr belongs to the line before it, which gives the standard errors about 5 digits
             if (change < 1e-5)
             {
+                // the standard errors need the weights at the answer, and not those of one step before it
+                var answer = coefficients + move;
+                var weighted = design.ScaleRows(RootsOfWeights(DerivativesAt(design * answer)));
+                if (Qr<double>.TryFactorize(weighted, out _) is not { } atAnswer) break;
+
                 separating = -1;
-                return new MaximumLikelihoodLine(meanX, coefficients + move, qr);
+                return new MaximumLikelihoodLine(meanX, answer, atAnswer);
             }
 
             if (CanRepeatForEver(moves, change))
@@ -107,6 +108,14 @@ internal sealed class MaximumLikelihoodLine
 
         throw new CalculationException(
             "No answer was found. Two inputs may be almost equal, or one value very far from the others");
+
+        (double Residual, double Weight)[] DerivativesAt(Vector<double> line) =>
+            [.. y.Select((value, i) => derivatives(line[i], value))];
+
+        // where the curve is sure, residual and weight both round to 0. The floor avoids 0 / 0, and the point has no
+        // say
+        static Vector<double> RootsOfWeights((double Residual, double Weight)[] points) =>
+            Vector<double>.Create(points.Length, i => Math.Sqrt(Math.Max(points[i].Weight, 1e-300)));
 
         bool CanRepeatForEver(Vector<double> moves, double change)
         {
