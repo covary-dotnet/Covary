@@ -236,27 +236,75 @@ public sealed class ExponentialSmoothing
         // each weight is measured in units of its start, because a change of 0.001 is small for 0.5 and huge for 1 / n
         // one that is not needed starts at 0, and 0 times any number of units is still 0
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 1000);
-        var (found, best) = starts.Select(p =>
+        var (found, unit) = starts.Select(p =>
         {
             var result = search.Minimize(
-                units =>
-                {
-                    var (cost, gradient) =
-                        CostAndGradient(misses, period, hasTrend, units.PointwiseMultiply(p.start), isRestricted);
-                    return new Evaluation<double>(cost, gradient.PointwiseMultiply(p.start));
-                },
+                units => CostIn(p.start, units),
                 initial: [1, 1, 1],
                 lower: [0, 0, 0],
-                upper: Vector<double>.Create(3, i => 1 / p.start[i]));
+                upper: Highest(p.start));
 
-            return (result, result.Position.PointwiseMultiply(p.start));
+            return (result, p.start);
         }).MinBy(end => end.result.Value);
         if (found.Reason != TerminationReason.Converged)
             throw new CalculationException(
                 "The search for the weights did not converge, so there is no result to rely on. Values above 1e150 " +
                 "or below 1e-150 can cause this: use other units");
 
-        return Weights<double>.From(best);
+        // that tells the valleys apart, but leaves a forecast with about 7 digits, and one more step nearly doubles
+        // them. Where the valley is no parabola it can go too far, so take it only if the cost is no higher. 1e-13
+        // allows for the rounding of the cost
+        var next = NewtonStep(units => CostIn(unit, units).Gradient, found.Position, found.Gradient!, Highest(unit));
+        var exact = Weights<double>.From(next.PointwiseMultiply(unit));
+        var isNoHigher = Cost(Smooth(misses, period, hasTrend, exact), isRestricted) <= found.Value + 1e-13;
+
+        return isNoHigher ? exact : Weights<double>.From(found.Position.PointwiseMultiply(unit));
+
+        static Vector<double> Highest(Vector<double> unit) => Vector<double>.Create(3, i => 1 / unit[i]);
+
+        Evaluation<double> CostIn(Vector<double> unit, Vector<double> units)
+        {
+            var (value, gradient) =
+                CostAndGradient(misses, period, hasTrend, units.PointwiseMultiply(unit), isRestricted);
+            return new Evaluation<double>(value, gradient.PointwiseMultiply(unit));
+        }
+    }
+
+    /// <summary>
+    /// One step of Newton's method for a minimum from 0 to highest: to where the gradient is 0, if it changes evenly.
+    /// </summary>
+    private static Vector<double> NewtonStep(
+        Func<Vector<double>, Vector<double>> gradientAt, Vector<double> x, Vector<double> gradient,
+        Vector<double> highest)
+    {
+        // so close to the minimum, costs differ by less than their rounding, but the gradient still has its digits
+        // a step s changes it by H * s, with the matrix H of second derivatives, so solve H * s = -gradient
+        // leave out what is held by a limit, and what has a gradient of 0 apart from rounding: a season weight does
+        // nothing beside a level weight of 1, and would make H singular
+        int[] free =
+        [
+            .. Enumerable.Range(0, x.Length)
+                .Where(i => Math.Abs(gradient[i]) > 1e-14 && x[i] > 0 && x[i] < highest[i])
+        ];
+
+        // a column of H is how fast the gradient changes with one input. A change of 1e-5 of that is small enough for
+        // a straight line, and large beside rounding. Downwards it stays within the limits
+        var columns = Array.ConvertAll(free, j =>
+        {
+            var change = 1e-5 * x[j];
+            var below = gradientAt(Vector<double>.Create(x.Length, i => i == j ? x[i] - change : x[i]));
+            return (gradient - below) / change;
+        });
+
+        // around a minimum H is positive definite. If it is not, this is a saddle or a flat place, and x stays
+        var h = Matrix<double>.CreateSymmetric(free.Length, (i, j) => columns[j][free[i]]);
+        if (!Cholesky<double>.TryFactorize(h, out var root)) return x;
+
+        var step = root.Solve(Vector<double>.Create(free.Length, i => -gradient[free[i]]));
+        var end = x.ToArray();
+        for (var i = 0; i < free.Length; i++) end[free[i]] = Math.Clamp(x[free[i]] + step[i], 0, highest[free[i]]);
+
+        return Vector<double>.From(end);
     }
 
     /// <summary>
