@@ -66,8 +66,8 @@ public class PlotRules
             {
                 var (text, axes, limits) = settings;
 
-                // without axes, x and y share one scale. Units of 1e-270 and 1e270 are too far apart for that, and
-                // ToSvg then writes NaN, so there they have the same unit
+                // without axes, x and y share one scale, so with units of 1e-270 and 1e270 nothing could be seen. There
+                // they have the same unit
                 var points = axes ? drawn : drawn with { AxisY = drawn.AxisY with { Unit = drawn.AxisX.Unit } };
                 CoverHardAxes(points);
                 Property.Cover(axes && limits && points.Steps.Length > 2, 10, "limits that cut off some points");
@@ -76,7 +76,20 @@ public class PlotRules
                 foreach (var mark in marks) Add(plot, mark, points.X, points.Y, text);
                 if (limits && points.Steps.Length > 2) plot.XLimits = (points.X[0], points.X[1]);
 
-                var root = XElement.Parse(plot.ToSvg(), LoadOptions.PreserveWhitespace);
+                string svg;
+                try
+                {
+                    svg = plot.ToSvg();
+                }
+                catch (InvalidOperationException error) when (!axes)
+                {
+                    AssertTooThin(error.Message);
+                    Property.Cover(false, 20, "drawn without axes");
+                    return;
+                }
+
+                Property.Cover(!axes, 20, "drawn without axes");
+                var root = XElement.Parse(svg, LoadOptions.PreserveWhitespace);
 
                 var elements = root.DescendantsAndSelf().ToArray();
                 foreach (var attribute in elements.Attributes())
@@ -126,6 +139,16 @@ public class PlotRules
                 Assert.Matches($@"^\w+(\[0\])?\[{place}\] is ", error.Message);
                 Assert.Equal(before, plot.ToSvg());
             }).CheckOn(300);
+
+    /// <summary>Checks that the sizes in the message leave under 2 of the 800 by 450 pixels one way.</summary>
+    private static void AssertTooThin(string message)
+    {
+        var sizes = Regex.Match(message, "scales, and (.+) across and (.+) up leave under 2 pixels one way");
+        Assert.True(sizes.Success, message);
+
+        var ratio = double.Parse(sizes.Groups[1].Value) / double.Parse(sizes.Groups[2].Value);
+        Assert.True(450 * ratio < 2 || 800 / ratio < 2, message);
+    }
 
     private static void CoverHardAxes(HardPoints points)
     {
