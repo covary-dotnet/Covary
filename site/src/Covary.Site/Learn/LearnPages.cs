@@ -25,12 +25,14 @@ internal static class LearnPages
 
         foreach (var subject in contents.Subjects)
         {
-            pages[subject.Address] = writer.Write<SubjectPage>((nameof(SubjectPage.Subject), subject), withContents);
+            pages.Add(
+                subject.Address,
+                writer.Write<SubjectPage>((nameof(SubjectPage.Subject), subject), withContents));
         }
 
         foreach (var lesson in lessons)
         {
-            pages[lesson.Address] = writer.Write<LessonPage>((nameof(LessonPage.Lesson), lesson), withContents);
+            pages.Add(lesson.Address, writer.Write<LessonPage>((nameof(LessonPage.Lesson), lesson), withContents));
         }
     }
 }
