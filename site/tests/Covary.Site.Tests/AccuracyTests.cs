@@ -178,7 +178,7 @@ public class AccuracyTests
                 Assert.NotEmpty(library.Calls);
 
                 // a number that speaks badly of somebody else needs a reason
-                if (library.Worst < 2) Assert.NotNull(library.Note);
+                if (library.Worst < 5) Assert.NotNull(library.Note ?? check.PythonNote);
             });
         });
     }
@@ -463,6 +463,7 @@ public class AccuracyTests
         Assert.All(
             Checks.SelectMany(check => check.Python),
             library => Assert.Contains(library.Note ?? "", text));
+        Assert.All(Checks, check => Assert.Contains(check.PythonNote ?? "", text));
     }
 
     [Fact]
