@@ -70,7 +70,7 @@ public sealed class BayesianLinearRegression
         _squaredRest = rest.SquaredNorm;
 
         // before the points, every log(noise) is equally likely. After them, each is as likely as it makes the points
-        // the evidence is the integral of that over log(noise)
+        // the marginal likelihood is the integral of that over log(noise)
         var noises = Noises(rest.Length, _squaredRest, HighestNoise());
         var likeliest = noises.Max(LogDensityOfPoints);
         var widest = noises.Max(LogShareOfVariance);
@@ -80,7 +80,7 @@ public sealed class BayesianLinearRegression
         var logs = _noises.Select(LogDensityOfPoints).ToArray();
         var logTotal = logs.Aggregate(LogOfSum);
         _probabilities = [.. logs.Select(log => Math.Exp(log - logTotal))];
-        LogEvidence = logTotal + Math.Log(StepOfLogNoise);
+        LogMarginalLikelihood = logTotal + Math.Log(StepOfLogNoise);
 
         NoiseStandardDeviation = Average(noise => noise);
         Residuals = rest + _u * Vector<double>.Create(along.Length, k => along[k] * Average(noise => Doubt(k, noise)));
@@ -93,14 +93,14 @@ public sealed class BayesianLinearRegression
     public double NoiseStandardDeviation { get; }
 
     /// <summary>
-    /// The log of the evidence, or marginal likelihood: how well the inputs and their priors predicted $y$. For two
-    /// choices with the same $y$, <c>Math.Exp</c> of the difference is the Bayes factor.
+    /// The log of the marginal likelihood, also called the evidence: how well the inputs and their priors predicted
+    /// $y$. For two choices with the same $y$, <c>Math.Exp</c> of the difference is the Bayes factor.
     /// </summary>
     /// <remarks>
-    /// Compare only priors that you mean: one that is ten times as wide can make the evidence ten times smaller, where
-    /// the line hardly moves. <see cref="LeaveOneOut"/> depends much less on them.
+    /// Compare only priors that you mean: one that is ten times as wide can make the marginal likelihood ten times
+    /// smaller, where the line hardly moves. <see cref="LeaveOneOutLogDensities"/> depends much less on them.
     /// </remarks>
-    public double LogEvidence { get; }
+    public double LogMarginalLikelihood { get; }
 
     // as a function of log(noise), the density of n points is a bell with a deviation of about 1 / root(2 * n)
     // in steps of half of that, the sum of a smooth bell is its integral, to within rounding
@@ -247,7 +247,7 @@ public sealed class BayesianLinearRegression
     /// Without one of the points, the others lie on a line. Or one prior is so wide that rounding hides the other
     /// inputs there.
     /// </exception>
-    public Vector<double> LeaveOneOut()
+    public Vector<double> LeaveOneOutLogDensities()
     {
         // for one size of the noise, the line without point i misses y_i by residual_i / free_i, with a variance of
         // noise^2 / free_i, where 1 - free_i is the leverage: how far the point pulls the line towards itself
@@ -304,7 +304,7 @@ public sealed class BayesianLinearRegression
             }
         }
 
-        foreach (var i in quick) logDensities[i] = LogEvidence - logOthers[i] - Math.Log(StepOfLogNoise);
+        foreach (var i in quick) logDensities[i] = LogMarginalLikelihood - logOthers[i] - Math.Log(StepOfLogNoise);
 
         return logDensities;
     }
@@ -405,7 +405,7 @@ public sealed class BayesianLinearRegression
         // because it falls more slowly at first
         var all = Math.Sqrt(Math.Max(_s[0] * _s[0], _squaredRest + _along.SquaredNorm));
 
-        // LeaveOneOut can come down to three points, where the variance is infinite, and only the density counts
+        // leaving one out can come down to three points, where the variance is infinite, and only the density counts
         return all * Math.Exp(1 + Negligible / Math.Max(_rest.Length - 3, 1));
     }
 

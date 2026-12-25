@@ -1,0 +1,36 @@
+@* The end of every page: the name, and links to what a reader may want next. *@
+<footer class="navy @Sides flex flex-wrap justify-between gap-x-gutter gap-y-8 py-10 print:hidden">
+    <div class="space-y-3">
+        <a class="block font-word text-word leading-none text-ink no-underline" href="/"><img class="mr-2 inline size-[1em] align-[calc((1cap-1em)/2)]" src="/logo.svg" alt="">Covary</a>
+        <p class="text-small text-quiet">Maths for .NET, free to use under the <a href="https://github.com/covary-dotnet/Covary/blob/main/LICENSE">MIT licence</a>.</p>
+    </div>
+    <nav class="flex flex-wrap gap-x-16 gap-y-6 text-small" aria-label="Footer">
+        @foreach (var (title, links) in Lists)
+        {
+            <div>
+                <p class="mb-1 font-semibold">@title</p>
+                <ul>
+                    @foreach (var (name, address) in links)
+                    {
+                        <li><a class="block py-1 text-quiet no-underline hover:text-ink hover:underline" href="@address">@name</a></li>
+                    }
+                </ul>
+            </div>
+        }
+    </nav>
+</footer>
+
+@code {
+    private const string Repository = "https://github.com/covary-dotnet/Covary";
+
+    private static readonly (string Title, (string Name, string Address)[] Links)[] Lists =
+    [
+        ("Learn to use it", [("Getting started", GettingStartedPage.Address), ("Guide", GuidesPage.Address)]),
+        ("Library", [("Packages", LibraryPage.Address), ("Accuracy", AccuracyPage.Address)]),
+        ("Project", [("GitHub", Repository), ("Report a problem", $"{Repository}/issues"), ("Privacy", PrivacyPage.Address)]),
+    ];
+
+    /// <summary>The space at the left and right of the page, which the top bar has too.</summary>
+    [Parameter, EditorRequired]
+    public required string Sides { get; set; }
+}
