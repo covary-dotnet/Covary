@@ -29,7 +29,7 @@ internal sealed class Bias
     public static Generator<long> Seed { get; } = Generate.Between(0L, 999_999).Array(3, 3)
         .Select(parts => (parts[0] * 1_000_000 + parts[1]) * 1_000_000 + parts[2]);
 
-    private readonly SortedDictionary<string, (double Error, double Variance)> _parts = [];
+    private readonly SortedDictionary<string, (double Error, double Variance, int Count)> _parts = [];
 
     /// <summary>Compares independent draws with their distribution, here and in the sum for this part.</summary>
     public void Add(
@@ -50,21 +50,33 @@ internal sealed class Bias
         }
     }
 
-    /// <summary>To call once, after the last problem.</summary>
-    public void AssertNone() => Assert.All(_parts, part =>
-    {
-        var (error, variance) = part.Value;
-        var standardErrors = error / Math.Sqrt(variance);
-        TestContext.Current.TestOutputHelper?.WriteLine($"{part.Key}: {standardErrors:F1} standard errors");
+    /// <summary>
+    /// Adds an average over draws that depend on each other, less its expected value. Nobody knows its variance, but
+    /// each problem has a seed of its own, so error^2 is an estimate that is right on average.
+    /// </summary>
+    public void Add(string part, double error) => Add(part, error, error * error);
 
+    /// <summary>To call once, after the last problem.</summary>
+    /// <param name="mostLeft">
+    /// How far each error of a part may be off on average, for draws that are only nearly right. Without it, 0.
+    /// </param>
+    public void AssertNone(Func<string, double>? mostLeft = null) => Assert.All(_parts, part =>
+    {
+        var (error, variance, count) = part.Value;
+        var standardError = Math.Sqrt(variance);
+        TestContext.Current.TestOutputHelper?.WriteLine(
+            $"{part.Key}: {error / standardError:F1} standard errors, {error / count:G2} on average");
+
+        var left = mostLeft?.Invoke(part.Key) ?? 0;
         Assert.False(
-            Math.Abs(standardErrors) > StandardErrors,
-            $"{part.Key}: over all problems together, the draws are {standardErrors:F1} standard errors off");
+            Math.Abs(error) > StandardErrors * standardError + left * count,
+            $"{part.Key}: over all problems together, the draws are {error / standardError:F1} standard errors off");
     });
 
-    private void Add(string part, double error, double variance)
+    /// <summary>Adds what came out less its expected value, and the variance of that.</summary>
+    public void Add(string part, double error, double variance)
     {
-        var (errors, variances) = _parts.GetValueOrDefault(part);
-        _parts[part] = (errors + error, variances + variance);
+        var (errors, variances, count) = _parts.GetValueOrDefault(part);
+        _parts[part] = (errors + error, variances + variance, count + 1);
     }
 }
