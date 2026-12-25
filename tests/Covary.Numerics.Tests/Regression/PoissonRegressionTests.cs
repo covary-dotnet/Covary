@@ -10,7 +10,6 @@ namespace Covary.Numerics.Tests.Regression;
 public class PoissonRegressionTests
 {
     // the last step moves the line by less than 1e-5, and leaves about the square of that
-    // the standard errors belong to the line before that step, so they have about 5 digits
     private const double Tolerance = 1e-8;
     private const int Samples = 1_000;
 
@@ -36,8 +35,8 @@ public class PoissonRegressionTests
 
         // the log of a ratio of two Poisson totals, 8 and 32, has variance 1/8 + 1/32
         var quasi = fit.AsQuasiPoisson();
-        Assert.Equal(Math.Sqrt(1.0 / 8 + 1.0 / 32), fit.StandardErrorOfSlope(0), 1e-5);
-        Assert.Equal(Math.Sqrt(2 * (1.0 / 8 + 1.0 / 32)), quasi.StandardErrorOfSlope(0), 1e-5);
+        Assert.Equal(Math.Sqrt(1.0 / 8 + 1.0 / 32), fit.StandardErrorOfSlope(0), Tolerance);
+        Assert.Equal(Math.Sqrt(2 * (1.0 / 8 + 1.0 / 32)), quasi.StandardErrorOfSlope(0), Tolerance);
 
         // the fit itself does not change, and the curve is the same
         Assert.False(fit.IsQuasiPoisson);
@@ -59,16 +58,16 @@ public class PoissonRegressionTests
         Assert.Equal(23.772464660563, fit.Predict(9), 1e-6);
 
         // as a Poisson, with a normal distribution
-        Assert.Equal(0.06969639139851, fit.StandardErrorOfSlope(0), 1e-6);
-        AssertInterval(0.2023820499991, 0.4755868839861, fit.ConfidenceIntervalForSlope(0, 0.95), 1e-5);
-        AssertInterval(14.75059114036, 38.31236800345, fit.ConfidenceIntervalAt(9, 0.95), 1e-3);
+        Assert.Equal(0.06969639139851, fit.StandardErrorOfSlope(0), Tolerance);
+        AssertInterval(0.2023820499991, 0.4755868839861, fit.ConfidenceIntervalForSlope(0, 0.95), Tolerance);
+        AssertInterval(14.75059114036, 38.31236800345, fit.ConfidenceIntervalAt(9, 0.95), Tolerance);
         AssertTest(4.863730534545, 1.151937146e-6, Normal.Standard, fit.TestSlope(0));
 
         // with the dispersion, and Student's t for 8 points less 2
         var quasi = fit.AsQuasiPoisson();
-        Assert.Equal(0.0837208942563, quasi.StandardErrorOfSlope(0), 1e-6);
-        AssertInterval(0.134126818648, 0.543842115337, quasi.ConfidenceIntervalForSlope(0, 0.95), 1e-5);
-        AssertInterval(11.6210880886, 48.6297041833, quasi.ConfidenceIntervalAt(9, 0.95), 1e-3);
+        Assert.Equal(0.0837208942563, quasi.StandardErrorOfSlope(0), Tolerance);
+        AssertInterval(0.134126818648, 0.543842115337, quasi.ConfidenceIntervalForSlope(0, 0.95), Tolerance);
+        AssertInterval(11.6210880886, 48.6297041833, quasi.ConfidenceIntervalAt(9, 0.95), Tolerance);
         AssertTest(4.04898287344, 0.00673387433155, new StudentT(6), quasi.TestSlope(0));
     }
 
@@ -85,12 +84,12 @@ public class PoissonRegressionTests
         AssertClose([0.66899813280936, 0.92787317275857], fit.Slopes, Tolerance);
         Assert.Equal(3.6313657919052, fit.Predict([1, 0.5]), Tolerance);
         Assert.Equal(0.51649894534376, fit.Dispersion, Tolerance);
-        Assert.Equal(0.465411146222, fit.StandardErrorOfSlope(0), 1e-5);
-        AssertInterval(2.090218312206, 6.308823072507, fit.ConfidenceIntervalAt([1, 0.5], 0.95), 1e-4);
+        Assert.Equal(0.465411146222, fit.StandardErrorOfSlope(0), Tolerance);
+        AssertInterval(2.090218312206, 6.308823072507, fit.ConfidenceIntervalAt([1, 0.5], 0.95), Tolerance);
 
         var quasi = fit.AsQuasiPoisson();
-        Assert.Equal(0.3344810359278, quasi.StandardErrorOfSlope(0), 1e-5);
-        AssertInterval(2.157573230763, 6.111874826123, quasi.ConfidenceIntervalAt([1, 0.5], 0.95), 1e-4);
+        Assert.Equal(0.3344810359278, quasi.StandardErrorOfSlope(0), Tolerance);
+        AssertInterval(2.157573230763, 6.111874826123, quasi.ConfidenceIntervalAt([1, 0.5], 0.95), Tolerance);
     }
 
     [Fact]
@@ -127,7 +126,7 @@ public class PoissonRegressionTests
 
         // the log of a Poisson total of 10 has a variance of 1/10
         var margin = 1.959963984540054 * Math.Sqrt(0.1);
-        Assert.Equal(2 * Math.Exp(-margin), fit.ConfidenceIntervalAt([], 0.95).Lower, 1e-5);
+        Assert.Equal(2 * Math.Exp(-margin), fit.ConfidenceIntervalAt([], 0.95).Lower, Tolerance);
     }
 
     [Fact]
@@ -189,7 +188,7 @@ public class PoissonRegressionTests
         Assert.Equal(-0.766030111682482 - Math.Log(scale), fit.Intercept, Tolerance);
         Assert.Equal(0.353178023981419, fit.Slopes[0], Tolerance);
         Assert.Equal(0.227333584784994, fit.Dispersion, Tolerance);
-        Assert.Equal(0.141667159345, fit.StandardErrorOfSlope(0), 1e-5);
+        Assert.Equal(0.141667159345, fit.StandardErrorOfSlope(0), Tolerance);
     }
 
     [Fact]
@@ -427,7 +426,7 @@ public class PoissonRegressionTests
         double pValue,
         IContinuousDistribution distribution,
         HypothesisTestResult<IContinuousDistribution> actual,
-        double tolerance = 1e-4)
+        double tolerance = Tolerance)
     {
         Assert.Equal(statistic, actual.Statistic, tolerance);
         Assert.Equal(pValue, actual.PValue, tolerance * pValue);
