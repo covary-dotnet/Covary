@@ -194,6 +194,48 @@ public class IntegerProgramRoundingTests
     }
 
     [Theory]
+    [InlineData(3, 0.9e-12, true)] // a share of the limit
+    [InlineData(3, 1.1e-12, false)]
+    [InlineData(1e7, 0.9e-13, true)] // 9e-7
+    [InlineData(1e7, 1.1e-13, false)] // 1.1e-6
+    public void Maximize_WhenAnInputIsNearlyWhole_AllowsATrillionthAndAtMostAMillionth(
+        double whole, double share, bool isAllowed)
+    {
+        var upper = whole * (1 - share);
+
+        Assert.Equal(isAllowed ? whole : whole - 1, IntegerProgram.Maximize([1], [], lower: [0], [upper]).Value);
+
+        // with no other number to choose, there is no answer
+        if (isAllowed) Assert.Equal(whole, IntegerProgram.Maximize([1], [], lower: [whole], [upper]).Value);
+        else Assert.Throws<ArgumentException>("lower", () => IntegerProgram.Maximize([1], [], lower: [whole], [upper]));
+    }
+
+    [Theory]
+    [InlineData(0.9e-12, 3)]
+    [InlineData(1.1e-12, 2)]
+    public void Maximize_WhenASumOfFractionsMissesItsLimit_AllowsATrillionthOfItsTerms(double share, double expected)
+    {
+        // 0.7 * 3 is 2.1
+        var program = IntegerProgram.Maximize([1], [AtMost([0.7], 2.1 * (1 - share))], lower: [0]);
+
+        Assert.Equal(expected, program.Value);
+    }
+
+    [Theory]
+    [InlineData(-32, true)]
+    [InlineData(-35, false)]
+    public void Maximize_WhenTwoConstraintsAgreeToManyDigits_ThrowsWhereALinearProgramDoes(int power, bool isFound)
+    {
+        // the second less the first is d * x <= 2d, so x is at most 2
+        var d = Math.Pow(2, power);
+        IntegerProgram Solve() => IntegerProgram.Maximize(
+            [1, 0], [AtLeast([1, 1], 3), AtMost([1 + d, 1], 3 + 2 * d)], lower: [0, 0]);
+
+        if (isFound) Assert.Equal(2, Solve().Value);
+        else AssertFails("rounding became too large", Solve);
+    }
+
+    [Theory]
     [InlineData(-0.05, 1)]
     [InlineData(-2.7e-17, 0)] // 0.3 - 0.1 - 0.2
     public void Maximize_WhenLargeTermsCancel_KeepsTheSmallLimit(double limit, double expected)
