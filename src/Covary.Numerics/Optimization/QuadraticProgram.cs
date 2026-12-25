@@ -10,15 +10,17 @@ namespace Covary.Numerics.Optimization;
 /// risk of a portfolio, pass 2 times the covariance as $H$, because of the half.
 /// </summary>
 /// <remarks>
-/// Write the limits as for a <see cref="LinearProgram"/>. This is an active set method, and suits up to about 300
-/// inputs. If no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use
-/// <see cref="NonNegativeLeastSquares"/>, which keeps more digits.
+/// Write the limits as for a <see cref="LinearProgram"/>. This is a parametric active set method: it walks from a
+/// program with an easy answer to yours. It suits up to about 500 inputs, and the time grows with their number cubed. If
+/// no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use
+/// <see cref="NonNegativeLeastSquares"/>.
 /// <para>
 /// If the value stays the same along a line, many positions are as low, and this gives one of them.
 /// </para>
 /// <para>
-/// A cost below about $10^{-14}$ of the terms of $Hx$ can be lost in rounding, and the answer may then not be the
-/// lowest. An example is a cost of $10^{-9}$ beside $50x^2$, where $x$ is $10^5$.
+/// Every answer has passed a check with about 32 digits: no limit is missed, and no slope left, by more than $n + 2$
+/// last digits of the terms, for $n$ inputs. If none passes, this throws. That can happen if two constraints agree to
+/// about 13 digits, or if a covariance leaves a portfolio with a risk of exactly 0.
 /// </para>
 /// </remarks>
 public sealed class QuadraticProgram
@@ -87,32 +89,47 @@ public sealed class QuadraticProgram
         CheckFinite(hessian, nameof(hessian));
         CheckSymmetric(hessian, nameof(hessian));
 
-        // x . H . x is the same for H and for the mean of H and H^T, but only the mean has the slopes H * x + c
-        hessian = MatrixOperations.Symmetric(hessian);
+        var table = SimplexTable.Create(
+            new Vector<double>(costs.Length), constraints, lower, upper, hessian.Diagonal().AsSpan());
+        CheckDiagonal(MatrixOperations.Symmetric(hessian));
+        var program = new ScaledProgram(hessian, costs, table);
+        if (program.BendsDown)
+            throw new CalculationException(
+                "The value bends down in some direction, so a low point may not be the lowest. If hessian is from a " +
+                "covariance, look for entries that were rounded, or worked out from different rows of data");
 
-        // without costs, the simplex method stops at the first corner that keeps every limit
-        var inputs = costs.Length;
-        var bends = hessian.Diagonal().ToArray();
-        var table = SimplexTable.Create(new Vector<double>(inputs), constraints, lower, upper, bends);
-        CheckBendsUp(hessian);
-        var simplex = new Simplex(table);
-        LinearProgram.CheckOutcome(simplex.Solve(), simplex.Blamed, inputs, "fall", lower.IsEmpty);
+        var result = Solve(program);
+        if (result.Outcome == SimplexOutcome.Unbounded)
+        {
+            // the value only falls without end if there is a position to begin from. Look for one without the value
+            var n = costs.Length;
+            var limits = new ScaledProgram(new Matrix<double>(n, n), new double[n], table);
+            var other = Solve(limits);
+            if (other.Outcome != SimplexOutcome.Optimal) result = other;
+        }
 
-        var factors = Vector<double>.From(costs);
-        var search = new ActiveSet(table, hessian, factors);
-        LinearProgram.CheckOutcome(search.Solve(), search.Blamed, inputs, "fall", lower.IsEmpty);
+        LinearProgram.CheckOutcome(result.Outcome, result.Blamed, costs.Length, "fall", lower.IsEmpty);
 
-        var x = table.Position;
-        var prices = Vector<double>.From([.. search.ShadowPrices.Select(price => price + 0)]); // -0 + 0 is 0
-
-        return new QuadraticProgram(x, x.Dot(hessian * x) / 2 + factors.Dot(x), prices);
+        return new QuadraticProgram(
+            Vector<double>.From(result.Position), result.Value, Vector<double>.From(result.Prices));
     }
 
     /// <summary>
-    /// Checks that the value bends down in no direction. If it does, a point can be lower than all near it, and still
-    /// not the lowest.
+    /// Doubles find the way, and pairs of doubles go the last part of it. Where the digits of doubles do not do, pairs go
+    /// the whole way.
     /// </summary>
-    private static void CheckBendsUp(Matrix<double> hessian)
+    private static WalkResult Solve(ScaledProgram program)
+    {
+        var quick = new Path<double>(program);
+        quick.Go();
+
+        return (quick.IsNear ? Path<double>.GoOn(quick).Go() : null)
+            ?? new Path<DoubleDouble>(program).Go()
+            ?? throw LinearProgram.TooMuchRounding();
+    }
+
+    /// <summary>Checks that the value bends down along no input, which has a clearer message.</summary>
+    private static void CheckDiagonal(Matrix<double> hessian)
     {
         for (var i = 0; i < hessian.Rows; i++)
         {
@@ -121,21 +138,6 @@ public sealed class QuadraticProgram
                 throw new CalculationException(
                     $"The value bends down in some direction, because hessian[{i}, {i}] is {hessian[i, i]}" +
                     (isStraight ? ", and the rest of its row is not" : ""));
-        }
-
-        // in units where the diagonal is 1, each entry is rounded by about 1e-16, and so is each of n subtractions
-        var n = hessian.Rows;
-        var units = Vector<double>.Create(n, i => hessian[i, i] == 0 ? 1 : 1 / Math.Sqrt(hessian[i, i]));
-        var scaled = Matrix<double>.CreateSymmetric(n, (i, j) => hessian[i, j] * units[i] * units[j]);
-        try
-        {
-            PivotedCholesky<double>.Factorize(scaled, 1e-15 * (n + 10));
-        }
-        catch (CalculationException)
-        {
-            throw new CalculationException(
-                "The value bends down in some direction, so a low point may not be the lowest. If hessian is from a " +
-                "covariance, look for entries that were rounded, or worked out from different rows of data");
         }
     }
 }
