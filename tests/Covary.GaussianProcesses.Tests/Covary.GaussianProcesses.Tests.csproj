@@ -4,4 +4,8 @@
     <ProjectReference Include="../../src/Covary.GaussianProcesses/Covary.GaussianProcesses.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Covary.Numerics.Tests/UnitSizes.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>
