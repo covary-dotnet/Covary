@@ -34,7 +34,7 @@ public abstract class Posterior
 
     private protected GaussianProcess Model { get; }
     private protected Matrix<double> X { get; }
-    private protected ObservationNoise Noise { get; }
+    internal ObservationNoise Noise { get; }
 
     /// <summary>Ky^-1 * (y - m(x)), where Ky is the covariance of the observations with their noise.</summary>
     internal abstract Vector<double> Alpha { get; }
