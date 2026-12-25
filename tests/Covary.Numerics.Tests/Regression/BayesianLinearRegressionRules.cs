@@ -44,7 +44,7 @@ public class BayesianLinearRegressionRules
             var actual = fit.Slope(0);
             Assert.Equal(expected.Mean, actual.Mean, room * expected.StandardDeviation);
             Assert.Equal(expected.StandardDeviation, actual.StandardDeviation, room * expected.StandardDeviation);
-            Assert.Equal(expected.LogEvidence, fit.LogEvidence, room * y.Length);
+            Assert.Equal(expected.LogMarginalLikelihood, fit.LogMarginalLikelihood, room * y.Length);
             foreach (var (value, below) in expected.Quantiles)
                 Assert.Equal(below, actual.CumulativeProbability(value), room);
 
@@ -56,10 +56,10 @@ public class BayesianLinearRegressionRules
             Posterior[] others = [.. y.Select((_, i) => new Posterior(Without(i, x), Without(i, y), slope))];
             if (others.Any(posterior => !(Rounding(posterior) < 1e-6))) return;
 
-            var leftOut = fit.LeaveOneOut();
+            var leftOut = fit.LeaveOneOutLogDensities();
             for (var i = 0; i < y.Length; i++)
             {
-                var logDensity = expected.LogEvidence - others[i].LogEvidence;
+                var logDensity = expected.LogMarginalLikelihood - others[i].LogMarginalLikelihood;
                 Assert.Equal(logDensity, leftOut[i], room * y.Length * (1 + Math.Abs(logDensity)));
             }
         }).CheckOn(100);
@@ -128,7 +128,7 @@ public class BayesianLinearRegressionRules
             var fromClosest = Average(b => b - closest);
             Mean = closest + fromClosest;
             StandardDeviation = Math.Sqrt(Average(b => (b - closest - fromClosest) * (b - closest - fromClosest)));
-            LogEvidence = largest + Math.Log(total) + LogGammaOfHalf(k) - Math.Log(2) - Math.Log(n) / 2;
+            LogMarginalLikelihood = largest + Math.Log(total) + LogGammaOfHalf(k) - Math.Log(2) - Math.Log(n) / 2;
 
             var (below, wanted) = (0.0, new Queue<double>([0.001, 0.1, 0.5, 0.9, 0.999]));
             for (var i = 2; i < masses.Length && wanted.Count > 0; i += 3)
@@ -151,7 +151,7 @@ public class BayesianLinearRegressionRules
         public double Steepness { get; }
         public double Mean { get; }
         public double StandardDeviation { get; }
-        public double LogEvidence { get; }
+        public double LogMarginalLikelihood { get; }
 
         /// <summary>A few slopes, and the probability that the true one is below each.</summary>
         public List<(double Slope, double Below)> Quantiles { get; } = [];
