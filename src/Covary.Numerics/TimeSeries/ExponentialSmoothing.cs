@@ -75,7 +75,10 @@ public sealed class ExponentialSmoothing
     /// values. The first read takes up to about as long as the fit, for a second search.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
-    /// <exception cref="CalculationException">The search for the weights did not converge.</exception>
+    /// <exception cref="CalculationException">
+    /// The search for the weights did not converge. Or its own weights let an error at the start grow, as for
+    /// <see cref="Fit(ReadOnlySpan{double}, int, bool)"/>.
+    /// </exception>
     public double Aicc
     {
         get
@@ -129,7 +132,8 @@ public sealed class ExponentialSmoothing
     /// <exception cref="CalculationException">
     /// The values follow a season exactly, or a line and a season if a trend was asked for: they miss it by at most
     /// 1e-12 of their range, or 1e-15 of their size. Or the search for the weights did not converge, which can happen
-    /// for values above 1e150 or below 1e-150.
+    /// for values above 1e150 or below 1e-150. Or, with a trend, a period above 4 and about 300 values or more, the
+    /// most likely weights correct both so hard that what an error at the start does grows with every value.
     /// </exception>
     public static ExponentialSmoothing Fit(ReadOnlySpan<double> values, int period, bool trend = false)
     {
@@ -228,37 +232,70 @@ public sealed class ExponentialSmoothing
             from j in Enumerable.Range(0, trends.Length)
             from k in Enumerable.Range(0, seasons.Length)
             let start = Vector<double>.From([levels[i], trends[j], seasons[k]])
-            let cost = Cost(Smooth(misses, period, hasTrend, Weights<double>.From(start)), isRestricted)
-            select (i, j, k, start, cost)).ToArray();
-        var starts = grid.Where(p => !grid.Any(q =>
+            let smoothed = TrySmooth(misses, period, hasTrend, Weights<double>.From(start))
+            let cost = smoothed is null
+                ? CostInParts(misses, period, hasTrend, start, isRestricted)
+                : Cost(smoothed, isRestricted)
+            select (i, j, k, start, cost, isLost: smoothed is null)).ToArray();
+
+        // in a long series with a season and a trend, some weights lose the start, and no search can begin there
+        var usable = grid.Where(p => !p.isLost).ToArray();
+        var starts = usable.Where(p => !usable.Any(q =>
             q.cost < p.cost && Math.Abs(p.i - q.i) + Math.Abs(p.j - q.j) + Math.Abs(p.k - q.k) == 1));
 
         // each weight is measured in units of its start, because a change of 0.001 is small for 0.5 and huge for 1 / n
         // one that is not needed starts at 0, and 0 times any number of units is still 0
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 1000);
-        var (found, unit) = starts.Select(p =>
-        {
-            var result = search.Minimize(
-                units => CostIn(p.start, units),
-                initial: [1, 1, 1],
-                lower: [0, 0, 0],
-                upper: Highest(p.start));
+        var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
 
-            return (result, p.start);
-        }).MinBy(end => end.result.Value);
+        // the lost ones are nearly always far from the most likely ones. If one comes near, a valley beside it can be
+        // lower, rarely by over 100 in -2 * the log likelihood, which is n times the cost. So go down from there, with
+        // a cost that is slower and has no gradient. A valley that ends among usable weights can be searched as before
+        foreach (var lost in grid.Where(p => p.isLost).OrderBy(p => p.cost))
+        {
+            if ((lost.cost - found.Value) * misses.Length > 100) break;
+
+            var below = search.Minimize(
+                weights => CostInParts(misses, period, hasTrend, weights, isRestricted),
+                lost.start, lower: [0, 0, 0], upper: [1, 1, 1]);
+            if (below.Value > found.Value - 1e-6) continue;
+
+            if (TrySmooth(misses, period, hasTrend, Weights<double>.From(below.Position)) is not null)
+                (found, unit) = SearchFrom(below.Position);
+            if (found.Value > below.Value + 1e-6) throw LosesStart(misses.Length);
+        }
+
         if (found.Reason != TerminationReason.Converged)
+        {
+            // a search that comes near lost weights ends on rounding, and then the two ways to the cost disagree
+            // divide by the largest miss first, or they also do for values whose squares cannot be stored
+            var scaled = misses / misses.ToArray().Max(Math.Abs);
+            var weights = found.Position.PointwiseMultiply(unit);
+            var inParts = CostInParts(scaled, period, hasTrend, weights, isRestricted);
+            var atOnce = Cost(Smooth(scaled, period, hasTrend, Weights<double>.From(weights)), isRestricted);
+            if (Math.Abs(inParts - atOnce) > 1e-11) throw LosesStart(misses.Length);
+
             throw new CalculationException(
                 "The search for the weights did not converge, so there is no result to rely on. Values above 1e150 " +
                 "or below 1e-150 can cause this: use other units");
+        }
 
         // that tells the valleys apart, but leaves a forecast with about 7 digits, and one more step nearly doubles
         // them. Where the valley is no parabola it can go too far, so take it only if the cost is no higher. 1e-13
         // allows for the rounding of the cost
         var next = NewtonStep(units => CostIn(unit, units).Gradient, found.Position, found.Gradient!, Highest(unit));
         var exact = Weights<double>.From(next.PointwiseMultiply(unit));
-        var isNoHigher = Cost(Smooth(misses, period, hasTrend, exact), isRestricted) <= found.Value + 1e-13;
+        var isNoHigher = TrySmooth(misses, period, hasTrend, exact) is { } smooth
+                         && Cost(smooth, isRestricted) <= found.Value + 1e-13;
 
         return isNoHigher ? exact : Weights<double>.From(found.Position.PointwiseMultiply(unit));
+
+        (OptimizationResult<double> Result, Vector<double> Unit) SearchFrom(Vector<double> start) =>
+            (search.Minimize(
+                units => CostIn(start, units),
+                initial: [1, 1, 1],
+                lower: [0, 0, 0],
+                upper: Highest(start)), start);
 
         static Vector<double> Highest(Vector<double> unit) => Vector<double>.Create(3, i => 1 / unit[i]);
 
@@ -355,7 +392,16 @@ public sealed class ExponentialSmoothing
     }
 
     /// <summary>Finds the start that suits the values best, and follows them from there.</summary>
-    private static Smoothed Smooth(Vector<double> values, int period, bool hasTrend, Weights<double> weights)
+    private static Smoothed Smooth(Vector<double> values, int period, bool hasTrend, Weights<double> weights) =>
+        TrySmooth(values, period, hasTrend, weights) ?? throw LosesStart(values.Length);
+
+    private static CalculationException LosesStart(int count) =>
+        new($"The {count} values are too many for the weights that suit them best. With those, a small change at the " +
+            "start grows with every value until nothing else can be seen. Fit only the latest seasons, or ask for no " +
+            "trend");
+
+    /// <summary>The same, or null if rounding hides the start.</summary>
+    private static Smoothed? TrySmooth(Vector<double> values, int period, bool hasTrend, Weights<double> weights)
     {
         // the start x is a level, a season for each month but the first, and perhaps a trend
         // the first month needs none, as adding 1 to every month and taking it from the level changes nothing
@@ -370,13 +416,60 @@ public sealed class ExponentialSmoothing
         var u = Matrix<double>.FromColumns([.. ends.Select(end => end.Follow(zeros, weights))]);
         var plain = Vector<double>.From(new State<double>(period).Follow(values.AsSpan(), weights));
         var transpose = u.Transpose();
-        var root = Cholesky<double>.Factorize(transpose * u);
+
+        // with large weights for the trend and the season, each correction overshoots the last one. Then what is left
+        // of a start does not fade but grows, by up to 4% with each value for months. After 420 values one direction is
+        // 1e7 times larger than the rest, which U^T * U squares, and all columns of U look the same
+        if (!Cholesky<double>.TryFactorize(transpose * u, out var root)) return null;
+
         var x = root.Solve(-(transpose * plain));
 
         var state = State<double>.From(x, period);
         var misses = Vector<double>.From(state.Follow(values.AsSpan(), weights));
 
         return new Smoothed(misses, state, ends, root, x, u);
+    }
+
+    /// <summary>
+    /// The cost for weights that <see cref="TrySmooth"/> gives null for, where a start grows until it hides the rest.
+    /// </summary>
+    internal static double CostInParts(
+        Vector<double> values, int period, bool hasTrend, Vector<double> weights, bool isRestricted)
+    {
+        // take two seasons at a time, in which nothing grows much, and carry on from the state at their end. The values
+        // so far say that this is state + ends * z, where |z|^2 is what z adds to the sum of squares
+        var shares = Weights<double>.From(weights);
+        var unknowns = hasTrend ? period + 1 : period;
+        var state = new State<double>(period);
+        var ends = Enumerable.Range(0, unknowns)
+            .Select(j => State<double>.From(Unit(j, unknowns), period)).ToArray();
+        var (sum, logDeterminant) = (0.0, 0.0);
+        var length = 2 * period + 2;
+        for (var from = 0; from < values.Length; from += length)
+        {
+            var part = values.AsSpan()[from..Math.Min(from + length, values.Length)];
+            var zeros = new double[part.Length];
+            var u = Matrix<double>.FromColumns([.. ends.Select(end => end.Follow(zeros, shares))]);
+            var plain = Vector<double>.From(state.Follow(part, shares));
+
+            // least squares again, with |z|^2 beside the misses of this part. Nothing is known of z in the first
+            var known = from == 0 ? 0 : 1;
+            var transpose = u.Transpose();
+            var root = Cholesky<double>.Factorize(transpose * u + known * Matrix<double>.Identity(unknowns));
+            var z = root.Solve(-(transpose * plain));
+            sum += (plain + u * z).SquaredNorm + known * z.SquaredNorm;
+            logDeterminant += root.LogDeterminant;
+
+            // the sum now grows by |L^T * d|^2 if z moves by d. So measure the next z as L^T * d, from here
+            var inverse = root.InverseLower();
+            state = State<double>.Sum([state, .. ends], [1, .. z.AsSpan()]);
+            ends = [.. Enumerable.Range(0, unknowns).Select(j => State<double>.Sum(ends, inverse.Row(j)))];
+        }
+
+        // as in Cost
+        return isRestricted
+            ? ((values.Length - unknowns) * Math.Log(sum) + logDeterminant) / values.Length
+            : Math.Log(sum);
     }
 
     /// <summary>A start of 1 in one unknown, and 0 in the others.</summary>
@@ -485,6 +578,20 @@ public sealed class ExponentialSmoothing
             for (var month = 1; month < period; month++) state._season[month] = T.CreateChecked(start[month]);
 
             return state;
+        }
+
+        /// <summary>A sum of states at the same time, each times its share.</summary>
+        public static State<T> Sum(ReadOnlySpan<State<T>> states, ReadOnlySpan<T> shares)
+        {
+            var sum = new State<T>(states[0].Period) { _next = states[0]._next };
+            for (var i = 0; i < states.Length; i++)
+            {
+                sum.Level += shares[i] * states[i].Level;
+                sum.Trend += shares[i] * states[i].Trend;
+                for (var m = 0; m < sum.Period; m++) sum._season[m] += shares[i] * states[i]._season[m];
+            }
+
+            return sum;
         }
 
         public T Forecast(int step) =>

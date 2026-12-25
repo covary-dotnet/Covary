@@ -126,8 +126,18 @@ public class ExponentialSmoothingRules
         Assert.True(missedByJudge <= Rules.MostOf(fits, judgesShare), result);
     }
 
+    // a search can end where the trend weight is 0, or within 1e-6 of it, although the likelihood is higher further in,
+    // and rounding decides if it does. That is issue 267, and two such series are Replay.Parse("1558883821089272883:8")
+    // and "863714166140130790:19". A few pairs may differ so, with such a weight in only one of the two. With a level
+    // weight of 1 beside it, the same can happen
+    //
+    // the two answers can also be equally likely, and then neither is better. For -1, 0, 2, 5 and 7 a trend weight of
+    // 0.986 is less likely than 1 by 5e-8, as in Replay.Parse("6033039004637938801:17"). Count both kinds together
     [Fact]
-    public void Fit_InOtherUnitsAndWithAConstantAdded_GivesTheSameForecast() =>
+    public void Fit_InOtherUnitsAndWithAConstantAdded_GivesTheSameForecast()
+    {
+        const double usualShare = 0.00003; // it was 2 of 65,741 on 25 December 2026
+        var (pairs, stuck, equal) = (0, 0, 0);
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
             CoverHardCases(series);
@@ -145,18 +155,56 @@ public class ExponentialSmoothingRules
             // left out: with exactly two periods, many weights can be equally likely, and the unit decides between them
             if (series.Period > 1 && n == 2 * series.Period) return;
 
+            pairs++;
             var last = 2 * series.Period + 3;
-            AssertSame(plain.PredictionIntervalAt(1, 0.9), moved.PredictionIntervalAt(1, 0.9), 1);
-            AssertSame(plain.PredictionIntervalForSum(last, 0.9), moved.PredictionIntervalForSum(last, 0.9), last);
+            var differs = Difference(plain.PredictionIntervalAt(1, 0.9), moved.PredictionIntervalAt(1, 0.9), 1)
+                ?? Difference(
+                    plain.PredictionIntervalForSum(last, 0.9), moved.PredictionIntervalForSum(last, 0.9), last);
+            if (differs is null) return;
 
-            void AssertSame(PredictionInterval expected, PredictionInterval actual, int steps)
+            // both are judged by the same values. The cost is -2 * the log likelihood
+            var (values, one, _) = Judge(series with { Unit = 1, Level = 0 }, plain);
+            var (_, other, _) = Judge(series, moved);
+            var gap = Math.Abs(one.CostOf(values, isRestricted: true) - other.CostOf(values, isRestricted: true));
+            if (gap <= 1e-4) equal++;
+            else if (HasSteadyTrend(one) != HasSteadyTrend(other)) stuck++;
+            else Assert.Fail($"{differs}, and -2 * the log likelihood differs by {gap}");
+
+            string? Difference(PredictionInterval expected, PredictionInterval actual, int steps)
             {
                 // the search stops where the likelihood is almost flat, and rounding decides where on that
                 var room = 1e-3 * (expected.Upper - expected.Lower);
-                Assert.Equal(expected.Lower, actual.Lower / series.Unit - steps * series.Level, room);
-                Assert.Equal(expected.Upper, actual.Upper / series.Unit - steps * series.Level, room);
+                var added = steps * series.Level;
+                var (lower, upper) = (actual.Lower / series.Unit - added, actual.Upper / series.Unit - added);
+                var isSame = Math.Abs(expected.Lower - lower) <= room && Math.Abs(expected.Upper - upper) <= room;
+                return isSame ? null : $"{expected.Lower} to {expected.Upper} became {lower} to {upper}";
             }
         }).CheckOn(40);
+
+        var result = $"Of {pairs} pairs {equal} differ but are equally likely, and {stuck} differ with a trend " +
+            "weight near 0 in one of the two";
+        TestContext.Current.TestOutputHelper?.WriteLine(result);
+        Assert.True(equal + stuck <= Rules.MostOf(pairs, usualShare), result);
+
+        static bool HasSteadyTrend(SmoothingModel model) => Math.Abs(model.Rise) < 1e-6;
+    }
+
+    // the judge of the other rules has a matrix of n * n, which is too slow for these. A search that has lost its way
+    // hardly ends at the same forecast twice
+    [Fact]
+    public void Fit_ForYearsOfMonthsOrDays_GivesTheSameForecastInOtherUnits() =>
+        Property.ForAll(SeasonalSeries.DrawLong, series =>
+        {
+            Property.Cover(series.Period == 12, 20, "months");
+            Property.Cover(series.Steps.Length >= 700, 20, "700 values or more");
+
+            var plain = Fit(series with { Unit = 1, Level = 0 });
+            var moved = Fit(series);
+
+            var interval = plain.PredictionIntervalAt(1, 0.9);
+            var room = 1e-3 * (interval.Upper - interval.Lower);
+            Assert.Equal(plain.Predict(1), moved.Predict(1) / series.Unit - series.Level, room);
+        }).CheckOn(8);
 
     private static string CallOf(SeasonalSeries series) =>
         $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
