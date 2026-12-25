@@ -596,6 +596,20 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenAParabolaIsGivenPointsOnALine_FindsTheLine()
+    {
+        // y = x is a parabola too, with nothing for the height and the bend. It can also be written as "something = 0"
+        double[] x = [-4, -3, -2, -1, 0, 1, 2, 3, 4, 5];
+
+        var plain = NonlinearRegression.Fit(x, x, (t, p) => p[0] + t * (p[1] + t * p[2]), [0, 0, 0]);
+        AssertClose([0, 1, 0], plain.Parameters, 1e-15);
+
+        var equation = NonlinearRegression.Fit(
+            x, new double[10], (t, p) => p[0] + p[1] * t + p[2] * t * t - t, [0, 0, 0]);
+        AssertClose([0, 1, 0], equation.Parameters, 1e-15);
+    }
+
+    [Fact]
     public void Fit_WhenAParameterIsZeroAndTwoDoTheSame_StillSaysSo()
     {
         // p1 * p2 = 1 fits every point, and so does any other pair with that product
@@ -1339,6 +1353,47 @@ public class NonlinearRegressionTests
 
         Assert.StartsWith("The points do not settle parameter 1: [", error.Message);
         Assert.EndsWith("or hold a parameter at a value that you know", error.Message);
+    }
+
+    [Fact]
+    public void Fit_WhenOnlyOnePointShowsTheJump_IsNotSettledByTheTrueCurve()
+    {
+        // at 6 this S is exp(-55 * 0.6) = 5e-15 above 100, which is lost, and at 7 it is exp(-22) = 3e-10 below 101. So
+        // every S with rate * (7 - middle) = 22 fits, such as a rate of 60.5 with a middle of 7 - 22 / 60.5 = 6.636
+        double[] truth = [1, 55, 6.6];
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+        double[] y = [.. x.Select(t => 1 / (1 + Math.Exp(-55 * (t - 6.6))) + 100)];
+
+        var error = Assert.Throws<CalculationException>(
+            () => NonlinearRegression.Fit(x, y, (t, p) => S(t, p[0], p[1], p[2]) + 100, truth));
+
+        Assert.StartsWith("The points do not settle parameter 1", error.Message);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void Fit_WhenRoundingIsTheNoise_RefusesOnlyIfTheStandardErrorsHideIt(double unit)
+    {
+        // each y is 1 and a few gaps between doubles, so the noise is about one gap. An S with a rate of 4.9 and a
+        // middle of 2.30 is as close to these as one with 10.6 and 2.14, but its standard error is only 5% of the rate
+        var error = Assert.Throws<CalculationException>(() => FitGaps([0, 1, 10, 54, 55, 55, 55, 55, 55, 55]));
+        Assert.StartsWith("The points do not settle parameter 1", error.Message);
+
+        // here others fit as well too, but a standard error of over a tenth of the height says so
+        var fit = FitGaps([0, 2, 4, 5, 7, 7]);
+        Assert.InRange(fit.StandardErrorOfParameter(0) / fit.Parameters[0], 0.1, 0.2);
+
+        NonlinearRegression FitGaps(double[] gaps)
+        {
+            var gap = Math.Pow(2, -52);
+
+            return NonlinearRegression.Fit(
+                [.. gaps.Select((_, i) => i * unit)],
+                [.. gaps.Select(count => 1 + count * gap)],
+                (t, p) => S(t, p[0], p[1], p[2]) + 1,
+                [gaps[^1] * gap, 4 / unit, 2 * unit]);
+        }
     }
 
     [Theory]
