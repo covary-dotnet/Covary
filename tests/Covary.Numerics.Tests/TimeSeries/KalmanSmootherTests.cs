@@ -153,7 +153,7 @@ public class KalmanSmootherTests
         AssertState([29.491007927149529, 9.4911759214578083, 8.8876933907065481, 8.9015529779851591], states[3]);
         AssertState([36087.9877745404, 12.261146065691421, 4.9196141931407377, 4.9487928591240333], states[4]);
 
-        static void AssertState(double[] expected, (Vector<double> Mean, Matrix<double> Covariance) state)
+        static void AssertState(double[] expected, SmoothedState state)
         {
             AssertClose(expected.AsSpan(0, 2), state.Mean, 1e-7);
             Assert.Equal(expected[2], Math.Sqrt(state.Covariance[0, 0]), 1e-7 * expected[2]);
@@ -293,7 +293,7 @@ public class KalmanSmootherTests
         }
 
         // the speed is counted in another unit
-        static (Vector<double> Mean, Matrix<double> Covariance)[] Follow(double unit)
+        static SmoothedState[] Follow(double unit)
         {
             var car = new KalmanSmoother([0, 0], Matrix<double>.From([[100, 0], [0, 400 * unit * unit]]));
             foreach (var metres in new[] { 9.1, 21.3, 29.2 })

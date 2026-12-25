@@ -229,6 +229,50 @@ public class GaussianProcessTrainerTests
     }
 
     [Theory]
+    [InlineData(new[] { 0, -0.5, 0.25, 0, 0.75 }, new[] { 0, 0, 7 / 3.0, -5 / 3.0, 0 }, 0.01)]
+    [InlineData(new double[] { 3, 3, 2 }, new double[] { -3, 0, 2 }, 1e-5)]
+    public void Train_WhenTheFirstNoiseIsFarTooSmall_StillFindsTheHighestScore(double[] x, double[] y, double noise)
+    {
+        // two readings at the same x differ, so the score first rises steeply with the noise, and long steps can reach
+        // a kernel variance so large that only its rounding explains them. The best model calls everything noise
+        var start = new GaussianProcess(new Rbf(1, 1), noise);
+
+        var result = new GaussianProcessTrainer(new Bfgs<double>(1e-5, 200)).Train(x, y, start);
+
+        Assert.True(result.Converged);
+        Assert.Equal(ScoreIfUnrelated(y), result.Posterior.LogMarginalLikelihood, tolerance: 1e-5);
+    }
+
+    [Fact]
+    public void Train_WhenAnOptimizerWalksIntoSettingsThatFitRefuses_SaysWhy()
+    {
+        // these readings are far from 0, so Adam raises the variance at every step, by a factor of up to e^40
+        // after five steps it is about e^118, and the rounding of that is more than the noise and the readings
+        double[] x = [0, 1, 2, 3];
+        double[] y = [10, 11, 12, 13];
+        var trainer = new GaussianProcessTrainer(new Adam<double>(learningRate: 40, tolerance: 1e-5, maxIterations: 5));
+
+        var exception = Assert.Throws<CalculationException>(
+            () => trainer.Train(x, y, new GaussianProcess(new Rbf(1, 1), 0.1)));
+
+        Assert.Contains("Rounding makes noise", exception.Message);
+    }
+
+    [Fact]
+    public void Train_WhenFitRefusesTheStart_CanStillFindSettingsThatFit()
+    {
+        // this far from its center a line has a variance of 1e14, and the rounding of that hides these readings
+        double[] x = [10_000_000, 10_000_001, 10_000_002, 10_000_004, 10_000_005, 10_000_007];
+        double[] y = [0.1, 0.9, 1.1, 0.2, -0.6, 0.8];
+        var start = new GaussianProcess(new Rbf(1, 1) + new Linear(1, 1, center: 0), 0.1);
+
+        Assert.Throws<CalculationException>(() => start.Fit(x, y));
+        var result = new GaussianProcessTrainer(new Bfgs<double>(1e-5, 200)).Train(x, y, start);
+
+        Assert.True(result.Posterior.LogMarginalLikelihood > ScoreIfUnrelated(y) - 1);
+    }
+
+    [Theory]
     [InlineData(1000, 1000)]
     [InlineData(1e-6, 1e6)]
     [InlineData(1e6, 1e-6)]

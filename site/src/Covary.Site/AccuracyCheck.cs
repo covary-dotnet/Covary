@@ -29,6 +29,12 @@ public sealed record AccuracyCheck(
     /// <summary>The names of others that reach the same as the last one of <see cref="Python"/>.</summary>
     public IReadOnlyList<string> AlsoPython { get; init; } = [];
 
+    /// <summary>
+    /// The most digits in a typical case, of all the Python libraries that answer every case. It can be from one that
+    /// is not in <see cref="Python"/> because of its worst case. Null if there is no such library.
+    /// </summary>
+    public double? HighestTypical { get; init; }
+
     /// <summary>What one of <see cref="Python"/> does in its other cases, if a single case makes it look bad.</summary>
     public string? PythonNote { get; init; }
 

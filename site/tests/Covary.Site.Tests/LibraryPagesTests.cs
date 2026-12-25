@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Site.Pages;
 
 namespace Covary.Site.Tests;
 
@@ -65,6 +66,7 @@ public class LibraryPagesTests
             """linear-algebra/" aria-current="true" data-part="shapes-linear-algebra">Linear algebra</a>""", tree);
         Assert.DoesNotContain("linear-algebra/grid/", tree);
         Assert.Contains("""href="/library/shapes/" aria-current="page""", ReadTree("/library/shapes/"));
+        Assert.Contains("""href="/library/accuracy/">Accuracy</a>""", tree);
 
         // the types beside a type are below it, and not in the tree
         var type = TestSite.ReadPage(Site, "/library/shapes/linear-algebra/grid/");
@@ -72,6 +74,19 @@ public class LibraryPagesTests
         Assert.Contains("linear-algebra/row/", beside);
         Assert.DoesNotContain("linear-algebra/grid/", beside);
         Assert.DoesNotContain("/library/shapes/problem/", beside);
+    }
+
+    [Fact]
+    public void Build_ForEveryPageUnderLibrary_ShowsTheTree()
+    {
+        var addresses = Site.Pages.Keys.Where(address => address.StartsWith("/library")).ToList();
+        Assert.Contains(AccuracyPage.Address, addresses);
+
+        Assert.Empty(addresses.Where(address =>
+            !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">""")));
+
+        // and the page marks itself there
+        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(AccuracyPage.Address));
     }
 
     [Fact]
@@ -94,6 +109,9 @@ public class LibraryPagesTests
         Assert.Contains("<h1>Maths for .NET</h1>", home);
         Assert.Contains("""href="/library/numerics/">Numerics</a>""", home);
         Assert.Contains("""href="/getting-started/">Getting started</a>""", home);
+
+        Assert.Contains("""<a href="/library/accuracy/">See how accurate it is</a>""", home);
+        Assert.Matches("""<footer>.*href="/library/accuracy/">Accuracy</a>""", home);
 
         var start = TestSite.ReadPage(site, "/getting-started/");
         Assert.Contains("<h1>Getting started</h1>", start);

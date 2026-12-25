@@ -99,6 +99,23 @@ jobs:
       - run: dotnet pack Covary.slnx --configuration Release --no-build
         if: env.LIBRARY == 'true'
 
+  # Installs the packages in new projects outside of the repository, as a user would, and runs the READMEs with them
+  # On its own, because a program with Native AOT takes long to build, and the job test must stay quick
+  packages:
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.library != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+      - run: for project in src/*/*.csproj; do dotnet pack "$project" --configuration Release --output packages; done
+      - run: dotnet run examples/RunReadmes.cs packages
+
   # On its own, because it downloads Tailwind, and a failed download must not hold up the library
   site:
     needs: changes

@@ -13,12 +13,18 @@ namespace Covary.Tests;
 /// </remarks>
 internal static class Rules
 {
+    /// <summary>How long a rule gets at night, or null in a pull request.</summary>
+    public static TimeSpan? TurnAtNight { get; } =
+        Environment.GetEnvironmentVariable("COVARY_RULE_SECONDS") is { Length: > 0 } seconds
+            ? TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture))
+            : null;
+
     public static void CheckOn<T>(this Property<T> rule, int cases, int turns = 1)
     {
         // the night finds the rules by this name, so a rule in another class would never run there
         Assert.EndsWith("Rules", TestContext.Current.TestClass?.TestClassName);
 
-        if (Environment.GetEnvironmentVariable("COVARY_RULE_SECONDS") is not { Length: > 0 } seconds)
+        if (TurnAtNight is not { } turn)
         {
             // Property.Cover says how many of the problems have to be hard. These are always the same, so insist on it
             var result = Run(new CheckOptions { Seed = 1, RunCount = cases });
@@ -27,7 +33,6 @@ internal static class Rules
             return;
         }
 
-        var time = turns * TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture));
         var watch = Stopwatch.StartNew();
         var count = 0;
         do
@@ -35,7 +40,7 @@ internal static class Rules
             Run(new CheckOptions { RunCount = cases }); // without a Seed, it is a new one each time
             count += cases;
         }
-        while (watch.Elapsed < time);
+        while (watch.Elapsed < turns * turn);
 
         TestContext.Current.TestOutputHelper?.WriteLine($"{count} cases in {watch.Elapsed.TotalSeconds:F0} s");
 
