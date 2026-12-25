@@ -1,6 +1,9 @@
 @* How to add a package to a project. *@
 <div class="max-w-reading space-y-3 text-base">
-    <p>@(NewProject ? "These make a new console app and add Covary to it:" : "Run this in your project's folder:")</p>
+    <p>
+        A preview of @Name is <a href="https://www.nuget.org/packages/@Name">on NuGet</a>.
+        @(NewProject ? "These make a new console app and add it:" : "Run this in your project's folder:")
+    </p>
     <CodeBox Tabs="@(NewProject ? [("csharp", "C#"), ("fsharp", "F#")] : [("", "Terminal")])">
         <ol class="numbered bg-inherit py-3">
             @foreach (var (command, language) in Commands)

@@ -16,7 +16,7 @@ public class TextPagesTests
         var contents = Pages["/llms.txt"];
 
         Assert.StartsWith("# Covary\n\n> Maths for .NET", contents.ReplaceLineEndings("\n"));
-        Assert.Contains("dotnet add package Covary.Numerics\n", contents.ReplaceLineEndings("\n"));
+        Assert.Contains("dotnet add package Covary.Numerics --prerelease\n", contents.ReplaceLineEndings("\n"));
         Assert.All(
             Pages.Keys.Where(address => address != "/llms.txt"),
             address => Assert.Contains($"(https://covary.org{address})", contents));

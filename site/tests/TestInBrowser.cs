@@ -274,7 +274,7 @@ async Task ExamplesSwitch()
     await chrome.Expect(
         "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 3");
     await chrome.Run("document.querySelector('[data-copy^=\"dotnet add\"] button').click()");
-    await chrome.Expect("window.copied === 'dotnet add package Covary.Numerics'");
+    await chrome.Expect("window.copied === 'dotnet add package Covary.Numerics --prerelease'");
 
     // each of several examples follows, and Copy takes its own
     await chrome.Open("/guide/fit-data/");

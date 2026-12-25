@@ -70,8 +70,8 @@ public static class LibraryWords
         "VariableVector", "Window", "ZeroMean",
     ];
 
-    /// <summary>The command that adds a package to a project.</summary>
-    public static string CommandToAdd(string package) => $"dotnet add package {package}";
+    /// <summary>The command that adds a package to a project. The last word lets it find a preview.</summary>
+    public static string CommandToAdd(string package) => $"dotnet add package {package} --prerelease";
 
     /// <param name="name">A package, or a namespace inside one.</param>
     public static string Sentence(string name) => Sentences.GetValueOrDefault(name, "");
