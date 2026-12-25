@@ -42,7 +42,9 @@ public static partial class DifferentialEquation
     /// of $10^{-8}$ it can be off by $10^{-5}$, and by more over a long range.
     /// <para>
     /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
-    /// with a tolerance 100 times smaller to see how many digits are right.
+    /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than $y$ usually
+    /// is, and than a constant beside it such as $K$ in $y' = -y / (K + y)$. If not, a step can take $y$ below $-K$,
+    /// where it falls for ever without an error. <c>Math.Max(0, y)</c> in place of $y$ prevents that.
     /// </para>
     /// <para>
     /// Each step solves simultaneous equations, one for each value of $y$, so its time grows with the cube of their

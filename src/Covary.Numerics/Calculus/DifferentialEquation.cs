@@ -118,6 +118,11 @@ public static partial class DifferentialEquation
     /// can be off by more than 1,000 times the tolerance. A change of slope shorter than 1/100 of the range can be
     /// missed.
     /// <para>
+    /// The tolerance must be far below a constant beside $y$ too, such as $K$ in $y' = -y / (K + y)$. If not, a step
+    /// can take $y$ below $-K$, where it falls for ever without an error. <c>Math.Max(0, y)</c> in place of $y$
+    /// prevents that.
+    /// </para>
+    /// <para>
     /// until is looked at after each step, so a change that turns back within one is missed, as where $y$ only touches
     /// a limit. For the highest point of a ball, use its speed: <c>y[1] &lt; 0</c>.
     /// </para>
