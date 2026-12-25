@@ -104,6 +104,46 @@ public class PolynomialLimitsTests
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
+    public void ComplexRoots_WhenAPairIsAsCloseAsRoundingAllows_IsNotTakenForARepeatedRoot(double unit)
+    {
+        // b^2 and 4ac round by up to 3 epsilons together. For r^2 * (1 + 6 epsilon) they differ by 6 of them, so the
+        // pair is r +- root(6 epsilon) * i * r. A last digit can make that 4.5 or 7.5, and never 3
+        var epsilon = Math.BitIncrement(1) - 1;
+        for (var i = 1; i <= 100; i++)
+        {
+            var r = i * 0.1 * unit;
+            var pair = new Polynomial(r * r * (1 + 6 * epsilon), -2 * r, 1).ComplexRoots();
+
+            Assert.InRange(pair[1].Imaginary / r, Math.Sqrt(3 * epsilon), Math.Sqrt(9 * epsilon));
+            Assert.Equal(-pair[1].Imaginary, pair[0].Imaginary);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void ComplexRoots_WhenRootsMoveAwayFromZero_AnswersUntilNoDigitIsCertain(double unit)
+    {
+        // ten whole numbers in a row keep their distances of 1, but the terms that cancel at them grow. The bound on
+        // what rounding can do is n * 2n epsilons of those terms, divided by the distances to the others, and up to
+        // twice that. For 26 to 35 it is 0.4 of a root, and for 31 to 40 it is 1.5 times one
+        CheckRootsFrom(26);
+        Assert.Throws<CalculationException>(() => CheckRootsFrom(31));
+
+        void CheckRootsFrom(int first)
+        {
+            double[] roots = [.. Enumerable.Range(first, 10).Select(k => (double)k)];
+            var found = WithRoots(unit, roots).ComplexRoots();
+            Assert.All(roots.Zip(found), pair =>
+                Assert.InRange((pair.Second - pair.First * unit).Magnitude, 0, 0.01 * pair.First * unit));
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
         // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, and 9 keep about 1
