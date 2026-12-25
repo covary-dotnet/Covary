@@ -76,7 +76,44 @@ internal static class LevenbergMarquardt
             }
         }
 
-        throw NotConverged(parameters);
+        // out of steps. That is no failure if the curve misses the points by no more than rounding
+        return ExactCurve(curve, y, parameters, residuals, largest) is var (exact, atExact)
+            ? Finish(curve, y, exact, y - Jacobian.ValueAt(curve, exact), atExact, largest)
+            : throw NotConverged(parameters);
+    }
+
+    /// <summary>
+    /// Steps to parameters where the curve goes through every point, from some where it misses them by no more than
+    /// rounding. Null if it misses by more, or does not get there.
+    /// </summary>
+    private static (Vector<double> Parameters, Matrix<double> Jacobian)? ExactCurve(
+        Func<Vector<Dual>, Vector<Dual>> curve,
+        Vector<double> y,
+        Vector<double> parameters,
+        Vector<double> residuals,
+        Vector<double> sizes)
+    {
+        // in a + b * x with b = 1, an a of 1e-20 is lost in the rounding of every point but x = 0. The others seem
+        // exact, so least squares hardly moves the line for that one point. Each step leaves a share of a, such as 0.7
+        // with 12 points, and a = 0 is more than 2000 steps away
+        // so leave the exact points out, and move as little as the others need
+        for (var step = 0; step < 100; step++)
+        {
+            var jacobian = Jacobian.At(curve, parameters);
+            CheckFiniteDerivatives(jacobian, parameters);
+            var terms = Enumerable.Range(0, parameters.Length)
+                .Sum(j => Math.Abs(parameters[j]) * jacobian.Column(j).Norm);
+            if (!(residuals.Norm <= Rounding.MachineEpsilon<double>() * (y.Norm + terms))) return null;
+            if (residuals.Norm == 0) return (parameters, jacobian);
+
+            // there can be fewer points left than parameters, so a little damping picks the shortest step
+            var others = Matrix<double>.Create(
+                jacobian.Rows, jacobian.Columns, (i, j) => residuals[i] == 0 ? 0 : jacobian[i, j]);
+            parameters += DampedStep(others, residuals, sizes, Rounding.MachineEpsilon<double>());
+            residuals = y - Jacobian.ValueAt(curve, parameters);
+        }
+
+        return null;
     }
 
     private static Vector<double> DampedStep(

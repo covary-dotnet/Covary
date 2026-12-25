@@ -532,6 +532,81 @@ public class NonlinearRegressionTests
         Assert.StartsWith($"The derivative of the curve is {derivative} at point 2, for parameter 0", error.Message);
     }
 
+    // ----- when a parameter is 0, or nearly 0 ------
+
+    [Theory]
+    [InlineData(11)]
+    [InlineData(12)]
+    [InlineData(100)]
+    public void Fit_WhenTheInterceptIsZero_FindsItFromAnyStart(int points)
+    {
+        // y = x. Near the answer, only the point at 0 still shows the intercept, and each step leaves a share of it:
+        // 0.68 with 11 points, which is 1e-324 after 1,945 steps, and 0.71 with 12, which would need 2,132
+        foreach (var (unitOfX, unitOfY) in new[] { (1.0, 1.0), (1e-6, 1e6), (1e6, 1e-6) })
+        {
+            double[] x = [.. Enumerable.Range(0, points).Select(i => i * unitOfX)];
+            double[] y = [.. Enumerable.Range(0, points).Select(i => i * unitOfY)];
+
+            foreach (var (a, b) in new[] { (0.0, 0.0), (1, 1), (-3, 5), (0, 1) })
+            {
+                var p = NonlinearRegression.Fit(
+                    x, y, (t, p) => p[0] + p[1] * t, [a * unitOfY, b * unitOfY / unitOfX]).Parameters;
+
+                AssertClose([0, 1], [p[0] / unitOfY, p[1] * unitOfX / unitOfY], 1e-14); // the rounding of 99
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-12)]
+    [InlineData(1e-17)]
+    [InlineData(-1e-30)]
+    public void Fit_WhenTheInterceptIsTiny_KeepsItsDigits(double intercept)
+    {
+        // added to 1 or more, 1e-17 is lost, but the point at 0 shows it exactly
+        foreach (var points in new[] { 5, 11, 12, 30 })
+        {
+            double[] x = [.. Enumerable.Range(0, points).Select(i => (double)i)];
+
+            var fit = NonlinearRegression.Fit(
+                x, [.. x.Select(t => intercept + t)], (t, p) => p[0] + p[1] * t, [0, 0]);
+
+            var tolerance = intercept == 1e-12 ? 1e-3 : 1e-14; // 1e-12 changes the others too, but is rounded there
+            Assert.Equal(1, fit.Parameters[0] / intercept, tolerance);
+        }
+    }
+
+    [Fact]
+    public void Fit_WhenSeveralParametersAreZero_FindsThem()
+    {
+        double[] x = [.. Enumerable.Range(0, 40).Select(i => (double)i - 5)];
+        double[] errors = [.. x.Select(t => 1 + Math.Abs(t))];
+
+        // x^2 + 0 * x + 0, then a decay to 0, and then the same as "something = 0"
+        var parabola = NonlinearRegression.Fit(
+            x, [.. x.Select(t => t * t)], errors, (t, p) => p[0] + t * (p[1] + t * p[2]), [3, -2, 5]);
+        AssertClose([0, 0, 1], parabola.Parameters, 1e-15);
+
+        double[] decay = [.. x.Select(t => 5 * Math.Exp(-0.25 * t))];
+        var toZero = NonlinearRegression.Fit(x, decay, (t, p) => p[0] * Dual.Exp(-p[1] * t) + p[2], [4, 0.2, 0.1]);
+        AssertClose([5, 0.25, 0], toZero.Parameters, 1e-13);
+
+        var line = NonlinearRegression.Fit(x, new double[40], (t, p) => p[0] + p[1] * t - t, [0, 0]);
+        AssertClose([0, 1], line.Parameters, 1e-15);
+    }
+
+    [Fact]
+    public void Fit_WhenAParameterIsZeroAndTwoDoTheSame_StillSaysSo()
+    {
+        // p1 * p2 = 1 fits every point, and so does any other pair with that product
+        double[] x = [.. Enumerable.Range(0, 30).Select(i => (double)i)];
+
+        var error = Assert.Throws<CalculationException>(
+            () => NonlinearRegression.Fit(x, x, (t, p) => p[0] + p[1] * p[2] * t, [0.1, 0.9, 1]));
+
+        Assert.Contains("cannot be told apart from the others", error.Message);
+    }
+
     // ----- when the points are far from the curve ------
 
     [Fact]
