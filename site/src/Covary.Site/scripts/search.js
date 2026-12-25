@@ -182,8 +182,6 @@ function write(element, text, words) {
 }
 
 function showResults(section, entries, words) {
-    if (section === null) return; // a site without lessons has no place for them
-
     const items = entries.slice(0, mostResults).map(entry => {
         const item = section.querySelector("template").content.cloneNode(true);
         const link = item.querySelector("a");
