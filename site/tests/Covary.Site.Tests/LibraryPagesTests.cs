@@ -65,6 +65,7 @@ public class LibraryPagesTests
             """linear-algebra/" aria-current="true" data-part="shapes-linear-algebra">Linear algebra</a>""", tree);
         Assert.DoesNotContain("linear-algebra/grid/", tree);
         Assert.Contains("""href="/library/shapes/" aria-current="page""", ReadTree("/library/shapes/"));
+        Assert.Contains("""href="/library/accuracy/">Accuracy</a>""", tree);
 
         // the types beside a type are below it, and not in the tree
         var type = TestSite.ReadPage(Site, "/library/shapes/linear-algebra/grid/");
