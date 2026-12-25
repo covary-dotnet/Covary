@@ -40,7 +40,8 @@ public class DrawsTests
     {
         // two peaks 40 deviations apart. A chain stays on the one where it starts, and these four do not all agree
         double LogDensity(Vector<double> p) => -p[0] * p[0] / 2 - Math.Pow(Math.Abs(p[1]) - 20, 2) / 2;
-        var draws = Metropolis.Sample(LogDensity, [0, 0], [1, 20], new Random(1), 1_000, warmUpPerChain: 1_000);
+        var draws = Metropolis.Sample(
+            LogDensity, [0, 0], [1, 20], new Random(1), drawsPerChain: 1_000, warmUpPerChain: 1_000);
 
         var error = Assert.Throws<CalculationException>(() => draws.Mean(First));
 
@@ -57,7 +58,7 @@ public class DrawsTests
         // half of the area is in a spike at 0 that is 10,000 times narrower. A chain in it stays there
         double LogDensity(Vector<double> p) =>
             Math.Log(Math.Exp(-p[0] * p[0] / 2) + 1e4 * Math.Exp(-1e8 * p[0] * p[0] / 2));
-        var draws = Metropolis.Sample(LogDensity, [0], [1], new Random(1), 2_000);
+        var draws = Metropolis.Sample(LogDensity, [0], [1], new Random(1), drawsPerChain: 2_000);
 
         Assert.Throws<CalculationException>(() => draws.StandardDeviation(First));
     }
@@ -113,5 +114,6 @@ public class DrawsTests
     private static double First(Vector<double> p) => p[0];
 
     private static Draws StandardNormal(int seed, int drawsPerChain) =>
-        Metropolis.Sample(p => -p[0] * p[0] / 2, [0], [1], new Random(seed), drawsPerChain, warmUpPerChain: 1_000);
+        Metropolis.Sample(
+            p => -p[0] * p[0] / 2, [0], [1], new Random(seed), drawsPerChain: drawsPerChain, warmUpPerChain: 1_000);
 }

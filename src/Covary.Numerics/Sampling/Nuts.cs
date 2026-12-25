@@ -26,11 +26,11 @@ public static class Nuts
     /// <param name="random">
     /// The same seed gives the same draws on the same machine. Another may round differently, and give others.
     /// </param>
-    /// <param name="drawsPerChain">How many to keep from each of the four chains, at least 100.</param>
     /// <param name="lower">
     /// The value that each unknown stays above, such as 0 for a standard deviation. Use minus infinity for none.
     /// </param>
     /// <param name="upper">The value that each unknown stays below. Use infinity for none.</param>
+    /// <param name="drawsPerChain">How many to keep from each of the four chains, at least 100.</param>
     /// <param name="warmUpPerChain">
     /// How many draws each chain makes first and throws away, while it learns the shape of the density and how long its
     /// steps should be. At least 100.
@@ -74,9 +74,9 @@ public static class Nuts
         ReadOnlySpan<double> initial,
         ReadOnlySpan<double> initialSpread,
         Random random,
-        int drawsPerChain = 4_000,
         ReadOnlySpan<double> lower = default,
         ReadOnlySpan<double> upper = default,
+        int drawsPerChain = 4_000,
         int warmUpPerChain = 2_000,
         double targetAcceptance = 0.95)
     {

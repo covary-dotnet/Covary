@@ -155,7 +155,7 @@ public class ExponentialSmoothingTests
         // the squares add up to 6, and k = 3 numbers were fitted: the level, its weight and the size of the errors
         // so 6 * log(6 / 6) + 2 * 3 + 2 * 3 * 4 / (6 - 3 - 1) = 0 + 6 + 12
         // the best weight is 0, and the search may stop a little above it
-        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc, 0.001);
+        Assert.Equal(18, ExponentialSmoothing.Fit([4, 6, 4, 6, 4, 6]).Aicc(), 0.001);
     }
 
     [Theory]
@@ -170,9 +170,9 @@ public class ExponentialSmoothingTests
         // start and a weight more. And n - k - 1 has to be above 0
         double[] values = [3, 5, 4, 8, 2, 6, 5, 9, 4, 7, 5];
 
-        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period, hasTrend).Aicc));
+        Assert.True(double.IsFinite(ExponentialSmoothing.Fit(values[..fewest], period, hasTrend).Aicc()));
         var fit = ExponentialSmoothing.Fit(values[..(fewest - 1)], period, hasTrend);
-        var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc);
+        var error = Assert.Throws<InvalidOperationException>(() => fit.Aicc());
         Assert.Equal($"Aicc needs at least {fewest} values for this fit, but there are {fewest - 1}", error.Message);
     }
 
@@ -183,8 +183,8 @@ public class ExponentialSmoothingTests
         // out the unknown start
         double[] values = [11, 11, 15, 18, 18, 18, 18, 23, 18, 23, 20, 22];
 
-        Assert.Equal(33.624, ExponentialSmoothing.Fit(values).Aicc, 0.001);
-        Assert.Equal(36.286, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(33.624, ExponentialSmoothing.Fit(values).Aicc(), 0.001);
+        Assert.Equal(36.286, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -192,9 +192,9 @@ public class ExponentialSmoothingTests
     {
         double[] years = [100, 111, 119, 130, 141, 149, 160, 170];
 
-        Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc < ExponentialSmoothing.Fit(years).Aicc);
+        Assert.True(ExponentialSmoothing.Fit(years, trend: true).Aicc() < ExponentialSmoothing.Fit(years).Aicc());
         var six = ExponentialSmoothing.Fit(years[..6], trend: true);
-        Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc).Message);
+        Assert.StartsWith("Aicc needs at least 7", Assert.Throws<InvalidOperationException>(() => six.Aicc()).Message);
     }
 
     [Fact]
@@ -203,8 +203,8 @@ public class ExponentialSmoothingTests
         // both are from SmoothingModel. At the weights of the forecasts they are 52.38 and 56.47, the other way round
         double[] quarters = [12, 15, 21, 18, 18, 21, 26, 20, 19, 28, 32, 25, 22, 32, 34, 30, 28, 34, 38];
 
-        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc, 0.001);
-        Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc, 0.001);
+        Assert.Equal(52.309, ExponentialSmoothing.Fit(quarters, period: 4).Aicc(), 0.001);
+        Assert.Equal(48.341, ExponentialSmoothing.Fit(quarters, period: 4, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public class ExponentialSmoothingTests
         double[] values = [1, 1, 4, 8, 13, 18, 22, 23, 25, 30, 31, 31, 30, 30, 32, 33, 33, 38, 37, 40, 39];
 
         var expected = 21 * Math.Log(91.8 / 21) + 2 * 5 + 2 * 5 * 6 / 15.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -226,7 +226,7 @@ public class ExponentialSmoothingTests
         double[] values = [2, 4, 6, 5, 4, 6, 7, 9, 10, 10, 9, 8, 8, 9, 11, 13, 15, 17, 18];
 
         var expected = 19 * Math.Log((40 - 256 / 18.0) / 19) + 2 * 5 + 2 * 5 * 6 / 13.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values, trend: true).Aicc(), 0.001);
     }
 
     [Fact]
@@ -240,7 +240,7 @@ public class ExponentialSmoothingTests
         ];
 
         var expected = 48 * Math.Log((30 - 30 * 30 / 48.0) / 48) + 2 * 3 + 2 * 3 * 4 / 44.0;
-        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc, 0.001);
+        Assert.Equal(expected, ExponentialSmoothing.Fit(values).Aicc(), 0.001);
     }
 
     [Theory]
@@ -257,7 +257,7 @@ public class ExponentialSmoothingTests
         double[] months = [-1, -1, 0, 0, 3, 2, 0, 0, 1, 0, -2, -1, 0, -1, 0, 0, -1, 0, 1, 1, 3, 1, 1, 3];
         double[] values = [.. months.Select(value => constant + unit * value)];
 
-        var aicc = ExponentialSmoothing.Fit(values, period: 12, trend: true).Aicc;
+        var aicc = ExponentialSmoothing.Fit(values, period: 12, trend: true).Aicc();
 
         Assert.Equal(129.445, aicc - 2 * 24 * Math.Log(unit), 0.001);
     }
@@ -294,7 +294,7 @@ public class ExponentialSmoothingTests
             // the best weights lie between those of the grid, so it can only be a little lower
             var aicc = (period == 1
                 ? ExponentialSmoothing.Fit(values, hasTrend)
-                : ExponentialSmoothing.Fit(values, period, hasTrend)).Aicc;
+                : ExponentialSmoothing.Fit(values, period, hasTrend)).Aicc();
             Assert.InRange(aicc, onGrid - 0.2, onGrid + 1e-4);
         }
     }

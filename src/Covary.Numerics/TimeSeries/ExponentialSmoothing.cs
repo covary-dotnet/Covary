@@ -39,7 +39,10 @@ public sealed class ExponentialSmoothing
     private readonly Smoothed _smoothed;
     private readonly double _deviation;
     private readonly int _degreesOfFreedom;
-    private readonly Lazy<double> _aicc;
+
+    // what the line and the season missed, and whether a trend was asked for, as Aicc searches again
+    private readonly Vector<double> _misses;
+    private readonly bool _hasTrend;
 
     private ExponentialSmoothing(
         double first, Smoothed regression, Smoothed smoothed, Weights<double> weights, bool hasTrend)
@@ -48,16 +51,13 @@ public sealed class ExponentialSmoothing
         _line = regression.End;
         _smoothed = smoothed;
         _weights = weights;
+        _misses = regression.Misses;
+        _hasTrend = hasTrend;
         Residuals = smoothed.Misses;
 
-        var period = smoothed.End.Period;
-        var weightsFitted = 1 + (hasTrend ? 1 : 0) + (period > 1 ? 1 : 0);
+        var weightsFitted = 1 + (hasTrend ? 1 : 0) + (smoothed.End.Period > 1 ? 1 : 0);
         _degreesOfFreedom = Residuals.Length - smoothed.UnitEnds.Length - weightsFitted;
         _deviation = Math.Sqrt(Residuals.SquaredNorm / _degreesOfFreedom);
-
-        // this searches again, which can take as long as the fit, so it waits until somebody asks
-        var values = regression.Misses;
-        _aicc = new Lazy<double>(() => LowestAicc(values, period, hasTrend, weightsFitted));
     }
 
     /// <summary>How much the forecast rises with each step. It is 0 if no trend was asked for.</summary>
@@ -72,25 +72,35 @@ public sealed class ExponentialSmoothing
     /// To see whether a series has a trend, fit it with one and without, and compare. A difference below 2 says little.
     /// With two years of months, three of quarters, or fewer than 10 values without a season, it prefers no trend,
     /// unless the values rise very steeply. Decide from a chart then. The logarithms of a series are not the same
-    /// values. The first read takes up to about as long as the fit, for a second search.
+    /// values. Each call takes up to about as long as the fit, for a second search.
     /// </remarks>
     /// <exception cref="InvalidOperationException">There are too few values for all that was fitted.</exception>
     /// <exception cref="CalculationException">
     /// The search for the weights did not converge. Or its own weights let an error at the start grow, as for
     /// <see cref="Fit(ReadOnlySpan{double}, int, bool)"/>.
     /// </exception>
-    public double Aicc
+    public double Aicc()
     {
-        get
-        {
-            // n - k - 1 is 2 less than the degrees of freedom, and AICc divides by it
-            var fewest = Residuals.Length - _degreesOfFreedom + 3;
-            if (Residuals.Length < fewest)
-                throw new InvalidOperationException(
-                    $"Aicc needs at least {fewest} values for this fit, but there are {Residuals.Length}");
+        // n - k - 1 is 2 less than the degrees of freedom, and AICc divides by it
+        var fewest = Residuals.Length - _degreesOfFreedom + 3;
+        if (Residuals.Length < fewest)
+            throw new InvalidOperationException(
+                $"Aicc needs at least {fewest} values for this fit, but there are {Residuals.Length}");
 
-            return _aicc.Value;
-        }
+        // the restricted likelihood leaves out what a line can explain, so it cannot tell whether a line is needed.
+        // The plain one can: -2 * its log is n * log(sum / n), apart from a constant
+        var period = _smoothed.End.Period;
+        var best = Smooth(_misses, period, _hasTrend, LowestCost(_misses, period, _hasTrend, isRestricted: false));
+
+        // k counts what was fitted: the start, the weights and the variance. n * log(sum / n) falls with each of them,
+        // also if it only follows noise, and the rest is the price for that
+        double n = Residuals.Length;
+        var k = n - _degreesOfFreedom + 1;
+
+        // the search starts above weights of 0, which leave the misses as they are, and can end in another valley
+        var sum = Math.Min(best.Misses.SquaredNorm, _misses.SquaredNorm);
+
+        return n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
     }
 
     /// <summary>Each value minus its forecast from the ones before it.</summary>
@@ -191,24 +201,6 @@ public sealed class ExponentialSmoothing
         var smoothed = Smooth(misses, period, hasTrend, weights);
 
         return new ExponentialSmoothing(first, regression, smoothed, weights, hasTrend);
-    }
-
-    private static double LowestAicc(Vector<double> values, int period, bool hasTrend, int weightsFitted)
-    {
-        // the restricted likelihood leaves out what a line can explain, so it cannot tell whether a line is needed.
-        // The plain one can: -2 * its log is n * log(sum / n), apart from a constant
-        var best = Smooth(values, period, hasTrend, LowestCost(values, period, hasTrend, isRestricted: false));
-
-        // k counts what was fitted: the start, the weights and the variance. n * log(sum / n) falls with each of them,
-        // also if it only follows noise, and the rest is the price for that
-        double n = values.Length;
-        double k = best.UnitEnds.Length + weightsFitted + 1;
-
-        // the values are what a line and a season missed, so they are the misses at weights of 0. The search starts
-        // above that, and can end in another valley
-        var sum = Math.Min(best.Misses.SquaredNorm, values.SquaredNorm);
-
-        return n * Math.Log(sum / n) + 2 * k + 2 * k * (k + 1) / (n - k - 1);
     }
 
     /// <summary>Searches for the weights with the highest likelihood.</summary>
