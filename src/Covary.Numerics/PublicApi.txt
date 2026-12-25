@@ -1743,10 +1743,13 @@ namespace Covary.Numerics.TimeSeries
     {
         public KalmanSmoother(System.ReadOnlySpan<double> mean, Covary.Numerics.LinearAlgebra.Matrix<double> covariance) { }
         public void Predict(Covary.Numerics.LinearAlgebra.Matrix<double> transition, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
-        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
-                "Mean",
-                "Covariance"})]
-        public System.ValueTuple<Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Matrix<double>>[] Smooth() { }
+        public Covary.Numerics.TimeSeries.SmoothedState[] Smooth() { }
         public void Update(System.ReadOnlySpan<double> reading, Covary.Numerics.LinearAlgebra.Matrix<double> observation, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+    }
+    public sealed class SmoothedState : System.IEquatable<Covary.Numerics.TimeSeries.SmoothedState>
+    {
+        public SmoothedState(Covary.Numerics.LinearAlgebra.Vector<double> Mean, Covary.Numerics.LinearAlgebra.Matrix<double> Covariance) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; init; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; init; }
     }
 }
