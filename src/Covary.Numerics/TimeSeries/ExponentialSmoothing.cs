@@ -249,8 +249,8 @@ public sealed class ExponentialSmoothing
         var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
 
         // the lost ones are nearly always far from the most likely ones. If one comes near, a valley beside it can be
-        // lower, rarely by over 100 in -2 * the log likelihood, which is n times the cost. So go down from there, with a
-        // cost that is slower and has no gradient. A valley that ends among usable weights can be searched as before
+        // lower, rarely by over 100 in -2 * the log likelihood, which is n times the cost. So go down from there, with
+        // a cost that is slower and has no gradient. A valley that ends among usable weights can be searched as before
         foreach (var lost in grid.Where(p => p.isLost).OrderBy(p => p.cost))
         {
             if ((lost.cost - found.Value) * misses.Length > 100) break;
