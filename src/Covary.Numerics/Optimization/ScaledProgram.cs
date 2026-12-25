@@ -28,15 +28,87 @@ internal sealed class ScaledProgram
         Hessian = Given;
         TakeSquares();
 
-        Lengths = FindLengths();
-        var steepness = Steepness(Lengths);
-        Steepest = PassOn(steepness);
-        FillZeros(Steepest);
-        FillZeros(steepness);
-        Sizes = [.. steepness, .. Enumerable.Range(0, Sums).Select(Width)];
-        Widths = FindWidths();
+        (Low, High) = (table.Low, table.High);
+        (Lengths, Steepest, Sizes, Widths) = FindSizes();
 
         DoubleDouble Scaled(int i, int j) => hessian[i, j] * Units[i] / 2 * Units[j];
+    }
+
+    /// <summary>The same program with other limits, or without a value.</summary>
+    private ScaledProgram(ScaledProgram whole, double[] low, double[] high, bool hasValue)
+    {
+        _table = whole._table;
+        (Low, High) = (low, high);
+        (Costs, Given, Hessian) = hasValue ? (whole.Costs, whole.Given, whole.Hessian)
+            : (new double[Inputs], new DoubleDouble[Inputs, Inputs], new DoubleDouble[Inputs, Inputs]);
+        if (hasValue) Squares = whole.Squares;
+        (Lengths, Steepest, Sizes, Widths) = FindSizes();
+    }
+
+    /// <summary>The same limits, where every position is as low.</summary>
+    public ScaledProgram WithoutValue() => new(this, Low, High, hasValue: false);
+
+    private ScaledProgram WithoutLimitsAbove(double size) => new(
+        this,
+        [.. Low.Select(limit => limit < -size ? double.NegativeInfinity : limit)],
+        [.. High.Select(limit => limit > size ? double.PositiveInfinity : limit)],
+        hasValue: true);
+
+    private (double[] Lengths, double[] Steepest, double[] Sizes, double[] Widths) FindSizes()
+    {
+        var lengths = FindLengths();
+        var steepness = Steepness(lengths);
+        var steepest = PassOn(steepness);
+        FillZeros(steepest);
+        FillZeros(steepness);
+        double[] widths = [.. Enumerable.Range(0, Sums).Select(i => Width(i, lengths))];
+        return (lengths, steepest, [.. steepness, .. widths], FindWidths(lengths, steepest));
+    }
+
+    /// <summary>
+    /// The program without its far limits, then with the nearest of those, and so on. Many people write 1e30 for no
+    /// limit. If the lowest point without some limits keeps to them all the same, then it is the lowest point with
+    /// them, and if there is no position without them, there is none with them.
+    /// </summary>
+    public IEnumerable<ScaledProgram> WithoutFarLimits()
+    {
+        var sizes = new List<double>();
+        for (var k = 0; k < Inputs + Sums; k++) sizes.AddRange([SizeOf(Low[k]), SizeOf(High[k])]);
+        for (var j = 0; j < Inputs; j++)
+        {
+            if (Given[j, j].High > 0) sizes.Add(Math.Abs(Costs[j]) / Given[j, j].High);
+        }
+
+        // the factors are near 1 here. A limit far below that, as 3e-17 in x - y, does not make the others far
+        var last = 1.0;
+        foreach (var size in sizes.Where(size => size > last).Order())
+        {
+            if (size > Far * last) yield return WithoutLimitsAbove(last);
+            last = size;
+        }
+    }
+
+    // which limits are left out first decides how long it takes, and never what is right
+    private const double Far = 1e6;
+
+    /// <summary>
+    /// Whether a position is well within the limits that were left out. If it is on one, that may have a price, and
+    /// without it the others can need far larger ones.
+    /// </summary>
+    public bool KeepsToFarLimits(double[] position)
+    {
+        for (var k = 0; k < Inputs + Sums; k++)
+        {
+            var value = new Total();
+            if (k < Inputs) value.Add(position[k], 1 / Units[k]);
+            else for (var j = 0; j < Inputs; j++) value.Add(Row(k - Inputs)[j] / Units[j], position[j]);
+
+            var isBelow = Low[k] != _table.Low[k] && value.Sum.High <= _table.Low[k];
+            var isAbove = High[k] != _table.High[k] && value.Sum.High >= _table.High[k];
+            if (isBelow || isAbove) return false;
+        }
+
+        return true;
     }
 
     public int Inputs => _table.Inputs;
@@ -57,9 +129,9 @@ internal sealed class ScaledProgram
     /// <summary>Whether the value bends down in some direction, by more than the rounding of a covariance.</summary>
     public bool BendsDown { get; private set; }
 
-    public double[] Low => _table.Low;
+    public double[] Low { get; }
 
-    public double[] High => _table.High;
+    public double[] High { get; }
 
     /// <summary>What each input and each sum was divided by.</summary>
     public double[] Units => _table.Scales;
@@ -113,26 +185,27 @@ internal sealed class ScaledProgram
         return lengths;
     }
 
-    private double Width(int constraint)
+    private double Width(int constraint, double[] lengths)
     {
         var width = LargestLimit(Inputs + constraint);
         var row = Row(constraint);
-        for (var j = 0; j < Inputs; j++) width += Math.Abs(row[j]) * Lengths[j];
+        for (var j = 0; j < Inputs; j++) width += Math.Abs(row[j]) * lengths[j];
 
         return width;
     }
 
     /// <summary>
-    /// Here an input also counts for where its cost and bend alone would put it. And the largest term of a sum counts
+    /// Here an input also counts for where its slope and bend alone would put it. For the least -x + 9y^2 / 2 with x at
+    /// most 100y the slope is what x passes on, 100, so y can be 100 / 9. And the largest term of a sum counts
     /// for the other inputs in it, if nothing has said more about those yet: x near 3 makes y near 3 in x - y = 1e-17.
     /// </summary>
-    private double[] FindWidths()
+    private double[] FindWidths(double[] expected, double[] steepest)
     {
-        var lengths = (double[])Lengths.Clone();
+        var lengths = (double[])expected.Clone();
         for (var j = 0; j < Inputs; j++)
         {
             if (!HasTwoLimits(j) && Given[j, j].High > 0)
-                lengths[j] = Math.Max(lengths[j], Math.Abs(Costs[j]) / Given[j, j].High);
+                lengths[j] = Math.Max(lengths[j], steepest[j] / Given[j, j].High);
         }
 
         // the sum with the largest term goes first, so the order that they are given in does not matter
@@ -181,24 +254,38 @@ internal sealed class ScaledProgram
 
     /// <summary>
     /// How steep each input can be if a constraint passes the slope of another one on to it. With x + 5y = 1 and a
-    /// slope of 2 along x, the price is 2, and that is a slope of 10 along y.
+    /// slope of 2 along x, the price is 2, and that is a slope of 10 along y. An input that has nothing yet gets
+    /// it from those that did, as z does in y - z = 0.
     /// </summary>
     public double[] PassOn(double[] steepness)
     {
         var passed = (double[])steepness.Clone();
-        for (var i = 0; i < Sums; i++)
-        {
-            var row = Row(i);
-            var price = 0.0;
-            for (var j = 0; j < Inputs; j++)
-            {
-                if (row[j] != 0) price = Math.Max(price, steepness[j] / Math.Abs(row[j]));
-            }
+        for (var i = 0; i < Sums; i++) Pass(i, steepness, _ => true);
 
-            for (var j = 0; j < Inputs; j++) passed[j] = Math.Max(passed[j], price * Math.Abs(row[j]));
+        var before = -1;
+        while (passed.Count(size => size == 0) is > 0 and var zeros && zeros != before)
+        {
+            before = zeros;
+            var from = (double[])passed.Clone();
+            for (var i = 0; i < Sums; i++) Pass(i, from, j => from[j] == 0);
         }
 
         return passed;
+
+        void Pass(int constraint, double[] from, Func<int, bool> isOpen)
+        {
+            var row = Row(constraint);
+            var price = 0.0;
+            for (var j = 0; j < Inputs; j++)
+            {
+                if (row[j] != 0) price = Math.Max(price, from[j] / Math.Abs(row[j]));
+            }
+
+            for (var j = 0; j < Inputs; j++)
+            {
+                if (isOpen(j)) passed[j] = Math.Max(passed[j], price * Math.Abs(row[j]));
+            }
+        }
     }
 
     /// <summary>A size of 0 says nothing, so take the largest of the others in its place, or 1.</summary>

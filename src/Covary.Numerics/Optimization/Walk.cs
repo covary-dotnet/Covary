@@ -65,6 +65,7 @@ internal sealed class Walk<T> where T : struct,
 
     private readonly HashSet<string> _seen = [];
     private double _distance = 1;
+    private bool _isSettled; // whether limits were moved by their last digits
     private WalkResult? _best;
 
     public Walk(ScaledProgram program)
@@ -870,8 +871,9 @@ internal sealed class Walk<T> where T : struct,
     // the ends of the walk
 
     /// <summary>
-    /// Limits can conflict by their last digits alone, as 2.2 - 1.9 - 0.3 is 3e-16. Then this moves each by its share
-    /// of that, beside its own terms, and the walk goes on. The proof still asks for the limits of the caller.
+    /// Limits can conflict by their last digits alone, as 2.2 - 1.9 - 0.3 is 3e-16. Then this moves each by twice its
+    /// share of that, beside its own terms, and the walk goes on. Just the share would leave a new last digit. The
+    /// proof still asks for the limits of the caller.
     /// </summary>
     private bool Settle(int k, T[] column, int way)
     {
@@ -897,12 +899,13 @@ internal sealed class Walk<T> where T : struct,
         {
             if (factors[i].High == 0) continue;
             var entry = _n + i;
-            var moved = Of(share * terms[i]);
+            var moved = Of(2 * share * terms[i]);
             if (factors[i].High > 0) _low[entry] -= moved;
             else _high[entry] += moved;
         }
 
         _seen.Clear();
+        _isSettled = true;
         return true;
     }
 
@@ -965,30 +968,38 @@ internal sealed class Walk<T> where T : struct,
                 && Round(end) is { } answer) return answer;
         }
 
+        // the walk may have moved limits by their last digits. With those of the caller it often works out all the same
+        if (_isSettled)
+        {
+            var end = (T[])_end.Clone();
+            if (Refine(end, Asked, _program.Costs, _program.Hessian, _program.Sizes) && Round(end) is { } answer)
+                return answer;
+        }
+
         return Round(_end);
+
+        T Asked(int k) => k < _n || !_isHeld[k] ? Known(k).End : Of((_isHigh[k] ? _program.High : _program.Low)[k]);
     }
 
     /// <summary>
     /// Rounds what is unknown and asks for a proof. An input that is nothing beside its length is 0, or on its limit,
-    /// and a price below its doubt is 0. Where a constraint has only such inputs, that is too much. And where rounding
-    /// has grown, it is too little for the inputs. All three are proved in the same way.
+    /// and so is a price that is nothing beside the slopes, or below its doubt. Where a constraint has only such
+    /// inputs, that is too much. And where rounding has grown, it is too little for the inputs. Last it leaves out what
+    /// the last digits of the caller can make. All four are proved in the same way.
     /// </summary>
-    private WalkResult? Round(T[] unknowns)
-    {
-        var nothing = (double[])_doubts.Clone();
-        for (var j = 0; j < _n; j++) nothing[j] = 1e-26 * _program.Lengths[j];
-
-        return Round(unknowns, nothing) ?? Round(unknowns, new double[_count]) ?? Round(unknowns, _doubts)
-            ?? Round(unknowns, WithoutLastPrices(nothing));
-    }
+    private WalkResult? Round(T[] unknowns) =>
+        Round(unknowns, Nothing(1e-26)) ?? Round(unknowns, new double[_count]) ?? Round(unknowns, _doubts)
+        ?? Round(unknowns, Nothing(Proof.Rounding(_n)));
 
     /// <summary>
-    /// The same, where a price is also 0 if no input feels it by more than its last digit. Two costs in a ratio of 0.3
-    /// and 0.1 leave a price of 3e-18 in place of 0, and that is all there is of the slope of an input without costs.
+    /// This share of the length of each input, and of the slope of every input that feels a price. Two costs in a
+    /// ratio of 0.3 and 0.1 leave a price of 3e-18 in place of 0, and that is all there is of the slope of an input
+    /// without costs.
     /// </summary>
-    private double[] WithoutLastPrices(double[] nothing)
+    private double[] Nothing(double share)
     {
-        var all = (double[])nothing.Clone();
+        var nothing = (double[])_doubts.Clone();
+        for (var j = 0; j < _n; j++) nothing[j] = share * _program.Lengths[j];
         for (var i = 0; i < _m; i++)
         {
             var row = _program.Row(i);
@@ -998,10 +1009,10 @@ internal sealed class Walk<T> where T : struct,
                 if (row[j] != 0) least = Math.Min(least, _program.Steepest[j] / Math.Abs(row[j]));
             }
 
-            all[_n + i] = Math.Max(all[_n + i], Proof.LastDigit * least);
+            nothing[_n + i] = Math.Max(nothing[_n + i], share * least);
         }
 
-        return all;
+        return nothing;
     }
 
     private WalkResult? Round(T[] unknowns, double[] nothing)

@@ -101,7 +101,7 @@ internal static class Proof
         for (var j = 0; j < n; j++)
         {
             var slope = SlopeOf(program, j, position, prices);
-            var room = Rounding(n) * Math.Min(slope.Size, steepest[j]) + LastDigitsOfPairs * program.Steepest[j];
+            var room = Rounding(n) * Math.Min(slope.Size, steepest[j]);
             var isRight = (slope.Sum.High <= room || position[j].High == program.Low[j])
                 && (slope.Sum.High >= -room || position[j].High == program.High[j]);
             if (!isRight) return $"Input {j} has a slope of {slope.Sum.High / program.Units[j]:G3}";
@@ -115,9 +115,6 @@ internal static class Proof
     /// cancels against others, and what is left of that is lost on the way.
     /// </summary>
     private static bool IsOnlyRounding(double term, double size) => Math.Abs(term) * 1000 * LastDigit > size;
-
-    // what working in pairs of doubles leaves of a slope of 0, where the terms at the answer are small
-    private const double LastDigitsOfPairs = 1e-29;
 
     private static Total SumOf(ReadOnlySpan<double> factors, DoubleDouble[] position)
     {

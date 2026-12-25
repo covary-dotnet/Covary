@@ -100,19 +100,11 @@ public sealed class QuadraticProgram
                 "covariance, look for entries that were rounded, or worked out from different rows of data");
 
         var result = Solve(program);
-        if (result.Outcome == SimplexOutcome.Unbounded)
-        {
-            // the value only falls without end if there is a position to begin from. Look for one without the value
-            var n = costs.Length;
-            var limits = new ScaledProgram(new Matrix<double>(n, n), new double[n], table);
-            var other = Solve(limits);
-            if (other.Outcome != SimplexOutcome.Optimal) result = other;
-            else if (!result.IsFlat)
-                throw new CalculationException(
-                    "The lowest point depends on the rounding of hessian, which is flat to its last digits along " +
-                    $"{LinearProgram.Inputs(result.Blamed)}. Subtract the mean from what an input is multiplied by, " +
-                    "such as a year, or give these inputs limits");
-        }
+        if (result.Outcome == SimplexOutcome.Unbounded && !result.IsFlat)
+            throw new CalculationException(
+                "The lowest point depends on the rounding of hessian, which is flat to its last digits along " +
+                $"{LinearProgram.Inputs(result.Blamed)}. Subtract the mean from what an input is multiplied by, " +
+                "such as a year, or give these inputs limits");
 
         LinearProgram.CheckOutcome(result.Outcome, result.Blamed, costs.Length, "fall", lower.IsEmpty);
 
@@ -120,18 +112,42 @@ public sealed class QuadraticProgram
             Vector<double>.From(result.Position), result.Value, Vector<double>.From(result.Prices));
     }
 
+    /// <summary>Leaves far limits out as long as the answer keeps to them, so that they round nothing.</summary>
+    private static WalkResult Solve(ScaledProgram program)
+    {
+        foreach (var part in program.WithoutFarLimits())
+        {
+            var result = Walk(part);
+            if (result is null || result.Outcome == SimplexOutcome.Unbounded) continue;
+            if (result.Outcome == SimplexOutcome.Infeasible || part.KeepsToFarLimits(result.Position)) return result;
+        }
+
+        return Walk(program) ?? throw LinearProgram.TooMuchRounding();
+    }
+
+    /// <summary>
+    /// The value only falls without end if there is a position to begin from. So then this looks for one without the
+    /// value.
+    /// </summary>
+    private static WalkResult? Walk(ScaledProgram program)
+    {
+        var result = WalkOnce(program);
+        if (result?.Outcome != SimplexOutcome.Unbounded) return result;
+
+        var other = WalkOnce(program.WithoutValue());
+        return other?.Outcome == SimplexOutcome.Optimal ? result : other;
+    }
+
     /// <summary>
     /// Doubles find the way, and pairs of doubles go the last part of it. Where the digits of doubles do not do, pairs
     /// go the whole way.
     /// </summary>
-    private static WalkResult Solve(ScaledProgram program)
+    private static WalkResult? WalkOnce(ScaledProgram program)
     {
         var quick = new Walk<double>(program);
         quick.Go();
 
-        return (quick.IsNear ? Walk<double>.GoOn(quick)?.Go() : null)
-            ?? new Walk<DoubleDouble>(program).Go()
-            ?? throw LinearProgram.TooMuchRounding();
+        return (quick.IsNear ? Walk<double>.GoOn(quick)?.Go() : null) ?? new Walk<DoubleDouble>(program).Go();
     }
 
     /// <summary>Checks that the value bends down along no input, which has a clearer message.</summary>
