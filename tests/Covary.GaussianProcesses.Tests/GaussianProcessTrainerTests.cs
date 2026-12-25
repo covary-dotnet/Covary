@@ -234,15 +234,28 @@ public class GaussianProcessTrainerTests
     public void Train_WhenTheFirstNoiseIsFarTooSmall_StillFindsTheHighestScore(double[] x, double[] y, double noise)
     {
         // two readings at the same x differ, so the score first rises steeply with the noise, and long steps can reach
-        // a kernel variance so large that only its rounding explains them
-        var trainer = new GaussianProcessTrainer(new Bfgs<double>(1e-5, 200));
+        // a kernel variance so large that only its rounding explains them. The best model calls everything noise
+        var start = new GaussianProcess(new Rbf(1, 1), noise);
 
-        var expected = trainer.Train(x, y, new GaussianProcess(new Rbf(1, 1), 0.5));
-        var result = trainer.Train(x, y, new GaussianProcess(new Rbf(1, 1), noise));
+        var result = new GaussianProcessTrainer(new Bfgs<double>(1e-5, 200)).Train(x, y, start);
 
         Assert.True(result.Converged);
-        Assert.Equal(
-            expected.Posterior.LogMarginalLikelihood, result.Posterior.LogMarginalLikelihood, tolerance: 1e-5);
+        Assert.Equal(ScoreIfUnrelated(y), result.Posterior.LogMarginalLikelihood, tolerance: 1e-5);
+    }
+
+    [Fact]
+    public void Train_WhenAnOptimizerWalksIntoSettingsThatFitRefuses_SaysWhy()
+    {
+        // the first step of Adam moves each log setting by the learning rate. These readings are far from 0 and smooth,
+        // so the variance goes from 1 to e^40, and the noise from 0.1 to almost nothing
+        double[] x = [0, 1, 2, 3];
+        double[] y = [10, 11, 12, 13];
+        var trainer = new GaussianProcessTrainer(new Adam<double>(learningRate: 40, tolerance: 1e-5, maxIterations: 5));
+
+        var exception = Assert.Throws<CalculationException>(
+            () => trainer.Train(x, y, new GaussianProcess(new Rbf(1, 1), 0.1)));
+
+        Assert.Contains("Rounding makes noise", exception.Message);
     }
 
     [Fact]
