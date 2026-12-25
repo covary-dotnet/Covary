@@ -340,6 +340,67 @@ public class QuadraticFoundTests
     }
 
     [Fact]
+    public void Minimize_WhenSmallPricesDo_DoesNotGiveHugeOnesThatCancel()
+    {
+        // constraints that come two or three times, once with other last digits. In the first, prices of 2.1e14 on the
+        // first and third are right in fractions, but their last digits are worth 0.004. A price of 3.2e9 on the fifth
+        // and one of 0.83 on the third do as well. The third and fourth have been refused in place of that
+        QuadraticCase[] programs =
+        [
+            new(
+                Diagonal(0, 1),
+                [805306368.0625, -805306368.9375],
+                [
+                    new Row([0.375, 0.375], 0.1875, Infinity), new Row([0.375, 0.375], 0.1875, Infinity),
+                    new Row([-0.375, -0.37500762939453125], -0.1875019073486328, Infinity),
+                    new Row([-0.25, 0.25], 0, Infinity), new Row([0.25, -0.25], 0, Infinity),
+                    new Row([-0.75, 0.75], -Infinity, 0)
+                ],
+                [0, 0], [16, 16]),
+            new(
+                [
+                    [9, 3], [3, 1]
+                ],
+                [-2147483657.8125, -4294967293.75],
+                [
+                    new Row([-0.125, -1], -0.375, Infinity), new Row([-0.125, -1], -0.375, -0.375),
+                    new Row([-0.25, -1.9999998211860657], -0.7499999552965164, Infinity),
+                    new Row([-0.125, -0.25], -Infinity, -0.1875), new Row([0.125, 0.25], 0.1875, 0.1875),
+                    new Row([-0.25, -0.49999999930150807], -0.374999999825377, Infinity)
+                ],
+                [0, 0], [16, 16]),
+            new(
+                Diagonal(0, 0.5625, 0, 0),
+                [-1.125, 0.0625, 2.4375, -2.875],
+                [
+                    new Row([-0.25, 0.125, 0.875, 0.25], 1.5, Infinity),
+                    new Row([-0.25, 0.125, 0.875, 0.25], 1.5, 1.5),
+                    new Row([-0.5000000149011612, 0.25, 1.7500000298023224, 0.4999999552965164], 2.999999761581421,
+                        Infinity)
+                ],
+                [0, 0, 0, 0], [256, 256, 256, 256]),
+            new(
+                [
+                    [4, -4, -6, 6, -2], [-4, 4, 6, -6, 2], [-6, 6, 9, -9, 3], [6, -6, -9, 9, -3], [-2, 2, 3, -3, 1]
+                ],
+                [3.5, 3.5, -7.75, -0.25, 4.75],
+                [
+                    new Row([-0.375, 1, 0.375, -0.875, -0.875], -1, -1),
+                    new Row([-0.375, 0.9999999776482582, 0.3750000149011612, -0.875, -0.8750000149011612], -Infinity,
+                        -1.0000000074505806),
+                    new Row([0.25, -0.125, -0.75, 0.625, -0.5], -0.65625, -0.65625),
+                    new Row([0.250244140625, -0.125, -0.75, 0.62548828125, -0.5], -0.65606689453125, Infinity),
+                    new Row([0.25, 0.875, -0.5, -0.375, -0.125], -0.40625, -0.40625),
+                    new Row([0.25, 0.875, -0.5, -0.3749999972060323, -0.12500000093132257], -Infinity,
+                        -0.40625000023283064)
+                ],
+                [0, 0, 0, 0, 0], [16, 16, 16, 16, 16])
+        ];
+
+        foreach (var program in programs) QuadraticAssert.Solves(program);
+    }
+
+    [Fact]
     public void Minimize_WhenPricesOfTheExactAnswerAre2E14_FindsAnAnswerWithinTheLastDigits() =>
         QuadraticAssert.Solves(new(
                 Diagonal(0, 6e-32, 7.8723e-6),
