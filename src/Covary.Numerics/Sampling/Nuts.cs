@@ -44,9 +44,8 @@ public static class Nuts
     /// numbers, or that a condition such as $p_0 &lt; p_1$ cuts off.
     /// <para>
     /// Where the density bends too sharply for a step, the step diverges, and the draws can miss that part, so Draws
-    /// refuses to answer. PyMC and Stan only warn there, which is why targetAcceptance is 0.95 here and not their 0.8.
-    /// If steps still diverge, try 0.99, and then write the model in another way, or narrow the prior of a value that
-    /// goes far out.
+    /// refuses to answer. That is why targetAcceptance is 0.95 here, and not the usual 0.8. If steps still diverge, try
+    /// 0.99, and then write the model in another way, or narrow the prior of a value that goes far out.
     /// </para>
     /// </remarks>
     /// <example>

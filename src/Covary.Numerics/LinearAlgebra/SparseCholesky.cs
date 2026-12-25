@@ -46,7 +46,7 @@ public sealed class SparseCholesky<T> where T : IFloatingPointIeee754<T>
     /// </param>
     /// <exception cref="CalculationException">
     /// $A$ is not positive definite, or so close to singular that rounding can change an answer by a tenth or more. The
-    /// limit is a condition number of $4.5 \times 10^{14}$ in the 1-norm for a double, as in Cholesky.
+    /// limit is a condition number of about $5 \times 10^{14}$ in the 1-norm for a double, as in Cholesky.
     /// </exception>
     public static SparseCholesky<T> Factorize(SparseMatrix<T> a)
     {

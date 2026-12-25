@@ -25,11 +25,6 @@ public static partial class HypothesisTest
     /// The p-value is a little too small for few values. It is far too small if the fit is flexible enough to follow
     /// some of the noise, such as a curve with many parameters or a Gaussian process with a short length scale.
     /// </para>
-    /// <para>
-    /// For the residuals of an ARIMA model the p-value is too large. Use
-    /// <c>new ChiSquared(lags - c).ProbabilityAbove(Statistic)</c> then, for its $c$ autoregressive and moving average
-    /// coefficients.
-    /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The values do not vary: their population standard deviation is at most 1e-15 of their mean.

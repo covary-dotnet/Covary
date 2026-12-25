@@ -30,16 +30,17 @@ public static class Integral
     /// spike, often exactly 0, without an error, so split the range there.
     /// <para>
     /// Far from 0 the answer is only as good as the doubles, which are $10^{-10}$ apart at 739000. A jump or steep
-    /// slope there can put it off by about 2 of these gaps times its height. It throws if 1 gap could move it by 1%.
+    /// slope there can put it off by about 2 of these gaps times its height.
     /// </para>
     /// <para>
-    /// An end can be infinite, if $f$ fades like $1 / x^{1.1}$ or faster, but waves that fade slowly throw, as
-    /// $\cos(x) / (1 + x^2)$ does. And $f$ can be infinite at an end, as $1 / \sqrt{x}$ is at 0. If that end is not 0,
-    /// as for $1 / \sqrt{1 - x}$, shift $x$ to put it there. The gaps between the first points are then up to a tenth
-    /// of the distance to the nearest finite end, and more beyond 1000. If both ends are infinite, they are about 0.02
-    /// near 0, and up to a tenth of $x$ further out. Split the range at a narrower peak.
-    /// Once $f$ has faded, it counts as 0 where it is NaN or infinite further out. Work out the slow tail of a
-    /// distribution directly, because $1 - F(x)$ rounds to 0 once $F(x)$ is within $10^{-16}$ of 1.
+    /// An end can be infinite, if $f$ fades like $1 / x^{1.1}$ or faster. Waves that fade slowly throw, as
+    /// $\cos(x) / (1 + x^2)$ does. Once $f$ has faded, it counts as 0 where it is NaN or infinite further out. And $f$
+    /// can be infinite at an end, as $1 / \sqrt{x}$ is at 0: if that end is not 0, shift $x$ to put it there.
+    /// </para>
+    /// <para>
+    /// With either kind of end, a peak can be missed if it is narrower than a tenth of its distance to the nearest
+    /// finite end, and beyond 1000 a wider one too, so split the range there. If both ends are infinite, the distance
+    /// is from 0, and close to 0 a peak narrower than 0.02 can be missed.
     /// </para>
     /// </remarks>
     /// <example>
@@ -77,9 +78,8 @@ public static class Integral
     internal static (double Area, double Size) AddUpStrips(
         Func<double, double> f, double from, double to, int firstStrips, Func<double, double> xAt, bool xIsExact)
     {
-        // in a narrower strip, points that should be apart may be the same double, and then its two estimates agree by
-        // accident. So look there whether f grows without limit, or only jumps
-        // measure the gaps between doubles at the end furthest from 0, where they are widest
+        // in a narrower strip, points that should be apart may be the same double, and its two estimates agree by
+        // accident. Measured at the end furthest from 0, where the gaps between doubles are widest
         var narrowest = Rounding.ShortestStep(Math.Max(Math.Abs(from), Math.Abs(to)));
 
         // adaptive quadrature: estimate the area of each strip and its error, and halve the worst strips until the
