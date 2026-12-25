@@ -24,7 +24,7 @@ namespace Covary.Numerics.Optimization;
 /// its slope is more than the pull. So it does not run away where the value is flat.
 /// </para>
 /// </remarks>
-internal sealed class Path<T> where T : struct,
+internal sealed class Walk<T> where T : struct,
     IAdditionOperators<T, T, T>, ISubtractionOperators<T, T, T>, IMultiplyOperators<T, T, T>,
     IDivisionOperators<T, T, T>, IUnaryNegationOperators<T, T>
 {
@@ -67,7 +67,7 @@ internal sealed class Path<T> where T : struct,
     private double _distance = 1;
     private WalkResult? _best;
 
-    public Path(ScaledProgram program)
+    public Walk(ScaledProgram program)
     {
         _program = program;
         (_n, _m) = (program.Inputs, program.Sums);
@@ -89,7 +89,7 @@ internal sealed class Path<T> where T : struct,
     /// <remarks>
     /// Its table is good enough to begin with, as each column is worked out again before it decides anything.
     /// </remarks>
-    private Path(Path<double> quick) : this(quick._program)
+    private Walk(Walk<double> quick) : this(quick._program)
     {
         _distance = Near;
         quick._isHeld.CopyTo(_isHeld, 0);
@@ -216,9 +216,9 @@ internal sealed class Path<T> where T : struct,
     /// The same walk from there on, in pairs. Returns null if doubles have lost their way: then the entries that they
     /// hold are not those of the lowest point at that distance, and a walk from there would end anywhere.
     /// </summary>
-    public static Path<DoubleDouble>? GoOn(Path<double> quick)
+    public static Walk<DoubleDouble>? GoOn(Walk<double> quick)
     {
-        var walk = new Path<DoubleDouble>(quick);
+        var walk = new Walk<DoubleDouble>(quick);
 
         return walk.Refresh() && walk.IsRight() ? walk : null;
     }

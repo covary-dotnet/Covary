@@ -126,11 +126,11 @@ public sealed class QuadraticProgram
     /// </summary>
     private static WalkResult Solve(ScaledProgram program)
     {
-        var quick = new Path<double>(program);
+        var quick = new Walk<double>(program);
         quick.Go();
 
-        return (quick.IsNear ? Path<double>.GoOn(quick)?.Go() : null)
-            ?? new Path<DoubleDouble>(program).Go()
+        return (quick.IsNear ? Walk<double>.GoOn(quick)?.Go() : null)
+            ?? new Walk<DoubleDouble>(program).Go()
             ?? throw LinearProgram.TooMuchRounding();
     }
 
