@@ -30,6 +30,7 @@ internal sealed record SupportedCurve(
     int Turns,
     double Length,
     double Unit,
+    double Factor,
     double Tolerance)
 {
     public double[] ValueAt(double t)
@@ -56,14 +57,15 @@ internal sealed record SupportedCurve(
         _ => Math.Sinh(y)
     };
 
+    /// <summary>Factor times what the first condition misses. The same is asked for with any Factor.</summary>
     public Vector<double> Conditions(Vector<double> start, Vector<double> end)
     {
         var (first, last) = (ValueAt(0), ValueAt(Length));
         return Ends switch
         {
-            Ends.Values => [start[0] - first[0], end[0] - last[0]],
-            Ends.FirstValueAndLastSlope => [start[0] - first[0], end[1] - last[1]],
-            _ => [start[1] - first[1], end[0] - last[0]]
+            Ends.Values => [Factor * (start[0] - first[0]), end[0] - last[0]],
+            Ends.FirstValueAndLastSlope => [Factor * (start[0] - first[0]), end[1] - last[1]],
+            _ => [Factor * (start[1] - first[1]), end[0] - last[0]]
         };
     }
 
@@ -81,7 +83,8 @@ internal sealed record SupportedCurve(
         from turns in Generate.Between(1, 6)
         from unit in HardNumbers.Positive(-6, 3)
         from length in unit < 1 ? Generate.Constant(1.0) : HardNumbers.Unit
+        from factor in Generate.Frequency((1, Generate.Constant(1.0)), (2, HardNumbers.Positive(-12, 12)))
         from digits in Generate.Between(4, 8)
         select new SupportedCurve(
-            spring, ends, stiffness, level, tilt, wave, turns, length, unit, 1 / Math.Pow(10, digits));
+            spring, ends, stiffness, level, tilt, wave, turns, length, unit, factor, 1 / Math.Pow(10, digits));
 }

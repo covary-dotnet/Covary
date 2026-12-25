@@ -264,7 +264,7 @@ public static partial class DifferentialEquation
                 "root, or Math.Max(1e-20, y) inside a log");
 
         Vector<double> Slope(Vector<double> value) => SlopeAt(slope, t, value);
-        var columns = DerivativesAt(Slope, y, atStart);
+        var columns = Enumerable.Range(0, y.Length).Select(j => DerivativeAt(Slope, y, atStart, j, size: 0)).ToArray();
         var failed = Array.FindIndex(columns, column => !TensorPrimitives.IsFiniteAll(column.AsSpan()));
         if (failed >= 0)
             throw new CalculationException(
@@ -295,14 +295,8 @@ public static partial class DifferentialEquation
         Enumerable.Range(0, first.Length).All(i => Math.Abs(first[i] - second[i]) <= share * Math.Abs(second[i]));
 
     /// <summary>
-    /// The derivatives of f by each value of y in turn. Each move is a small share of that value, or of size if larger.
+    /// The derivative of f by value j of y. It moves that value by a small share of itself, or of size if larger.
     /// </summary>
-    private static Vector<double>[] DerivativesAt(
-        Func<Vector<double>, Vector<double>> f, Vector<double> y, Vector<double> atY, double size = 0)
-    {
-        return [.. Enumerable.Range(0, y.Length).Select(j => DerivativeAt(f, y, atY, j, size))];
-    }
-
     private static Vector<double> DerivativeAt(
         Func<Vector<double>, Vector<double>> f, Vector<double> y, Vector<double> atY, int j, double size)
     {

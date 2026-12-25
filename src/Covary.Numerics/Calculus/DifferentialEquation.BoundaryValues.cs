@@ -41,9 +41,9 @@ public static partial class DifferentialEquation
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The steps from the guess lead to no solution, the conditions do not decide $y$, slope has no value on the way,
-    /// or 100,000 intervals are not enough for the tolerance. Or rounding moves $y$ by over a hundredth of the
-    /// tolerance, as with $10^{-15}$ for a $y$ near 1.
+    /// The steps from the guess lead to no solution, the conditions do not decide $y$ or have no value for the guess,
+    /// slope has no value on the way, or 100,000 intervals are not enough for the tolerance. Or rounding moves $y$ by
+    /// over a hundredth of the tolerance, as with $10^{-15}$ for a $y$ near 1.
     /// </exception>
     public static Trajectory<Vector<double>> SolveBoundaryValues(
         Func<double, Vector<double>, Vector<double>> slope,
@@ -178,17 +178,6 @@ public static partial class DifferentialEquation
         var intervals = times.Length - 1;
         var matrix = new BandedMatrix<double>(size * times.Length, below: 2 * size - 1, above: 2 * size - 1);
 
-        // the first and the last y are blocks 0 and 1
-        // for y = 0 and a condition y - 1e9, a move of 1e-8 would round away, so move by a share of what is missed
-        var missed = ConditionsAt(conditions, y[0], y[^1]);
-        var atEnds = DerivativesAt(
-            ends => ConditionsAt(conditions, ends[..size], ends[size..]),
-            [.. y[0], .. y[^1]],
-            missed,
-            Math.Abs(TensorPrimitives.MaxMagnitude(missed.AsSpan())));
-        Fill(0, 0, (i, j) => atEnds[j][i]);
-        Fill(0, 1, (i, j) => atEnds[size + j][i]);
-
         // Miss(k, 0.5) is 1.5 * (y1 - y0) - h / 4 * (s0 + s1) - h * slope(middle, y), for the slopes s0 and s1 at the
         // ends, and y = (y0 + y1) / 2 + h / 8 * (s0 - s1). The chain rule gives its derivatives by y0 and y1
         var curve = new Cubics(slope, times, y);
@@ -204,25 +193,128 @@ public static partial class DifferentialEquation
             var bySecond = 1.5 * identity - h / 4 * j1 - h * atMiddle * (0.5 * identity - h / 8 * j1);
 
             var row = 1 + Folded(k, intervals);
-            Fill(row, Folded(k, times.Length), (i, j) => byFirst[i, j]);
-            Fill(row, Folded(k + 1, times.Length), (i, j) => bySecond[i, j]);
+            FillBlock(matrix, size, row, Folded(k, times.Length), (i, j) => byFirst[i, j]);
+            FillBlock(matrix, size, row, Folded(k + 1, times.Length), (i, j) => bySecond[i, j]);
         }
 
-        try
+        return FactorizeWithConditions(matrix, conditions, y, tolerance);
+    }
+
+    /// <summary>Fills in the rows of the conditions, the first ones of the Jacobian, and factorises it.</summary>
+    private static BandedLu<double> FactorizeWithConditions(
+        BandedMatrix<double> matrix,
+        Func<Vector<double>, Vector<double>, Vector<double>> conditions,
+        Vector<double>[] y,
+        double tolerance)
+    {
+        var size = y[0].Length;
+        Vector<double> ends = [.. y[0], .. y[^1]];
+        var missed = ConditionsAt(conditions, y[0], y[^1]);
+        if (!TensorPrimitives.IsFiniteAll(missed.AsSpan()))
+            throw new CalculationException(
+                $"conditions have no value for the guess, which is {y[0]} at the start and {y[^1]} at the end");
+
+        // the derivatives come from moving y a little. But a condition 1 + 1e-10 * (y - 3) stays the same if y moves by
+        // 1e-8, because 1e-18 rounds away beside 1. So move y further, up to its own size, until rounding leaves no
+        // doubt that the conditions decide it. A y of 0 has no size, so there the tolerance says what is short, and the
+        // tolerance or what the conditions miss says what is long
+        var largest = LargestValues(y);
+        var largestMissed = Math.Abs(TensorPrimitives.MaxMagnitude(missed.AsSpan()));
+        var longest = Vector<double>.Create(
+            ends.Length, j => Math.Max(largest[j % size], Math.Max(1e7 * tolerance, largestMissed)));
+
+        // the most certain derivatives so far, and how far rounding can move each of them
+        var derivatives = Matrix<double>.Create(size, ends.Length, (_, _) => 0);
+        var errors = Matrix<double>.Create(size, ends.Length, (_, _) => double.PositiveInfinity);
+
+        // 1e-300 keeps the move above 0 for any tolerance
+        var shortest = Vector<double>.Create(
+            ends.Length, j => Math.Max(1e-8 * Math.Abs(ends[j]), Math.Max(1e-4 * tolerance, 1e-300)));
+        for (var factor = 1.0; ; factor *= 10)
         {
-            return BandedLu<double>.Factorize(matrix);
-        }
-        catch (CalculationException error)
-        {
-            throw NoSolution("The conditions do not decide y, as if one of them repeats another", error);
+            var moves = Vector<double>.Create(ends.Length, j => Math.Min(longest[j], factor * shortest[j]));
+            ImproveDerivatives(moves);
+
+            // the first and the last y are blocks 0 and 1
+            FillBlock(matrix, size, 0, 0, (i, j) => derivatives[i, j]);
+            FillBlock(matrix, size, 0, 1, (i, j) => derivatives[i, size + j]);
+            CalculationException? singular = null;
+            try
+            {
+                var lu = BandedLu<double>.Factorize(matrix);
+                if (DeterminantChange(lu) < 0.5) return lu;
+            }
+            catch (CalculationException error)
+            {
+                singular = error;
+            }
+
+            if (Enumerable.Range(0, ends.Length).All(j => moves[j] >= longest[j]))
+                throw NoSolution("The conditions do not decide y, as if one of them repeats another", singular);
         }
 
-        void Fill(int row, int column, Func<int, int, double> entry)
+        void ImproveDerivatives(Vector<double> moves)
         {
+            var changes = Enumerable.Range(0, ends.Length).Select(j => ChangeAfter(j, moves[j])).ToArray();
+            var further = Enumerable.Range(0, ends.Length).Select(j => ChangeAfter(j, 10 * moves[j])).ToArray();
             for (var i = 0; i < size; i++)
             {
-                for (var j = 0; j < size; j++) matrix[size * row + i, size * column + j] = entry(i, j);
+                // the size of the terms in this condition, each of which rounds by about 1e-16 of itself
+                var terms = Math.Abs(missed[i]) + Enumerable.Range(0, ends.Length)
+                    .Sum(j => Math.Abs(changes[j][i] / moves[j] * ends[j]));
+
+                for (var j = 0; j < ends.Length; j++)
+                {
+                    var derivative = changes[j][i] / moves[j];
+                    var change = Math.Abs(changes[j][i]);
+                    var error = 1e-15 * (terms + change) / moves[j];
+
+                    // a move 10 times as long gives another derivative if larger terms cancel and leave their rounding,
+                    // or if the condition bends. y^2 - 4 bends at 0, where its derivative is 0, and still depends on y.
+                    // So a bend is no error if the change is far above rounding, and does not go past the solution
+                    var onlyBends = change > 1e-6 * terms && change <= Math.Abs(missed[i]);
+                    var isKnown = errors[i, j] <= 1e-3 * Math.Abs(derivatives[i, j]);
+                    if (isKnown || !onlyBends) error += Math.Abs(derivative - further[j][i] / (10 * moves[j]));
+
+                    // no change at all can come from rounding beside large terms that cancel, so any change beats it
+                    var isFirstChange = derivatives[i, j] == 0 && change > 0;
+                    if (isFirstChange || error < errors[i, j]) (derivatives[i, j], errors[i, j]) = (derivative, error);
+                }
             }
+        }
+
+        Vector<double> ChangeAfter(int j, double move)
+        {
+            var moved = ends[..];
+            moved[j] += move;
+
+            // y + move is rounded too, so scale the change to the move that was asked for
+            return move / (moved[j] - ends[j]) * (ConditionsAt(conditions, moved[..size], moved[size..]) - missed);
+        }
+
+        // the largest share by which these errors can change the determinant of J. At 1 it could be 0, and then the
+        // conditions do not decide y. By Jacobi's formula, a change E of J changes it by the share trace(J^-1 * E),
+        // which stays the same if a condition is multiplied by a constant, or if y has other units
+        double DeterminantChange(BandedLu<double> lu)
+        {
+            var sum = 0.0;
+            for (var i = 0; i < size; i++)
+            {
+                // column i of J^-1, which begins with the first and the last y
+                var column = lu.SolveUnchecked(Vector<double>.Create(matrix.Rows, k => k == i ? 1 : 0));
+                for (var j = 0; j < ends.Length; j++) sum += Math.Abs(column[j]) * errors[i, j];
+            }
+
+            return sum;
+        }
+    }
+
+    private static void FillBlock(
+        BandedMatrix<double> matrix, int size, int row, int column, Func<int, int, double> entry)
+    {
+        for (var i = 0; i < size; i++)
+        {
+            for (var j = 0; j < size; j++) matrix[size * row + i, size * column + j] = entry(i, j);
         }
     }
 

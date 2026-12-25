@@ -235,6 +235,159 @@ public class DifferentialEquationBoundaryValuesTests
             Assert.Equal((Math.Sin(t) - Math.Cos(t)) / 2, path.At(t)[0], 1e-8);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-6)]
+    [InlineData(1e-8)]
+    [InlineData(1e-9)]
+    [InlineData(1e-10)]
+    public void SolveBoundaryValues_WhenAConditionHardlyDependsOnY_StillFindsIt(double leak)
+    {
+        // y'' = 0 with a slope of 1 all along, so the second condition leaves leak * (y(0) - 3) = 0. The third value
+        // has e^(100,000 * w) = 2 and nothing to do with the leak, but is far off after a move of 0.0001
+        foreach (var guess in new[] { 0.0, 1, 1000 })
+        {
+            var path = DifferentialEquation.SolveBoundaryValues(
+                (t, y) => [y[1], 0, 0],
+                (start, end) => [start[1] - 1, end[1] - 1 + leak * (start[0] - 3), Math.Exp(1e5 * start[2]) - 2],
+                t => [guess, 0, 0],
+                range: (0, 1),
+                1e-6);
+
+            Assert.Equal(Math.Log(2) / 1e5, path.At(0)[2], 1e-6);
+            Assert.Equal(3, path.At(0)[0], 1e-6);
+            Assert.Equal(3.5, path.At(0.5)[0], 1e-6);
+        }
+    }
+
+    [Fact]
+    public void SolveBoundaryValues_WhenLargeTermsCancelAtTheGuess_StillFindsTheLine()
+    {
+        // at y = 0 the second condition is -200,000 + 0.4 * 500,000 = 0, and both terms hide a short move of y. The
+        // line has y' = 200,000, which leaves y(0) = -500,000
+        var line = DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], 0],
+            (start, end) => [start[1] - 2e5, end[1] - 2e5 + 0.4 * (start[0] + 5e5)],
+            t => [0, 0],
+            range: (0, 1),
+            1e-8);
+
+        Assert.Equal(-500_000, line.At(0)[0], 1e-2);
+        Assert.Equal(-300_000, line.At(1)[0], 1e-2);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1e5)]
+    public void SolveBoundaryValues_WhenGroundWaterLeaksAway_FindsThePressureInPascal(double guess)
+    {
+        // a flow of 1e-4 = -1e-9 * p' comes in at the left, so p' = -1e5. It leaks out as 1e-9 * (p - 1e5) at the
+        // right, so p = 200,000 there and 300,000 at the left
+        var pressure = DifferentialEquation.SolveBoundaryValues(
+            (x, p) => [p[1], 0],
+            (left, right) => [1e-9 * left[1] + 1e-4, 1e-9 * right[1] + 1e-9 * (right[0] - 1e5)],
+            x => [guess, 0],
+            range: (0, 1),
+            1e-6);
+
+        Assert.Equal(300_000, pressure.At(0)[0], 1e-3);
+        Assert.Equal(200_000, pressure.At(1)[0], 1e-3);
+    }
+
+    [Theory]
+    [InlineData(1e-12, 1)]
+    [InlineData(3e-9, 3e-9)]
+    [InlineData(1, 1e-9)]
+    [InlineData(1e12, 1e-12)]
+    [InlineData(1e12, 1e12)]
+    public void SolveBoundaryValues_WhenAConditionIsMultiplied_GivesTheSameAnswer(double first, double second)
+    {
+        // the sine from 0 to 1, and a third value w with e^w = 2, which overflows if w moves far
+        var path = DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], -y[0], 0],
+            (start, end) => [first * start[0], second * (end[0] - 1), Math.Exp(start[2]) - 2],
+            t => [0, 0, 0],
+            range: (0, Math.PI / 2),
+            1e-8);
+
+        Assert.Equal(Math.Sin(0.4), path.At(0.4)[0], 1e-8);
+        Assert.Equal(Math.Log(2), path.At(0.4)[2], 1e-8);
+    }
+
+    [Theory]
+    [InlineData(100, 1000)]
+    [InlineData(1e4, 100)]
+    [InlineData(1e4, 300)]
+    [InlineData(1e4, 1000)]
+    public void SolveBoundaryValues_WhenHeatRadiatesAway_FindsTheTemperature(double heat, double guess)
+    {
+        // heat = -50 * T' passes through a wall, and radiates into a room of 300 K
+        const double sigma = 5.67e-8;
+        var wall = DifferentialEquation.SolveBoundaryValues(
+            (x, y) => [-y[1] / 50, 0],
+            (inside, outside) =>
+                [inside[1] - heat, outside[1] - sigma * (Math.Pow(outside[0], 4) - Math.Pow(300, 4))],
+            x => [guess, 0],
+            range: (0, 1),
+            1e-8);
+
+        var outsideTemperature = Math.Pow(heat / sigma + Math.Pow(300, 4), 0.25);
+        Assert.Equal(outsideTemperature, wall.At(1)[0], 1e-4);
+        Assert.Equal(outsideTemperature + heat / 50, wall.At(0)[0], 1e-4);
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void SolveBoundaryValues_WhenAConditionIsFlatAtTheGuess_StillFindsTheAnswer(double unit)
+    {
+        // the derivative of y^3 is 0 at 0, but y^3 = 8 has one solution. The line goes from there to 3
+        var line = DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], 0],
+            (start, end) => [Math.Pow(start[0] / unit, 3) - 8, end[0] - 3 * unit],
+            t => [0, 0],
+            range: (0, 1),
+            1e-8 * unit);
+
+        Assert.Equal(2, line.At(0)[0] / unit, 1e-8);
+        Assert.Equal(2.5, line.At(0.5)[0] / unit, 1e-8);
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void SolveBoundaryValues_WhenTheConditionsDoNotDecideY_Throws(double unit)
+    {
+        // y'' = 0, so y' is the same at both ends, and y(1) = y(0) + y'
+        AssertThrows((start, end) => [start[1] - unit, end[1] - unit]);
+        AssertThrows((start, end) => [start[1] - unit, end[1] - 2 * unit]);
+        AssertThrows((start, end) => [start[1] - unit, end[0] - start[0] - unit]);
+        AssertThrows((start, end) => [start[0] - unit, 0]);
+
+        // one is the other times a constant, on a line and on a curve
+        AssertThrows((start, end) => [start[0] + end[1] - unit, 0.3e-9 * (start[0] + end[1] - unit)]);
+        AssertThrows((start, end) => [0.1 * start[0] + 0.7 * end[0] - unit, 0.3 * start[0] + 2.1 * end[0] - 3 * unit]);
+        AssertThrows((start, end) => [Bend(start[0]), 1.7e5 * Bend(start[0])]);
+
+        // y(0) cancels, and leaves only rounding
+        AssertThrows((start, end) => [start[1] - unit, 0.1 * start[0] + 0.2 * start[0] - 0.3 * start[0] + end[1]]);
+        AssertThrows((start, end) => [start[1] - unit, start[0] + end[1] - start[0] - unit]);
+
+        double Bend(double y) => y / unit + Math.Pow(y / unit, 3) - 10;
+
+        void AssertThrows(Func<Vector<double>, Vector<double>, Vector<double>> conditions)
+        {
+            foreach (var guess in new[] { 0, unit, 1000 * unit })
+            {
+                var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveBoundaryValues(
+                    (t, y) => [y[1], 0], conditions, t => [guess, 0], (0, 1), 1e-8 * unit));
+                Assert.Contains("The conditions do not decide y", error.Message);
+            }
+        }
+    }
+
     [Fact]
     public void SolveBoundaryValues_WhenSlopeJumps_ShortensTheIntervalsThere()
     {
@@ -322,6 +475,8 @@ public class DifferentialEquationBoundaryValuesTests
         AssertSays("slope has no value at t = 0", () => Solve((t, y) => [y[1], -2 / t * y[1]], (0, 1), 1, 0));
         AssertSays("as if one of them repeats another", () => DifferentialEquation.SolveBoundaryValues(
             (t, y) => [y[1], -y[0]], (start, end) => [start[0], 2 * start[0] - 1], t => [0, 0], (0, 1), 1e-8));
+        AssertSays("conditions have no value for the guess", () => DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], 0], (start, end) => [Math.Log(start[0]), end[0]], t => [0, 0], (0, 1), 1e-8));
         AssertSays("Rounding", () => Solve((t, y) => [y[1], -y[0]], (0, 1), 0, 1, tolerance: 1e-17));
 
         // y'' = 1 / |t - 1/3| has no finite slope at 1/3
