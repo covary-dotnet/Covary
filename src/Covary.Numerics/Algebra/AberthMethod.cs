@@ -45,10 +45,12 @@ internal static class AberthMethod
 
             if (!converged) continue;
 
-            // the bound in RootWithoutDigits holds for any n points, but it is large if two of them are almost equal
-            // the last steps can bring that about, so the places where the guesses settled will do as well
-            if (RootWithoutDigits(p, guesses) is { } root
-                && RootWithoutDigits(p, [.. settled.Select(z => z!.Value)]) is not null)
+            // the bound in RootWithoutDigits holds for any n points, but it is large if two are almost equal, as the
+            // last steps can make them. Then ask it of the places where the guesses settled. The answer is still the
+            // last places, which are closer. With a share of 1 for the settled ones too, 497 of 268,633 polynomials
+            // with groups of roots came back with a wrong number at some place, and with 0.35 none did
+            if (RootWithoutDigits(p, guesses, share: 1) is { } root
+                && RootWithoutDigits(p, [.. settled.Select(z => z!.Value)], share: 0.35) is not null)
                 throw new CalculationException(
                     $"Rounding could change every digit of the root near {root:G2}. A root is repeated too often, or " +
                     "the degree is too high");
@@ -96,8 +98,8 @@ internal static class AberthMethod
             .ToArray();
     }
 
-    /// <summary>A root that rounding could leave without one right digit, or null if there is none.</summary>
-    private static Complex? RootWithoutDigits(Polynomial p, Complex[] roots)
+    /// <summary>A root that rounding could move by this share of its size or more, or null if there is none.</summary>
+    private static Complex? RootWithoutDigits(Polynomial p, Complex[] roots, double share)
     {
         // split p(x) / (c_n * product_j(x - z_j)) into partial fractions: 1 + sum_j(w_j / (x - z_j)), with
         // w_j = p(z_j) / (c_n * product_{k != j}(z_j - z_k))
@@ -112,7 +114,7 @@ internal static class AberthMethod
             }
 
             var error = p.Degree * (Complex.Abs(ValueAt(p, z)) + RoundingAt(p, z)) / product;
-            if (error >= Complex.Abs(z)) return z;
+            if (error >= share * Complex.Abs(z)) return z;
         }
 
         return null;

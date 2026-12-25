@@ -54,7 +54,9 @@ public class PolynomialRules
             CoverHardRoots(roots, isClear);
             var p = chosen.Polynomial();
 
-            if (Answer(p.ComplexRoots, isClear) is not { } found) return;
+            // from a root that occurs three times on, it may refuse although some digits are right
+            var mustAnswer = isClear && roots.All(root => root.Times <= 2 || root.Value == 0);
+            if (Answer(p.ComplexRoots, mustAnswer) is not { } found) return;
 
             Assert.Equal(p.Degree, found.Length);
             Assert.Equal(found.OrderBy(x => x.Real).ThenBy(x => x.Imaginary), found);
@@ -88,14 +90,14 @@ public class PolynomialRules
         Property.Cover(!isClear, 10, "not clear");
     }
 
-    /// <summary>The roots, or null if it refuses, which it may only do where the roots are not clear.</summary>
-    private static T[]? Answer<T>(Func<T[]> find, bool isClear)
+    /// <summary>The roots, or null if it refuses, which is a failure if it must answer.</summary>
+    private static T[]? Answer<T>(Func<T[]> find, bool mustAnswer)
     {
         try
         {
             return find();
         }
-        catch (CalculationException) when (!isClear)
+        catch (CalculationException) when (!mustAnswer)
         {
             return null;
         }

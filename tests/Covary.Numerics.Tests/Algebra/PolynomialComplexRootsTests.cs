@@ -131,18 +131,36 @@ public class PolynomialComplexRootsTests
     [Fact]
     public void ComplexRoots_ForEveryTripleRootBesideTwoOthersUpToTwenty_KeepsThreeDigits()
     {
+        // one of these 3,420 once came out 0.3% off, and a sample would probably miss it. So this tries them all, and
+        // takes longer than other tests
         for (var a = 1; a <= 20; a++)
+        {
+            var cube = WithRoots(a, a, a);
             for (var b = 1; b <= 20; b++)
                 for (var c = b + 1; c <= 20; c++)
                 {
                     if (b == a || c == a) continue;
 
-                    var roots = WithRoots(a, a, a, b, c).ComplexRoots();
+                    var roots = (cube * new Polynomial(b * c, -b - c, 1)).ComplexRoots();
 
                     Assert.Equal(3, roots.Count(root => (root - a).Magnitude <= 1e-3 * a));
                     Assert.Single(roots, root => (root - b).Magnitude <= 1e-8 * b);
                     Assert.Single(roots, root => (root - c).Magnitude <= 1e-8 * c);
                 }
+        }
+    }
+
+    [Fact]
+    public void ComplexRoots_WhenRoundingMixesTwoGroups_ThrowsCalculationException()
+    {
+        // 6 eight times, 6.0241, 7.00461, and 8 twice. Rounding spreads the 6 so far that an answer once had three
+        // roots beside 8
+        var p = new Polynomial(
+            3601950573.4378557, -6815237133.600328, 5904711285.79789, -3097512562.0396056, 1095718746.3064559,
+            -275344954.1623425, 50399097.404279195, -6770198.34576108, 662397.5430100425, -46033.09874590091,
+            2156.783555622535, -61.167956931506346, 0.7940929216770888);
+
+        Assert.Throws<CalculationException>(() => p.ComplexRoots());
     }
 
     [Theory]
@@ -167,7 +185,7 @@ public class PolynomialComplexRootsTests
         var twenty = Enumerable.Range(1, 20).Select(i => (double)i).ToArray();
 
         Assert.Throws<CalculationException>(() => WithRoots(twenty).ComplexRoots());
-        Assert.Throws<CalculationException>(() => WithRoots([.. Enumerable.Repeat(1.0, 14)]).ComplexRoots());
+        Assert.Throws<CalculationException>(() => WithRoots([.. Enumerable.Repeat(1.0, 11)]).ComplexRoots());
     }
 
     [Fact]

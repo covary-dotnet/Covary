@@ -106,18 +106,18 @@ public class PolynomialLimitsTests
     [InlineData(1e6)]
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
-        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 14
-        // keep less than 1
+        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 11
+        // can lose all
         for (var r = 0.5; r <= 10; r += 0.5)
         {
-            foreach (var (times, tolerance) in new[] { (4, 1e-3), (5, 4e-3), (6, 0.01), (8, 0.04) })
+            foreach (var (times, tolerance) in new[] { (4, 1e-3), (5, 4e-3), (6, 0.01) })
             {
                 var found = WithRoots(unit, [.. Enumerable.Repeat(r, times)]).ComplexRoots();
                 Assert.Equal(times, found.Length);
                 Assert.All(found, root => Assert.InRange((root - r * unit).Magnitude, 0, tolerance * r * unit));
             }
 
-            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 14)]).ComplexRoots());
+            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 11)]).ComplexRoots());
         }
     }
 
