@@ -96,6 +96,9 @@ public class LibraryPagesTests
         Assert.Contains("""href="/library/numerics/">Numerics</a>""", home);
         Assert.Contains("""href="/getting-started/">Getting started</a>""", home);
 
+        Assert.Contains("""<a href="/library/accuracy/">See how accurate it is</a>""", home);
+        Assert.Matches("""<footer>.*href="/library/accuracy/">Accuracy</a>""", home);
+
         var start = TestSite.ReadPage(site, "/getting-started/");
         Assert.Contains("<h1>Getting started</h1>", start);
         Assert.Contains("dotnet new console -o MyMaths<", start);

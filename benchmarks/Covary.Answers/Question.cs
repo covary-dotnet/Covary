@@ -12,6 +12,12 @@ internal sealed class Question
     /// <summary>For <c>known</c>, where an error is the right answer.</summary>
     public const string NoAnswer = "no answer";
 
+    /// <summary>For <c>known</c>, where the error has to say that no position keeps every limit.</summary>
+    public const string Impossible = "no answer, as the limits conflict";
+
+    /// <summary>For <c>known</c>, where the error has to say that the value falls without end.</summary>
+    public const string Endless = "no answer, as the value falls without end";
+
     private readonly string _inputs;
     private readonly Func<double[]> _call;
     private readonly Func<double[], bool>? _isRight;
@@ -31,7 +37,10 @@ internal sealed class Question
     /// Asks <paramref name="call"/> with the given inputs, such as <c>Ask(new { x = 2.0 }, q => Math.Sqrt(q.x))</c>.
     /// The table then shows <c>Math.Sqrt(2)</c>.
     /// </summary>
-    /// <param name="known">The right answer, <see cref="NoAnswer"/>, or null if nobody knows it.</param>
+    /// <param name="known">
+    /// The right answer, or null if nobody knows it. <see cref="NoAnswer"/>, <see cref="Impossible"/> and
+    /// <see cref="Endless"/> ask for an error.
+    /// </param>
     /// <param name="within">The error that is allowed, as a share of each number.</param>
     /// <param name="isRight">Judges the answer where more than one is right.</param>
     public static Question Ask<T>(
@@ -46,7 +55,7 @@ internal sealed class Question
         var body = Regex.Replace(lambda[1], @"\s+", " ").Trim().Replace("( ", "(");
         body = Regex.Replace(body, $@"\b{lambda[0].Trim()}\.(\w+)", match => values[match.Groups[1].Value]);
 
-        if (known is not (null or NoAnswer))
+        if (known is not (null or string))
         {
             var expected = Numbers(known);
             isRight ??= found => Close(found, expected, within);
@@ -54,7 +63,7 @@ internal sealed class Question
 
         return new Question(
             string.Join("; ", values.Values), body, () => Numbers(call(inputs)), isRight,
-            known is null or NoAnswer ? known as string ?? "" : Literal.Of(Numbers(known)), within);
+            known is null or string ? known as string ?? "" : Literal.Of(Numbers(known)), within);
     }
 
     public Answer Answer(string area)
@@ -71,10 +80,15 @@ internal sealed class Question
         }
 
         bool? isRight = _known == NoAnswer ? error is CalculationException
+            : _known == Impossible ? HasMessage("These cannot all be true at once")
+            : _known == Endless ? HasMessage("The value can fall without end")
             : _isRight is null ? null
             : error is null && _isRight(numbers);
         var message = error is null ? null : $"{error.GetType().Name}: {error.Message}";
         return new Answer(area, _inputs, numbers, message, isRight, _known, _within);
+
+        bool HasMessage(string start) =>
+            error is CalculationException && error.Message.StartsWith(start, StringComparison.Ordinal);
     }
 
     /// <summary>Beside 1e10 a small number keeps only about six decimals, so a share alone is too strict.</summary>
