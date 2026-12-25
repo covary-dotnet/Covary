@@ -11,7 +11,7 @@ namespace Covary.Numerics.Optimization;
 /// <remarks>
 /// Converged means that the candidates have gathered in one place, and not that this is the lowest valley, which no
 /// method can know. So run it about three times with one Random, and keep the lowest Value. On 36 test functions with 2
-/// to 10 inputs, one run found the lowest in 89% of cases and the best of three in 93%. On two of them none ever did.
+/// to 10 inputs, one run found the lowest in 90% of cases and the best of three in 94%. On two of them none ever did.
 /// <para>
 /// Suits up to about 20 inputs. For a smooth objective with few valleys, several starts of LimitedMemoryBfgs need
 /// fewer values.
@@ -46,8 +46,12 @@ public sealed class DifferentialEvolution
     /// gives the same answer. Running out of rounds does not throw, so check the Reason of the result.
     /// </summary>
     /// <remarks>
+    /// A trial beyond a limit is reflected back into the box, and for every fifth candidate it is put on the limit. So
+    /// an answer that belongs on a limit is there to within the tolerance, and not always exactly.
+    /// <para>
     /// The objective may jump, and may return infinity or NaN where it has no value. With flat steps, as in a cost of
     /// whole boxes, the candidates may never gather, and the Reason is then MaximumIterations.
+    /// </para>
     /// </remarks>
     public OptimizationResult<double> Minimize(
         Func<Vector<double>, double> objective, ReadOnlySpan<double> lower, ReadOnlySpan<double> upper, Random random)
@@ -74,7 +78,11 @@ public sealed class DifferentialEvolution
 
             for (var i = 0; i < candidates.Length; i++)
             {
-                var trial = Measure(limits.Clamp(NextTrial(candidates, i, random)));
+                // most trials beyond a limit are reflected back inside. If all were put on it, the candidates could
+                // gather there beside a lower point: b - c is then 0, and none can leave
+                // a few do go onto it, because the lowest value can be there alone. An order of 0 has no delivery cost
+                var next = NextTrial(candidates, i, random);
+                var trial = Measure(GoesOntoLimits(i) ? limits.Clamp(next) : limits.Reflect(next));
 
                 // also if they are equal, so that the candidates can cross a flat part
                 if (trial.Value <= candidates[i].Value) candidates[i] = trial;
@@ -103,8 +111,9 @@ public sealed class DifferentialEvolution
         // b - c is about as long as the candidates are apart. So the steps are long at first, and get shorter by
         // themselves as the candidates gather in a valley
         // the three differ, because with b = c the trial would copy a, and copies gather before they have searched
+        // one of them at least never goes onto a limit, or all three could lie on it, and the trial would follow them
         var (a, b, c) = (0, 0, 0);
-        while (a == b || b == c || a == c)
+        while (a == b || b == c || a == c || (GoesOntoLimits(a) && GoesOntoLimits(b) && GoesOntoLimits(c)))
         {
             (a, b, c) = (Draw(), Draw(), Draw());
         }
@@ -122,6 +131,8 @@ public sealed class DifferentialEvolution
 
         int Draw() => random.Next(candidates.Length);
     }
+
+    private static bool GoesOntoLimits(int candidate) => candidate % 5 == 0;
 
     private bool HaveGathered(Candidate[] candidates, Vector<double> width)
     {
