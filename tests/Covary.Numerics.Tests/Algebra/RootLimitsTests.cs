@@ -103,4 +103,22 @@ public class RootLimitsTests
                     [start * width]));
             }
     }
+
+    [Fact]
+    public void Near_WhenACurveAlmostTouchesZeroAtZero_MeasuresTheGapByTheStart()
+    {
+        // at x = 0 the terms of x^2 are 0, so x counts as a millionth of its start s, and the derivative is taken a
+        // millionth of that away, at 0.885e-12 * s. So a gap of 1e-7 * 2 * 0.885e-12 * 1e-6 * s^2 is the largest that
+        // can be rounding, which is 1.8e-25 * s^2
+        foreach (var (width, height) in UnitPairs)
+            foreach (var start in new[] { 0.5, 3, -10 })
+            {
+                double Found(double gap) => Root.Near(
+                    x => Vector<Dual>.From([height * (Dual.Pow(x[0] / width, 2) + gap * start * start)]),
+                    [start * width])[0] / width;
+
+                Assert.Equal(0, Found(1e-25), 1e-12 * Math.Abs(start));
+                Assert.Throws<CalculationException>(() => Found(3e-25));
+            }
+    }
 }

@@ -14,8 +14,8 @@ namespace Covary.Numerics.Tests.Calculus;
 /// usual error is far below that, so other rounding on another processor does not matter. In units below 1 the
 /// tolerance shrinks with y.
 /// <para>
-/// Only the last rule has a slope that depends on t. No slope jumps in the middle of a range, and no rule notices if a
-/// small value is judged by the size of a larger one beside it.
+/// Only the rules for boundary values have a slope that depends on t. No slope jumps in the middle of a range, and no
+/// rule notices if a small value is judged by the size of a larger one beside it.
 /// </para>
 /// </remarks>
 public class DifferentialEquationRules
@@ -249,6 +249,21 @@ public class DifferentialEquationRules
                 Assert.InRange(Math.Abs(path.At(0)[0] - level * unit), 0, allowed);
                 Assert.InRange(Math.Abs(path.At(0.7)[0] - (level + 1.4) * unit), 0, allowed);
             }).CheckOn(100);
+
+    [Fact]
+    public void SolveBoundaryValues_WhenTheToleranceNeedsManyIntervals_StopsAtAHundredThousand()
+    {
+        Assert.SkipWhen(Rules.TurnAtNight is null, "This takes seconds, so it runs at night");
+
+        // 160 waves of sin(1000 * t). A tolerance of 1e-8 takes 84,000 intervals. The error falls with the 4th power of
+        // their length, so 1e-9 needs about 1.8 times as many
+        Trajectory<Vector<double>> Solve(double tolerance) => DifferentialEquation.SolveBoundaryValues(
+            (t, _) => [1000 * Math.Cos(1000 * t)], (start, _) => [start[0]], _ => [0], (0, 1), tolerance);
+
+        Assert.Equal(Math.Sin(1000), Solve(1e-8).Values[^1][0], 1e-8);
+        var error = Assert.Throws<CalculationException>(() => Solve(1e-9));
+        Assert.StartsWith("The tolerance needs more than 100000 intervals", error.Message);
+    }
 
     private static double LargestError(Vector<double> y, double[] exact) =>
         exact.Select((value, i) => Math.Abs(y[i] - value)).Max();

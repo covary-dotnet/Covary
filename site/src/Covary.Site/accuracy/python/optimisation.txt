@@ -1,0 +1,28 @@
+# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: 33964dd1396e999f3ae1b88b5dc2243cacd08665743e8f351e55e599f26be75c
+
+row: Linear programs
+SciPy 1.18.1: 14.01 16.00 21 0 linprog(..., method='highs-ds')
+CVXOPT 1.3.3: 13.36 15.85 21 0 cvxopt.solvers.lp(c, G, h, solver='glpk')
+CVXPY 1.10.0: 13.25 16.00 22 0 Problem(...).solve(solver=SCIPY, scipy_options={'method': 'highs-ds'})
+HiGHS 1.16.1: 12.73 15.90 22 0 highspy.Highs().run()
+DAQP 0.12.1: 13.39 16.00 19 1 daqp.solve(H, f, A, bupper, blower, sense)
+
+row: Quadratic programs
+CVXPY 1.10.0: 9.66 15.40 17 0 Problem(...).solve(solver=HIGHS, qp_regularization_value=0)
+HiGHS 1.16.1: 9.66 15.40 17 0 highspy.Highs().run() with qp_regularization_value=0
+DAQP 0.12.1: 9.29 15.42 17 0 daqp.solve(H, f, A, bupper, blower, sense, primal_tol=1e-12, dual_tol=1e-12)
+CVXOPT 1.3.3: 9.29 14.88 17 0 cvxopt.solvers.qp(P, q, G, h, A, b), with abstol, reltol and feastol 1e-14
+SciPy 1.18.1: 5.32 8.54 6 0 minimize(method='SLSQP', options={'ftol': 1e-15})
+note on SciPy 1.18.1: SciPy 1.18.1 has 8 digits or more in all but 8 of the 18 cases. SciPy has no method for quadratic programs. This is its general minimiser.

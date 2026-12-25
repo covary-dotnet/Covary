@@ -1,5 +1,7 @@
 using System.Net;
+using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
+using Covary.Numerics;
 using Covary.Site.Pages;
 
 namespace Covary.Site.Tests;
@@ -29,8 +31,13 @@ public class AccuracyTests
 
     // a check that lost some of its cases could look better for it
     [Theory]
+    [InlineData("Calculus", 27, 48, 15)]
+    [InlineData("Algebra", 53)]
+    [InlineData("Interpolation", 32, 17)]
+    [InlineData("Optimisation", 22, 18)]
     [InlineData("Distributions", 2000, 6000, 5000)]
     [InlineData("Gaussian processes", 56, 56, 56)]
+    [InlineData("Linear algebra", 36, 22, 30, 19)]
     [InlineData("Signals", 9)]
     [InlineData("Special functions", 4000, 2859, 2000, 6000, 4000, 5000, 4000)] // 141 answers are below 1e-300
     [InlineData("Statistics", 9, 9, 11)]
@@ -48,6 +55,67 @@ public class AccuracyTests
         Assert.Equal("The accuracy page has no result for Ei(0). Covary gave 1, NaN", thrown.Message);
     }
 
+    [Fact]
+    public void ExpectRefusal_UnlessCovaryRefuses_NamesTheProblem()
+    {
+        var refused = AccuracyChecks.ExpectRefusal(
+            "a hard one", "it is hard", () => throw new CalculationException("no"));
+        Assert.Equal(("a hard one", "it is hard"), (refused.Name, refused.Refusal));
+
+        // Covary answers it now, so its digits have to count
+        var thrown = Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.ExpectRefusal("a hard one", "it is hard", () => [1, 2]));
+        Assert.StartsWith(
+            "The accuracy page says that Covary refuses a hard one, and it gave 1, 2.", thrown.Message);
+
+        // a mistake in the check is not a refusal
+        thrown = Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.ExpectRefusal("a hard one", "it is hard", () => throw new ArgumentException("no")));
+        Assert.Equal("The accuracy page has no result for a hard one. Covary threw: no", thrown.Message);
+
+        // and a refusal that no check names stops the build
+        Assert.Throws<AccuracyException>(
+            () => AccuracyChecks.Ask("a hard one", () => throw new CalculationException("no")));
+    }
+
+    [Fact]
+    public void Check_WithARefusedCase_CountsItAsTheLowestButNotAsTheWorst()
+    {
+        var check = Check([9, 12, 14, 16]) with { Python = [new("SciPy 1.18.1", 9, 12, "a set", 0, "f(x)")] };
+        Assert.Equal((null, null), (check.RefusedCount, check.RefusedWords));
+        var report = TestSite.Accuracy with { Checks = [check] };
+        Assert.NotNull(report.PythonWords);
+
+        var refused = Enumerable.Range(1, 3).Select(i => AccuracyCase.Refused($"set {i}", "it is hard"));
+        check = check with { Cases = [.. check.Cases, .. refused] };
+        Assert.Equal(9, check.Worst.Digits);
+        Assert.Equal(9, check.Typical); // 4 of the 7 reach 9, and only 3 reach 12
+        Assert.Null((report with { Checks = [check] }).PythonWords);
+    }
+
+    [Fact]
+    public void Build_WhenCovaryRefusesACase_SaysWhichAndWhy()
+    {
+        var check = Check([16, 16]);
+        check = check with { Cases = [.. check.Cases, AccuracyCase.Refused("the hard one", "it is hard")] };
+
+        var page = Read(check);
+        Assert.Contains("Covary<span>refuses 1 of 3</span></th><td><span><span>16.0</span>", page);
+        Assert.Contains("Covary refuses the hard one, because it is hard. Every other case has all 16 digits.", page);
+
+        var text = TextPages.Write(Small, TestSite.Accuracy with { Checks = [check] })["/library/accuracy/index.md"];
+        Assert.Contains("Covary refuses the hard one, because it is hard.", text);
+    }
+
+    [Fact]
+    public void CountEigenvalues_WhenOnlyOnePartIsOff_ComparesItWithTheWholeSize()
+    {
+        // 3 + 4i has the size 5, and 0.05 is a hundredth of that. The order is no error
+        var digits = AccuracyChecks.CountEigenvalues([1, 0, 3, 4.05], ["3", "1"], ["4", "0"]);
+
+        Assert.Equal(2, digits, 1e-9);
+    }
+
     // each of these would leave out cases or change a number, and the page would still look right
     [Theory]
     [InlineData("nist/Lew.txt", "-213 ", "", "It has 199 values, and should have 200")]
@@ -56,9 +124,11 @@ public class AccuracyTests
     [InlineData("arb/GammaFunction.Log.txt", null, "", "It has 0 cases, and should have 1,000")]
     [InlineData("arb/GammaFunction.Log.txt", "1197074.8811825352032", "1197074.8811825352", "has 17")]
     [InlineData("arb/GammaFunction.RegularizedLower.txt", null, null, "Could not find")]
+    [InlineData("calculus/integrals.txt", "log(x) from 0 to 1: ", "# ", "It has 26 integrals, and should have 27")]
+    [InlineData("algebra/polynomials.txt", "real parts: 1.00", "real parts: 1.0", "should have 20")]
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
+    [InlineData("linear-algebra/least-squares.txt", "about: a line and two switches", "# ", "")]
     [InlineData("python/statistics.txt", "row: Mean\n", "row: Median\n", "Mean")]
-    [InlineData("python/signals.txt", "highest typical: 1", "# ", "It has no highest typical for Autocorrelation")]
     [InlineData("python/signals.txt", "checksum: ", "checksum: 0", "It was made for other cases")]
     public void Measure_WhenAFileIsDamaged_NamesIt(string file, string? text, string? damaged, string expected)
     {
@@ -91,20 +161,24 @@ public class AccuracyTests
 
         Assert.All(Checks, check =>
         {
-            Assert.InRange(check.Python.Count, 1, 3);
-            Assert.InRange(check.HighestTypical!.Value, check.Python.Max(library => library.Typical), 16);
+            Assert.NotEmpty(check.Python);
             Assert.Equal(
                 check.Python
-                    .OrderByDescending(library => Shown(library.Worst))
+                    .OrderBy(library => library.Missing > 0)
+                    .ThenByDescending(library => Shown(library.Worst))
                     .ThenByDescending(library => Shown(library.Typical))
                     .ThenBy(library => library.Name, StringComparer.OrdinalIgnoreCase),
                 check.Python);
             Assert.All(check.Python, library =>
             {
-                Assert.Matches(@"^[A-Za-z -]+ \d+\.\d+\.\d+( \((math|statistics)\))?$", library.Name);
+                Assert.Matches(@"^[A-Za-z -]+ \d+\.\d+\.\d+( \((math|statistics|math, statistics)\))?$", library.Name);
                 Assert.InRange(library.Worst, 0, library.Typical);
                 Assert.InRange(library.Typical, 0, 16);
+                Assert.InRange(library.Missing, 0, check.Cases.Count - 1);
                 Assert.NotEmpty(library.Calls);
+
+                // a number that speaks badly of somebody else needs a reason
+                if (library.Worst < 5) Assert.NotNull(library.Note ?? check.PythonNote);
             });
         });
     }
@@ -115,13 +189,27 @@ public class AccuracyTests
         var tables = ReadTables(TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address));
 
         Assert.Equal(Checks.Select(check => check.What).Order(), tables.Keys.Order());
-        Assert.All(Checks, check => Assert.Equal(
+        Assert.All(Checks, check =>
+        {
+            const string Head = "Library | Worst | Typical";
+            var best = check.Python.Where(library => library.Missing == 0).Take(3).ToList();
+            var rest = check.Python.Except(best).ToList();
+            List<string> expected =
             [
-                "Library | Worst | Typical",
-                Join("Covary", check.Worst.Digits, check.Typical),
-                .. check.Python.Select(library => Join(library.Name, library.Worst, library.Typical)),
-            ],
-            tables[check.What]));
+                Head,
+                Join($"Covary {check.RefusedCount}".TrimEnd(), check.Worst.Digits, check.Typical),
+                .. best.Select(Describe),
+            ];
+            if (rest.Count > 0) expected.AddRange([Head, .. rest.Select(Describe)]);
+
+            Assert.Equal(expected, tables[check.What]);
+
+            string Describe(PythonLibrary library)
+            {
+                var missing = $" no answer for {library.Missing:N0} of {check.Cases.Count:N0}";
+                return Join(library.Name + (library.Missing > 0 ? missing : ""), library.Worst, library.Typical);
+            }
+        });
 
         static string Join(string name, double worst, double typical) =>
             $"{name} | {AccuracyCheck.Format(worst)} | {AccuracyCheck.Format(typical)}";
@@ -145,21 +233,50 @@ public class AccuracyTests
         Assert.Matches(@"Standard deviation \| NumPy .* \| 1,001 values such as 10000000\.2, made", text);
     }
 
+    // two tables with a library, where Covary has 14.5 digits in a typical case, and one table without a library
     [Theory]
-    [InlineData(14.98, true)]
-    [InlineData(15.0, false)] // the file has two decimals, rounded down, so this can be 15.009
-    public void Build_WhenATypicalCaseIsWithinADigitOfTheBestLibrary_SaysSo(double typical, bool expected)
+    [InlineData(14.59, 14.5, "Near Ahead")] // the page shows 14.5 for both
+    [InlineData(15.49, 14.5, "Near")] // half of the tables is not more than half
+    [InlineData(15.5, 14.5, "")] // the file has two decimals, rounded down, so this can be 15.509
+    [InlineData(15.5, 15.5, "")]
+    public void Build_ForATypicalCase_SaysOnlyWhatIsTrue(double first, double second, string expected) =>
+        AssertWords(expected, [Check([2]), CheckBeside(first), CheckBeside(second)]);
+
+    [Fact]
+    public void Build_WhenOneOfManyTablesIsFarBehind_StillSaysThatMostAreNot() =>
+        AssertWords("Ahead", [CheckBeside(16), CheckBeside(13), CheckBeside(14.5)]);
+
+    [Fact]
+    public void Build_WhenALibraryThatMissesCasesIsBetter_CountsIt()
     {
-        const string Words =
+        var check = CheckBeside(14);
+        var better = check.Python[0] with { Name = "JAX 0.12.2", Typical = 15, Missing = 1 };
+
+        AssertWords("Near", [check with { Python = [check.Python[0], better] }]);
+    }
+
+    private static AccuracyCheck CheckBeside(double typical) =>
+        Check([1, 14.5, 16]) with { Python = [new("SciPy 1.18.1", 9, typical, "a set", 0, "f(x)")] };
+
+    private static void AssertWords(string expected, IReadOnlyList<AccuracyCheck> checks)
+    {
+        const string Near =
             "In a typical case, Covary is within one digit of the best Python library in every table below.";
-        PythonLibrary library = new("SciPy 1.18.1", 9, 13, "a set", "f(x)");
-        var near = Check([1, 14, 16]) with { Python = [library], HighestTypical = 13 };
+        var words = expected switch
+        {
+            "Near Ahead" => $"{Near} In more than half of them it matches or beats every library tested.",
+            "Near" => Near,
+            "Ahead" => "In a typical case, Covary matches or beats every library tested in more than half of the " +
+                       "tables below.",
+            _ => "",
+        };
+        var report = TestSite.Accuracy with { Checks = checks };
+        var opening = $"{AccuracyChecks.Introduction} {words}".TrimEnd();
 
-        // one check is enough to break it, by a library that its table leaves out, and a check without a library is not
-        var report = TestSite.Accuracy with { Checks = [Check([2]), near, near with { HighestTypical = typical }] };
-
-        Assert.Equal(expected, TestSite.ReadPage(Build(report, Small), AccuracyPage.Address).Contains(Words));
-        Assert.Equal(expected, TextPages.Write(Small, report)["/library/accuracy/index.md"].Contains(Words));
+        Assert.Contains($"<p>{opening}</p>", WebUtility.HtmlDecode(
+            TestSite.ReadPage(Build(report, Small), AccuracyPage.Address)));
+        var text = TextPages.Write(Small, report)["/library/accuracy/index.md"].ReplaceLineEndings("\n");
+        Assert.Contains($"\n{opening}\n", text.Replace(" \n", "\n"));
     }
 
     [Fact]
@@ -180,19 +297,45 @@ public class AccuracyTests
     }
 
     [Fact]
-    public void Page_WhenThereIsMoreToSayAboutTheLibraries_HasItUnderTheTable()
+    public void Page_WhenThereAreMoreThanThreeLibraries_HasTheRestOnDemand()
     {
-        PythonLibrary first = new("JAX 0.12.2", 15, 16, "a set", "f(x)");
-        var page = Read(Check([14]) with
-        {
-            Python = [first, first with { Name = "NumPy 2.5.5" }],
-            AlsoPython = ["Python 3.13.14 (math)", "SciPy 1.18.1"],
-            PythonNote = "JAX does well.",
-        });
+        PythonLibrary first = new("JAX 0.12.2", 15, 16, "a set", 0, "f(x)");
+        var second = first with { Name = "NumPy 2.5.5", Note = "NumPy does well." };
+        var third = first with { Name = "pandas 3.1.2" };
+        var fourth = first with { Name = "SciPy 1.18.1", Note = "SciPy does not." };
 
-        Assert.Contains(
-            "</table><p>The same digits as NumPy 2.5.5: Python 3.13.14 (math), SciPy 1.18.1.</p><p>JAX does well.</p>",
+        Assert.DoesNotContain("Show all", Read(Check([14]) with { Python = [first, second, third] }));
+        Assert.Contains("Show all 1 library<", Read(Check([14]) with { Python = [first with { Missing = 1 }] }));
+
+        // each note is under the table with its library
+        var page = Read(Check([14]) with { Python = [first, second, third, fourth] });
+        Assert.Matches(
+            "pandas 3.1.2</th>.*</table><p>NumPy does well.</p><details>.*Show all 4 libraries<.*" +
+            "SciPy 1.18.1</th>.*</table><p>SciPy does not.</p></details>",
             page);
+
+        // one for all of them comes once
+        page = Read(Check([14]) with { Python = [first, fourth], PythonNote = "The data is hard." });
+        Assert.Contains("</table><p>SciPy does not.</p><p>The data is hard.</p>", page);
+    }
+
+    [Fact]
+    public void Build_NamesTheFixedListOfLibrariesOnceBelowTheTables()
+    {
+        // chosen by their downloads, so one that does well is no reason to add it
+        string[] chosen =
+        [
+            "NumPy", "SciPy", "scikit-learn", "statsmodels", "PyTorch", "JAX", "TensorFlow", "TensorFlow Probability",
+            "HiGHS", "CVXPY", "CVXOPT", "DAQP", "autograd", "GPyTorch", "GPy",
+        ];
+        var words = TestSite.Accuracy.PythonChoiceWords!;
+        var named = Regex.Match(words, "libraries: (.*?)\\.").Groups[1].Value.Split([", ", " and "], default);
+        Assert.Equal(chosen.Order(), named.Order());
+
+        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address);
+        Assert.Equal(2, page.Split(words).Length);
+        Assert.True(page.IndexOf(words) > page.LastIndexOf("</table>"));
+        Assert.Contains(words, TextPages.Write(Small, TestSite.Accuracy)["/library/accuracy/index.md"]);
     }
 
     [Theory]
@@ -223,14 +366,19 @@ public class AccuracyTests
         {
             var rows = area.OrderBy(check => check.Worst.Digits).Select(check =>
                 $"<p>{Regex.Escape(check.What)}</p><p>{check.Kind}:<a href=\"{Regex.Escape(check.Url)}\">.*" +
-                $"{check.Cases.Count:N0} cases\\..*{Regex.Escape(check.Worst.Name.Replace("+", "&#x2B;"))}.*" +
-                $"Covary</th><td><span><span>{AccuracyCheck.Format(check.Worst.Digits)}<.*" +
+                $"{check.Cases.Count:N0} cases\\..*{Regex.Escape(NameWorst(check))}.*" +
+                $"Covary(<span>{check.RefusedCount}</span>)?</th>" +
+                $"<td><span><span>{AccuracyCheck.Format(check.Worst.Digits)}<.*" +
                 $"<td>{AccuracyCheck.Format(check.Typical)}</td>");
 
             Assert.Matches($"{area.Key}</a></h3>.*{string.Join(".*", rows)}", page);
         }
 
         Assert.Contains($"href=\"{AccuracyPage.Address}\"", site.Pages["/library/"]);
+
+        static string NameWorst(AccuracyCheck check) => check.Worst.Digits == AgreeingDigits.Most
+            ? check.NothingLost
+            : HtmlEncoder.Default.Encode(check.Worst.Name);
     }
 
     [Fact]
@@ -248,7 +396,12 @@ public class AccuracyTests
         page = Read(Check([]) with { Cases = [best, low with { Limit = 7.38 }] });
         Assert.Contains("Exact arithmetic on the same doubles reaches no more.<", page);
 
-        page = Read(Check([]) with { Cases = [best] });
+        var everyDigit = Check([]) with { Cases = [best] };
+        var text = TextPages.Write(Small, TestSite.Accuracy with { Checks = [everyDigit] });
+        Assert.Contains("Every case has all 16 digits.", text["/library/accuracy/index.md"]);
+        Assert.DoesNotContain("The lowest is for", text["/library/accuracy/index.md"]);
+
+        page = Read(everyDigit);
         Assert.Contains("Every case has all 16 digits.", page);
         Assert.DoesNotContain("The lowest is for", page);
     }
@@ -291,7 +444,7 @@ public class AccuracyTests
         string[] explanations =
         [
             AccuracyChecks.Introduction, AccuracyChecks.Meaning, AccuracyChecks.PythonRule, AccuracyChecks.Computers,
-            AccuracyChecks.OwnFormulas, AccuracyChecks.WithoutDigits,
+            AccuracyChecks.OwnFormulas, AccuracyChecks.WithoutDigits, AccuracyChecks.Minimisers,
         ];
         Assert.All(explanations, words =>
         {
@@ -304,9 +457,12 @@ public class AccuracyTests
         Assert.Contains($"{variance.Note} The lowest is for {variance.Worst.Name}. {variance.LimitWords}\n", text);
         Assert.All(Checks, check => Assert.All(check.Python, library => Assert.Contains(
             $"| {check.What} | {library.Name} | {AccuracyCheck.Format(library.Typical)} " +
-            $"| {AccuracyCheck.Format(library.Worst)} |",
+            $"| {AccuracyCheck.Format(library.Worst)} | {(check.Worst.Answer is null ? "" : "`")}{library.WorstCase}" +
+            $"{(check.Worst.Answer is null ? "" : "`")} | {library.Missing} | `{library.Calls}` |",
             text)));
-        Assert.All(Checks, check => Assert.Contains(check.AlsoWords ?? "", text));
+        Assert.All(
+            Checks.SelectMany(check => check.Python),
+            library => Assert.Contains(library.Note ?? "", text));
         Assert.All(Checks, check => Assert.Contains(check.PythonNote ?? "", text));
     }
 
@@ -364,13 +520,13 @@ public class AccuracyTests
 
     /// <summary>The rows of every table, as Covary | 12.6 | 14.9, under the name of its check.</summary>
     private static Dictionary<string, List<string>> ReadTables(string page) => Regex
-        .Matches(page, "<li><div><p>(.*?)</p>.*?<table>(.*?)</table>")
+        .Matches(page, "<li><div><p>(.*?)</p>(.*?)</li>")
         .ToDictionary(
             table => WebUtility.HtmlDecode(table.Groups[1].Value),
             table => Regex.Matches(table.Groups[2].Value, "<tr>(.*?)</tr>").Select(row => string.Join(
                 " | ",
                 Regex.Matches(row.Groups[1].Value, "<t[hd][^>]*>(.*?)</t[hd]>")
-                    .Select(cell => Regex.Replace(cell.Groups[1].Value, "<[^>]*>", "")))).ToList());
+                    .Select(cell => Regex.Replace(cell.Groups[1].Value, "(<[^>]*>)+", " ").Trim()))).ToList());
 
     private static SiteResult Build(AccuracyReport accuracy, IReadOnlyList<LibraryPackage> library)
     {

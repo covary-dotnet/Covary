@@ -36,4 +36,21 @@ public class AgreeingDigitsTests
     [InlineData(1, "0.00e5")]
     public void Count_WhenThereIsNoShare_Throws(double ours, string reference) =>
         Assert.Throws<ArgumentException>(() => AgreeingDigits.Count(ours, reference));
+
+    [Theory]
+    [InlineData(new[] { 100, 0.01 }, new[] { "100", "0" }, 1, 4)] // 0.01 / 100, and the 0 has no digits of its own
+    [InlineData(new[] { 0, 1e-20 }, new[] { "10", "0" }, 1, 0)]
+    [InlineData(new[] { 3.03, 4.04 }, new[] { "3", "4" }, 2, 2)] // 0.03 and 0.04 make 0.05, and 3 and 4 make 5
+    [InlineData(new[] { 1e-30, 1e30 }, new[] { "1e-30", "1e30" }, 1, 16)]
+    public void CountTogether_ComparesTheLargestErrorWithTheLargestReference(
+        double[] ours, string[] references, int parts, double expected) =>
+        Assert.Equal(expected, AgreeingDigits.CountTogether(ours, references, parts), 1e-9);
+
+    [Fact]
+    public void CountTogether_WhenThereIsNothingToCompare_Throws()
+    {
+        Assert.Throws<ArgumentException>(() => AgreeingDigits.CountTogether([1, 2], ["1"]));
+        Assert.Throws<ArgumentException>(() => AgreeingDigits.CountTogether([double.NaN], ["1"]));
+        Assert.Throws<ArgumentException>(() => AgreeingDigits.CountTogether([1], ["0"]));
+    }
 }
