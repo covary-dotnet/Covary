@@ -41,8 +41,7 @@
     <a class="absolute z-20 m-3 bg-apricot px-4 py-2 text-navy not-focus:-translate-y-[200%]"
        href="#main:text">Skip to the main text</a>
     <header class="navy @Sides [view-transition-name:site-header] flex min-h-16 items-center justify-between border-b border-line @(HasTree ? "sticky top-0 z-10" : "")">
-        @* the logo is one letter tall, with its middle at the middle of the capitals *@
-        <a class="@WordCovary" href="/"><img class="mr-2 inline size-[1em] align-[calc((1cap-1em)/2)]" src="/logo.svg" alt="">Covary</a>
+        <Wordmark />
         <nav class="print:hidden" aria-label="Main">
             <ul class="flex gap-3 max-md:text-small md:gap-7">
                 @foreach (var (name, address) in Menu)
@@ -73,8 +72,6 @@
 </html>
 
 @code {
-    private const string WordCovary = "font-word text-word leading-none text-ink no-underline";
-
     private const string MenuLink =
         "block py-2 text-ink no-underline decoration-link decoration-2 underline-offset-8 hover:underline " +
         "current:underline max-md:py-2.75";
