@@ -44,7 +44,7 @@ internal static class OptimalityJudge
         }
 
         var sizes = Sizes.Of(program, x, prices, right);
-        return FaultOfInputs(program, x) ?? FaultOfRows(program, x, prices, sizes)
+        return FaultOfInputs(program, x) ?? FaultOfLengths(program, x) ?? FaultOfRows(program, x, prices, sizes)
             ?? FaultOfDerivatives(program, x, prices, sizes, bendRoom)
             ?? FaultOfValue(program, x, value, sizes, bendRoom);
     }
@@ -181,6 +181,21 @@ internal static class OptimalityJudge
         {
             if (x[i] < program.Lower[i] || x[i] > program.Upper[i])
                 return $"input {i} is {x[i]:R}, beyond its limits {program.Lower[i]:R} and {program.Upper[i]:R}";
+        }
+
+        return null;
+    }
+
+    // beside inputs of 1e29 every derivative is rounding, so they would pass whatever they are. Costs and limits make
+    // an input as large as c / H and b / a, and a hessian that is nearly flat makes it larger, but not 1e20 times
+    private static string? FaultOfLengths(QuadraticCase program, double[] x)
+    {
+        var made = LengthsAt(program, new double[x.Length]);
+        for (var i = 0; i < x.Length; i++)
+        {
+            var limits = Math.Max(IfFinite(program.Lower[i]), IfFinite(program.Upper[i]));
+            if (made[i] > 0 && Math.Abs(x[i]) > 1e20 * Math.Max(made[i], limits))
+                return $"input {i} is {x[i]:R}, and nothing in the program is near that size";
         }
 
         return null;

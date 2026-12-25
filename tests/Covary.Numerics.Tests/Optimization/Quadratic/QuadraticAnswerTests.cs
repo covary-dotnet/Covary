@@ -211,6 +211,27 @@ public class QuadraticAnswerTests
     }
 
     [Fact]
+    public void Minimize_WhenInputsWithoutLimitsAreFlatInOneDirection_StaysNearTheOrigin()
+    {
+        // along (-7, 5, 1, 0) the squares are 0 and the value falls by 1/16. The constraint makes the last input go
+        // along, and each 1 of it costs what that saves, or more. So the value is lowest for any amount, or for none
+        foreach (var cost in new[] { 0.0625, 0.125 })
+        {
+            var program = new QuadraticCase(
+                [[5, 7, 0, 0], [7, 10, -1, 0], [0, -1, 5, 0], [0, 0, 0, 0]], [-81.75, -114.5, 0.1875, cost],
+                [new Row([0, 0, -0.125, 0.125], 0, Infinity)],
+                [-Infinity, -Infinity, -Infinity, 0], [Infinity, Infinity, Infinity, 16]);
+            Assert.Equal(-668.3125, QuadraticAssert.Solves(program, ExactAnswer.Of(program)).Value, 1e-11);
+        }
+
+        var three = new QuadraticCase(
+            [[4, 0, 6], [0, 0, 0], [6, 0, 9]], [-16, -1.25, -20.75],
+            [new Row([-0.875, -0.125, -0.25], -1.625, -1.625), new Row([-0.375, -0.5, 0], -0.5625, Infinity)],
+            [-Infinity, -Infinity, -Infinity], [Infinity, Infinity, Infinity]);
+        QuadraticAssert.Solves(three, ExactAnswer.Of(three));
+    }
+
+    [Fact]
     public void Minimize_WhenManyLimitsMeetInOnePoint_DoesNotGoRoundInCircles()
     {
         // 12 limits through (1, 1, 1), which is the only point that keeps them all

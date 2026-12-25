@@ -210,6 +210,17 @@ public class OptimalityJudgeTests
     }
 
     [Fact]
+    public void FaultOf_WhenNothingMakesAnInputHuge_SaysSoWithoutARightAnswer()
+    {
+        // the squares are (x + y)^2 / 2, and x - y may be anything. So 1e29 and -1e29 cancel but for their last digits
+        var program = new QuadraticCase(
+            [[1, 1], [1, 1]], [-2, -2], [], [-Infinity, -Infinity], [Infinity, Infinity]);
+
+        Assert.Null(OptimalityJudge.FaultOf(program, [1e9, 2 - 1e9], -2, []));
+        Assert.Contains("near that size", OptimalityJudge.FaultOf(program, [1e29, -1e29], 0, []));
+    }
+
+    [Fact]
     public void FaultOf_WhenThePositionIsHuge_GivesItNoRoomForIt()
     {
         // x - y = 1 costs nothing anywhere, so (1, 0) is as good as (5, 4). But 1e20 - 1e20 is 0
