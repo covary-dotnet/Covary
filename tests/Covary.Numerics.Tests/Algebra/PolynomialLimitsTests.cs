@@ -123,21 +123,18 @@ public class PolynomialLimitsTests
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
-    public void ComplexRoots_WhenRootsMoveAwayFromZero_AnswersUntilNoDigitIsCertain(double unit)
+    public void ComplexRoots_WhenOneMoreRootIsAdded_AnswersUntilRoundingCouldBeTheWholeRoot(double unit)
     {
-        // ten whole numbers in a row keep their distances of 1, but the terms that cancel at them grow. The bound on
-        // what rounding can do is n * 2n epsilons of those terms, divided by the distances to the others, and up to
-        // twice that. For 26 to 35 it is 0.4 of a root, and for 31 to 40 it is 1.5 times one
-        CheckRootsFrom(26);
-        Assert.Throws<CalculationException>(() => CheckRootsFrom(31));
+        // the bound on what rounding can do to a root is n * 2n epsilons of the terms that cancel there, divided by the
+        // distances to the others, and up to twice that. For 10, 11, ..., 22 it is 0.4 of a root, and with 23 it is 3
+        double[] roots = [.. Enumerable.Range(10, 13).Select(k => k * unit)];
 
-        void CheckRootsFrom(int first)
-        {
-            double[] roots = [.. Enumerable.Range(first, 10).Select(k => (double)k)];
-            var found = WithRoots(unit, roots).ComplexRoots();
-            Assert.All(roots.Zip(found), pair =>
-                Assert.InRange((pair.Second - pair.First * unit).Magnitude, 0, 0.01 * pair.First * unit));
-        }
+        var found = WithRoots(1, roots).ComplexRoots();
+
+        Assert.Equal(roots.Length, found.Length);
+        Assert.All(roots.Zip(found), pair =>
+            Assert.InRange((pair.Second - pair.First).Magnitude, 0, 0.01 * pair.First));
+        Assert.Throws<CalculationException>(() => WithRoots(1, [.. roots, 23 * unit]).ComplexRoots());
     }
 
     [Theory]

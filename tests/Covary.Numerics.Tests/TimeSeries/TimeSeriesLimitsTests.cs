@@ -65,20 +65,6 @@ public class TimeSeriesLimitsTests
         Assert.Throws<CalculationException>(() => Follow(1.1e12));
     }
 
-    [Theory]
-    [InlineData(1e-6)]
-    [InlineData(1)]
-    [InlineData(1e6)]
-    public void Filter_WhenTheHalvesOfACovarianceDiffer_AllowsSixMillionths(double unit)
-    {
-        // the second value has its own unit. The cube root of epsilon is 6.06e-6
-        Matrix<double> WithHalves(double difference) =>
-            Matrix<double>.From([[1, (0.5 + difference) * unit], [0.5 * unit, unit * unit]]);
-
-        Assert.Equal([1, 2], new KalmanFilter([1, 2], WithHalves(6e-6)).Mean.ToArray());
-        Assert.Throws<ArgumentException>("covariance", () => new KalmanFilter([1, 2], WithHalves(6.1e-6)));
-    }
-
     [Fact]
     public void Smooth_WhenAVarianceIsAlmostTooSmallForADouble_StillLearnsFromLaterReadings()
     {

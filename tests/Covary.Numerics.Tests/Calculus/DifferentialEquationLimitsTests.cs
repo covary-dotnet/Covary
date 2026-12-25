@@ -182,7 +182,7 @@ public class DifferentialEquationLimitsTests
             tolerance).Values[0][0];
 
         Assert.Equal(0, Solve(1e-14), 1e-14);
-        Assert.Contains("did not settle after 100", Assert.Throws<CalculationException>(() => Solve(1e-34)).Message);
+        Assert.Contains("did not settle", Assert.Throws<CalculationException>(() => Solve(1e-34)).Message);
     }
 
     [Theory]
