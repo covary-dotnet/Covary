@@ -1,6 +1,7 @@
 @* The digits of Covary on the cases of a check, under them those of the best Python libraries, and the rest on demand. *@
 <div>
     <table class="w-full table-fixed text-left">
+        @Columns
         <thead class="text-small text-quiet">
             @Head
         </thead>
@@ -29,6 +30,7 @@
                 <span class="hidden group-open:inline">Show fewer</span>
             </summary>
             <table class="w-full table-fixed text-left text-base">
+                @Columns
                 <thead class="sr-only">
                     @Head
                 </thead>
@@ -52,11 +54,19 @@
 
     private List<PythonLibrary> Rest => [.. Check.Python.Except(Check.BestPython)];
 
+    // the widths are not on the head, because the second table hides its own
+    private static readonly RenderFragment Columns =
+        @<colgroup>
+            <col>
+            <col class="w-38 md:w-64">
+            <col class="w-14">
+        </colgroup>;
+
     private static readonly RenderFragment Head =
         @<tr>
             <th class="font-[400]" scope="col">Library</th>
-            <th class="w-38 font-[400] md:w-64" scope="col">Worst</th>
-            <th class="w-14 text-right font-[400]" scope="col">Typical</th>
+            <th class="font-[400]" scope="col">Worst</th>
+            <th class="text-right font-[400]" scope="col">Typical</th>
         </tr>;
 
     private RenderFragment Row(PythonLibrary library) =>
