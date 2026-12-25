@@ -7,5 +7,5 @@ public class ProgramKnownFaults
 {
     [Fact]
     public void QuadraticProgram_WhenLimitsAreNearlyParallel_FindsTheLowestPoint() =>
-        Property.ForAll(SmallProgram.NearlyParallel, ProgramRules.AssertFindsTheLowestPoint).CountAtNight();
+        Property.ForAll(SmallProgram.NearlyParallel, ProgramRules.AssertFindsTheLowestPoint).CountAtNight(usual: 0.004);
 }

@@ -19,7 +19,7 @@ public class NonlinearRegressionRules
 
         var fit = NonlinearRegression.Fit(curve.X(), curve.Y(), curve.Errors(), curve.At, curve.Start());
 
-        // y is rounded to about 1e-16 of itself, and with these shapes that moves a parameter by up to 30 times as much
+        // y is rounded to about 1e-16 of itself, and with these shapes that can move a parameter by 200 times as much
         var room = 3e-14 * (Math.Abs(curve.Height) + Math.Abs(curve.Constant));
         var (truth, units) = (curve.Truth(), curve.Units());
         if (curve.Shape == "wave")
@@ -45,8 +45,6 @@ public class NonlinearRegressionRules
             Generate.Elements("height is a * b", "too few places", "flat", "too fast"),
             (curve, why) =>
             {
-                // flat points where the constant has to be found are counted with the known faults
-                Property.Assume(why != "flat" || curve.IsConstantKnown);
                 Property.Assume(why != "too fast" || curve.Shape == "decay");
                 CoverHardCurves(curve);
                 Property.Cover(why == "flat", 15, "flat");
@@ -64,6 +62,9 @@ public class NonlinearRegressionRules
                         (x, y) = ([.. x.Select((_, i) => x[i % places])], [.. y.Select((_, i) => y[i % places])]);
                         break;
                     default:
+                        // flat points are most often taken for a curve from a start that is far away
+                        if (why == "flat")
+                            start = (curve with { GuessPercent = [.. curve.GuessPercent.Select(p => 9 * p)] }).Start();
                         var height = why == "flat" ? 0 : curve.Height;
                         y = [.. x.Select(x => curve.UnitY * (curve.Constant + (x == 0 ? height : 0)))];
                         break;
@@ -79,7 +80,7 @@ public class NonlinearRegressionRules
     [Fact]
     public void Fit_WhenPointsAreFarFromTheCurve_IsAsCloseAsTheBestOfAllRates() =>
         Property.ForAll(
-            // beside a constant of 3e8, about 1 in 35,000 is refused at the closest curve
+            // beside a constant of 1e8 or more, the fit can still refuse the closest curve
             FarFromTheCurve.Where(curve => Math.Abs(curve.Constant) < 1e8), AssertIsAsCloseAsTheBestOfAllRates)
             .CheckOn(300, turns: 2);
 

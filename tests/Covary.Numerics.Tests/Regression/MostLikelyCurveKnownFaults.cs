@@ -21,7 +21,7 @@ public class MostLikelyCurveKnownFaults
                 ];
 
                 AssertIsTheMostLikelyOrRefused(points, (1, 1, 0), isYesOrNo: false);
-            }).CountAtNight();
+            }).CountAtNight(usual: 0.35);
 
     // all counts above 0 are at a = -2, so the mean can fall for ever everywhere else, and no curve is the most likely
     [Fact]
@@ -39,7 +39,7 @@ public class MostLikelyCurveKnownFaults
                 [.. points.Zip(exposures, (point, exposure) => point with { Exposure = exposure })],
                 (1, 1, 0),
                 isYesOrNo: false);
-        }).CountAtNight();
+        }).CountAtNight(usual: 0.0015);
 
     private static Generator<double> Exposure { get; } = Generate.Elements(1, 0.5, 4, 10);
 }

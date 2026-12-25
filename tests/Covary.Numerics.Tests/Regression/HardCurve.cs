@@ -33,7 +33,7 @@ internal sealed record HardCurve(
         new("bell", Tenths((20, 50), (1, 7)), [0, 1, -2], (x, p) => Dual.Exp(-p[1] * (x - p[0]) * (x - p[0]))),
         new("S", Tenths((5, 30), (20, 70)), [0, -1, 1], (x, p) => 1 / (1 + Dual.Exp(-p[0] * (x - p[1])))),
 
-        // these have their corner exactly on a point
+        // these have their corner exactly on a point. From any start, two points or more are on the slope
         new("line after a corner", Corner, [-1, 1], (x, p) => Dual.Max(x - p[0], 0)),
         new("line up to a corner", Corner, [-1, 1], (x, p) => Dual.Max(p[0] - x, 0))
     ];
@@ -91,7 +91,7 @@ internal sealed record HardCurve(
     public Dual At(double x, Vector<Dual> p) =>
         p[0] * OfShape.At(x, p[1..(Inner.Length + 1)]) + (IsConstantKnown ? Constant * UnitY : p[^1]);
 
-    private static Generator<double[]> Corner => Generate.Between(2, 7).Select(at => new double[] { at });
+    private static Generator<double[]> Corner => Generate.Between(2, 6).Select(at => new double[] { at });
 
     private static Generator<double[]> Tenths(params (int, int)[] ranges) =>
         Generate.Sequence(ranges.Select(range => Generate.Between(range.Item1, range.Item2)))

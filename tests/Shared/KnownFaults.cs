@@ -8,9 +8,12 @@ namespace Covary.Tests;
 /// is a family of problems that Covary gets wrong today, so it is left out of the rule. It neither passes nor fails: it
 /// is skipped, and the count is the reason. To see such a problem, put Assert in place of CountAtNight.
 /// </summary>
+/// <remarks>
+/// Usual is the share that broke the law when the fault was found, such as 0.1, to compare the count of a night with.
+/// </remarks>
 internal static class KnownFaults
 {
-    public static void CountAtNight<T>(this Property<T> law)
+    public static void CountAtNight<T>(this Property<T> law, double usual)
     {
         // the night finds them by this name, which also keeps them out of the rules
         Assert.EndsWith("KnownFaults", TestContext.Current.TestClass?.TestClassName);
@@ -33,8 +36,12 @@ internal static class KnownFaults
         }
 
         var name = TestContext.Current.TestMethod?.MethodName;
-        Assert.Skip(broken == 0
-            ? $"Known fault: {name}: none of {count} cases broke the law. If it stays so, move it into its rule"
-            : $"Known fault: {name}: {broken} of {count} cases still break the law");
+        var expected = usual * count;
+
+        // with 10 expected, none at all has a chance of exp(-10), about 1 in 20,000
+        var change = broken == 0 && expected >= 10 ? ". It looks mended, so move it into its rule"
+            : broken > 2 * expected + 10 ? ". It got worse"
+            : "";
+        Assert.Skip($"Known fault: {name}: {broken} of {count} problems break the law, usually {expected:F0}{change}");
     }
 }
