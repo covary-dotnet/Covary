@@ -21,8 +21,8 @@ internal static class Proof
     public const double LastDigit = 1.0 / (1L << 52);
 
     /// <summary>
-    /// A sum of n products and a limit, each rounded once and added up. An input, a sum or a slope is right if it is off
-    /// by no more than this share of its terms.
+    /// A sum of n products and a limit, each rounded once and added up. An input, a sum or a slope is right if it is
+    /// off by no more than this share of its terms.
     /// </summary>
     public static double Rounding(int inputs) => (inputs + 2) * LastDigit;
 
@@ -176,10 +176,12 @@ internal static class Proof
 
     /// <summary>
     /// The inputs that move along a direction in which the value falls without end, or null if it does not: the costs
-    /// have to fall, the value may not bend, and no limit may end it.
+    /// have to fall, the value may not bend, and no limit may end it. And isFlat says whether the bend is exactly 0,
+    /// and not only less than the rounding of the Hessian.
     /// </summary>
-    public static List<int>? WayDownOf(ScaledProgram program, DoubleDouble[] direction)
+    public static List<int>? WayDownOf(ScaledProgram program, DoubleDouble[] direction, out bool isFlat)
     {
+        isFlat = true;
         var n = program.Inputs;
         var largest = direction.Max(step => Math.Abs(step.High));
         DoubleDouble[] steps =
@@ -199,9 +201,15 @@ internal static class Proof
 
         for (var j = 0; j < n; j++)
         {
-            var bend = new Total();
-            foreach (var k in moving) bend.Add(program.Hessian[j, k], steps[k]);
+            var (bend, given) = (new Total(), new Total());
+            foreach (var k in moving)
+            {
+                bend.Add(program.Hessian[j, k], steps[k]);
+                given.Add(program.Given[j, k], steps[k]);
+            }
+
             if (Math.Abs(bend.Sum.High) > ScaledProgram.RoundingOfCovariance(n) * bend.Size) return null;
+            if (Math.Abs(given.Sum.High) > Nothing * given.Size) isFlat = false;
         }
 
         return [.. moving];

@@ -65,6 +65,30 @@ public class ProofTests
     }
 
     [Fact]
+    public void FaultOf_WhenTermsAreFarBelowTheirLimits_MeasuresASumByItsOwnTerms()
+    {
+        // x and y can be 1e9, and a last digit of that is 1e-7. But here they are near 1, where 1e-10 is far too much
+        var program = new QuadraticCase(
+            [[0, 0], [0, 0]], [0, 0], [new Row([1, -1], 0.5, Infinity)], [0, 0], [1e9, 1e9]);
+
+        Assert.Null(FaultOf(program, [1, 0.5], [0]));
+        Assert.StartsWith("Sum 0 breaks its limit by 1E-10", FaultOf(program, [1, 0.5 + 1e-10], [0]));
+        Assert.Null(FaultOf(program, [1e9, 1e9 - 0.5 + Math.ScaleB(1, -23)], [0]));
+    }
+
+    [Fact]
+    public void FaultOf_WhenAnotherInputIsSteep_MeasuresASlopeByItsOwnTerms()
+    {
+        // x costs 1e6 and stays at 0. The sum could pass that on to y by a price, but it is not on its limit. So the
+        // slope of y^2 / 2 - y is y - 1, and only its own last digits are left
+        var program = new QuadraticCase(
+            [[0, 0], [0, 1]], [1e6, -1], [new Row([1, 1], -Infinity, 5)], [0, 0], [9, 9]);
+
+        Assert.Null(FaultOf(program, [0, 1], [0]));
+        Assert.StartsWith("Input 1 has a slope of 1E-10", FaultOf(program, [0, 1 + 1e-10], [0]));
+    }
+
+    [Fact]
     public void FaultOf_WhenAPriceBelongsToNoLimit_SaysSo()
     {
         // a price above 0 is for a lower limit, and this constraint has none
@@ -143,9 +167,9 @@ public class ProofTests
     [Fact]
     public void FaultOf_WhenInputsOf1e29Cancel_GivesThemNoRoomForIt()
     {
-        // H * [7, -5, -1, 0] is 0, so any amount of that keeps H x as it is, but costs 0.0625 for each 1. The answer has
-        // none, and a slope of 0.0625 is left for z where the constraint is not met. An input of 1e29 has a last digit
-        // that is worth far more
+        // H * [7, -5, -1, 0] is 0, so any amount of that keeps H x as it is, but costs 0.0625 for each 1. The answer
+        // has none, and a slope of 0.0625 is left for z where the constraint is not met. An input of 1e29 has a last
+        // digit that is worth far more
         var program = new QuadraticCase(
             [[5, 7, 0, 0], [7, 10, -1, 0], [0, -1, 5, 0], [0, 0, 0, 0]], [-81.75, -114.5, 0.1875, 0.0625],
             [new Row([0, 0, -0.125, 0.125], 0, Infinity)], [-Infinity, -Infinity, -Infinity, 0],
@@ -200,17 +224,33 @@ public class ProofTests
         var program = Unlimited(3) with
         {
             Rows = [new Row([0, 0, 1], 0, 5), new Row([1, 1, 0], 9, Infinity)],
+            Lower = [0, 0, 0],
             Upper = [4, 4, 4],
         };
 
         Assert.Equal([4, 0, 1], ConflictOf(program, [0, 1], [4, 4, 0]));
 
         // 8 can be given, and so can anything if y has no limit
-        Assert.Empty(ConflictOf(program with { Rows = [program.Rows[0], new Row([1, 1, 0], 8, 9)] }, [0, 1], [4, 4, 0]));
+        var possible = program with { Rows = [program.Rows[0], new Row([1, 1, 0], 8, 9)] };
+        Assert.Empty(ConflictOf(possible, [0, 1], [4, 4, 0]));
         Assert.Empty(ConflictOf(program with { Upper = [4, Infinity, 4] }, [0, 1], [4, 4, 0]));
 
         // the factor of a constraint below 0 is for its upper limit, and this one has none
         Assert.Empty(ConflictOf(program, [0, -1], [4, 4, 0]));
+
+        // x + y at least 9 and -x - y at most 5 add up to 0 on the left. But the second has no lower limit to add
+        var open = Unlimited(2) with { Rows = [new Row([1, 1], 9, Infinity), new Row([-1, -1], -Infinity, 5)] };
+        Assert.Empty(ConflictOf(open, [1, 1], [4, 5]));
+    }
+
+    [Fact]
+    public void ConflictOf_WhenInputsAreLarge_CountsTheirRoundingToo()
+    {
+        // x - y is at least 1e-12 and at most 0. Near 0 that is a conflict, and at 1e6 a last digit of x is 1e-10
+        var program = Unlimited(2) with { Rows = [new Row([1, -1], 1e-12, 9), new Row([1, -1], -9, 0)] };
+
+        Assert.Equal([2, 3], ConflictOf(program, [1, -1], [0, 0]));
+        Assert.Empty(ConflictOf(program, [1, -1], [1e6, 1e6]));
     }
 
     [Theory]
@@ -249,6 +289,23 @@ public class ProofTests
         Assert.Equal([0, 2], WayDownOf(program with { Upper = [Infinity, Infinity, 5] }, [1, 0, -1]));
     }
 
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(-1, false)]
+    public void WayDownOf_WhenTheValueBendsByLastDigits_SaysThatItIsNotFlat(int digits, bool isFlat)
+    {
+        // (x - y)^2 / 2 is flat along [1, 1]. A last digit more or less in one entry bends it up or down there
+        var last = 1 + digits * Math.ScaleB(1, -52);
+        var program = Unlimited(2) with { Hessian = [[1, -1], [-1, last]], Costs = [-1, 0] };
+
+        Assert.Equal([0, 1], WayDownOf(program, [1, 1], out var isFlatThere));
+        Assert.Equal(isFlat, isFlatThere);
+
+        // one that is no rounding is no way down, also if it is as small as 1e-12
+        Assert.Empty(WayDownOf(program with { Hessian = [[1, -1], [-1, 1 + 1e-12]] }, [1, 1]));
+    }
+
     [Fact]
     public void WayDownOf_WhenAConstraintEndsTheFall_FindsNone()
     {
@@ -257,6 +314,10 @@ public class ProofTests
         Assert.Empty(WayDownOf(program, [1, 0]));
         Assert.Equal([0, 1], WayDownOf(program, [1, 1])); // the sum stays the same
         Assert.Equal([0, 1], WayDownOf(program, [1, 2])); // it goes down, where it has no limit
+
+        // 0.1 + 0.2 - 0.3 is 3e-17 with these doubles, and that is no way to a limit
+        var rounded = Unlimited(3) with { Costs = [-1, 0, 0], Rows = [new Row([0.1, 0.2, -0.3], -5, 5)] };
+        Assert.Equal([0, 1, 2], WayDownOf(rounded, [1, 1, 1]));
     }
 
     [Fact]
@@ -280,7 +341,7 @@ public class ProofTests
         return new(flat, new double[inputs], [], [.. none.Select(limit => -limit)], none);
     }
 
-    /// <summary>The proof works in units where factors are near 1, so convert what is given in those of the program.</summary>
+    /// <summary>The proof works in units where factors are near 1, so this converts what is in the caller's.</summary>
     private static string? FaultOf(QuadraticCase program, DoubleDouble[] position, DoubleDouble[] prices)
     {
         var scaled = Scale(program);
@@ -299,12 +360,15 @@ public class ProofTests
         return Proof.ConflictOf(scaled, inUnits, [.. at.Select((x, j) => x / scaled.Units[j])])?.ToArray() ?? [];
     }
 
-    private static int[] WayDownOf(QuadraticCase program, double[] direction)
+    private static int[] WayDownOf(QuadraticCase program, double[] direction) => WayDownOf(program, direction, out _);
+
+    private static int[] WayDownOf(QuadraticCase program, double[] direction, out bool isFlat)
     {
         var scaled = Scale(program);
 
-        return Proof.WayDownOf(scaled, [.. direction.Select((step, j) => (DoubleDouble)(step / scaled.Units[j]))])
-            ?.ToArray() ?? [];
+        DoubleDouble[] inUnits = [.. direction.Select((step, j) => step / scaled.Units[j])];
+
+        return Proof.WayDownOf(scaled, inUnits, out isFlat)?.ToArray() ?? [];
     }
 
     private static ScaledProgram Scale(QuadraticCase program)

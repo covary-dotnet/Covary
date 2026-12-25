@@ -523,7 +523,10 @@ public class QuadraticFoundTests
             ],
             [-42.879999999999995, -85345.888, -169867553.66599995], [], All(3, -Infinity), All(3, Infinity));
 
-        QuadraticAssert.IsEndless(program);
+        var error = Assert.Throws<CalculationException>(() => program.Minimize());
+        Assert.StartsWith(
+            "The lowest point depends on the rounding of hessian, which is flat to its last digits along inputs 0, 1, 2",
+            error.Message);
     }
 
     private static void AssertRefused(QuadraticCase program)

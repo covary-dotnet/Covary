@@ -6,9 +6,9 @@ namespace Covary.Numerics.Optimization;
 internal sealed class WalkResult
 {
     /// <summary>The program has no lowest point, because of these entries.</summary>
-    public WalkResult(SimplexOutcome outcome, List<int> blamed)
+    public WalkResult(SimplexOutcome outcome, List<int> blamed, bool isFlat = true)
     {
-        (Outcome, Blamed) = (outcome, blamed);
+        (Outcome, Blamed, IsFlat) = (outcome, blamed, isFlat);
     }
 
     /// <summary>The lowest point, in the units of the program.</summary>
@@ -42,6 +42,12 @@ internal sealed class WalkResult
     public SimplexOutcome Outcome { get; }
 
     public List<int> Blamed { get; } = [];
+
+    /// <summary>
+    /// Whether a value without end does not bend at all. Otherwise it bends by less than the rounding of the Hessian,
+    /// up or down, and nobody can say where it ends.
+    /// </summary>
+    public bool IsFlat { get; } = true;
 
     public double[] Position { get; } = [];
 

@@ -16,7 +16,7 @@ namespace Covary.Numerics.Optimization;
 /// <para>d = 0.645: the same for x, which is (2 - 3.1d) / 2.</para>
 /// <para>d = 0.156: x + y = 4 - 5.2d meets 3 + 1.2d. So hold the sum on its limit, and give it a price p.</para>
 /// <para>d = 0: x = (2 + p) / 2 and y = (6 + p) / 2 add up to 3, so p = -1, x = 0.5 and y = 2.5.</para>
-/// An entry, which is an input or the sum of a constraint, is held on a limit or free. What is unknown is the price of a
+/// An entry is an input or the sum of a constraint, and it is held on a limit or free. What is unknown is the price of a
 /// held one and the value of a free one, and each is a straight line in d. The price of an input is the slope that is
 /// left for it. Doubles walk until the last digits of the caller begin to decide, and pairs of doubles the rest.
 /// <para>
@@ -117,8 +117,8 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// Holds each input on its limit nearest to 0, or at 0 if it has none. Beside a limit of -1e15, which only means that
-    /// there is none, the other numbers would lose their digits.
+    /// Holds each input on its limit nearest to 0, or at 0 if it has none. Beside a limit of -1e15, which only means
+    /// that there is none, the other numbers would lose their digits.
     /// </summary>
     private void HoldInputs()
     {
@@ -211,8 +211,20 @@ internal sealed class Path<T> where T : struct,
     /// </summary>
     public bool IsNear { get; private set; }
 
-    /// <summary>The same walk from there on, in pairs.</summary>
-    public static Path<DoubleDouble> GoOn(Path<double> quick) => new(quick);
+    /// <summary>
+    /// The same walk from there on, in pairs. Returns null if doubles have lost their way: then the entries that they
+    /// hold are not those of the lowest point at that distance, and a walk from there would end anywhere.
+    /// </summary>
+    public static Path<DoubleDouble>? GoOn(Path<double> quick)
+    {
+        var walk = new Path<DoubleDouble>(quick);
+
+        return walk.Refresh() && walk.IsRight() ? walk : null;
+    }
+
+    /// <summary>Whether no entry is out of room at the distance of now.</summary>
+    private bool IsRight() => Enumerable.Range(0, _count).All(k => Sides.All(isAbove =>
+        Room(k, isAbove) is not { } room || Pair(room.At(Of(_distance))).High >= -_doubts[k]));
 
     /// <summary>Walks to d = 0, or for doubles until they are near. Returns null if nothing is proved.</summary>
     public WalkResult? Go()
@@ -291,8 +303,8 @@ internal sealed class Path<T> where T : struct,
             return true;
         }
 
-        // the value is straight along the way of k, or its limit is a mix of the held ones. So another entry has to give
-        // way, unless k comes to its other side before
+        // the value is straight along the way of k, or its limit is a mix of the held ones. So another entry has to
+        // give way, unless k comes to its other side before
         var way = WayOut(k, isAbove);
         var (other, side, far) = FirstToGiveWay(k, column.Numbers, way);
         if (WidthOf(k) is { } width && (other < 0 || Pair(width - far).High < 0))
@@ -306,7 +318,7 @@ internal sealed class Path<T> where T : struct,
         if (other >= 0) return Exchange(k, isAbove, other, side);
         if (!IsPair) return false;
         if (!_isHeld[k] && Settle(k, column.Numbers, way)) return true;
-        if (column.Bend > 0)
+        if (column.Bend > 0) // nothing gives way for it, so hold it beside the others
         {
             Turn(k, isAbove);
             return true;
@@ -341,8 +353,8 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// How far it is from one limit of a held entry to the other, or null if there is no other. For a free input without
-    /// limits it is the change of the pull, where it goes from one side of 0 to the other.
+    /// How far it is from one limit of a held entry to the other, or null if there is no other. For a free input
+    /// without limits it is the change of the pull, where it goes from one side of 0 to the other.
     /// </summary>
     private T? WidthOf(int k)
     {
@@ -361,11 +373,11 @@ internal sealed class Path<T> where T : struct,
     /// <param name="IsMix">Whether the limit that k meets nearly follows from the held ones.</param>
     private readonly record struct Column(T[] Numbers, double Bend, bool IsMix);
 
-    private Column? FindColumn(int k)
+    private Column? FindColumn(int k) => TryColumn(k) ?? (Rebuild() && Renew() ? TryColumn(k) : null);
+
+    private Column? TryColumn(int k)
     {
-        var raw = WorkOut(k);
-        if (raw is null && IsPair && Rebuild()) raw = WorkOut(k);
-        if (raw is null) return null;
+        if (WorkOut(k) is not { } raw) return null;
 
         var clean = (T[])raw.Clone();
         var isNew = true;
@@ -373,7 +385,14 @@ internal sealed class Path<T> where T : struct,
         else isNew = CleanSlopes(k, raw, clean);
 
         var bend = isNew ? BendAlong(k, raw) : default;
-        if (SizeOf(bend) > 0) At(k, k) = bend;
+        if (SizeOf(bend) > 0)
+        {
+            // the table has the same bend, unless rounding has grown. Doubles have nothing else to see that by, and
+            // where they lose their way, pairs have to go all of it, which takes much longer
+            if (!IsPair && SizeOf(At(k, k) - bend) > 1e-3 * SizeOf(bend)) return null;
+            At(k, k) = bend;
+        }
+
         return new(clean, SizeOf(bend), !Counts(k, raw));
     }
 
@@ -399,8 +418,9 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// The same for the slopes, as the prices of k and of the held sums change them. Returns false if no slope of a free
-    /// input is left. Then the limit of k is a mix of the held ones, and their prices can take the place of its own.
+    /// The same for the slopes, as the prices of k and of the held sums change them. Returns false if no slope of a
+    /// free input is left. Then the limit of k is a mix of the held ones, and their prices can take the place of its
+    /// own.
     /// </summary>
     private bool CleanSlopes(int k, T[] raw, T[] clean)
     {
@@ -648,8 +668,8 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// The free inputs and the held sums. Their values and prices are what has to be solved for, and every other unknown
-    /// is a sum of products with those.
+    /// The free inputs and the held sums. Their values and prices are what has to be solved for, and every other
+    /// unknown is a sum of products with those.
     /// </summary>
     private IEnumerable<int> Solved() => Enumerable.Range(0, _count).Where(IsSolved);
 
@@ -698,8 +718,8 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// Works the unknowns out from the rows of the caller: see what is still missing, send it through the table, and take
-    /// it away. So the table only has to be roughly right. Returns false if it is not.
+    /// Works the unknowns out from the rows of the caller: see what is still missing, send it through the table, and
+    /// take it away. So the table only has to be roughly right. Returns false if it is not.
     /// </summary>
     /// <remarks>
     /// The sizes say how large the terms of each row can be, where those at the answer are small. The doubts, if given,
@@ -724,8 +744,8 @@ internal sealed class Path<T> where T : struct,
         var before = double.PositiveInfinity;
         for (var round = 0; ; round++)
         {
-            // each round takes away most of what is missing, until only rounding is left. The first may not, if it begins
-            // with less than that
+            // each round takes away most of what is missing, until only rounding is left. The first may not, if it
+            // begins with less than that
             var worst = FindMissing();
             if (!double.IsFinite(worst)) return false;
             if (worst == 0 || round > 1 && worst > before / 2)
@@ -805,8 +825,8 @@ internal sealed class Path<T> where T : struct,
     // the ends of the walk
 
     /// <summary>
-    /// Limits can conflict by their last digits alone, as 2.2 - 1.9 - 0.3 is 3e-16. Then this moves each by its share of
-    /// that, beside its own terms, and the walk goes on. The proof still asks for the limits of the caller.
+    /// Limits can conflict by their last digits alone, as 2.2 - 1.9 - 0.3 is 3e-16. Then this moves each by its share
+    /// of that, beside its own terms, and the walk goes on. The proof still asks for the limits of the caller.
     /// </summary>
     private bool Settle(int k, T[] column, int way)
     {
@@ -859,8 +879,8 @@ internal sealed class Path<T> where T : struct,
             else if (!_isHeld[j]) direction[j] = Pair(column[j]) * way;
         }
 
-        var falling = Proof.WayDownOf(_program, direction);
-        return falling is null ? null : new(SimplexOutcome.Unbounded, falling);
+        var falling = Proof.WayDownOf(_program, direction, out var isFlat);
+        return falling is null ? null : new(SimplexOutcome.Unbounded, falling, isFlat);
     }
 
     /// <summary>
@@ -904,9 +924,9 @@ internal sealed class Path<T> where T : struct,
     }
 
     /// <summary>
-    /// Rounds what is unknown and asks for a proof. An input that is nothing beside its length is 0, or on its limit, and
-    /// a price below its doubt is 0. Where a constraint has only such inputs, that is too much. And where rounding has
-    /// grown, it is too little for the inputs. All three are proved in the same way.
+    /// Rounds what is unknown and asks for a proof. An input that is nothing beside its length is 0, or on its limit,
+    /// and a price below its doubt is 0. Where a constraint has only such inputs, that is too much. And where rounding
+    /// has grown, it is too little for the inputs. All three are proved in the same way.
     /// </summary>
     private WalkResult? Round(T[] unknowns)
     {

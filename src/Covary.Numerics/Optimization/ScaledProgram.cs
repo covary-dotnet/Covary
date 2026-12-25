@@ -50,7 +50,7 @@ internal sealed class ScaledProgram
     /// <summary>Given without the bends that are only its rounding. Mostly the two are the same.</summary>
     public DoubleDouble[,] Hessian { get; private set; }
 
-    /// <summary>The value bends along a way w by the sum of (f . w)^2 over these squares, and never by less than 0.</summary>
+    /// <summary>Along a way w the value bends by the sum of (f . w)^2 over these squares, so never below 0.</summary>
     public List<Square> Squares { get; } = [];
 
     /// <summary>Whether the value bends down in some direction, by more than the rounding of a covariance.</summary>
@@ -65,7 +65,7 @@ internal sealed class ScaledProgram
 
     // how large the numbers of an answer can be, by the numbers of the caller alone
 
-    /// <summary>The largest that each input can be expected to be. In x + y = 10 with x from 0 to 3 it is 3, and 10.</summary>
+    /// <summary>How large each input can be expected to be. In x + y = 10 with x from 0 to 3 it is 3, and 10.</summary>
     public double[] Lengths { get; }
 
     /// <summary>
@@ -74,7 +74,7 @@ internal sealed class ScaledProgram
     /// </summary>
     public double[] Sizes { get; }
 
-    /// <summary>The steepness of each input, or what a price passes on to it from another one, if that is more.</summary>
+    /// <summary>The steepness of each input, or what a price passes on to it from another, if that is more.</summary>
     public double[] Steepest { get; }
 
     /// <summary>The factors of a constraint.</summary>
@@ -130,8 +130,8 @@ internal sealed class ScaledProgram
     }
 
     /// <summary>
-    /// How steep each input can be if a constraint passes the slope of another one on to it. With x + 5y = 1 and a slope
-    /// of 2 along x, the price is 2, and that is a slope of 10 along y.
+    /// How steep each input can be if a constraint passes the slope of another one on to it. With x + 5y = 1 and a
+    /// slope of 2 along x, the price is 2, and that is a slope of 10 along y.
     /// </summary>
     public double[] PassOn(double[] steepness)
     {
@@ -206,7 +206,7 @@ internal sealed class ScaledProgram
         Squares.RemoveRange(real, Squares.Count - real);
         Hessian = AddUp(Squares);
 
-        double Size(int i, int j) => Math.Sqrt(Math.Max(0, Given[i, i].High)) * Math.Sqrt(Math.Max(0, Given[j, j].High));
+        double Size(int i, int j) => Math.Sqrt(Given[i, i].High) * Math.Sqrt(Given[j, j].High);
 
         double Share(int i) => Given[i, i].High <= 0 ? 0 : left[i, i].High / Given[i, i].High;
 

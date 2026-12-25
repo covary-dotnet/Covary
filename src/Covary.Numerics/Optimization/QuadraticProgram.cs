@@ -11,9 +11,9 @@ namespace Covary.Numerics.Optimization;
 /// </summary>
 /// <remarks>
 /// Write the limits as for a <see cref="LinearProgram"/>. This is a parametric active set method: it walks from a
-/// program with an easy answer to yours. It suits up to about 500 inputs, and the time grows with their number cubed. If
-/// no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use
-/// <see cref="NonNegativeLeastSquares"/>.
+/// program with an easy answer to yours. It suits up to about 500 inputs, and the time grows with their number cubed.
+/// If no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use <see
+/// cref="NonNegativeLeastSquares"/>.
 /// <para>
 /// If the value stays the same along a line, many positions are as low, and this gives one of them.
 /// </para>
@@ -74,7 +74,8 @@ public sealed class QuadraticProgram
     /// </param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
-    /// No position keeps every limit, the value can fall without end or bends down, or rounding became too large.
+    /// No position keeps every limit, the value can fall without end or bends down, the lowest point depends on the
+    /// rounding of the Hessian, or rounding became too large.
     /// </exception>
     public static QuadraticProgram Minimize(
         Matrix<double> hessian,
@@ -106,6 +107,11 @@ public sealed class QuadraticProgram
             var limits = new ScaledProgram(new Matrix<double>(n, n), new double[n], table);
             var other = Solve(limits);
             if (other.Outcome != SimplexOutcome.Optimal) result = other;
+            else if (!result.IsFlat)
+                throw new CalculationException(
+                    "The lowest point depends on the rounding of hessian, which is flat to its last digits along " +
+                    $"{LinearProgram.Inputs(result.Blamed)}. Subtract the mean from what an input is multiplied by, " +
+                    "such as a year, or give these inputs limits");
         }
 
         LinearProgram.CheckOutcome(result.Outcome, result.Blamed, costs.Length, "fall", lower.IsEmpty);
@@ -115,15 +121,15 @@ public sealed class QuadraticProgram
     }
 
     /// <summary>
-    /// Doubles find the way, and pairs of doubles go the last part of it. Where the digits of doubles do not do, pairs go
-    /// the whole way.
+    /// Doubles find the way, and pairs of doubles go the last part of it. Where the digits of doubles do not do, pairs
+    /// go the whole way.
     /// </summary>
     private static WalkResult Solve(ScaledProgram program)
     {
         var quick = new Path<double>(program);
         quick.Go();
 
-        return (quick.IsNear ? Path<double>.GoOn(quick).Go() : null)
+        return (quick.IsNear ? Path<double>.GoOn(quick)?.Go() : null)
             ?? new Path<DoubleDouble>(program).Go()
             ?? throw LinearProgram.TooMuchRounding();
     }

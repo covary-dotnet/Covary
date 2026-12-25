@@ -3,8 +3,8 @@ using System.Numerics;
 namespace Covary.Numerics;
 
 /// <summary>
-/// A pair of doubles, whose sum is the number: about 32 digits. The low part holds what rounding took from the high one,
-/// so 1 + 1e-20 is (1, 1e-20).
+/// A pair of doubles, whose sum is the number: about 32 digits. The low part holds what rounding took from the high
+/// one, so 1 + 1e-20 is (1, 1e-20).
 /// </summary>
 /// <remarks>
 /// The algorithms and their numbers are those of Joldes, Muller and Popescu, Tight and rigorous error bounds for basic
@@ -19,8 +19,8 @@ internal readonly record struct DoubleDouble(double High, double Low = 0) :
     IUnaryNegationOperators<DoubleDouble, DoubleDouble>
 {
     /// <summary>
-    /// The most that rounding does to a + b * c, as a share of its terms: 3 * 2^-106 for the sum, and 5 * 2^-106 for the
-    /// product.
+    /// The most that rounding does to a + b * c, as a share of its terms: 3 * 2^-106 for the sum, and 5 * 2^-106 for
+    /// the product.
     /// </summary>
     public const double LastDigit = 1.0 / (1L << 52) / (1L << 51);
 
@@ -43,8 +43,8 @@ internal readonly record struct DoubleDouble(double High, double Low = 0) :
     /// <summary>Off by at most 5 * 2^-106 of the product (algorithm 12).</summary>
     public static DoubleDouble operator *(DoubleDouble a, DoubleDouble b)
     {
-        // (a + a') * (b + b') = a * b + a * b' + a' * b + a' * b'. Only the first has to be exact, and a product that is
-        // rounded once more gives what the first rounding took
+        // (a + a') * (b + b') = a * b + a * b' + a' * b + a' * b'. Only the first has to be exact, and a product that
+        // is rounded once more gives what the first rounding took
         var product = a.High * b.High;
         var lost = Math.FusedMultiplyAdd(a.High, b.High, -product);
         var rest = Math.FusedMultiplyAdd(a.Low, b.High, Math.FusedMultiplyAdd(a.High, b.Low, a.Low * b.Low));
@@ -55,7 +55,8 @@ internal readonly record struct DoubleDouble(double High, double Low = 0) :
     /// <summary>Off by at most 16 * 2^-106 of the quotient (algorithm 17).</summary>
     public static DoubleDouble operator /(DoubleDouble a, DoubleDouble b)
     {
-        // long division with two digits, each as long as a double: 1 / 3 is 0.33, and 1 - 3 * 0.33 leaves 0.01 to divide
+        // long division with two digits, each as long as a double: 1 / 3 is 0.33, and 1 - 3 * 0.33 leaves 0.01 to
+        // divide
         var first = a.High / b.High;
         var taken = b * first;
         var left = a.High - taken.High + (a.Low - taken.Low);
