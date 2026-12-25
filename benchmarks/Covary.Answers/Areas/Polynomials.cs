@@ -40,7 +40,8 @@ internal sealed class Polynomials : IArea
                 double[] known = gap > 0 ? [] : [a - Math.Sqrt(-gap), a + Math.Sqrt(-gap)];
                 var isClear = Math.Abs(gap) > 1e-10 * a * a;
                 yield return Ask(
-                    new { constant = a * a + gap, slope = -2 * a }, q => new Polynomial(q.constant, q.slope, 1).Roots(),
+                    new { constant = a * a + gap, slope = -2 * a },
+                    q => new Polynomial(q.constant, q.slope, 1).RealRoots(),
                     known: isClear ? known : null, within: 1e-3);
             }
     }
@@ -56,6 +57,7 @@ internal sealed class Polynomials : IArea
                 - (power == coefficients.Length ? 0 : root * coefficients[power]))];
         }
 
-        return Ask(new { coefficients }, q => new Polynomial(q.coefficients).Roots(), isKnown ? roots : null, within);
+        return Ask(
+            new { coefficients }, q => new Polynomial(q.coefficients).RealRoots(), isKnown ? roots : null, within);
     }
 }

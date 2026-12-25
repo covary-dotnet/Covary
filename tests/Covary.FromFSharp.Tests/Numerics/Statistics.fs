@@ -33,7 +33,7 @@ let SampleStatistics_OfAnArray_AreCalledOnASpanOrAsFunctions () =
 
 [<Fact>]
 let SampleStatistics_OfTwoArrays_NeedBothTypes () =
-    Assert.Equal(5.0, SampleStatistics.Covariance<float, float>(x, y), 1e-12)
+    Assert.Equal(5.0, SampleStatistics.SampleCovariance<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.Correlation<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.SpearmanCorrelation<float, float>(x, y), 1e-12)
     Assert.Equal(1.0, SampleStatistics.KendallCorrelation<float, float>(x, y), 1e-12)
@@ -136,7 +136,7 @@ let MultipleTesting_WithTwoPValues_MakesThemLarger () =
 
 [<Fact>]
 let SampleSizes_FromTheRemarks_AreTheSame () =
-    Assert.Equal(5209, SampleSize.ForProportion(margin = 0.005, share = 0.03, confidence = 0.95))
+    Assert.Equal(5209, SampleSize.ForProportion(margin = 0.005, proportion = 0.03, confidence = 0.95))
     Assert.Equal(99, SampleSize.ForMean(margin = 2.0, standardDeviation = 10.0, confidence = 0.95))
 
 [<Fact>]
