@@ -1,13 +1,13 @@
 /*
- * The look of the site. Tailwind reads this file and Pages/*.razor, and writes the site.css that a browser gets.
+ * The look of the site. Tailwind reads this file and every .razor file, and writes the site.css that a browser gets.
  * The pages carry utility classes. The rules here are for what they cannot reach: fonts, plain elements,
  * and the text of a lesson, which comes out of Markdown without classes.
  */
 
 @import "tailwindcss" source(none);
-@source "../Pages";
-@source "../CSharpColors.cs";
-@source "../FSharpColors.cs";
+@source "../**/*.razor";
+@source "../Shared/Code/CSharpColors.cs";
+@source "../Shared/Code/FSharpColors.cs";
 
 /* ---- names. Nothing of Tailwind's own theme is left, so a colour that is not listed here does not exist ---- */
 

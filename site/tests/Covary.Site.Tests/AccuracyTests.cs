@@ -3,6 +3,7 @@ using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using Covary.Numerics;
 using Covary.Site.Pages;
+using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests;
 

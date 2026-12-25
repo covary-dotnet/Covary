@@ -1,7 +1,8 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Site.Shared.Maths;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared;
 
 /// <summary>What every page of a build can ask for.</summary>
 public sealed partial record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPackage> Library, EquationWriter Equations)

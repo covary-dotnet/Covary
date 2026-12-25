@@ -1,3 +1,5 @@
+using Covary.Site.Shared.Code;
+
 namespace Covary.Site.Tests;
 
 public class LibraryReaderTests

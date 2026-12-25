@@ -1,4 +1,4 @@
-namespace Covary.Site;
+namespace Covary.Site.Shared.Code;
 
 /// <summary>A piece of C#, such as one word.</summary>
 /// <param name="Color">The class for its look, or "".</param>

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Shared.Maths;
 
 public class EquationTests
 {

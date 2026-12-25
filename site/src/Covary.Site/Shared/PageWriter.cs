@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared;
 
 /// <summary>
 /// Writes a Razor component as HTML, while the site is built. Nothing of Razor or Blazor goes to the browser.

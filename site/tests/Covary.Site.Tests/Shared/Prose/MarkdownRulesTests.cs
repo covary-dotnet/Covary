@@ -1,4 +1,4 @@
-namespace Covary.Site.Tests;
+namespace Covary.Site.Tests.Shared.Prose;
 
 public class MarkdownRulesTests
 {

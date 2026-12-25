@@ -1,4 +1,6 @@
-namespace Covary.Site.Tests;
+using Covary.Site.Shared;
+
+namespace Covary.Site.Tests.Shared;
 
 public class SiteAssetsTests
 {

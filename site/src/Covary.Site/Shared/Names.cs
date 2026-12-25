@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared;
 
 /// <summary>Turns a name from the code, such as LinearAlgebra, into something to read or an address.</summary>
 internal static class Names

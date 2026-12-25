@@ -2,7 +2,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared.Code;
 
 /// <summary>Colours C#: the code of a lesson, and the signatures of the library.</summary>
 internal static class CSharpColors

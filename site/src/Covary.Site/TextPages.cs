@@ -2,6 +2,8 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Covary.Site.Pages;
+using Covary.Site.Shared;
+using Covary.Site.Shared.Code;
 
 namespace Covary.Site;
 

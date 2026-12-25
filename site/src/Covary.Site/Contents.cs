@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using Covary.Site.Pages;
+using Covary.Site.Shared.Pages;
+using Covary.Site.Shared.Prose;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;

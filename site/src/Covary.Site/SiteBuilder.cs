@@ -1,6 +1,10 @@
 using System.Diagnostics;
 using Covary.Lessons;
 using Covary.Site.Pages;
+using Covary.Site.Shared;
+using Covary.Site.Shared.Maths;
+using Covary.Site.Shared.Pages;
+using Covary.Site.Shared.Prose;
 using Markdig.Extensions.Mathematics;
 using Markdig.Helpers;
 using Markdig.Syntax;

@@ -1,3 +1,5 @@
+using Covary.Site.Shared.Prose;
+
 namespace Covary.Site;
 
 /// <summary>A page of the guide, from site/guide: how to do one common thing, with programs in C# and F#.</summary>

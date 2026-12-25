@@ -1,3 +1,5 @@
+using Covary.Site.Shared;
+
 namespace Covary.Site;
 
 /// <summary>A package of the library, as its page shows it.</summary>

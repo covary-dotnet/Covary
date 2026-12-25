@@ -4,7 +4,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared.Prose;
 
 /// <summary>The rules for writing a page. Breaking one would give a wrong page without a warning.</summary>
 internal static class MarkdownRules

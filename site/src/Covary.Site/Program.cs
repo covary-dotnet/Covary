@@ -1,6 +1,7 @@
 using Covary.Lessons;
 using Covary.Site;
 using Covary.Site.Pages;
+using Covary.Site.Shared;
 
 // for now the site is about the library alone, and this shows the lessons too, such as while one is written
 var withLessons = args.Contains("--lessons");

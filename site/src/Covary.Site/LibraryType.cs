@@ -1,3 +1,5 @@
+using Covary.Site.Shared.Code;
+
 namespace Covary.Site;
 
 /// <summary>A public type of a package, as its page shows it.</summary>

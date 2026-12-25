@@ -7,7 +7,7 @@ using Markdig.Renderers.Html;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared.Prose;
 
 /// <summary>One Markdown file and its place on the site.</summary>
 public sealed class MarkdownFile

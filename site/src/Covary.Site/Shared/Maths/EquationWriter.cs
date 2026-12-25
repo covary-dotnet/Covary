@@ -6,7 +6,7 @@ using Markdig.Extensions.Mathematics;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared.Maths;
 
 /// <summary>
 /// Writes an equation as HTML, with MathML for a screen reader. KaTeX does the work. It is JavaScript, and Jint runs it

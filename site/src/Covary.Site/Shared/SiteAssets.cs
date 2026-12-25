@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared;
 
 /// <summary>The files that a browser gets beside the pages: style sheets, scripts, fonts and drawings.</summary>
 public static class SiteAssets

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Covary.Site;
+namespace Covary.Site.Shared.Code;
 
 /// <summary>Colours F#, by the look of each word, as Roslyn reads only C#.</summary>
 public static partial class FSharpColors

@@ -1,4 +1,5 @@
 using Covary.Site.Pages;
+using Covary.Site.Shared.Code;
 
 namespace Covary.Site.Tests;
 

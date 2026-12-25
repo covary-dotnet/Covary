@@ -1,3 +1,5 @@
+using Covary.Site.Shared.Prose;
+
 namespace Covary.Site;
 
 /// <summary>The Markdown files of the content folder.</summary>

@@ -1,4 +1,6 @@
 @* A csharp block of a lesson, its sliders, and what it showed. The id comes from {#name} after csharp. *@
+@using Markdig.Renderers.Html
+@using Markdig.Syntax
 <pre id="@Block.TryGetAttributes()?.Id"><code><ColoredCode Parts="CSharpColors.Split(Block.Lines.ToString())" /></code></pre>
 @foreach (var slider in Step.Sliders)
 {
