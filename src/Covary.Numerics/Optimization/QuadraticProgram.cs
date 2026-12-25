@@ -11,14 +11,21 @@ namespace Covary.Numerics.Optimization;
 /// </summary>
 /// <remarks>
 /// Write the limits as for a <see cref="LinearProgram"/>. This is an active set method, and suits up to about 300
-/// inputs. If no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use
-/// <see cref="NonNegativeLeastSquares"/>, which keeps more digits.
+/// inputs. If no input is squared, use LinearProgram, which solves more of them. For amounts of at least 0 that fit
+/// readings best, use <see cref="NonNegativeLeastSquares"/>, which keeps more digits.
 /// <para>
-/// If the value stays the same along a line, many positions are as low, and this gives one of them.
+/// If the value stays the same along a line, many positions are as low, and this gives one of them. Give the inputs
+/// limits then, because digits are lost if it is far away.
 /// </para>
 /// <para>
-/// A cost below about $10^{-14}$ of the terms of $Hx$ can be lost in rounding, and the answer may then not be the
-/// lowest. An example is a cost of $10^{-9}$ beside $50x^2$, where $x$ is $10^5$.
+/// The answer can be wrong without an error if two constraints agree to 8 digits or more, or if one is that close to a
+/// sum of others. So leave out a constraint that nearly repeats another. It can also be wrong if a cost is below about
+/// $10^{-7}$ of the terms of $Hx$, such as $-0.002z$ beside $(2x + y - z)^2 / 2$ with inputs of $2 \cdot 10^8$.
+/// </para>
+/// <para>
+/// Some programs that have an answer throw. A portfolio can if an asset has a variance of 0, or below about $10^{-9}$
+/// of the largest, mostly where it pays exactly the return that is asked for. Give it $10^{-8}$ of the largest, which
+/// changes the shares by about a millionth. Two constraints that agree to as few as 2 digits can also make it throw.
 /// </para>
 /// </remarks>
 public sealed class QuadraticProgram
@@ -32,8 +39,8 @@ public sealed class QuadraticProgram
 
     /// <summary>The inputs that give the lowest value.</summary>
     /// <remarks>
-    /// Each input is within its limits exactly. A constraint holds to within rounding, so compare with a little room,
-    /// as in <c>sum &lt;= 1 + 1e-9</c>.
+    /// Each input is within its limits exactly. A constraint may miss its limit by about $10^{-9}$ of its terms, so
+    /// compare with a little room, as in <c>sum &lt;= 1 + 1e-7</c>.
     /// </remarks>
     public Vector<double> Position { get; }
 
@@ -72,7 +79,8 @@ public sealed class QuadraticProgram
     /// </param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
-    /// No position keeps every limit, the value can fall without end or bends down, or rounding became too large.
+    /// No position keeps every limit, the value can fall without end or bends down, or rounding became too large: the
+    /// search did not end, or it ended where a limit is broken or the value still falls.
     /// </exception>
     public static QuadraticProgram Minimize(
         Matrix<double> hessian,
