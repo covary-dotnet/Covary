@@ -30,7 +30,7 @@ public class NutsTests
         }
 
         var draws = Nuts.Sample(
-            WithGradient(LogDensity), [0.5], [0.1], new Random(1), 2_000, lower: [0], upper: [1]);
+            WithGradient(LogDensity), [0.5], [0.1], new Random(1), lower: [0], upper: [1], drawsPerChain: 2_000);
 
         var area = Integral.Between(Density, 0, 1);
         var mean = Integral.Between(share => share * Density(share), 0, 1) / area;
@@ -83,7 +83,8 @@ public class NutsTests
         });
 
         var draws = Nuts.Sample(
-            logDensity, new double[unknowns], [.. Enumerable.Repeat(1.0, unknowns)], new Random(1), 1_000);
+            logDensity, new double[unknowns], [.. Enumerable.Repeat(1.0, unknowns)], new Random(1),
+            drawsPerChain: 1_000);
 
         // over 30 seeds the means were at most 0.08 deviations off, and the deviations 5%
         for (var i = 0; i < unknowns; i++)
@@ -104,7 +105,8 @@ public class NutsTests
     {
         // from the formulas of a truncated normal: the mean is (f(lower) - f(upper)) / (F(upper) - F(lower))
         var draws = Nuts.Sample(
-            WithGradient(p => -p[0] * p[0] / 2), [0.5], [1], new Random(1), 2_000, lower: [lower], upper: [upper]);
+            WithGradient(p => -p[0] * p[0] / 2), [0.5], [1], new Random(1),
+            lower: [lower], upper: [upper], drawsPerChain: 2_000);
 
         Assert.Equal(mean, draws.Mean(p => p[0]), 0.07);
         Assert.Equal(deviation, draws.StandardDeviation(p => p[0]), 0.05);
@@ -127,7 +129,7 @@ public class NutsTests
                 var errors = (y - (p[0] + p[1] * x)) / p[2];
                 return -errors.Dot(errors) / 2 - (years.Length + 1) * Variable.Log(p[2]);
             }),
-            [0, 0, 1], [100, 1, 1], new Random(1), 2_000, lower: [None, None, 0]);
+            [0, 0, 1], [100, 1, 1], new Random(1), lower: [None, None, 0], drawsPerChain: 2_000);
 
         var line = LinearRegression.Fit(years, degrees);
         var interval = line.ConfidenceIntervalForSlope(0, 0.95);
@@ -161,7 +163,7 @@ public class NutsTests
                 var errors = (readings - p[0]) / p[1];
                 return -errors.Dot(errors) / 2 - 3 * Variable.Log(p[1]);
             }),
-            [20, 1], [1, 0.5], new Random(1), 2_000, lower: [None, 0], targetAcceptance: 0.99);
+            [20, 1], [1, 0.5], new Random(1), lower: [None, 0], drawsPerChain: 2_000, targetAcceptance: 0.99);
 
         var error = Assert.Throws<CalculationException>(() => draws.Quantile(p => p[0], 0.975));
         Assert.Contains("has not settled", error.Message);
@@ -182,7 +184,7 @@ public class NutsTests
             [8, 10, 0, 0, 0, 0, 0, 0, 0, 0],
             [10, 5, 1, 1, 1, 1, 1, 1, 1, 1],
             new Random(1),
-            2_000,
+            drawsPerChain: 2_000,
             lower: SpreadAboveZero,
             targetAcceptance: 0.99);
 
@@ -297,7 +299,9 @@ public class NutsTests
     public void Sample_WhenUnitsChange_ChangesOnlyTheUnits(double unit)
     {
         double[] Draw(double size) => Nuts
-            .Sample(WithGradient(p => -Variable.Pow(p[0] / size, 2) / 2), [2 * size], [3 * size], new Random(1), 100)
+            .Sample(
+                WithGradient(p => -Variable.Pow(p[0] / size, 2) / 2),
+                [2 * size], [3 * size], new Random(1), drawsPerChain: 100)
             .Values(p => p[0] / size);
 
         var expected = Draw(1);
@@ -310,7 +314,8 @@ public class NutsTests
     [Fact]
     public void Sample_WhenTheSeedIsTheSame_GivesTheSameDraws()
     {
-        double[] Draw(int seed) => Nuts.Sample(Normal2, [0, 0], [1, 1], new Random(seed), 100).Values(p => p[0]);
+        double[] Draw(int seed) => Nuts.Sample(
+            Normal2, [0, 0], [1, 1], new Random(seed), drawsPerChain: 100).Values(p => p[0]);
 
         Assert.Equal(Draw(1), Draw(1));
         Assert.NotEqual(Draw(1), Draw(2));
@@ -328,7 +333,7 @@ public class NutsTests
                     calls++;
                     return Normal2(p);
                 },
-                [0, 0], [1, 1], new Random(1), 100, warmUpPerChain: warmUpPerChain);
+                [0, 0], [1, 1], new Random(1), drawsPerChain: 100, warmUpPerChain: warmUpPerChain);
             return calls;
         }
 
@@ -339,7 +344,7 @@ public class NutsTests
     [Fact]
     public void Sample_WhenThereAreFourChains_NoneFollowsAnother()
     {
-        var draws = Nuts.Sample(Normal2, [0, 0], [1, 1], new Random(1), 1_000);
+        var draws = Nuts.Sample(Normal2, [0, 0], [1, 1], new Random(1), drawsPerChain: 1_000);
 
         // a chain is worth some 400 independent draws or more, so chance gives a correlation of about 0.05
         var chains = draws.Values(p => p[0]).Chunk(1_000).ToArray();
@@ -361,7 +366,7 @@ public class NutsTests
         }
 
         double[] Draw(Func<Vector<double>, Evaluation<double>> f) =>
-            Nuts.Sample(f, [0, 0], [1, 1], new Random(1), 100).Values(p => p[1]);
+            Nuts.Sample(f, [0, 0], [1, 1], new Random(1), drawsPerChain: 100).Values(p => p[1]);
 
         Assert.Equal(Draw(Normal2), Draw(Reuses));
     }
@@ -375,7 +380,7 @@ public class NutsTests
         // estimate from two points is exact however far apart they are
         var draws = Nuts.Sample(
             WithGradient(p => -2 * Variable.Log(1 + (p[0] - centre) * (p[0] - centre) / 3)),
-            [centre], [1], new Random(1), 1_000);
+            [centre], [1], new Random(1), drawsPerChain: 1_000);
 
         Assert.Equal(centre, draws.Quantile(p => p[0], 0.5), 0.2);
     }
@@ -401,7 +406,7 @@ public class NutsTests
 
         for (var seed = 1; seed <= 5; seed++)
         {
-            var draws = Nuts.Sample(LogDensity, [1.7e9, 86400], [1, 0.01], new Random(seed), 100);
+            var draws = Nuts.Sample(LogDensity, [1.7e9, 86400], [1, 0.01], new Random(seed), drawsPerChain: 100);
             Assert.Equal(400, draws.Values(p => p[1]).Length);
         }
     }
@@ -430,7 +435,7 @@ public class NutsTests
 
                 return new Evaluation<double>(value, gradient);
             },
-            [0, 0], [1, 1], new Random(1), 1_000);
+            [0, 0], [1, 1], new Random(1), drawsPerChain: 1_000);
 
         Assert.NotEqual(0, failures);
         Assert.InRange(draws.EffectiveDraws(p => p[0]), 400, 8_000);
@@ -523,7 +528,7 @@ public class NutsTests
     {
         Draws Draw(double factor) => Nuts.Sample(
             StudentT(centre, width, factor, constant),
-            [centre], [width], new Random(1), 100, lower: [centre == 0 ? None : 0]);
+            [centre], [width], new Random(1), lower: [centre == 0 ? None : 0], drawsPerChain: 100);
 
         Assert.Equal(400, Draw(1).Values(p => p[0]).Length);
         Assert.Throws<CalculationException>(() => Draw(-1));
@@ -539,7 +544,7 @@ public class NutsTests
         for (var seed = 1; seed <= 200; seed++)
         {
             Assert.Throws<CalculationException>(() => Nuts.Sample(
-                StudentT(factor: factor), [0], [seed % 2 == 0 ? 10 : 1000], new Random(seed), 100));
+                StudentT(factor: factor), [0], [seed % 2 == 0 ? 10 : 1000], new Random(seed), drawsPerChain: 100));
         }
     }
 
@@ -562,7 +567,7 @@ public class NutsTests
     {
         try
         {
-            Nuts.Sample(logDensity, [initial], [spread], new Random(seed), 100, warmUpPerChain: 100);
+            Nuts.Sample(logDensity, [initial], [spread], new Random(seed), drawsPerChain: 100, warmUpPerChain: 100);
             return true;
         }
         catch (CalculationException error) when (error.Message.StartsWith("The gradient by "))

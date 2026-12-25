@@ -15,7 +15,7 @@ public class SamplerKnownFaults
             // e^(x / size) below 0 has a mean of -size
             var size = digit * Math.Pow(10, power);
             var draws = Metropolis.Sample(
-                p => p[0] / size, [-size], [size / 5], new Random(1), 5_000, [-double.MaxValue], [0]);
+                p => p[0] / size, [-size], [size / 5], new Random(1), [-double.MaxValue], [0], 5_000);
 
             Assert.Equal(-1, draws.Mean(p => p[0]) / size, 0.2);
         }).CountAtNight(usual: 0.95);
@@ -28,7 +28,7 @@ public class SamplerKnownFaults
             // e^(-x / size) above 0 has a mean of size
             var size = digit * Math.Pow(10, power);
             var draws = Metropolis.Sample(
-                p => -p[0] / size, [size], [size / 5], new Random(1), 5_000, [0], [double.MaxValue]);
+                p => -p[0] / size, [size], [size / 5], new Random(1), [0], [double.MaxValue], 5_000);
 
             Assert.Equal(1, draws.Mean(p => p[0]) / size, 0.2);
         }).CountAtNight(usual: 1);

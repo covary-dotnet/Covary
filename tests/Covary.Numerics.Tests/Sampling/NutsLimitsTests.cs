@@ -23,7 +23,8 @@ public class NutsLimitsTests
                         return new(-z.Dot(z) / 2, Vector<double>.Create(
                             3, i => (i == wrong ? factor : 1) * -z[i] / Units[i]));
                     },
-                    [.. Units.Select(unit => shift * unit)], Units, new Random(1), 100, warmUpPerChain: 100);
+                    [.. Units.Select(unit => shift * unit)], Units, new Random(1),
+                    drawsPerChain: 100, warmUpPerChain: 100);
 
                 foreach (var factor in new[] { 0.991, 1, 1.009 })
                     Assert.Equal(400, WithFactor(factor).Values(p => p[0]).Length);
@@ -48,7 +49,7 @@ public class NutsLimitsTests
                         var z = p[0] / unit;
                         return new(-z * z / 2, [z > deviations ? value : -z / unit]);
                     },
-                    [0], [unit], new Random(1), 300, warmUpPerChain: 300);
+                    [0], [unit], new Random(1), drawsPerChain: 300, warmUpPerChain: 300);
 
                 Assert.Equal(1_200, FailsBeyond(100).Values(p => p[0]).Length);
                 var error = Assert.Throws<CalculationException>(() => FailsBeyond(2));
@@ -69,7 +70,8 @@ public class NutsLimitsTests
     public void Sample_WhenTheTargetAcceptanceIsCloseToZeroOrOne_NeedsItInside()
     {
         Draws WithTarget(double target) => Nuts.Sample(
-            p => new(-p.Dot(p) / 2, -p), [0], [1], new Random(1), 100, warmUpPerChain: 100, targetAcceptance: target);
+            p => new(-p.Dot(p) / 2, -p), [0], [1], new Random(1),
+            drawsPerChain: 100, warmUpPerChain: 100, targetAcceptance: target);
 
         foreach (var target in new[] { 1e-6, 0.5, 1 - 1e-6 })
             Assert.Equal(400, WithTarget(target).Values(p => p[0]).Length);

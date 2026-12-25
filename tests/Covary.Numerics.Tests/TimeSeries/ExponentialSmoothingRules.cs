@@ -107,12 +107,12 @@ public class ExponentialSmoothingRules
             Property.Cover(!isEnough, 5, "too few values");
             if (!isEnough)
             {
-                Assert.Throws<InvalidOperationException>(() => fit.Aicc);
+                Assert.Throws<InvalidOperationException>(() => fit.Aicc());
                 return;
             }
 
             fits++;
-            var excess = fit.Aicc - SmoothingModel.LowestAicc(values, series.Period, series.AskForTrend);
+            var excess = fit.Aicc() - SmoothingModel.LowestAicc(values, series.Period, series.AskForTrend);
             if (excess > 0.02) missed++;
             if (excess < -0.02) missedByJudge++;
             if (excess > highest.Excess) highest = (excess, CallOf(series));
@@ -150,7 +150,7 @@ public class ExponentialSmoothingRules
             // the unit adds the same to every Aicc of these values, so it cannot change which one is lower
             var n = series.Steps.Length;
             if (SmoothingModel.HasAicc(n, series.Period, series.AskForTrend))
-                Assert.Equal(plain.Aicc, moved.Aicc - 2 * n * Math.Log(series.Unit), 0.02);
+                Assert.Equal(plain.Aicc(), moved.Aicc() - 2 * n * Math.Log(series.Unit), 0.02);
 
             // left out: with exactly two periods, many weights can be equally likely, and the unit decides between them
             if (series.Period > 1 && n == 2 * series.Period) return;
