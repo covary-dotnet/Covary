@@ -70,12 +70,14 @@ internal sealed record KnownTarget(KnownTarget.Unknown[] Unknowns, double Consta
     public double[] Lower { get; } = [.. Unknowns.Select(x => Limit(x, x.Shape.Lower, -1))];
     public double[] Upper { get; } = [.. Unknowns.Select(x => Limit(x, x.Shape.Upper, 1))];
 
+    public bool HasLimit(int unknown) => double.IsFinite(Lower[unknown]) || double.IsFinite(Upper[unknown]);
+
     private static double Limit(Unknown x, double limit, int side)
     {
         // a limit that no draw comes near, in place of infinity. With two of them, doubles near the middle have to be
-        // close enough. A lower one beyond -1e280 is in SamplerKnownFaults
+        // close enough. Those beyond 1e280 are in SamplerKnownFaults
         if (x.HasFarLimits && double.IsInfinity(limit))
-            return x.Shape.IsFree ? x.Shift + side * 1e10 * x.Unit : side < 0 ? -1e280 : double.MaxValue;
+            return x.Shape.IsFree ? x.Shift + side * 1e10 * x.Unit : side * 1e280;
 
         return x.Shift + x.Unit * limit;
     }
