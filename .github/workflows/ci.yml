@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, release/*]
   pull_request:
 
 permissions:
@@ -155,16 +155,20 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-  # Puts exactly the pages that were tested on covary.org, after each merge into main that can change them
+  # Puts exactly the pages that were tested on covary.org, after each merge that can change them. The site describes the
+  # version that people install, so it comes from one branch: the variable WEBSITE_BRANCH, such as release/0.1, or main
+  # while there is no such variable. Change the variable with each release, and then run CI of that branch again
   # It is skipped until the repository has the variable CLOUDFLARE_ACCOUNT_ID. Create the environment first, open to
-  # main alone, and keep the token in it: as a secret of the repository, any branch could use it
+  # main and release/* alone, and keep the token in it: as a secret of the repository, any branch could use it
   publish-site:
     needs: [test, site]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+    if: >-
+      github.event_name == 'push' && vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      github.ref == format('refs/heads/{0}', vars.WEBSITE_BRANCH || 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment:
-      name: website # it holds the token, and only main may use it
+      name: website # it holds the token, and only main and release/* may use it
       url: https://covary.org
     concurrency: website
     permissions: {}
@@ -173,15 +177,16 @@ jobs:
         with:
           name: website
           path: published
-      - name: Publish, unless main has a newer change to the site, as an older run would put old pages back
+      - name: Publish, unless the branch has a newer change to the site, as an older run would put old pages back
         shell: bash
         run: |
           git clone --quiet --bare --filter=blob:none "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" repository
-          newer=$(git -C repository log --max-count=1 --format=%H "$GITHUB_SHA..main" -- $SITE)
+          newer=$(git -C repository log --max-count=1 --format=%H "$GITHUB_SHA..$GITHUB_REF" -- $SITE)
           if [ "$newer" != "" ]; then
             echo "::notice::Not published, because $newer changes the site too, and its own run publishes both"
             exit 0
           fi
+          # main is what Cloudflare calls the live site, whatever branch the pages are from
           npx --yes wrangler@4.177.0 pages deploy published \
             --project-name covary --branch main --commit-hash "$GITHUB_SHA"
         env:
