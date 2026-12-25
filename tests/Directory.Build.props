@@ -19,9 +19,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
-  <!-- Every test project in C# checks that each public type of its package has a summary, and can draw hard problems. -->
+  <!-- Every test project in C# checks the summaries and the public API of its package, and can draw hard problems. -->
   <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
     <PackageReference Include="QuickCheck" Version="[0.6.0]" /> <!-- for the rules, see Shared/Rules.cs -->
+    <PackageReference Include="PublicApiGenerator" Version="11.5.4" /> <!-- for PublicApiTests.cs -->
+    <Compile Include="$(MSBuildThisFileDirectory)PublicApiTests.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)SummaryTests.cs" />
     <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" LinkBase="Shared" />
   </ItemGroup>

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Covary.Site.Pages;
 
 namespace Covary.Site.Tests;
 
@@ -73,6 +74,19 @@ public class LibraryPagesTests
         Assert.Contains("linear-algebra/row/", beside);
         Assert.DoesNotContain("linear-algebra/grid/", beside);
         Assert.DoesNotContain("/library/shapes/problem/", beside);
+    }
+
+    [Fact]
+    public void Build_ForEveryPageUnderLibrary_ShowsTheTree()
+    {
+        var addresses = Site.Pages.Keys.Where(address => address.StartsWith("/library")).ToList();
+        Assert.Contains(AccuracyPage.Address, addresses);
+
+        Assert.Empty(addresses.Where(address =>
+            !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">""")));
+
+        // and the page marks itself there
+        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(AccuracyPage.Address));
     }
 
     [Fact]

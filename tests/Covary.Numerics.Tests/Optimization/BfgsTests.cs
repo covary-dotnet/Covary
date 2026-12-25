@@ -144,6 +144,26 @@ public class BfgsTests
     }
 
     [Fact]
+    public void Minimize_WhenTheFirstStepHardlyMovesAnInput_DoesNotJumpInItNext()
+    {
+        // f = 100 * log(cosh(x)) + 5000 * y^2, so g = (100 * tanh(x), 10000y), with its minimum at (0, 0)
+        // from (3, 1), g is about (100, 10000), so the first step is almost only in y
+        // the slope of 100 along x is still there after it, but the minimum is 3 away, and not 100
+        var furthest = 0.0;
+
+        var result = new Bfgs<double>(1e-6, 50).Minimize(p =>
+        {
+            furthest = Math.Max(furthest, Math.Abs(p[0]));
+            return new Evaluation<double>(
+                100 * Math.Log(Math.Cosh(p[0])) + 5000 * p[1] * p[1],
+                Vector<double>.From([100 * Math.Tanh(p[0]), 10_000 * p[1]]));
+        }, Vector<double>.From([3, 1]));
+
+        Assert.Equal(TerminationReason.Converged, result.Reason);
+        Assert.InRange(furthest, 3, 10);
+    }
+
+    [Fact]
     public void Minimize_WhenOneInputIsVerySteepAtFirst_StillMovesTheOther()
     {
         // f = e^x - 2x + y^2, so g = (e^x - 2, 2y), with its minimum at (log(2), 0)
