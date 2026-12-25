@@ -26,8 +26,9 @@ internal sealed record HardCurve(
         new("decay", Tenths((1, 15)), [0, -1], (x, p) => Dual.Exp(-p[0] * x)),
         new("saturation", Tenths((5, 50)), [0, 1], (x, p) => x / (p[0] + x)),
 
-        // at a rate that is 20% off, the last point is less than half a wave off, so it is the same wave
-        new("wave", Tenths((3, 5), (1, 30)), [0, -1, 0], (x, p) => Dual.Sin(p[0] * x + p[1])),
+        // a rate that is 20% off moves the last point by about a sixth of a wave. At a rate of 0.5 it is nearly a third,
+        // and then another wave can be the closest one around
+        new("wave", Tenths((3, 3), (1, 30)), [0, -1, 0], (x, p) => Dual.Sin(p[0] * x + p[1])),
 
         // the peak is at most 1 from its guess, which is less than its width
         new("bell", Tenths((20, 50), (1, 7)), [0, 1, -2], (x, p) => Dual.Exp(-p[1] * (x - p[0]) * (x - p[0]))),
