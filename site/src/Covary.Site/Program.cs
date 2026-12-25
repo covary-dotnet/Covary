@@ -4,8 +4,8 @@ using Covary.Site.Docs;
 using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
-using Covary.Site.Search;
 using Covary.Site.Shared;
+using Covary.Site.Shared.Prose;
 
 // for now the site is about the library alone, and this shows the lessons too, such as while one is written
 var withLessons = args.Contains("--lessons");
@@ -24,7 +24,7 @@ if (args is not ([] or [_] or [_, "--drafts"]) || args is [['-', ..], ..])
 
 // GetFiles gives the name as it is written, and index.md would not do
 var files = Directory.Exists("content") ? Directory.GetFiles("content").Select(Path.GetFileName) : [];
-if (!files.Contains(ContentFolder.HomeName))
+if (!files.Contains(MarkdownFile.HomeName))
 {
     Console.Error.WriteLine("There is no content/Index.md here. Run this from the top of the repository.");
     return 1;
@@ -107,7 +107,7 @@ foreach (var (address, text) in TextPages.Write(library, accuracy))
 }
 
 // for search engines, which read a list with one address on each line
-var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != SearchPage.Address);
+var listed = site.Pages.Keys.Where(address => address.EndsWith('/') && address != Addresses.Search);
 File.WriteAllLines(Path.Combine(output, "sitemap.txt"), listed.Order().Select(address => SiteSetup.Home + address));
 File.WriteAllText(Path.Combine(output, "robots.txt"), $"Sitemap: {SiteSetup.Home}/sitemap.txt\n");
 

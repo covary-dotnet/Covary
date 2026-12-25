@@ -1,7 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Covary.Site.Build;
-using Covary.Site.Docs.Accuracy;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
 using Covary.Site.Shared;
@@ -85,13 +84,13 @@ public class LibraryPagesTests
     public void Build_ForEveryPageUnderLibrary_ShowsTheTree()
     {
         var addresses = Site.Pages.Keys.Where(address => address.StartsWith("/library")).ToList();
-        Assert.Contains(AccuracyPage.Address, addresses);
+        Assert.Contains(Addresses.Accuracy, addresses);
 
         Assert.DoesNotContain(addresses, address =>
             !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">"""));
 
         // and the page marks itself there
-        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(AccuracyPage.Address));
+        Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(Addresses.Accuracy));
     }
 
     [Fact]
@@ -186,18 +185,6 @@ public class LibraryPagesTests
         Assert.Contains("class=\"katex\"", page);
         Assert.Contains("/katex/katex.min.css", page);
     }
-
-    [Theory]
-    [InlineData(
-        @"$e^{-(x - \mu)^2 / 2\sigma^2} / \sqrt{2\pi\sigma^2}$",
-        "e^(-(x - mu)^2 / 2 sigma^2) / sqrt(2 pi sigma^2)")]
-    [InlineData(@"half is $\tfrac{1}{2}$, not $\frac{2}{\sqrt{\pi}}$", "half is 1/2, not 2/(sqrt(pi))")]
-    [InlineData(@"$\begin{pmatrix} 2 & 1 \\ 1 & 3 \end{pmatrix}$", "[2, 1; 1, 3]")]
-    [InlineData(@"$x \sim \mathrm{Beta}(a, b)$", "x ~ Beta(a, b)")]
-    [InlineData(@"$z = (x - \bar{x}) / s$ and $J_\nu$", "z = (x - xbar) / s and J_nu")]
-    [InlineData(@"$\binom{n}{k}$ and $\sqrt{3}$", "(n choose k) and sqrt(3)")]
-    public void ToText_WhenThereIsMaths_ReadsAsWords(string comment, string expected) =>
-        Assert.Equal(expected, SiteSetup.ToText(comment));
 
     [Fact]
     public void Build_WhenACommentHasAMistakeInItsMaths_ShowsTheEquation()

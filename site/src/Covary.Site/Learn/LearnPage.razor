@@ -1,11 +1,11 @@
 @* Every lesson, by subject. *@
-<PageFrame Address="@Address" Title="Learn" Description="Every lesson, by subject.">
-    <LearnLayout Address="@Address" Contents="Contents">
+<PageFrame Address="@Addresses.Learn" Title="Learn" Description="Every lesson, by subject.">
+    <LearnLayout Address="@Addresses.Learn" Contents="Contents">
         <h1 class="mb-2">Learn</h1>
         @foreach (var subject in Contents.Subjects)
         {
             <section class="grid grid-cols-[min(4.5rem,20%)_minmax(0,1fr)] gap-x-gutter gap-y-2 border-line py-5 not-first-of-type:border-t md:grid-cols-[10rem_minmax(0,1fr)]">
-                <div><Drawing Subject="subject" /></div>
+                <div><Drawing Name="@subject.Address.Trim('/')" /></div>
                 <div>
                     <h2 class="mb-2"><PlainLink Address="@subject.Address">@subject.Name</PlainLink></h2>
                     <LinkGrid>
@@ -21,11 +21,6 @@
 </PageFrame>
 
 @code {
-    public const string Address = "/learn/";
-
-    /// <summary>The start of a breadcrumb.</summary>
-    public static (string Name, string Address) Step => ("Learn", Address);
-
     [Parameter, EditorRequired]
     public required Contents Contents { get; set; }
 }

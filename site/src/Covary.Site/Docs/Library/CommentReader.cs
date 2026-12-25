@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using Covary.Site.Shared;
+using Covary.Site.Shared.Maths;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 
@@ -168,5 +168,5 @@ internal sealed class CommentReader(Compilation compilation, IReadOnlyDictionary
 
     /// <summary>The words on one line, without their links.</summary>
     private static string TextOf(XElement? part) =>
-        SiteSetup.ToText(Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim());
+        CommentMaths.ToText(Regex.Replace(part?.Value ?? "", @"\s+", " ").Trim());
 }

@@ -1,3 +1,5 @@
+using Covary.Site.Shared;
+
 namespace Covary.Site.Docs.Library;
 
 /// <summary>What only the Library page says and shows: a sentence and a drawing for each package and area.</summary>
@@ -63,11 +65,15 @@ public static class LibraryWords
         "VariableVector", "Window", "ZeroMean",
     ];
 
+    /// <summary>The commands that add a package from its source, until the packages are on NuGet.</summary>
+    public static string[] CommandsToAdd(string package) =>
+        [$"git clone {SiteSetup.Repository} ../Covary", $"dotnet add reference ../Covary/src/{package}"];
+
     /// <param name="name">A package, or a namespace inside one.</param>
     public static string Sentence(string name) => Sentences.GetValueOrDefault(name, "");
 
     /// <summary>The name of a file in assets/drawings, or "".</summary>
     public static string Drawing(string package) => Drawings.GetValueOrDefault(package, "");
 
-    public static bool IsHelper(LibraryType type) => Helpers.Contains(type.Name.Split('<')[0]);
+    public static bool IsHelper(LibraryType type) => Helpers.Contains(type.PlainName);
 }

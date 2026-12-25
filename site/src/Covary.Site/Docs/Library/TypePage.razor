@@ -1,6 +1,6 @@
 @* One type of the library, from its source. *@
 <PageFrame Address="@Type.Address" Title="@SearchWords.TitleOf(Type)" Description="@SearchWords.DescriptionOf(Type)"
-           Section="@LibraryPage.Address" HasEquations="HasMaths" HasText="true">
+           Section="@Addresses.Library" HasEquations="HasMaths" HasText="true">
     <DocsLayout Page="@Type.Address" Area="Area">
         <Top>
             @* the name and the code on the left, and all of the text on the right, where the words of the properties start
@@ -13,7 +13,7 @@
                         <p><code>using @Type.Namespace;</code></p>
                         <p class="-indent-[2ch] pl-[2ch]"><code><ColoredCode Parts="Type.Declaration" /></code></p>
                     </div>
-                    <p><a href="@($"https://github.com/covary-dotnet/Covary/blob/main/src/{Type.File}")">Source on GitHub</a></p>
+                    <p><a href="@($"{SiteSetup.Repository}/blob/main/src/{Type.File}")">Source on GitHub</a></p>
                 </div>
                 <div class="max-w-[37rem] space-y-4 text-base leading-body lg:pt-2">
                     <p>@((MarkupString)Setup.WriteMaths(Type.Comment.Summary))</p>
@@ -27,7 +27,7 @@
                 {
                     <section>
                         <h2 class="mb-5">Example</h2>
-                        <CommentDetails Comment="Example" Name="@Type.Name.Split('<')[0]" IsProse="true" />
+                        <CommentDetails Comment="Example" Name="@Type.PlainName" IsProse="true" />
                     </section>
                 }
                 @foreach (var group in Type.Groups)
@@ -113,11 +113,11 @@
     {
         if (Type.Declaration.Any(part => part.Text == "enum")) return "Values";
         if (member.Signature.Any(part => part.Text == "operator")) return "Operators";
-        if (member.Signature.All(part => part.Text != "(")) return "Properties";
+        if (member.IsProperty) return "Properties";
         return member.NameAt == 0 ? Constructors : Methods;
     }
 
-    private string NameOf(LibraryMember member) => FSharpExamples.NameOf(Type.Name, member);
+    private string NameOf(LibraryMember member) => FSharpExamples.NameOf(Type, member);
 
     // on its own below the text, where a line of code has the whole width
     private LibraryComment Example => new("", "", "", Type.Comment.Example, "", [], []);
@@ -133,7 +133,7 @@
     {
         get
         {
-            (string, string)[] package = [LibraryPage.Step, (Area.Package.Name, Area.Package.Address)];
+            (string, string)[] package = [Addresses.LibraryStep, (Area.Package.Name, Area.Package.Address)];
             return Area.Name == "" ? package : [.. package, (Area.Title, Area.Address)];
         }
     }

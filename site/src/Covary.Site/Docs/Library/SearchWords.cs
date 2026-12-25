@@ -21,7 +21,7 @@ public static class SearchWords
         .Select(line => line.Split(" = "))
         .ToDictionary(parts => parts[0], parts => parts[1]);
 
-    public static string TitleOf(LibraryType type) => Titles.GetValueOrDefault(type.Name.Split('<')[0], type.Name);
+    public static string TitleOf(LibraryType type) => Titles.GetValueOrDefault(type.PlainName, type.Name);
 
     /// <summary>
     /// As many sentences of the summary as fit. If the first one is too long, it stops at a comma or a colon that is

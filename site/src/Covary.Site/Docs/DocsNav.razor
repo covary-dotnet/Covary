@@ -5,20 +5,20 @@
         <nav class="px-4 py-6" aria-label="Library">
             <ul class="space-y-0.5">
                 <li>
-                    <a class="@Link" href="@GettingStartedPage.Address" aria-current="@At(GettingStartedPage.Address)">Getting started</a>
+                    <a class="@Link" href="@Addresses.GettingStarted" aria-current="@At(Addresses.GettingStarted)">Getting started</a>
                 </li>
                 <li class="relative">
-                    <a class="@($"{Link} mr-10")" href="@GuidesPage.Address" aria-current="@At(GuidesPage.Address)">Guide</a>
-                    @List("guide", "the guide", Page.StartsWith(GuidesPage.Address), Guide.All.Select(guide => (guide.Title, guide.Address, (string?)null)))
+                    <a class="@($"{Link} mr-10")" href="@Addresses.Guide" aria-current="@At(Addresses.Guide)">Guide</a>
+                    @List("guide", "the guide", Page.StartsWith(Addresses.Guide), Guide.All.Select(guide => (guide.Title, guide.Address, (string?)null)))
                 </li>
                 <li>
-                    <a class="@Link" href="@AccuracyPage.Address" aria-current="@At(AccuracyPage.Address)">Accuracy</a>
+                    <a class="@Link" href="@Addresses.Accuracy" aria-current="@At(Addresses.Accuracy)">Accuracy</a>
                 </li>
             </ul>
             <p class="mt-7 mb-2 px-3 text-quiet">Packages</p>
             <ul class="space-y-0.5">
                 <li>
-                    <a class="@($"{Link} font-semibold text-ink")" href="@LibraryPage.Address" aria-current="@At(LibraryPage.Address)"
+                    <a class="@($"{Link} font-semibold text-ink")" href="@Addresses.Library" aria-current="@At(Addresses.Library)"
                        data-part="overview">Overview</a>
                 </li>
                 @foreach (var package in Setup.Library)
@@ -27,11 +27,11 @@
 
                     <li class="relative">
                         <a class="@($"{Link} mr-10 font-semibold text-ink")" href="@package.Address" aria-current="@At(package.Address)"
-                           data-part="@Part(package)">@Names.ToTitle(package.Name.Replace("Covary.", ""))</a>
+                           data-part="@package.Id">@package.Title</a>
                         @if (areas.Count > 0)
                         {
-                            @List(Part(package), package.Name, Area?.Package.Name == package.Name,
-                                areas.Select(area => (area.Title, area.Address, (string?)$"{Part(package)}-{area.Address.Split('/')[^2]}")))
+                            @List(package.Id, package.Name, Area?.Package.Name == package.Name,
+                                areas.Select(area => (area.Title, area.Address, (string?)$"{package.Id}-{area.Id}")))
                         }
                     </li>
                 }
@@ -82,7 +82,4 @@
     // a type is not in the tree, so its area is the current one
     private string? At(string address) =>
         address == Page ? "page" : address == Area?.Address && Area.Name != "" ? "true" : null;
-
-    /// <summary>Such as gaussian-processes, as the Library page names the part of a package.</summary>
-    private static string Part(LibraryPackage package) => package.Address.Split('/')[^2];
 }

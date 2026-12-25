@@ -20,6 +20,9 @@ public sealed record LibraryType(
     LibraryComment Comment,
     IReadOnlyList<MemberGroup> Groups)
 {
+    /// <summary>Such as Vector, without its type parameters.</summary>
+    public string PlainName => Name.Split('<')[0];
+
     public string Namespace => Area == "" ? Package : $"{Package}.{Area}";
 }
 
@@ -34,7 +37,11 @@ public sealed record LibraryMember(
     string Id,
     IReadOnlyList<CodePart> Signature,
     int NameAt,
-    LibraryComment Comment);
+    LibraryComment Comment)
+{
+    /// <summary>Whether it is a value that a type has, or a value of an enum, and not something to call.</summary>
+    public bool IsProperty => Signature.All(part => part.Text != "(");
+}
 
 /// <summary>What an XML comment says, as HTML. A part that is not there is "".</summary>
 /// <param name="Description">The summary as plain text.</param>
