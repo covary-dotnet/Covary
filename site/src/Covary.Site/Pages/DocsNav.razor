@@ -1,4 +1,4 @@
-@* The guide, and every package and area. It is the same on every page, so that it does not move under the pointer. *@
+@* The guide, the accuracy, and every package and area. It is the same on every page, so that it does not move under the pointer. *@
 <div class="border-line max-md:border-b md:border-r">
     <details class="@Tree">
         <summary class="min-h-11 px-5 md:supports-[selector(::details-content)]:hidden">Contents</summary>
@@ -10,6 +10,9 @@
                 <li class="relative">
                     <a class="@($"{Link} mr-10")" href="@GuidesPage.Address" aria-current="@At(GuidesPage.Address)">Guide</a>
                     @List("guide", "the guide", Page.StartsWith(GuidesPage.Address), Guide.All.Select(guide => (guide.Title, guide.Address, (string?)null)))
+                </li>
+                <li>
+                    <a class="@Link" href="@AccuracyPage.Address" aria-current="@At(AccuracyPage.Address)">Accuracy</a>
                 </li>
             </ul>
             <p class="mt-7 mb-2 px-3 text-quiet">Packages</p>
