@@ -128,23 +128,23 @@ public class PolynomialTests
     // ----- roots ------
 
     [Fact]
-    public void Roots_WhenRootsAreWholeNumbers_FindsThemSmallestFirst()
+    public void RealRoots_WhenRootsAreWholeNumbers_FindsThemSmallestFirst()
     {
-        Assert.Equal([2.5], new Polynomial(-5, 2).Roots());
-        Assert.Equal([2, 3], Quadratic.Roots());
+        Assert.Equal([2.5], new Polynomial(-5, 2).RealRoots());
+        Assert.Equal([2, 3], Quadratic.RealRoots());
 
         // turned upside down, the roots stay where they are
-        Assert.Equal([2, 3], (-1 * Quadratic).Roots());
+        Assert.Equal([2, 3], (-1 * Quadratic).RealRoots());
 
         // (x - 1) * (x - 2) * (x - 3) = -6 + 11x - 6x^2 + x^3
-        Assert.Equal([1, 2, 3], new Polynomial(-6, 11, -6, 1).Roots());
+        Assert.Equal([1, 2, 3], new Polynomial(-6, 11, -6, 1).RealRoots());
     }
 
     [Theory]
     [InlineData(1e-6)]
     [InlineData(1)]
     [InlineData(1e6)]
-    public void Roots_ForEveryPairAndTripleOfPlainRoots_FindsThem(double unit)
+    public void RealRoots_ForEveryPairAndTripleOfPlainRoots_FindsThem(double unit)
     {
         // roots that somebody might type in first: 0, negatives, two equal, two 1% apart, and -100 beside 100
         double[] plain = [-100, -3, -1, -0.5, 0, 0.5, 1, 2, 99, 100, 101];
@@ -160,48 +160,48 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenANumberIsSubtractedFirst_FindsWhereTheCurveReachesIt()
+    public void RealRoots_WhenANumberIsSubtractedFirst_FindsWhereTheCurveReachesIt()
     {
         // 6 - 5x + x^2 = 2 where 4 - 5x + x^2 = (x - 1) * (x - 4) = 0
-        Assert.Equal([1, 4], (Quadratic - 2).Roots());
+        Assert.Equal([1, 4], (Quadratic - 2).RealRoots());
     }
 
     [Fact]
-    public void Roots_WhenTheCurveMissesTheAxis_ReturnsNone()
+    public void RealRoots_WhenTheCurveMissesTheAxis_ReturnsNone()
     {
-        Assert.Empty(new Polynomial(5).Roots());
-        Assert.Empty(new Polynomial(1, 0, 1).Roots());
-        Assert.Empty(new Polynomial(1, 0, 0, 0, 1).Roots());
+        Assert.Empty(new Polynomial(5).RealRoots());
+        Assert.Empty(new Polynomial(1, 0, 1).RealRoots());
+        Assert.Empty(new Polynomial(1, 0, 0, 0, 1).RealRoots());
     }
 
     [Fact]
-    public void Roots_WhenPolynomialIsZero_ThrowsCalculationException()
+    public void RealRoots_WhenPolynomialIsZero_ThrowsCalculationException()
     {
-        var error = Assert.Throws<CalculationException>(() => (Quadratic - Quadratic).Roots());
+        var error = Assert.Throws<CalculationException>(() => (Quadratic - Quadratic).RealRoots());
 
         Assert.Contains("Every x is a root", error.Message);
     }
 
     [Fact]
-    public void Roots_WhenTheTwoRootsHaveVeryDifferentSizes_KeepsTheDigitsOfBoth()
+    public void RealRoots_WhenTheTwoRootsHaveVeryDifferentSizes_KeepsTheDigitsOfBoth()
     {
         // the usual formula gives -7.45e-9 for the small root, which is 25% out
         // the expected value is from Python's mpmath, worked out to 60 digits
-        var roots = new Polynomial(1, 1e8, 1).Roots();
+        var roots = new Polynomial(1, 1e8, 1).RealRoots();
 
         Assert.Equal(-1e8, roots[0], 1e-7);
         Assert.Equal(1, roots[1] / -1.0000000000000001e-8, 1e-15);
 
         // with b below 0, the same happens to the other root
-        Assert.Equal(1, new Polynomial(1, -1e8, 1).Roots()[0] / 1.0000000000000001e-8, 1e-15);
+        Assert.Equal(1, new Polynomial(1, -1e8, 1).RealRoots()[0] / 1.0000000000000001e-8, 1e-15);
     }
 
     [Fact]
-    public void Roots_WhenRootsRangeFromTinyToHuge_KeepsTheDigitsOfEach()
+    public void RealRoots_WhenRootsRangeFromTinyToHuge_KeepsTheDigitsOfEach()
     {
         double[] expected = [1e-8, 1e-4, 1, 1e4, 1e8];
 
-        var roots = WithRoots(expected).Roots();
+        var roots = WithRoots(expected).RealRoots();
 
         Assert.Equal(5, roots.Length);
         for (var i = 0; i < 5; i++)
@@ -213,14 +213,14 @@ public class PolynomialTests
     [Theory]
     [InlineData(1e160)] // its square is above the largest double
     [InlineData(1e-200)] // its square is below the smallest
-    public void Roots_WhenEveryCoefficientIsScaled_DoNotChange(double scale)
+    public void RealRoots_WhenEveryCoefficientIsScaled_DoNotChange(double scale)
     {
         AssertRoots([2, 3], scale * Quadratic, 1e-15);
-        Assert.Empty((scale * new Polynomial(1, 0, 1)).Roots());
+        Assert.Empty((scale * new Polynomial(1, 0, 1)).RealRoots());
     }
 
     [Fact]
-    public void Roots_WhenDegreeIsLarge_DoesNotOverflow()
+    public void RealRoots_WhenDegreeIsLarge_DoesNotOverflow()
     {
         // x^200 - x. Its 170th derivative starts with 200 * 199 * ... * 31, which is above the largest double
         var coefficients = new double[201];
@@ -231,7 +231,7 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenDegreeIsAboveTwo_AgreesWithPublishedValues()
+    public void RealRoots_WhenDegreeIsAboveTwo_AgreesWithPublishedValues()
     {
         // the fifth Legendre polynomial, times 8. Its roots are the points of Gauss-Legendre integration, from
         // table 25.4 of Abramowitz and Stegun
@@ -253,7 +253,7 @@ public class PolynomialTests
     [InlineData(new[] { -0.1, -0.1, -0.1 }, new[] { -0.1 })]
     [InlineData(new[] { -0.3, -0.1, -0.1, 0.2, 0.3 }, new[] { -0.3, -0.1, 0.2, 0.3 })]
     [InlineData(new double[] { 0, 0, 0 }, new double[] { 0 })]
-    public void Roots_WhenARootIsRepeated_ListsItOnce(double[] factors, double[] expected)
+    public void RealRoots_WhenARootIsRepeated_ListsItOnce(double[] factors, double[] expected)
     {
         // 0.1 and 0.7 are rounded, and so are the coefficients made from them
         AssertRoots(expected, WithRoots(factors), 1e-14);
@@ -269,14 +269,14 @@ public class PolynomialTests
     [InlineData(new double[] { 0, -1, 0, 16 }, "-0.25, 0, 0.25")] // x * (4x - 1) * (4x + 1)
     [InlineData(new double[] { 0, 0, -1, 0, 16 }, "-0.25, 0, 0.25")] // the same with x^2 in front
     [InlineData(new double[] { -1e-310, 1 }, "1E-310")] // close to 0, but not 0
-    public void Roots_WhenARootIsZero_IsExactlyZero(double[] coefficients, string expected)
+    public void RealRoots_WhenARootIsZero_IsExactlyZero(double[] coefficients, string expected)
     {
         // -0 as a double equals 0, but prints differently. And bisection towards 0 can stop a little beside it
-        Assert.Equal(expected, string.Join(", ", new Polynomial(coefficients).Roots()));
+        Assert.Equal(expected, string.Join(", ", new Polynomial(coefficients).RealRoots()));
     }
 
     [Fact]
-    public void Roots_WhenTwoRootsAreClose_SeparatesThemUntilRoundingHidesTheGap()
+    public void RealRoots_WhenTwoRootsAreClose_SeparatesThemUntilRoundingHidesTheGap()
     {
         AssertRoots([1, 1.000001], WithRoots(1, 1.000001), 1e-9);
         AssertRoots([1, 1.0001, 3], WithRoots(1, 1.0001, 3), 1e-10);
@@ -294,13 +294,13 @@ public class PolynomialTests
     [InlineData(new double[] { 1, 99, 100 })]
     [InlineData(new double[] { 198, 199, 200 })] // 0.5% and 1% below 200
     [InlineData(new double[] { 100, 100, 100, 101 })]
-    public void Roots_WhenOneIsOnePercentFromAnother_FindsEach(double[] factors)
+    public void RealRoots_WhenOneIsOnePercentFromAnother_FindsEach(double[] factors)
     {
         AssertRoots([.. factors.Distinct()], WithRoots(factors), 1e-6);
     }
 
     [Fact]
-    public void Roots_WhenOneIsZero_FindsTheOthersToo()
+    public void RealRoots_WhenOneIsZero_FindsTheOthersToo()
     {
         // 0 once and twice, with two others from -1 to 1. Sixteenths are exact as a double, and so are the coefficients
         for (var i = -16; i <= 16; i++)
@@ -317,7 +317,7 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenTwoAreCloseToOnePercentApart_FindsBoth()
+    public void RealRoots_WhenTwoAreCloseToOnePercentApart_FindsBoth()
     {
         // the gap goes from 0.3% to 3%, on both sides of 0
         for (var first = 100; first <= 300; first++)
@@ -331,25 +331,25 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenRoundingJoinsSomeOfThem_ListsOneWithinOnePercentOfEach()
+    public void RealRoots_WhenRoundingJoinsSomeOfThem_ListsOneWithinOnePercentOfEach()
     {
         // four roots within 0.5%, and a fifth that comes closer from either side
         for (var fifth = 590; fifth <= 625; fifth++)
         {
             double[] factors = [606, 607, 608, 609, fifth];
-            var roots = WithRoots(factors).Roots();
+            var roots = WithRoots(factors).RealRoots();
 
             Assert.All(factors, factor => Assert.Contains(roots, root => Math.Abs(root - factor) < 0.01 * factor));
         }
     }
 
     [Fact]
-    public void Roots_WhenTwoPolynomialsAreMultiplied_FindsTheRootsOfBoth()
+    public void RealRoots_WhenTwoPolynomialsAreMultiplied_FindsTheRootsOfBoth()
     {
         var a = new Polynomial(-3, 1, 2);
         var b = new Polynomial(5, -7, -1, 1);
 
-        AssertRoots(a.Roots().Concat(b.Roots()).Order().ToArray(), a * b, 1e-13);
+        AssertRoots(a.RealRoots().Concat(b.RealRoots()).Order().ToArray(), a * b, 1e-13);
     }
 
     [Theory]
@@ -357,7 +357,7 @@ public class PolynomialTests
     [InlineData(10, 1e-8)]
     [InlineData(15, 1e-5)]
     [InlineData(18, 1e-2)]
-    public void Roots_WhenDegreeRises_LosesDigits(int degree, double tolerance)
+    public void RealRoots_WhenDegreeRises_LosesDigits(int degree, double tolerance)
     {
         // Wilkinson's polynomials (x - 1) * (x - 2) * ... * (x - n), which are the standard hard case
         var wholeNumbers = Enumerable.Range(1, degree).Select(i => (double)i).ToArray();
@@ -369,7 +369,7 @@ public class PolynomialTests
     [InlineData(10)]
     [InlineData(30)]
     [InlineData(37)]
-    public void Roots_WhenRoundingLeavesTwoDigits_FindsEveryRootAndTurningPoint(int degree)
+    public void RealRoots_WhenRoundingLeavesTwoDigits_FindsEveryRootAndTurningPoint(int degree)
     {
         // T_n(cos(t)) = cos(n * t), which is 0 at t = pi/2n, 3pi/2n, 5pi/2n and so on
         var expected = Enumerable.Range(1, degree).Select(i => -Math.Cos((2 * i - 1) * Math.PI / (2 * degree)));
@@ -383,35 +383,35 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenRoundingHidesSomeOfThem_ThrowsAndDoesNotReturnFewer()
+    public void RealRoots_WhenRoundingHidesSomeOfThem_ThrowsAndDoesNotReturnFewer()
     {
         // without the check these have 30, 10 and 14 roots, and not 40, 20 and 19
         double[] wholeNumbers = [.. Enumerable.Range(1, 20).Select(i => (double)i)];
 
-        var error = Assert.Throws<CalculationException>(() => Chebyshev(40).Roots());
+        var error = Assert.Throws<CalculationException>(() => Chebyshev(40).RealRoots());
         Assert.StartsWith("Rounding could change the root near ", error.Message);
 
-        Assert.Throws<CalculationException>(() => WithRoots(wholeNumbers).Roots());
-        Assert.Throws<CalculationException>(() => WithRoots(wholeNumbers[..19]).Roots());
-        Assert.Throws<CalculationException>(() => WithRoots(0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1).Roots());
+        Assert.Throws<CalculationException>(() => WithRoots(wholeNumbers).RealRoots());
+        Assert.Throws<CalculationException>(() => WithRoots(wholeNumbers[..19]).RealRoots());
+        Assert.Throws<CalculationException>(() => WithRoots(0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1).RealRoots());
 
         // 1.025 would be missing. 1% below 1 the curve is clear, and only 1% above is it hidden
-        Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.025, 1.075).Roots());
+        Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.025, 1.075).RealRoots());
 
         // 1.0125 would be missing. The curve is clear at 1.005 and hidden again at 1.01
-        Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.0125).Roots());
+        Assert.Throws<CalculationException>(() => WithRoots(1, 1, 1, 1, 1, 1.0125).RealRoots());
     }
 
     [Fact]
-    public void Roots_WhenRoundingHidesTurningPointsOfADerivative_FindsEveryRoot()
+    public void RealRoots_WhenRoundingHidesTurningPointsOfADerivative_FindsEveryRoot()
     {
         // from -1 to 1, T_46 is at most 1 and moves the roots of 10,000 * T_4 by less than 3e-5. If the derivatives
         // join their hidden points, two of the four are lost, and the other two pass every check
-        AssertRoots(Chebyshev(4).Roots(), 10_000 * Chebyshev(4) + Chebyshev(46), 3e-5);
+        AssertRoots(Chebyshev(4).RealRoots(), 10_000 * Chebyshev(4) + Chebyshev(46), 3e-5);
     }
 
     [Fact]
-    public void Roots_WhenOnlyATurningPointIsHidden_StillFindsThem()
+    public void RealRoots_WhenOnlyATurningPointIsHidden_StillFindsThem()
     {
         // (x - 1/2)^8 is flat around 1/2, so rounding hides where it turns. (x - 1/2)^8 = 3 is far from there
         var offset = Math.Pow(3, 1 / 8.0);
@@ -421,7 +421,7 @@ public class PolynomialTests
     }
 
     [Fact]
-    public void Roots_WhenOneCoefficientMovesByTheTenthDigit_AgreesWithWilkinson()
+    public void RealRoots_WhenOneCoefficientMovesByTheTenthDigit_AgreesWithWilkinson()
     {
         // Wilkinson took 2^-23 from the -210 in front of x^19, and 10 of the 20 real roots became complex
         // these are the others, from his book Rounding Errors in Algebraic Processes (1963)
@@ -471,6 +471,6 @@ public class PolynomialTests
 
     private static void AssertRoots(double[] expected, Polynomial polynomial, double tolerance)
     {
-        AssertClose(expected, Vector<double>.From(polynomial.Roots()), tolerance);
+        AssertClose(expected, Vector<double>.From(polynomial.RealRoots()), tolerance);
     }
 }

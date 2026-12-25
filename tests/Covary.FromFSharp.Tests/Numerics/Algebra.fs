@@ -14,7 +14,8 @@ let Polynomial_WithRoots1And2_FindsThem () =
     Assert.Equal(2, twoRoots.Degree)
     Assert.Equal(-3.0, twoRoots.Coefficients[1])
     Assert.Equal(0.0, twoRoots.At 2.0)
-    Assert.Equal<float[]>([| 1.0; 2.0 |], twoRoots.Roots() |> Array.sort |> Array.map (fun root -> Math.Round(root, 9)))
+    let roots = twoRoots.RealRoots() |> Array.sort |> Array.map (fun root -> Math.Round(root, 9))
+    Assert.Equal<float[]>([| 1.0; 2.0 |], roots)
     Assert.Equal(3.0, twoRoots.ComplexRoots() |> Array.sumBy _.Real, 1e-9)
 
 [<Fact>]

@@ -34,7 +34,7 @@ public class BayesianOptimizerRules
             for (var i = 0; i < 16; i++)
             {
                 // Observe refuses a point outside the box
-                var x = search.Suggest();
+                var x = search.Suggest().X;
                 search.Observe(x, sign * hill.ScoreUnit * (100 - hill.Steepness * SquaredDistance(x)));
             }
 
@@ -58,8 +58,9 @@ public class BayesianOptimizerRules
 
                 // the gain is over the highest mean at a point that was tried
                 var best = tries.Max(x => search.Predict([x.Item1, x.Item2]).Mean);
-                var expected = search.ExpectedImprovement!.Value;
-                var there = Improvement.LogExpected(search.Predict(search.Suggest()), best);
+                var next = search.Suggest();
+                var expected = next.ExpectedImprovement!.Value;
+                var there = Improvement.LogExpected(search.Predict(next.X), best);
                 Assert.Equal(1, Math.Exp(there) / expected, 1e-9);
 
                 // Suggest climbs from the best 3 of 1,000 points and from the best try, so it can miss a narrow hill
@@ -102,16 +103,16 @@ public class BayesianOptimizerRules
                     actual.Observe([a * unit, b * unit], -score * scoreUnit);
                 }
 
-                var next = actual.Suggest();
-                double[] same = [next[0] / unit, next[1] / unit];
-                if (tries.Length < 4) Assert.Equal(expected.Suggest().ToArray(), same); // the model has no say yet
+                var (wanted, next) = (expected.Suggest(), actual.Suggest());
+                double[] same = [next.X[0] / unit, next.X[1] / unit];
+                if (tries.Length < 4) Assert.Equal(wanted.X.ToArray(), same); // the model has no say yet
 
                 // two hills can be equally high, so compare the gain and the prediction, and not the point itself
-                Assert.Equal(expected.ExpectedImprovement is null, actual.ExpectedImprovement is null);
-                if (expected.ExpectedImprovement is not { } gain) return;
+                Assert.Equal(wanted.ExpectedImprovement is null, next.ExpectedImprovement is null);
+                if (wanted.ExpectedImprovement is not { } gain) return;
 
-                Assert.Equal(gain, actual.ExpectedImprovement!.Value / scoreUnit, 1e-5 * gain);
-                var (here, there) = (expected.Predict(same), actual.Predict(next));
+                Assert.Equal(gain, next.ExpectedImprovement!.Value / scoreUnit, 1e-5 * gain);
+                var (here, there) = (expected.Predict(same), actual.Predict(next.X));
                 Assert.Equal(here.Mean, -there.Mean / scoreUnit, 1e-9);
                 Assert.Equal(here.StandardDeviation, there.StandardDeviation / scoreUnit, 1e-9);
             }).CheckOn(100);

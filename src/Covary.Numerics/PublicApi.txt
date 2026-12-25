@@ -1,0 +1,1755 @@
+namespace Covary.Numerics.Algebra
+{
+    public sealed class Polynomial
+    {
+        public Polynomial([System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<double> coefficients) { }
+        public System.ReadOnlySpan<double> Coefficients { get; }
+        public int Degree { get; }
+        public double At(double x) { }
+        public System.Numerics.Complex[] ComplexRoots() { }
+        public Covary.Numerics.Algebra.Polynomial Derivative() { }
+        public double Integral(double from, double to) { }
+        public double[] RealRoots() { }
+        public override string ToString() { }
+        public static Covary.Numerics.Algebra.Polynomial op_Implicit(double value) { }
+        public static Covary.Numerics.Algebra.Polynomial operator *(Covary.Numerics.Algebra.Polynomial a, Covary.Numerics.Algebra.Polynomial b) { }
+        public static Covary.Numerics.Algebra.Polynomial operator +(Covary.Numerics.Algebra.Polynomial a, Covary.Numerics.Algebra.Polynomial b) { }
+        public static Covary.Numerics.Algebra.Polynomial operator -(Covary.Numerics.Algebra.Polynomial value) { }
+        public static Covary.Numerics.Algebra.Polynomial operator -(Covary.Numerics.Algebra.Polynomial a, Covary.Numerics.Algebra.Polynomial b) { }
+    }
+    public static class Root
+    {
+        public static double Between(System.Func<double, double> f, double from, double to) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<double> Near(System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>> f, System.ReadOnlySpan<double> initial) { }
+    }
+}
+namespace Covary.Numerics.Arithmetic
+{
+    public readonly struct Fraction : System.IComparable<Covary.Numerics.Arithmetic.Fraction>, System.IEquatable<Covary.Numerics.Arithmetic.Fraction>
+    {
+        public Fraction(System.Numerics.BigInteger numerator, System.Numerics.BigInteger denominator) { }
+        public System.Numerics.BigInteger Denominator { get; }
+        public System.Numerics.BigInteger Numerator { get; }
+        public int CompareTo(Covary.Numerics.Arithmetic.Fraction other) { }
+        public double ToDouble() { }
+        public override string ToString() { }
+        public static Covary.Numerics.Arithmetic.Fraction op_Explicit(decimal value) { }
+        public static Covary.Numerics.Arithmetic.Fraction op_Explicit(double value) { }
+        public static Covary.Numerics.Arithmetic.Fraction op_Implicit(long value) { }
+        public static Covary.Numerics.Arithmetic.Fraction operator *(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static Covary.Numerics.Arithmetic.Fraction operator +(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static Covary.Numerics.Arithmetic.Fraction operator -(Covary.Numerics.Arithmetic.Fraction value) { }
+        public static Covary.Numerics.Arithmetic.Fraction operator -(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static Covary.Numerics.Arithmetic.Fraction operator /(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static bool operator <(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static bool operator <=(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static bool operator >(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+        public static bool operator >=(Covary.Numerics.Arithmetic.Fraction a, Covary.Numerics.Arithmetic.Fraction b) { }
+    }
+    public static class WholeNumbers
+    {
+        public static System.Numerics.BigInteger Combinations(int items, int chosen) { }
+        public static System.Numerics.BigInteger Factorial(int items) { }
+        public static System.Numerics.BigInteger GreatestCommonDivisor(System.Numerics.BigInteger a, System.Numerics.BigInteger b) { }
+        public static bool IsPrime(long number) { }
+        public static System.Numerics.BigInteger LeastCommonMultiple(System.Numerics.BigInteger a, System.Numerics.BigInteger b) { }
+        public static System.Numerics.BigInteger Permutations(int items, int chosen) { }
+        public static long[] PrimeFactors(long number) { }
+        public static int[] PrimesUpTo(int limit) { }
+    }
+}
+namespace Covary.Numerics
+{
+    public sealed class CalculationException : System.ArithmeticException
+    {
+        public CalculationException(string message, System.Exception? innerException = null) { }
+    }
+}
+namespace Covary.Numerics.Calculus
+{
+    public static class Derivative
+    {
+        public static double At(System.Func<double, double> f, double x, double largestStep) { }
+    }
+    public static class DifferentialEquation
+    {
+        public static Covary.Numerics.Calculus.Trajectory<Covary.Numerics.LinearAlgebra.Vector<double>> Solve(System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>> slope, System.ReadOnlySpan<double> initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, int steps) { }
+        public static Covary.Numerics.Calculus.Trajectory<double> Solve(System.Func<double, double, double> slope, double initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, int steps) { }
+        public static Covary.Numerics.Calculus.Trajectory<Covary.Numerics.LinearAlgebra.Vector<double>> SolveAdaptively(System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>> slope, System.ReadOnlySpan<double> initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, double tolerance, System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, bool>? until = null) { }
+        public static Covary.Numerics.Calculus.Trajectory<double> SolveAdaptively(System.Func<double, double, double> slope, double initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, double tolerance, System.Func<double, double, bool>? until = null) { }
+        public static Covary.Numerics.Calculus.Trajectory<Covary.Numerics.LinearAlgebra.Vector<double>> SolveBoundaryValues(System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>> slope, System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>> conditions, System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>> guess, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, double tolerance) { }
+        public static Covary.Numerics.Calculus.Trajectory<Covary.Numerics.LinearAlgebra.Vector<double>> SolveStiff(System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.LinearAlgebra.Vector<double>> slope, System.ReadOnlySpan<double> initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, double tolerance, System.Func<double, Covary.Numerics.LinearAlgebra.Vector<double>, bool>? until = null) { }
+        public static Covary.Numerics.Calculus.Trajectory<double> SolveStiff(System.Func<double, double, double> slope, double initial, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> range, double tolerance, System.Func<double, double, bool>? until = null) { }
+    }
+    public readonly struct Dual : System.IEquatable<Covary.Numerics.Calculus.Dual>, System.IFormattable, System.IParsable<Covary.Numerics.Calculus.Dual>, System.ISpanFormattable, System.ISpanParsable<Covary.Numerics.Calculus.Dual>, System.IUtf8SpanFormattable, System.IUtf8SpanParsable<Covary.Numerics.Calculus.Dual>, System.Numerics.IAdditionOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IAdditiveIdentity<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IDecrementOperators<Covary.Numerics.Calculus.Dual>, System.Numerics.IDivisionOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IEqualityOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual, bool>, System.Numerics.IIncrementOperators<Covary.Numerics.Calculus.Dual>, System.Numerics.IMultiplicativeIdentity<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IMultiplyOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.INumberBase<Covary.Numerics.Calculus.Dual>, System.Numerics.ISubtractionOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IUnaryNegationOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>, System.Numerics.IUnaryPlusOperators<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual>
+    {
+        public Dual(double value, double derivative) { }
+        public double Derivative { get; }
+        public double Value { get; }
+        public bool Equals(Covary.Numerics.Calculus.Dual other) { }
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public override string ToString() { }
+        public static Covary.Numerics.Calculus.Dual Abs(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Cos(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Exp(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Log(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Max(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual Min(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual Pow(Covary.Numerics.Calculus.Dual x, Covary.Numerics.Calculus.Dual power) { }
+        public static Covary.Numerics.Calculus.Dual Sin(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Sqrt(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Tan(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual Tanh(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual op_Implicit(double value) { }
+        public static bool operator !=(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual operator *(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual operator +(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual operator -(Covary.Numerics.Calculus.Dual x) { }
+        public static Covary.Numerics.Calculus.Dual operator -(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static Covary.Numerics.Calculus.Dual operator /(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static bool operator <(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static bool operator <=(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static bool operator ==(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static bool operator >(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+        public static bool operator >=(Covary.Numerics.Calculus.Dual a, Covary.Numerics.Calculus.Dual b) { }
+    }
+    public readonly struct Evaluation<T> : System.IEquatable<Covary.Numerics.Calculus.Evaluation<T>>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Evaluation(T Value, Covary.Numerics.LinearAlgebra.Vector<T> Gradient) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Gradient { get; init; }
+        public T Value { get; init; }
+    }
+    public static class Gradient
+    {
+        public static Covary.Numerics.Calculus.Evaluation<double> At(System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.Calculus.Dual> f, System.ReadOnlySpan<double> point) { }
+        public static Covary.Numerics.Calculus.Evaluation<double> ByReverseMode(System.Func<Covary.Numerics.Calculus.VariableVector, Covary.Numerics.Calculus.Variable> f, System.ReadOnlySpan<double> point) { }
+    }
+    public static class Hessian
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> At(System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.Calculus.Dual> f, System.ReadOnlySpan<double> point, double largestStep) { }
+    }
+    public static class Integral
+    {
+        public static double Between(System.Func<double, double> f, double from, double to) { }
+    }
+    public static class Jacobian
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> At(System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>> f, System.ReadOnlySpan<double> point) { }
+    }
+    public sealed class Trajectory<T>
+    {
+        public double[] Times { get; }
+        public T[] Values { get; }
+        public T At(double time) { }
+    }
+    public sealed class Variable
+    {
+        public override bool Equals(object? obj) { }
+        public override int GetHashCode() { }
+        public Covary.Numerics.Calculus.Variable Map(System.Func<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual> f) { }
+        public override string ToString() { }
+        public static Covary.Numerics.Calculus.Variable Abs(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Cos(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Exp(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Log(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Max(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.Variable Min(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.Variable Pow(Covary.Numerics.Calculus.Variable x, double power) { }
+        public static Covary.Numerics.Calculus.Variable Sin(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Sqrt(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Tan(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable Tanh(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable op_Implicit(double constant) { }
+        public static bool operator !=(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.Variable operator *(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator *(Covary.Numerics.Calculus.Variable number, Covary.Numerics.LinearAlgebra.Matrix<double> a) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.Calculus.Variable number, Covary.Numerics.LinearAlgebra.Vector<double> v) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator *(Covary.Numerics.LinearAlgebra.Matrix<double> a, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.LinearAlgebra.Vector<double> v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.Variable operator +(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.VariableVector operator +(Covary.Numerics.Calculus.Variable number, Covary.Numerics.LinearAlgebra.Vector<double> v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator +(Covary.Numerics.LinearAlgebra.Vector<double> v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.Variable operator -(Covary.Numerics.Calculus.Variable x) { }
+        public static Covary.Numerics.Calculus.Variable operator -(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.Calculus.Variable number, Covary.Numerics.LinearAlgebra.Vector<double> v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.LinearAlgebra.Vector<double> v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.Variable operator /(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator /(Covary.Numerics.LinearAlgebra.Matrix<double> a, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableVector operator /(Covary.Numerics.LinearAlgebra.Vector<double> v, Covary.Numerics.Calculus.Variable number) { }
+        public static bool operator <(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static bool operator <=(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static bool operator ==(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static bool operator >(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+        public static bool operator >=(Covary.Numerics.Calculus.Variable a, Covary.Numerics.Calculus.Variable b) { }
+    }
+    public sealed class VariableCholesky
+    {
+        public Covary.Numerics.Calculus.Variable LogDeterminant { get; }
+        public Covary.Numerics.Calculus.VariableMatrix Lower { get; }
+        public Covary.Numerics.Calculus.VariableVector Solve(Covary.Numerics.Calculus.VariableVector b) { }
+        public Covary.Numerics.Calculus.VariableMatrix SolveLower(Covary.Numerics.Calculus.VariableMatrix b) { }
+    }
+    public sealed class VariableMatrix
+    {
+        public int Columns { get; }
+        public int Rows { get; }
+        public Covary.Numerics.Calculus.VariableMatrix AddToDiagonal(Covary.Numerics.Calculus.Variable number) { }
+        public Covary.Numerics.Calculus.VariableMatrix AddToRows(Covary.Numerics.Calculus.VariableVector v) { }
+        public Covary.Numerics.Calculus.VariableMatrix At(System.ReadOnlySpan<int> rows) { }
+        public Covary.Numerics.Calculus.VariableCholesky Cholesky() { }
+        public Covary.Numerics.Calculus.VariableVector ColumnSums() { }
+        public Covary.Numerics.Calculus.VariableVector Diagonal() { }
+        public Covary.Numerics.Calculus.VariableMatrix Map(System.Func<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual> f) { }
+        public Covary.Numerics.Calculus.VariableMatrix PointwiseMultiply(Covary.Numerics.Calculus.VariableMatrix other) { }
+        public Covary.Numerics.Calculus.Variable Sum() { }
+        public override string ToString() { }
+        public Covary.Numerics.Calculus.Variable Trace() { }
+        public Covary.Numerics.Calculus.VariableMatrix Transpose() { }
+        public static Covary.Numerics.Calculus.VariableMatrix CreateSymmetric(int size, Covary.Numerics.Calculus.VariableVector settings, System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, int, int, Covary.Numerics.Calculus.Dual> entry) { }
+        public static Covary.Numerics.Calculus.VariableMatrix FromColumns([System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.Numerics.Calculus.VariableVector> columns) { }
+        public static Covary.Numerics.Calculus.VariableMatrix SquaredDistances(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.VariableMatrix b, Covary.Numerics.Calculus.VariableVector weights) { }
+        public static Covary.Numerics.Calculus.VariableMatrix op_Implicit(Covary.Numerics.LinearAlgebra.Matrix<double> constant) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator *(Covary.Numerics.Calculus.Variable number, Covary.Numerics.Calculus.VariableMatrix a) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator *(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator *(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.VariableMatrix b) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator +(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.VariableMatrix b) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator -(Covary.Numerics.Calculus.VariableMatrix a) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator -(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.VariableMatrix b) { }
+        public static Covary.Numerics.Calculus.VariableMatrix operator /(Covary.Numerics.Calculus.VariableMatrix a, Covary.Numerics.Calculus.Variable number) { }
+    }
+    public sealed class VariableVector
+    {
+        public Covary.Numerics.Calculus.Variable this[int index] { get; }
+        public Covary.Numerics.Calculus.VariableVector this[System.Range range] { get; }
+        public int Length { get; }
+        public Covary.Numerics.Calculus.VariableVector At(System.ReadOnlySpan<int> positions) { }
+        public Covary.Numerics.Calculus.Variable Dot(Covary.Numerics.Calculus.VariableVector other) { }
+        public Covary.Numerics.Calculus.VariableVector Map(System.Func<Covary.Numerics.Calculus.Dual, Covary.Numerics.Calculus.Dual> f) { }
+        public Covary.Numerics.Calculus.VariableVector Map(System.Func<Covary.Numerics.Calculus.Dual, int, Covary.Numerics.Calculus.Dual> f) { }
+        public Covary.Numerics.Calculus.VariableVector PointwiseMultiply(Covary.Numerics.Calculus.VariableVector other) { }
+        public Covary.Numerics.Calculus.Variable Sum() { }
+        public Covary.Numerics.Calculus.VariableMatrix ToLowerTriangle(int size) { }
+        public Covary.Numerics.Calculus.VariableMatrix ToMatrix(int rows, int columns) { }
+        public override string ToString() { }
+        public static Covary.Numerics.Calculus.VariableVector op_Implicit(Covary.Numerics.LinearAlgebra.Vector<double> constant) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.Calculus.Variable number, Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.Calculus.VariableVector v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableVector operator *(Covary.Numerics.LinearAlgebra.Matrix<double> matrix, Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator +(Covary.Numerics.Calculus.Variable number, Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator +(Covary.Numerics.Calculus.VariableVector a, Covary.Numerics.Calculus.VariableVector b) { }
+        public static Covary.Numerics.Calculus.VariableVector operator +(Covary.Numerics.Calculus.VariableVector v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.Calculus.Variable number, Covary.Numerics.Calculus.VariableVector v) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.Calculus.VariableVector a, Covary.Numerics.Calculus.VariableVector b) { }
+        public static Covary.Numerics.Calculus.VariableVector operator -(Covary.Numerics.Calculus.VariableVector v, Covary.Numerics.Calculus.Variable number) { }
+        public static Covary.Numerics.Calculus.VariableVector operator /(Covary.Numerics.Calculus.VariableVector v, Covary.Numerics.Calculus.Variable number) { }
+    }
+}
+namespace Covary.Numerics.Distributions
+{
+    public sealed class Bernoulli : System.IEquatable<Covary.Numerics.Distributions.Bernoulli>
+    {
+        public Bernoulli(double successProbability) { }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double SuccessProbability { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Beta : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Beta>
+    {
+        public Beta(double a, double b) { }
+        public double A { get; }
+        public double B { get; }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Beta Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class BetaBinomial : System.IEquatable<Covary.Numerics.Distributions.BetaBinomial>
+    {
+        public BetaBinomial(int trials, Covary.Numerics.Distributions.Beta successProbability) { }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public Covary.Numerics.Distributions.Beta SuccessProbability { get; }
+        public int Trials { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Binomial : System.IEquatable<Covary.Numerics.Distributions.Binomial>
+    {
+        public Binomial(int trials, double successProbability) { }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double SuccessProbability { get; }
+        public int Trials { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Categorical
+    {
+        public Categorical(System.ReadOnlySpan<double> weights) { }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Cauchy : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Cauchy>
+    {
+        public Cauchy(double median, double scale) { }
+        public double Mean { get; }
+        public double Median { get; }
+        public double Scale { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class ChiSquared : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.ChiSquared>
+    {
+        public ChiSquared(double degreesOfFreedom) { }
+        public double DegreesOfFreedom { get; }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Dirichlet
+    {
+        public Dirichlet(System.ReadOnlySpan<double> parameters) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; }
+        public double LogDensity(System.ReadOnlySpan<double> shares) { }
+        public Covary.Numerics.Distributions.Beta Marginal(int index) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Sample(System.Random random) { }
+    }
+    public sealed class DiscreteUniform : System.IEquatable<Covary.Numerics.Distributions.DiscreteUniform>
+    {
+        public DiscreteUniform(int min, int max) { }
+        public int Max { get; }
+        public double Mean { get; }
+        public int Min { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Exponential : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Exponential>
+    {
+        public Exponential(double rate) { }
+        public double Mean { get; }
+        public double Rate { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Exponential Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class FisherF : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.FisherF>
+    {
+        public FisherF(double numeratorDegrees, double denominatorDegrees) { }
+        public double DenominatorDegrees { get; }
+        public double Mean { get; }
+        public double NumeratorDegrees { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Gamma : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Gamma>
+    {
+        public Gamma(double shape, double rate) { }
+        public double Mean { get; }
+        public double Rate { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Gamma Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class GeneralizedExtremeValue : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.GeneralizedExtremeValue>
+    {
+        public GeneralizedExtremeValue(double location, double scale, double shape) { }
+        public double Location { get; }
+        public double Mean { get; }
+        public double Scale { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.GeneralizedExtremeValue Fit(System.ReadOnlySpan<double> values) { }
+        public static Covary.Numerics.Distributions.GeneralizedExtremeValue FitGumbel(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class GeneralizedPareto : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.GeneralizedPareto>
+    {
+        public GeneralizedPareto(double threshold, double scale, double shape) { }
+        public double Mean { get; }
+        public double Scale { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Threshold { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.GeneralizedPareto Fit(System.ReadOnlySpan<double> values, double threshold) { }
+    }
+    public sealed class Geometric : System.IEquatable<Covary.Numerics.Distributions.Geometric>
+    {
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double SuccessProbability { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Geometric CountingTrials(double successProbability) { }
+        public static Covary.Numerics.Distributions.Geometric Fit(System.ReadOnlySpan<int> trials) { }
+    }
+    public sealed class Hypergeometric : System.IEquatable<Covary.Numerics.Distributions.Hypergeometric>
+    {
+        public Hypergeometric(int population, int successes, int sampleSize) { }
+        public double Mean { get; }
+        public int Population { get; }
+        public int SampleSize { get; }
+        public double StandardDeviation { get; }
+        public int Successes { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+    }
+    public interface IContinuousDistribution
+    {
+        double Mean { get; }
+        double StandardDeviation { get; }
+        double Variance { get; }
+        double CumulativeProbability(double x);
+        double Density(double x);
+        double LogDensity(double x);
+        double ProbabilityAbove(double x);
+        double Quantile(double probability);
+        double Sample(System.Random random);
+        double[] Sample(System.Random random, int count);
+    }
+    public sealed class InverseGaussian : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.InverseGaussian>
+    {
+        public InverseGaussian(double mean, double shape) { }
+        public double Mean { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.InverseGaussian Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class InverseWishart
+    {
+        public InverseWishart(double degreesOfFreedom, Covary.Numerics.LinearAlgebra.Matrix<double> scale) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Mean { get; }
+        public double LogDensity(Covary.Numerics.LinearAlgebra.Matrix<double> x) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Sample(System.Random random) { }
+    }
+    public sealed class Laplace : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Laplace>
+    {
+        public Laplace(double mean, double scale) { }
+        public double Mean { get; }
+        public double Scale { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Laplace Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class LogNormal : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.LogNormal>
+    {
+        public LogNormal(Covary.Numerics.Distributions.Normal log) { }
+        public Covary.Numerics.Distributions.Normal Log { get; }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.LogNormal Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class Logistic : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Logistic>
+    {
+        public Logistic(double mean, double scale) { }
+        public double Mean { get; }
+        public double Scale { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Multinomial
+    {
+        public Multinomial(int trials, System.ReadOnlySpan<double> weights) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; }
+        public double LogProbability(System.ReadOnlySpan<int> counts) { }
+        public double Probability(System.ReadOnlySpan<int> counts) { }
+        public int[] Sample(System.Random random) { }
+    }
+    public sealed class MultivariateNormal
+    {
+        public MultivariateNormal(System.ReadOnlySpan<double> mean, Covary.Numerics.LinearAlgebra.Matrix<double> covariance) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; }
+        public double LogDensity(System.ReadOnlySpan<double> x) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Sample(System.Random random) { }
+        public static Covary.Numerics.Distributions.MultivariateNormal Fit(Covary.Numerics.LinearAlgebra.Matrix<double> points) { }
+        public static Covary.Numerics.Distributions.MultivariateNormal FromSubtraction(System.ReadOnlySpan<double> mean, Covary.Numerics.LinearAlgebra.Matrix<double> covariance, System.ReadOnlySpan<double> variancesBefore) { }
+    }
+    public sealed class NegativeBinomial : System.IEquatable<Covary.Numerics.Distributions.NegativeBinomial>
+    {
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double SuccessProbability { get; }
+        public double Successes { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.NegativeBinomial CountingFailures(double successes, double successProbability) { }
+    }
+    public sealed class Normal : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Normal>
+    {
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Normal Fit(System.ReadOnlySpan<double> values) { }
+        public static Covary.Numerics.Distributions.Normal FromStandardDeviation(double mean, double standardDeviation) { }
+        public static Covary.Numerics.Distributions.Normal FromVariance(double mean, double variance) { }
+    }
+    public sealed class Pareto : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Pareto>
+    {
+        public Pareto(double shape, double min) { }
+        public double Mean { get; }
+        public double Min { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Pareto Fit(System.ReadOnlySpan<double> values, double min) { }
+    }
+    public sealed class Poisson : System.IEquatable<Covary.Numerics.Distributions.Poisson>
+    {
+        public Poisson(double mean) { }
+        public double Mean { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(int value) { }
+        public double LogProbability(int value) { }
+        public double Probability(int value) { }
+        public double ProbabilityAbove(int value) { }
+        public int Quantile(double probability) { }
+        public int Sample(System.Random random) { }
+        public int[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Poisson Fit(System.ReadOnlySpan<int> counts) { }
+    }
+    public sealed class StudentT : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.StudentT>
+    {
+        public StudentT(double degreesOfFreedom) { }
+        public StudentT(double degreesOfFreedom, double median, double scale) { }
+        public double DegreesOfFreedom { get; }
+        public double Mean { get; }
+        public double Median { get; }
+        public double Scale { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Triangular : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Triangular>
+    {
+        public Triangular(double min, double mode, double max) { }
+        public double Max { get; }
+        public double Mean { get; }
+        public double Min { get; }
+        public double Mode { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Uniform : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Uniform>
+    {
+        public Uniform(double min, double max) { }
+        public double Max { get; }
+        public double Mean { get; }
+        public double Min { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public Covary.Numerics.Calculus.Dual LogDensity(Covary.Numerics.Calculus.Dual x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+    }
+    public sealed class Weibull : Covary.Numerics.Distributions.IContinuousDistribution, System.IEquatable<Covary.Numerics.Distributions.Weibull>
+    {
+        public Weibull(double shape, double scale) { }
+        public double Mean { get; }
+        public double Scale { get; }
+        public double Shape { get; }
+        public double StandardDeviation { get; }
+        public double Variance { get; }
+        public double CumulativeProbability(double x) { }
+        public double Density(double x) { }
+        public double LogDensity(double x) { }
+        public double ProbabilityAbove(double x) { }
+        public double Quantile(double probability) { }
+        public double Sample(System.Random random) { }
+        public double[] Sample(System.Random random, int count) { }
+        public static Covary.Numerics.Distributions.Weibull Fit(System.ReadOnlySpan<double> values) { }
+    }
+    public sealed class Wishart
+    {
+        public Wishart(double degreesOfFreedom, Covary.Numerics.LinearAlgebra.Matrix<double> scale) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Mean { get; }
+        public double LogDensity(Covary.Numerics.LinearAlgebra.Matrix<double> x) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Sample(System.Random random) { }
+    }
+}
+namespace Covary.Numerics.Interpolation
+{
+    public sealed class BicubicSpline
+    {
+        public double At(double x, double y) { }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "X",
+                "Y"})]
+        public System.ValueTuple<double, double> GradientAt(double x, double y) { }
+        public double Integral([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> y) { }
+        public static Covary.Numerics.Interpolation.BicubicSpline Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, Covary.Numerics.LinearAlgebra.Matrix<double> values) { }
+    }
+    public sealed class BilinearInterpolation
+    {
+        public double At(double x, double y) { }
+        public double Integral([System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> x, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "From",
+                "To"})] System.ValueTuple<double, double> y) { }
+        public static Covary.Numerics.Interpolation.BilinearInterpolation Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, Covary.Numerics.LinearAlgebra.Matrix<double> values) { }
+    }
+    public sealed class CubicSpline
+    {
+        public double At(double x) { }
+        public double DerivativeAt(double x) { }
+        public double Integral(double from, double to) { }
+        public static Covary.Numerics.Interpolation.CubicSpline Clamped(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, double firstSlope, double lastSlope) { }
+        public static Covary.Numerics.Interpolation.CubicSpline Natural(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+        public static Covary.Numerics.Interpolation.CubicSpline Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+    }
+    public sealed class LinearInterpolation
+    {
+        public double At(double x) { }
+        public double Integral(double from, double to) { }
+        public static Covary.Numerics.Interpolation.LinearInterpolation Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+    }
+    public sealed class MonotoneSpline
+    {
+        public double At(double x) { }
+        public double DerivativeAt(double x) { }
+        public double Integral(double from, double to) { }
+        public static Covary.Numerics.Interpolation.MonotoneSpline Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+    }
+    public sealed class PolynomialInterpolation
+    {
+        public double At(double x) { }
+        public static Covary.Numerics.Interpolation.PolynomialInterpolation Through(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+    }
+    public sealed class ThinPlateSpline
+    {
+        public double At([System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<double> point) { }
+        public static Covary.Numerics.Interpolation.ThinPlateSpline Through(Covary.Numerics.LinearAlgebra.Matrix<double> points, System.ReadOnlySpan<double> values) { }
+    }
+}
+namespace Covary.Numerics.LinearAlgebra
+{
+    public sealed class BandedLu<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<T> Solve(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.BandedLu<T> Factorize(Covary.Numerics.LinearAlgebra.BandedMatrix<T> a) { }
+    }
+    public sealed class BandedMatrix<T>
+        where T : System.Numerics.INumberBase<T>
+    {
+        public BandedMatrix(int size, int below, int above) { }
+        public int Above { get; }
+        public int Below { get; }
+        public int Columns { get; }
+        public T this[int row, int column] { get; set; }
+        public int Rows { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> ToMatrix() { }
+        public override string ToString() { }
+        public static Covary.Numerics.LinearAlgebra.BandedMatrix<T> Create(int size, int below, int above, System.Func<int, int, T> entry) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator *(Covary.Numerics.LinearAlgebra.BandedMatrix<T> matrix, Covary.Numerics.LinearAlgebra.Vector<T> vector) { }
+    }
+    public sealed class Cholesky<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public T LogDeterminant { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Lower { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Inverse() { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Solve(Covary.Numerics.LinearAlgebra.Matrix<T> b) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Solve(System.ReadOnlySpan<T> b) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> SolveLower(Covary.Numerics.LinearAlgebra.Matrix<T> b) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> SolveLower(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Cholesky<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a) { }
+        public static bool TryFactorize(Covary.Numerics.LinearAlgebra.Matrix<T> a, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out Covary.Numerics.LinearAlgebra.Cholesky<T>? cholesky) { }
+    }
+    public sealed class ConjugateGradient<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public ConjugateGradient(T tolerance, int maxIterations) { }
+        public Covary.Numerics.LinearAlgebra.LinearSolution<T> Solve(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.LinearAlgebra.Vector<T>> multiply, System.ReadOnlySpan<T> b, System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.LinearAlgebra.Vector<T>>? precondition = null) { }
+    }
+    public sealed class Eigen
+    {
+        public bool IsNearlyDefective { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> Values { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> Vectors { get; }
+        public static Covary.Numerics.LinearAlgebra.Eigen Factorize(Covary.Numerics.LinearAlgebra.Matrix<double> a) { }
+    }
+    public sealed class GeneralizedSymmetricEigen<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<T> Values { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Vectors { get; }
+        public static Covary.Numerics.LinearAlgebra.GeneralizedSymmetricEigen<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a, Covary.Numerics.LinearAlgebra.Matrix<T> b) { }
+    }
+    public sealed class Gmres<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Gmres(T tolerance, int maxIterations) { }
+        public Covary.Numerics.LinearAlgebra.LinearSolution<T> Solve(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.LinearAlgebra.Vector<T>> multiply, System.ReadOnlySpan<T> b, System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.LinearAlgebra.Vector<T>>? precondition = null) { }
+    }
+    public sealed class HermitianEigen
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<double> Values { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> Vectors { get; }
+        public static Covary.Numerics.LinearAlgebra.HermitianEigen Factorize(Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> a) { }
+    }
+    public sealed class LinearSolution<T> : System.IEquatable<Covary.Numerics.LinearAlgebra.LinearSolution<T>>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public LinearSolution(Covary.Numerics.LinearAlgebra.Vector<T> X, T RelativeResidual, int Iterations, bool Converged) { }
+        public bool Converged { get; init; }
+        public int Iterations { get; init; }
+        public T RelativeResidual { get; init; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> X { get; init; }
+    }
+    public sealed class Lu<T>
+        where T : System.Numerics.INumberBase<T>
+    {
+        public T Determinant { get; }
+        public bool IsSingular { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Solve(Covary.Numerics.LinearAlgebra.Matrix<T> b) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Solve(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Lu<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a) { }
+    }
+    public static class MatrixOperations
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> CreateMatrix<T>(System.ReadOnlySpan<T[]> rows)
+            where T : System.Numerics.INumberBase<T> { }
+        public static T get_FrobeniusNorm<T>(Covary.Numerics.LinearAlgebra.Matrix<T> matrix)
+            where T :  notnull, System.Numerics.IFloatingPointIeee754<T> { }
+        extension<T>(Covary.Numerics.LinearAlgebra.Matrix<T> matrix)
+            where T :  notnull, System.Numerics.IFloatingPointIeee754<T>
+        {
+            public T FrobeniusNorm { get; }
+            public Covary.Numerics.LinearAlgebra.Matrix<T> PseudoInverse() { }
+        }
+        extension<T>(Covary.Numerics.LinearAlgebra.Matrix<T> matrix)
+            where T :  notnull, System.Numerics.INumberBase<T>
+        {
+            public Covary.Numerics.LinearAlgebra.Matrix<T> Exponential() { }
+        }
+        extension<T>(Covary.Numerics.LinearAlgebra.Matrix<T> matrix)
+            where T :  notnull, System.Numerics.INumber<T>
+        {
+        }
+    }
+    [System.Runtime.CompilerServices.CollectionBuilder(typeof(Covary.Numerics.LinearAlgebra.MatrixOperations), "CreateMatrix")]
+    public sealed class Matrix<T>
+        where T : System.Numerics.INumberBase<T>
+    {
+        public Matrix(int rows, int columns) { }
+        public int Columns { get; }
+        public T this[int row, int column] { get; set; }
+        public int Rows { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Column(int column) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Copy() { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Diagonal() { }
+        public System.Collections.Generic.IEnumerator<T[]> GetEnumerator() { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> PointwiseMultiply(Covary.Numerics.LinearAlgebra.Matrix<T> other) { }
+        public System.ReadOnlySpan<T> Row(int row) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> ScaleRows(System.ReadOnlySpan<T> factors) { }
+        public override string ToString() { }
+        public T Trace() { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Transpose() { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> Create(int rows, int columns, System.Func<int, int, T> entry) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> CreateSymmetric(int size, System.Func<int, int, T> entry) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> From(System.ReadOnlySpan<T[]> rows) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> FromColumns([System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<T[]> columns) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> Identity(int size) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator *(Covary.Numerics.LinearAlgebra.Matrix<T> first, Covary.Numerics.LinearAlgebra.Matrix<T> second) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator *(Covary.Numerics.LinearAlgebra.Matrix<T> matrix, Covary.Numerics.LinearAlgebra.Vector<T> vector) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator *(Covary.Numerics.LinearAlgebra.Matrix<T> matrix, T scalar) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator *(T scalar, Covary.Numerics.LinearAlgebra.Matrix<T> matrix) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator +(Covary.Numerics.LinearAlgebra.Matrix<T> first, Covary.Numerics.LinearAlgebra.Matrix<T> second) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator -(Covary.Numerics.LinearAlgebra.Matrix<T> matrix) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator -(Covary.Numerics.LinearAlgebra.Matrix<T> first, Covary.Numerics.LinearAlgebra.Matrix<T> second) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<T> operator /(Covary.Numerics.LinearAlgebra.Matrix<T> matrix, T scalar) { }
+    }
+    public static class NonNegativeLeastSquares
+    {
+        public static Covary.Numerics.LinearAlgebra.Vector<T> SolveClosest<T>(Covary.Numerics.LinearAlgebra.Matrix<T> a, System.ReadOnlySpan<T> b)
+            where T : System.Numerics.IFloatingPointIeee754<T> { }
+    }
+    public sealed class PivotedCholesky<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public int Rank { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Multiply(System.ReadOnlySpan<T> z) { }
+        public static Covary.Numerics.LinearAlgebra.PivotedCholesky<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a, T tolerance) { }
+    }
+    public sealed class Qr<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Covary.Numerics.LinearAlgebra.Matrix<T> SolveClosest(Covary.Numerics.LinearAlgebra.Matrix<T> b) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> SolveClosest(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Qr<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a) { }
+    }
+    public sealed class SparseCholesky<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public T LogDeterminant { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Solve(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.SparseCholesky<T> Factorize(Covary.Numerics.LinearAlgebra.SparseMatrix<T> a) { }
+    }
+    public sealed class SparseLu<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<T> Solve(System.ReadOnlySpan<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.SparseLu<T> Factorize(Covary.Numerics.LinearAlgebra.SparseMatrix<T> a) { }
+    }
+    public sealed class SparseMatrix<T>
+        where T : System.Numerics.INumberBase<T>
+    {
+        public int Columns { get; }
+        [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Row",
+                "Column",
+                "Value"})]
+        public System.Collections.Generic.IEnumerable<System.ValueTuple<int, int, T>> Entries { get; }
+        public T this[int row, int column] { get; }
+        public int Rows { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Diagonal() { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> ToMatrix() { }
+        public override string ToString() { }
+        public Covary.Numerics.LinearAlgebra.SparseMatrix<T> Transpose() { }
+        public static Covary.Numerics.LinearAlgebra.SparseMatrix<T> Create(int rows, int columns, [System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Row",
+                "Column",
+                "Value"})] System.Collections.Generic.IEnumerable<System.ValueTuple<int, int, T>> entries) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator *(Covary.Numerics.LinearAlgebra.SparseMatrix<T> matrix, Covary.Numerics.LinearAlgebra.Vector<T> vector) { }
+    }
+    public sealed class Svd<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public T ConditionNumber { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> LeftVectors { get; }
+        public int Rank { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> RightVectors { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Values { get; }
+        public static Covary.Numerics.LinearAlgebra.Svd<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a) { }
+    }
+    public sealed class SymmetricEigen<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<T> Values { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> Vectors { get; }
+        public static Covary.Numerics.LinearAlgebra.SymmetricEigen<T> Factorize(Covary.Numerics.LinearAlgebra.Matrix<T> a) { }
+    }
+    public static class VectorOperations
+    {
+        public static Covary.Numerics.LinearAlgebra.Vector<T> CreateVector<T>(System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumberBase<T> { }
+        public static double get_Norm(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> vector) { }
+        public static T get_Norm<T>(Covary.Numerics.LinearAlgebra.Vector<T> vector)
+            where T :  notnull, System.Numerics.IFloatingPointIeee754<T> { }
+        public static double get_SquaredNorm(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> vector) { }
+        public static T get_SquaredNorm<T>(Covary.Numerics.LinearAlgebra.Vector<T> vector)
+            where T :  notnull, System.Numerics.IFloatingPointIeee754<T> { }
+        extension<T>(Covary.Numerics.LinearAlgebra.Vector<T> vector)
+            where T :  notnull, System.Numerics.IFloatingPointIeee754<T>
+        {
+            public T SquaredNorm { get; }
+            public T Norm { get; }
+        }
+        extension(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> vector)
+        {
+            public double SquaredNorm { get; }
+            public double Norm { get; }
+            public System.Numerics.Complex InnerProduct(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> other) { }
+        }
+    }
+    [System.Runtime.CompilerServices.CollectionBuilder(typeof(Covary.Numerics.LinearAlgebra.VectorOperations), "CreateVector")]
+    public sealed class Vector<T>
+        where T : System.Numerics.INumberBase<T>
+    {
+        public Vector(int length) { }
+        public T this[int index] { get; set; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> this[System.Range range] { get; }
+        public int Length { get; }
+        public System.ReadOnlySpan<T> AsSpan() { }
+        public System.Span<T> AsWritableSpan() { }
+        public T Dot(Covary.Numerics.LinearAlgebra.Vector<T> other) { }
+        public System.ReadOnlySpan<T>.Enumerator GetEnumerator() { }
+        public Covary.Numerics.LinearAlgebra.Matrix<T> OuterProduct(Covary.Numerics.LinearAlgebra.Vector<T> other) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T> PointwiseMultiply(Covary.Numerics.LinearAlgebra.Vector<T> other) { }
+        public T[] ToArray() { }
+        public override string ToString() { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> Concat(Covary.Numerics.LinearAlgebra.Vector<T> a, Covary.Numerics.LinearAlgebra.Vector<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> Create(int length, System.Func<int, T> entry) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> From(System.ReadOnlySpan<T> values) { }
+        public static System.ReadOnlySpan<T> op_Implicit(Covary.Numerics.LinearAlgebra.Vector<T> vector) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator *(Covary.Numerics.LinearAlgebra.Vector<T> v, T scalar) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator *(T scalar, Covary.Numerics.LinearAlgebra.Vector<T> v) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator +(Covary.Numerics.LinearAlgebra.Vector<T> a, Covary.Numerics.LinearAlgebra.Vector<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator +(Covary.Numerics.LinearAlgebra.Vector<T> v, T scalar) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator +(T scalar, Covary.Numerics.LinearAlgebra.Vector<T> v) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator -(Covary.Numerics.LinearAlgebra.Vector<T> v) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator -(Covary.Numerics.LinearAlgebra.Vector<T> a, Covary.Numerics.LinearAlgebra.Vector<T> b) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator -(Covary.Numerics.LinearAlgebra.Vector<T> v, T scalar) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator -(T scalar, Covary.Numerics.LinearAlgebra.Vector<T> v) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<T> operator /(Covary.Numerics.LinearAlgebra.Vector<T> v, T scalar) { }
+    }
+}
+namespace Covary.Numerics.Optimization
+{
+    public sealed class Adam<T> : Covary.Numerics.Optimization.IGradientOptimizer<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Adam(T learningRate, T tolerance, int maxIterations) { }
+        public Adam(T learningRate, T tolerance, int maxIterations, T beta1, T beta2, T epsilon) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial) { }
+    }
+    public sealed class Bfgs<T> : Covary.Numerics.Optimization.IGradientOptimizer<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public Bfgs(T tolerance, int maxIterations) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial) { }
+    }
+    public sealed class DifferentialEvolution
+    {
+        public DifferentialEvolution(double tolerance, int maxIterations) { }
+        public Covary.Numerics.Optimization.OptimizationResult<double> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> objective, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper, System.Random random) { }
+    }
+    public sealed class GradientDescent<T> : Covary.Numerics.Optimization.IGradientOptimizer<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public GradientDescent(T learningRate, T tolerance, int maxIterations) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial) { }
+    }
+    public interface IGradientOptimizer<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial);
+    }
+    public sealed class IntegerProgram
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<double> Position { get; }
+        public double Value { get; }
+        public static Covary.Numerics.Optimization.IntegerProgram Maximize(System.ReadOnlySpan<double> gains, System.ReadOnlySpan<Covary.Numerics.Optimization.LinearConstraint> constraints, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper = default, System.ReadOnlySpan<int> fractional = default, double tolerance = 0, int maxBranches = 10000) { }
+        public static Covary.Numerics.Optimization.IntegerProgram Minimize(System.ReadOnlySpan<double> costs, System.ReadOnlySpan<Covary.Numerics.Optimization.LinearConstraint> constraints, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper = default, System.ReadOnlySpan<int> fractional = default, double tolerance = 0, int maxBranches = 10000) { }
+    }
+    public sealed class LimitedMemoryBfgs<T> : Covary.Numerics.Optimization.IGradientOptimizer<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public LimitedMemoryBfgs(T tolerance, int maxIterations) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, Covary.Numerics.Calculus.Evaluation<T>> objective, System.ReadOnlySpan<T> initial, System.ReadOnlySpan<T> lower = default, System.ReadOnlySpan<T> upper = default) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, T> objective, System.ReadOnlySpan<T> initial, System.ReadOnlySpan<T> lower = default, System.ReadOnlySpan<T> upper = default) { }
+    }
+    public sealed class LinearConstraint
+    {
+        public System.ReadOnlySpan<double> Factors { get; }
+        public double Lower { get; }
+        public double Upper { get; }
+        public static Covary.Numerics.Optimization.LinearConstraint AtLeast(System.ReadOnlySpan<double> factors, double lower) { }
+        public static Covary.Numerics.Optimization.LinearConstraint AtMost(System.ReadOnlySpan<double> factors, double upper) { }
+        public static Covary.Numerics.Optimization.LinearConstraint Between(System.ReadOnlySpan<double> factors, double lower, double upper) { }
+        public static Covary.Numerics.Optimization.LinearConstraint Exactly(System.ReadOnlySpan<double> factors, double value) { }
+    }
+    public sealed class LinearProgram
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<double> Position { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> ShadowPrices { get; }
+        public double Value { get; }
+        public static Covary.Numerics.Optimization.LinearProgram Maximize(System.ReadOnlySpan<double> gains, System.ReadOnlySpan<Covary.Numerics.Optimization.LinearConstraint> constraints, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper = default) { }
+        public static Covary.Numerics.Optimization.LinearProgram Minimize(System.ReadOnlySpan<double> costs, System.ReadOnlySpan<Covary.Numerics.Optimization.LinearConstraint> constraints, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper = default) { }
+    }
+    public static class Minimum
+    {
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Position",
+                "Value"})]
+        public static System.ValueTuple<double, double> Between(System.Func<double, double> f, double from, double to) { }
+    }
+    public sealed class NelderMead<T>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public NelderMead(T initialStep, T tolerance, int maxIterations) { }
+        public Covary.Numerics.Optimization.OptimizationResult<T> Minimize(System.Func<Covary.Numerics.LinearAlgebra.Vector<T>, T> objective, System.ReadOnlySpan<T> initial) { }
+    }
+    public sealed class OptimizationResult<T> : System.IEquatable<Covary.Numerics.Optimization.OptimizationResult<T>>
+        where T : System.Numerics.IFloatingPointIeee754<T>
+    {
+        public OptimizationResult(Covary.Numerics.LinearAlgebra.Vector<T> Position, T Value, Covary.Numerics.LinearAlgebra.Vector<T>? Gradient, int Iterations, Covary.Numerics.Optimization.TerminationReason Reason) { }
+        public Covary.Numerics.LinearAlgebra.Vector<T>? Gradient { get; init; }
+        public int Iterations { get; init; }
+        public Covary.Numerics.LinearAlgebra.Vector<T> Position { get; init; }
+        public Covary.Numerics.Optimization.TerminationReason Reason { get; init; }
+        public T Value { get; init; }
+    }
+    public sealed class QuadraticProgram
+    {
+        public Covary.Numerics.LinearAlgebra.Vector<double> Position { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> ShadowPrices { get; }
+        public double Value { get; }
+        public static Covary.Numerics.Optimization.QuadraticProgram Minimize(Covary.Numerics.LinearAlgebra.Matrix<double> hessian, System.ReadOnlySpan<double> costs, System.ReadOnlySpan<Covary.Numerics.Optimization.LinearConstraint> constraints, System.ReadOnlySpan<double> lower, System.ReadOnlySpan<double> upper = default) { }
+    }
+    public enum TerminationReason
+    {
+        Converged = 0,
+        MaximumIterations = 1,
+        NumericalFailure = 2,
+        NoFurtherProgress = 3,
+    }
+}
+namespace Covary.Numerics.Regression
+{
+    public sealed class BayesianLinearRegression
+    {
+        public double LogMarginalLikelihood { get; }
+        public double NoiseStandardDeviation { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
+        public Covary.Numerics.Distributions.IContinuousDistribution Combination(System.ReadOnlySpan<double> weights) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> LeaveOneOutLogDensities() { }
+        public Covary.Numerics.Distributions.IContinuousDistribution Predict(System.ReadOnlySpan<double> x) { }
+        public Covary.Numerics.Distributions.IContinuousDistribution Predict(double x) { }
+        public Covary.Numerics.Distributions.IContinuousDistribution PredictObservation(System.ReadOnlySpan<double> x) { }
+        public Covary.Numerics.Distributions.IContinuousDistribution PredictObservation(double x) { }
+        public Covary.Numerics.Distributions.IContinuousDistribution Slope(int input) { }
+        public static Covary.Numerics.Regression.BayesianLinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<Covary.Numerics.Distributions.Normal> slopes) { }
+        public static Covary.Numerics.Regression.BayesianLinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, Covary.Numerics.Distributions.Normal slope) { }
+    }
+    public static class CrossValidation
+    {
+        public static double[] Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, double>> fit) { }
+        public static double[] Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, int folds, System.Random random, System.Func<double[], T[], System.Func<double, double>> fit) { }
+        public static double[] Predict<T>(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<Covary.Numerics.LinearAlgebra.Matrix<double>, T[], System.Func<System.ReadOnlySpan<double>, double>> fit) { }
+        public static double[] Predict<T>(System.ReadOnlySpan<double> x, System.ReadOnlySpan<T> y, System.ReadOnlySpan<string> groups, int folds, System.Random random, System.Func<double[], T[], System.Func<double, double>> fit) { }
+    }
+    public sealed class LinearRegression
+    {
+        public int DegreesOfFreedom { get; }
+        public double Intercept { get; }
+        public double RSquared { get; }
+        public double ResidualStandardDeviation { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> CoefficientCovariance() { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(System.ReadOnlySpan<double> x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence) { }
+        public double Predict(System.ReadOnlySpan<double> x) { }
+        public double Predict(double x) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(System.ReadOnlySpan<double> x, double probability) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(double x, double probability) { }
+        public double StandardErrorAt(System.ReadOnlySpan<double> x) { }
+        public double StandardErrorAt(double x) { }
+        public double StandardErrorOfSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestSlopes(System.Range inputs) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
+        public static Covary.Numerics.Regression.LinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
+    }
+    public sealed class LogisticRegression
+    {
+        public double Intercept { get; }
+        public double LogLikelihood { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(System.ReadOnlySpan<double> x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence) { }
+        public double Predict(System.ReadOnlySpan<double> x) { }
+        public double Predict(double x) { }
+        public double StandardErrorOfSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Normal> TestSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> TestSlopes(System.Range inputs) { }
+        public static Covary.Numerics.Regression.LogisticRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<bool> y) { }
+        public static Covary.Numerics.Regression.LogisticRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<bool> y) { }
+    }
+    public sealed class MixedEffectsRegression
+    {
+        public int DegreesOfFreedom { get; }
+        public string[] Groups { get; }
+        public double Intercept { get; }
+        public double ResidualStandardDeviation { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence) { }
+        public double GroupStandardDeviationAt(System.ReadOnlySpan<double> x) { }
+        public double GroupStandardDeviationAt(double x) { }
+        public double Predict(System.ReadOnlySpan<double> x) { }
+        public double Predict(double x) { }
+        public double Predict(System.ReadOnlySpan<double> x, string group) { }
+        public double Predict(double x, string group) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(System.ReadOnlySpan<double> x, double probability) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(double x, double probability) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(System.ReadOnlySpan<double> x, string group, double probability) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(double x, string group, double probability) { }
+        public double StandardErrorOfSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestGroups() { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> TestSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> TestVaryingSlopes(int input) { }
+        public static Covary.Numerics.Regression.MixedEffectsRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
+        public static Covary.Numerics.Regression.MixedEffectsRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<string> groups, System.ReadOnlySpan<int> varyingSlopes) { }
+    }
+    public sealed class NonlinearRegression
+    {
+        public int DegreesOfFreedom { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Parameters { get; }
+        public double ResidualStandardDeviation { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForParameter(int parameter, double confidence) { }
+        public double Predict(double x) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(double x, double probability) { }
+        public double StandardErrorAt(double x) { }
+        public double StandardErrorOfParameter(int parameter) { }
+        public static Covary.Numerics.Regression.NonlinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.Func<double, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.Calculus.Dual> curve, System.ReadOnlySpan<double> initial) { }
+        public static Covary.Numerics.Regression.NonlinearRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors, System.Func<double, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.Calculus.Dual> curve, System.ReadOnlySpan<double> initial) { }
+    }
+    public sealed class PoissonRegression
+    {
+        public double Dispersion { get; }
+        public double Intercept { get; }
+        public bool IsQuasiPoisson { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Slopes { get; }
+        public Covary.Numerics.Regression.PoissonRegression AsQuasiPoisson() { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(System.ReadOnlySpan<double> x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalAt(double x, double confidence) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalForSlope(int input, double confidence) { }
+        public double Predict(System.ReadOnlySpan<double> x) { }
+        public double Predict(double x) { }
+        public double StandardErrorOfSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlope(int input) { }
+        public Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.IContinuousDistribution> TestSlopes(System.Range inputs) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
+        public static Covary.Numerics.Regression.PoissonRegression Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<int> y, System.ReadOnlySpan<double> exposures) { }
+    }
+}
+namespace Covary.Numerics.Sampling
+{
+    public sealed class Draws
+    {
+        public int PathsCutShort { get; }
+        public double EffectiveDraws(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> value) { }
+        public double Mean(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> value) { }
+        public double Probability(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, bool> condition) { }
+        public double Quantile(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> value, double probability) { }
+        public double StandardDeviation(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> value) { }
+        public override string ToString() { }
+        public double[] Values(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> value) { }
+    }
+    public static class HaltonSequence
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> Sample(System.Random random, int count, int dimensions) { }
+    }
+    public static class Metropolis
+    {
+        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, double> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, int drawsPerChain = 50000, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int warmUpPerChain = 25000) { }
+    }
+    public static class Nuts
+    {
+        public static Covary.Numerics.Sampling.Draws Sample(System.Func<Covary.Numerics.LinearAlgebra.Vector<double>, Covary.Numerics.Calculus.Evaluation<double>> logDensity, System.ReadOnlySpan<double> initial, System.ReadOnlySpan<double> initialSpread, System.Random random, int drawsPerChain = 4000, System.ReadOnlySpan<double> lower = default, System.ReadOnlySpan<double> upper = default, int warmUpPerChain = 2000, double targetAcceptance = 0.95) { }
+    }
+    public sealed class PhiloxRandom : System.Random
+    {
+        public PhiloxRandom(long seed, long stream = 0) { }
+        public override int Next() { }
+        public override int Next(int maxValue) { }
+        public override int Next(int minValue, int maxValue) { }
+        public override void NextBytes(System.Span<byte> buffer) { }
+        public override void NextBytes(byte[] buffer) { }
+        public override double NextDouble() { }
+        public override long NextInt64() { }
+        public override long NextInt64(long maxValue) { }
+        public override long NextInt64(long minValue, long maxValue) { }
+        public override float NextSingle() { }
+        protected override double Sample() { }
+    }
+}
+namespace Covary.Numerics.Signals
+{
+    public sealed class Butterworth
+    {
+        public double[] FilterBothWays(System.ReadOnlySpan<double> samples) { }
+        public double Next(double sample) { }
+        public static Covary.Numerics.Signals.Butterworth BandPass(int order, double sampleRate, double low, double high) { }
+        public static Covary.Numerics.Signals.Butterworth HighPass(int order, double sampleRate, double cutoff) { }
+        public static Covary.Numerics.Signals.Butterworth LowPass(int order, double sampleRate, double cutoff) { }
+    }
+    public static class Convolution
+    {
+        public static double[] ByFourierTransform(System.ReadOnlySpan<double> a, System.ReadOnlySpan<double> b) { }
+        public static double[] Of(System.ReadOnlySpan<double> a, System.ReadOnlySpan<double> b) { }
+    }
+    public static class CosineTransform
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> Forward(Covary.Numerics.LinearAlgebra.Matrix<double> grid) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<double> Forward(System.ReadOnlySpan<double> signal) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> Inverse(Covary.Numerics.LinearAlgebra.Matrix<double> transform) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<double> Inverse(System.ReadOnlySpan<double> transform) { }
+    }
+    public sealed class CrossCorrelation
+    {
+        public int Delay { get; }
+        public int[] Lags { get; }
+        public double[] Values { get; }
+        public static Covary.Numerics.Signals.CrossCorrelation Between(System.ReadOnlySpan<double> signal, System.ReadOnlySpan<double> reference) { }
+    }
+    public static class Filter
+    {
+        public static double[] HighPass(System.ReadOnlySpan<double> samples, double sampleRate, double cutoff, double? width = default) { }
+        public static double[] LowPass(System.ReadOnlySpan<double> samples, double sampleRate, double cutoff, double? width = default) { }
+    }
+    public static class FourierTransform
+    {
+        public static Covary.Numerics.Signals.Spectrum AmplitudeSpectrum(System.ReadOnlySpan<double> samples, double sampleRate, Covary.Numerics.Signals.Window window = 0) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> Forward(Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> grid) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> Forward(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> signal) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> Inverse(Covary.Numerics.LinearAlgebra.Matrix<System.Numerics.Complex> transform) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> Inverse(Covary.Numerics.LinearAlgebra.Vector<System.Numerics.Complex> transform) { }
+    }
+    public static class SavitzkyGolay
+    {
+        public static double[] Derivative(System.ReadOnlySpan<double> samples, double sampleRate, int window, int degree = 2) { }
+        public static double[] Smooth(System.ReadOnlySpan<double> samples, int window, int degree = 2) { }
+    }
+    public static class SineTransform
+    {
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> Forward(Covary.Numerics.LinearAlgebra.Matrix<double> grid) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<double> Forward(System.ReadOnlySpan<double> signal) { }
+        public static Covary.Numerics.LinearAlgebra.Matrix<double> Inverse(Covary.Numerics.LinearAlgebra.Matrix<double> transform) { }
+        public static Covary.Numerics.LinearAlgebra.Vector<double> Inverse(System.ReadOnlySpan<double> transform) { }
+    }
+    public sealed class Spectrum
+    {
+        public double[] Amplitudes { get; }
+        public double[] Frequencies { get; }
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Frequency",
+                "Amplitude"})]
+        public System.ValueTuple<double, double>[] Peaks(int count) { }
+    }
+    public enum Window
+    {
+        None = 0,
+        Hann = 1,
+        FlatTop = 2,
+    }
+}
+namespace Covary.Numerics.SpecialFunctions
+{
+    public static class AiryFunction
+    {
+        public static double Ai(double x) { }
+        public static double AiDerivative(double x) { }
+        public static double Bi(double x) { }
+        public static double BiDerivative(double x) { }
+    }
+    public static class BesselFunction
+    {
+        public static double I(double order, double x) { }
+        public static double J(double order, double x) { }
+        public static double K(double order, double x) { }
+        public static double LogI(double order, double x) { }
+        public static double LogK(double order, double x) { }
+        public static double Y(double order, double x) { }
+    }
+    public static class BetaFunction
+    {
+        public static double Regularized(double a, double b, double x) { }
+    }
+    public static class EllipticFunction
+    {
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Sn",
+                "Cn",
+                "Dn"})]
+        public static System.ValueTuple<double, double, double> Jacobi(double u, double squaredModulus) { }
+    }
+    public static class EllipticIntegral
+    {
+        public static double E(double squaredModulus) { }
+        public static double E(double angle, double squaredModulus) { }
+        public static double F(double angle, double squaredModulus) { }
+        public static double K(double squaredModulus) { }
+    }
+    public static class ErrorFunction
+    {
+        public static double Dawson(double x) { }
+        public static double Erf(double x) { }
+        public static double Erfc(double x) { }
+    }
+    public static class ExponentialIntegral
+    {
+        public static double E1(double x) { }
+        public static double Ei(double x) { }
+        public static double LogarithmicIntegral(double x) { }
+    }
+    public static class GammaFunction
+    {
+        public static double Digamma(double x) { }
+        public static double Log(double x) { }
+        public static double RegularizedLower(double shape, double x) { }
+        public static double RegularizedUpper(double shape, double x) { }
+        public static double Trigamma(double x) { }
+    }
+    public static class OrthogonalPolynomial
+    {
+        public static double Chebyshev(int degree, double x) { }
+        public static double Hermite(int degree, double x) { }
+        public static double Laguerre(int degree, double x) { }
+        public static double Legendre(int degree, double x) { }
+    }
+    public static class TrigonometricIntegral
+    {
+        public static double Ci(double x) { }
+        public static double FresnelC(double x) { }
+        public static double FresnelS(double x) { }
+        public static double Si(double x) { }
+    }
+    public static class ZetaFunction
+    {
+        public static double Riemann(double s) { }
+    }
+}
+namespace Covary.Numerics.Statistics
+{
+    public static class Bootstrap
+    {
+        public static Covary.Numerics.Statistics.ConfidenceInterval ConfidenceIntervalFor<T>(System.ReadOnlySpan<T> sample, System.Func<T[], double> statistic, double confidence, System.Random random, int resamples = 10000) { }
+    }
+    public readonly struct ConfidenceInterval : System.IEquatable<Covary.Numerics.Statistics.ConfidenceInterval>
+    {
+        public ConfidenceInterval(double Lower, double Upper, double Confidence) { }
+        public double Confidence { get; init; }
+        public double Lower { get; init; }
+        public double Upper { get; init; }
+        public static Covary.Numerics.Statistics.ConfidenceInterval ForDifferenceOfMeans(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, double confidence) { }
+        public static Covary.Numerics.Statistics.ConfidenceInterval ForMean(System.ReadOnlySpan<double> values, double confidence) { }
+        public static Covary.Numerics.Statistics.ConfidenceInterval ForProportion(int successes, int trials, double confidence) { }
+    }
+    public sealed class DensityEstimate
+    {
+        public double Bandwidth { get; }
+        public double Density(double x) { }
+        public static Covary.Numerics.Statistics.DensityEstimate Fit(System.ReadOnlySpan<double> values, double? bandwidth = default) { }
+    }
+    public readonly struct EffectSize : System.IEquatable<Covary.Numerics.Statistics.EffectSize>
+    {
+        public EffectSize(double Value, Covary.Numerics.Statistics.ConfidenceInterval Interval) { }
+        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
+        public double Value { get; init; }
+        public static Covary.Numerics.Statistics.EffectSize CohensD(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, double confidence) { }
+    }
+    public readonly struct GroupComparison : System.IEquatable<Covary.Numerics.Statistics.GroupComparison>
+    {
+        public GroupComparison(int First, int Second, double Difference, Covary.Numerics.Statistics.ConfidenceInterval Interval, double PValue) { }
+        public double Difference { get; init; }
+        public int First { get; init; }
+        public Covary.Numerics.Statistics.ConfidenceInterval Interval { get; init; }
+        public double PValue { get; init; }
+        public int Second { get; init; }
+    }
+    public static class HypothesisTest
+    {
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredGoodnessOfFit(System.ReadOnlySpan<int> observed, System.ReadOnlySpan<double> expected, int estimatedParameters = 0) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> ChiSquaredIndependence(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Hypergeometric> FisherExact(Covary.Numerics.LinearAlgebra.Matrix<int> table) { }
+        public static Covary.Numerics.Statistics.GroupComparison[] GamesHowell(System.ReadOnlySpan<double[]> groups, double confidence) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult Grubbs(System.ReadOnlySpan<double> values) { }
+        public static Covary.Numerics.Statistics.NonparametricTestResult Kendall(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.Random random, int shuffles = 9999, Covary.Numerics.Statistics.PValueMethod? method = default) { }
+        public static Covary.Numerics.Statistics.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
+        public static Covary.Numerics.Statistics.NonparametricTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<double, double> cumulativeProbability, Covary.Numerics.Statistics.PValueMethod? method = default) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult KolmogorovSmirnov(System.ReadOnlySpan<double> values, System.Func<System.ReadOnlySpan<double>, Covary.Numerics.Distributions.IContinuousDistribution> fit, System.Random random, int draws = 9999) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult KruskalWallis(System.ReadOnlySpan<double[]> groups, System.Random random, int shuffles = 9999) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> Levene(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> LjungBox(System.ReadOnlySpan<double> values, int lags) { }
+        public static Covary.Numerics.Statistics.NonparametricTestResult MannWhitney(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> McNemar(int yesThenNo, int noThenYes) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> OneSampleT(System.ReadOnlySpan<double> values, double mean) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.ChiSquared> OneSampleVariance(System.ReadOnlySpan<double> values, double variance) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> OneWayAnova(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PairedT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult Permutation(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, System.Random random, int shuffles = 9999) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> PooledT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult ShapiroWilk(System.ReadOnlySpan<double> values, System.Random random, int draws = 9999) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.Binomial> Sign(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.Statistics.GroupComparison[] Tukey(System.ReadOnlySpan<double[]> groups, double confidence) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.FisherF> WelchAnova(System.ReadOnlySpan<double[]> groups) { }
+        public static Covary.Numerics.Statistics.HypothesisTestResult<Covary.Numerics.Distributions.StudentT> WelchT(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second) { }
+        public static Covary.Numerics.Statistics.NonparametricTestResult WilcoxonSignedRank(System.ReadOnlySpan<double> first, System.ReadOnlySpan<double> second, Covary.Numerics.Statistics.PValueMethod? method = default) { }
+    }
+    public class HypothesisTestResult : System.IEquatable<Covary.Numerics.Statistics.HypothesisTestResult>
+    {
+        public HypothesisTestResult(double Statistic, double PValue) { }
+        public double PValue { get; init; }
+        public double Statistic { get; init; }
+    }
+    public sealed class HypothesisTestResult<TDistribution> : Covary.Numerics.Statistics.HypothesisTestResult, System.IEquatable<Covary.Numerics.Statistics.HypothesisTestResult<TDistribution>>
+    {
+        public HypothesisTestResult(double Statistic, double PValue, TDistribution NullDistribution) { }
+        public TDistribution NullDistribution { get; init; }
+    }
+    public sealed class Inputs<T>
+    {
+        public Inputs(System.Collections.Generic.IReadOnlyList<T> records) { }
+        public string[] ColumnNames { get; }
+        public Covary.Numerics.Statistics.Inputs<T> Category(string name, System.Func<T, string?> value, string? leaveOut = null) { }
+        public System.Range ColumnsOf(string name) { }
+        public Covary.Numerics.Statistics.Inputs<T> Number(string name, System.Func<T, double?> value) { }
+        public double[] Row(T record) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> ToMatrix() { }
+    }
+    public static class MissingValues
+    {
+        [return: System.Runtime.CompilerServices.TupleElementNames(new string[] {
+                "Kept",
+                "Skipped"})]
+        public static System.ValueTuple<T[], T[]> SkipMissing<T>(this System.Collections.Generic.IEnumerable<T> records, System.Func<T, object?> value, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<System.Func<T, object?>> more) { }
+    }
+    public static class MultipleTesting
+    {
+        public static double[] BenjaminiHochberg(System.ReadOnlySpan<double> pValues) { }
+        public static double[] Holm(System.ReadOnlySpan<double> pValues) { }
+    }
+    public sealed class NonparametricTestResult : Covary.Numerics.Statistics.HypothesisTestResult, System.IEquatable<Covary.Numerics.Statistics.NonparametricTestResult>
+    {
+        public NonparametricTestResult(double Statistic, double PValue, Covary.Numerics.Statistics.PValueMethod Method) { }
+        public Covary.Numerics.Statistics.PValueMethod Method { get; init; }
+    }
+    public enum PValueMethod
+    {
+        Exact = 0,
+        Asymptotic = 1,
+        Permutation = 2,
+    }
+    public readonly struct PredictionInterval : System.IEquatable<Covary.Numerics.Statistics.PredictionInterval>
+    {
+        public PredictionInterval(double Lower, double Upper, double Probability) { }
+        public double Lower { get; init; }
+        public double Probability { get; init; }
+        public double Upper { get; init; }
+    }
+    public sealed class PrincipalComponents
+    {
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Directions { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> ProportionOfVariance { get; }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Reconstruct(Covary.Numerics.LinearAlgebra.Matrix<double> scores) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Scores(Covary.Numerics.LinearAlgebra.Matrix<double> x, int components) { }
+        public static Covary.Numerics.Statistics.PrincipalComponents Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, bool standardize) { }
+    }
+    public sealed class RunningStatistics
+    {
+        public RunningStatistics() { }
+        public long Count { get; }
+        public double Mean { get; }
+        public double SampleStandardDeviation { get; }
+        public double SampleVariance { get; }
+        public void Add(Covary.Numerics.Statistics.RunningStatistics other) { }
+        public void Add(double value) { }
+    }
+    public static class SampleSize
+    {
+        public static int ForMean(double margin, double standardDeviation, double confidence) { }
+        public static int ForProportion(double margin, double proportion, double confidence) { }
+    }
+    public static class SampleStatistics
+    {
+        public static double Correlation<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
+            where T : System.Numerics.INumber<T>
+            where TY : System.Numerics.INumber<TY> { }
+        public static double KendallCorrelation<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
+            where T : System.Numerics.INumber<T>
+            where TY : System.Numerics.INumber<TY> { }
+        public static double Mean<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double Median<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double PopulationStandardDeviation<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double PopulationVariance<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double Quantile<T>(this System.ReadOnlySpan<T> values, double probability)
+            where T : System.Numerics.INumber<T> { }
+        public static double SampleCovariance<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
+            where T : System.Numerics.INumber<T>
+            where TY : System.Numerics.INumber<TY> { }
+        public static double SampleStandardDeviation<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double SampleVariance<T>(this System.ReadOnlySpan<T> values)
+            where T : System.Numerics.INumber<T> { }
+        public static double SpearmanCorrelation<T, TY>(this System.ReadOnlySpan<T> x, System.ReadOnlySpan<TY> y)
+            where T : System.Numerics.INumber<T>
+            where TY : System.Numerics.INumber<TY> { }
+        public sealed class <G>$49DE5327E3DCE6E4AAEA1BEB7CFC6392<$T0>
+            where $T0 : System.Numerics.INumber<$T0>
+        {
+            public double Correlation<TY>(System.ReadOnlySpan<TY> y)
+                where TY : System.Numerics.INumber<TY> { }
+            public double KendallCorrelation<TY>(System.ReadOnlySpan<TY> y)
+                where TY : System.Numerics.INumber<TY> { }
+            public double Mean() { }
+            public double Median() { }
+            public double PopulationStandardDeviation() { }
+            public double PopulationVariance() { }
+            public double Quantile(double probability) { }
+            public double SampleCovariance<TY>(System.ReadOnlySpan<TY> y)
+                where TY : System.Numerics.INumber<TY> { }
+            public double SampleStandardDeviation() { }
+            public double SampleVariance() { }
+            public double SpearmanCorrelation<TY>(System.ReadOnlySpan<TY> y)
+                where TY : System.Numerics.INumber<TY> { }
+            public static class <M>$0BEDCA538A072FECD5AD1E355001137D<T>
+                where T : System.Numerics.INumber<T> { }
+            public static class <M>$94D8F6381E22BBAECA5E183EA1DAE47C<T>
+                where T : System.Numerics.INumber<T> { }
+        }
+    }
+    public sealed class Scaling
+    {
+        public double Offset { get; }
+        public double Scale { get; }
+        public double[] Apply(System.ReadOnlySpan<double> values) { }
+        public double Apply(double value) { }
+        public double[] Undo(System.ReadOnlySpan<double> scaled) { }
+        public double Undo(double scaled) { }
+        public double UndoSpread(double standardDeviation) { }
+        public static Covary.Numerics.Statistics.Scaling Fit(System.ReadOnlySpan<double> values) { }
+    }
+}
+namespace Covary.Numerics.TimeSeries
+{
+    public sealed class ExponentialSmoothing
+    {
+        public double Aicc { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Residuals { get; }
+        public double Trend { get; }
+        public double Predict(int step) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalAt(int step, double probability) { }
+        public Covary.Numerics.Statistics.PredictionInterval PredictionIntervalForSum(int steps, double probability) { }
+        public static Covary.Numerics.TimeSeries.ExponentialSmoothing Fit(System.ReadOnlySpan<double> values, bool trend = false) { }
+        public static Covary.Numerics.TimeSeries.ExponentialSmoothing Fit(System.ReadOnlySpan<double> values, int period, bool trend = false) { }
+    }
+    public sealed class KalmanFilter
+    {
+        public KalmanFilter(System.ReadOnlySpan<double> mean, Covary.Numerics.LinearAlgebra.Matrix<double> covariance) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; }
+        public double LogLikelihood { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; }
+        public double NormalizedInnovationSquared { get; }
+        public void Predict(Covary.Numerics.LinearAlgebra.Matrix<double> transition, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+        public void Predict(System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>> transition, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+        public void Update(System.ReadOnlySpan<double> reading, Covary.Numerics.LinearAlgebra.Matrix<double> observation, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+        public void Update(System.ReadOnlySpan<double> reading, System.Func<Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>, Covary.Numerics.LinearAlgebra.Vector<Covary.Numerics.Calculus.Dual>> observation, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+    }
+    public sealed class KalmanSmoother
+    {
+        public KalmanSmoother(System.ReadOnlySpan<double> mean, Covary.Numerics.LinearAlgebra.Matrix<double> covariance) { }
+        public void Predict(Covary.Numerics.LinearAlgebra.Matrix<double> transition, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+        public Covary.Numerics.TimeSeries.SmoothedState[] Smooth() { }
+        public void Update(System.ReadOnlySpan<double> reading, Covary.Numerics.LinearAlgebra.Matrix<double> observation, Covary.Numerics.LinearAlgebra.Matrix<double> noise) { }
+    }
+    public sealed class SmoothedState : System.IEquatable<Covary.Numerics.TimeSeries.SmoothedState>
+    {
+        public SmoothedState(Covary.Numerics.LinearAlgebra.Vector<double> Mean, Covary.Numerics.LinearAlgebra.Matrix<double> Covariance) { }
+        public Covary.Numerics.LinearAlgebra.Matrix<double> Covariance { get; init; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Mean { get; init; }
+    }
+}
