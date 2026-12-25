@@ -51,19 +51,42 @@ internal static class SmallPrices
         return largest;
     }
 
-    private static double[] Solve(QuadraticCase program, int[] inputs, int[] rows, double[] gradient)
+    /// <summary>
+    /// How large the price of each constraint can be if it passes on what other inputs cost. With x = y and
+    /// y = z the cost of z reaches x, although x and y cost nothing. So all inputs that are joined by constraints count
+    /// together, in units where the factors are near 1. Two constraints that are nearly the same get no more by that.
+    /// </summary>
+    public static double[] PassedOn(QuadraticCase program, double[] derivatives)
     {
-        // an equation for each input: its factors, and what they have to add up to. A unit for each row and each input
-        // brings the factors near 1
+        int[] inputs = [.. Enumerable.Range(0, program.Inputs)], rows = [.. Enumerable.Range(0, program.Rows.Length)];
+        var (_, inputUnits, rowUnits) = Balance(program, inputs, rows);
+        int[] group = [.. inputs];
+        foreach (var row in program.Rows)
+        {
+            int[] joined = [.. inputs.Where(i => row.Factors[i] != 0).Select(i => group[i]).Distinct()];
+            foreach (var i in inputs.Where(i => joined.Contains(group[i]))) group[i] = joined[0];
+        }
+
+        return [.. rows.Select(k =>
+        {
+            var first = Array.FindIndex(program.Rows[k].Factors, factor => factor != 0);
+            return first < 0 ? 0 : inputs.Where(i => group[i] == group[first])
+                .Sum(i => derivatives[i] / inputUnits[i]) / rowUnits[k];
+        })];
+    }
+
+    // divides each input and each row by a unit that brings its factors near 1
+    private static (double[][] Factors, double[] InputUnits, double[] RowUnits) Balance(
+        QuadraticCase program, int[] inputs, int[] rows)
+    {
         double[][] left = [.. inputs.Select(i => rows.Select(k => program.Rows[k].Factors[i]).ToArray())];
-        var rowUnits = rows.Select(_ => 1.0).ToArray();
-        double[] right = [.. inputs.Select(i => gradient[i])];
+        var (inputUnits, rowUnits) = (inputs.Select(_ => 1.0).ToArray(), rows.Select(_ => 1.0).ToArray());
         for (var sweep = 0; sweep < 4; sweep++)
         {
             for (var i = 0; i < inputs.Length; i++)
             {
                 var unit = MiddleOf(left[i]);
-                right[i] /= unit;
+                inputUnits[i] *= unit;
                 for (var k = 0; k < rows.Length; k++) left[i][k] /= unit;
             }
 
@@ -74,6 +97,15 @@ internal static class SmallPrices
                 foreach (var equation in left) equation[k] /= unit;
             }
         }
+
+        return (left, inputUnits, rowUnits);
+    }
+
+    private static double[] Solve(QuadraticCase program, int[] inputs, int[] rows, double[] gradient)
+    {
+        // an equation for each input: its factors, and what they have to add up to
+        var (left, inputUnits, rowUnits) = Balance(program, inputs, rows);
+        double[] right = [.. inputs.Select((i, at) => gradient[i] / inputUnits[at])];
 
         double[] sizes = [.. right.Select(Math.Abs)];
         var pivots = new List<(int Input, int Row)>();
