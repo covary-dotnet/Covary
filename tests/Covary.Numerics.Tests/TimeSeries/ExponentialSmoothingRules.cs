@@ -131,8 +131,8 @@ public class ExponentialSmoothingRules
     [Fact]
     public void Fit_InOtherUnitsAndWithAConstantAdded_GivesTheSameForecast()
     {
-        const double usualShare = 0.00001; // it was 0 of 125,535 on 25 December 2026, and has been seen twice
-        var (pairs, equal) = (0, 0);
+        const double usualShare = 0.00001; // on 25 December 2026 it was 1 of about 200,000
+        var (pairs, close) = (0, 0);
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
             CoverHardCases(series);
@@ -162,10 +162,11 @@ public class ExponentialSmoothingRules
             var (_, other, _) = Judge(series, moved);
             var gap = Math.Abs(one.CostOf(values, isRestricted: true) - other.CostOf(values, isRestricted: true));
 
-            // the search stops where the slope of the cost / n is below 1e-5. In a flat valley that is up to
-            // n * 1e-5 * d too high, at a distance d from the lowest point, in units of the start of the search. The 5
-            // leaves room for d, which was 1.5 for Replay.Parse("508459122457803243:32")
-            if (gap <= 5e-5 * n) equal++;
+            // the search stops where the slope of the cost / n is below 1e-5, which in a flat valley can be up to about
+            // 5e-5 * n too high, as for Replay.Parse("508459122457803243:32"). Or there are two valleys, and rounding
+            // decides between them. Replay.Parse("5570833226955056486:13") has two that are 0.04 apart. So count both,
+            // and fail at once only above 0.5, over 10 times that
+            if (gap <= 0.5) close++;
             else Assert.Fail($"{differs}, and -2 * the log likelihood differs by {gap}");
 
             string? Difference(PredictionInterval expected, PredictionInterval actual, int steps)
@@ -179,9 +180,9 @@ public class ExponentialSmoothingRules
             }
         }).CheckOn(40, maxShrinkAttempts: 100); // each attempt can take 0.2 s
 
-        var result = $"{equal} of {pairs} pairs differ but are equally likely";
+        var result = $"{close} of {pairs} pairs differ but are nearly as likely";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
-        Assert.True(equal <= Rules.MostOf(pairs, usualShare), result);
+        Assert.True(close <= Rules.MostOf(pairs, usualShare), result);
     }
 
     // no judge finds the most likely weights of so many values in good time. So this sees a search that ends somewhere
