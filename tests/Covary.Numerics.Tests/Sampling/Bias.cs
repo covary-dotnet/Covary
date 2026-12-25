@@ -50,12 +50,6 @@ internal sealed class Bias
         }
     }
 
-    /// <summary>
-    /// Adds an average over draws that depend on each other, less its expected value. Nobody knows its variance, but
-    /// each problem has a seed of its own, so error^2 is an estimate that is right on average.
-    /// </summary>
-    public void Add(string part, double error) => Add(part, error, error * error);
-
     /// <summary>To call once, after the last problem.</summary>
     public void AssertNone() => Assert.All(_parts, part =>
     {

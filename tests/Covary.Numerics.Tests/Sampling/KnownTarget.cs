@@ -27,8 +27,10 @@ internal sealed record KnownTarget(KnownTarget.Unknown[] Unknowns, double Consta
         new("normal", -None, None, t => -t * t / 2, t => -t, Normal.Standard.CumulativeProbability,
             Normal.Standard.Quantile),
 
-        // (e^(1.5 * t) + e^(-1.5 * t)) * e^(-t^2 / 2) is the sum of a normal around 1.5 and one around -1.5
-        new("two peaks", -None, None, t => LogOfBoth(1.5 * t) - t * t / 2, t => 1.5 * Math.Tanh(1.5 * t) - t,
+        // the sum of a normal around 1.5 and one around -1.5. The further one is e^(-3 * |t|) times the nearer one
+        new("two peaks", -None, None,
+            t => Math.Log(1 + Math.Exp(-3 * Math.Abs(t))) - Math.Pow(Math.Abs(t) - 1.5, 2) / 2,
+            t => 1.5 * Math.Tanh(1.5 * t) - t,
             t => (Normal.Standard.CumulativeProbability(t - 1.5) + Normal.Standard.CumulativeProbability(t + 1.5)) / 2,
             u => u < 0.5 ? Normal.Standard.Quantile(2 * u) - 1.5 : Normal.Standard.Quantile(2 * u - 1) + 1.5),
 
@@ -71,8 +73,7 @@ internal sealed record KnownTarget(KnownTarget.Unknown[] Unknowns, double Consta
     private static double Limit(Unknown x, double limit, int side)
     {
         // a limit that no draw comes near, in place of infinity. With two of them, doubles near the middle have to be
-        // close enough. A lower one of -1e300 is left out: Limits.ToFree divides by the distance to the upper limit,
-        // which gives infinity for a start 1e-9 below it
+        // close enough. A lower one beyond -1e280 is in SamplerKnownFaults
         if (x.HasFarLimits && double.IsInfinity(limit))
             return x.Shape.IsFree ? x.Shift + side * 1e10 * x.Unit : side < 0 ? -1e280 : double.MaxValue;
 
@@ -96,6 +97,11 @@ internal sealed record KnownTarget(KnownTarget.Unknown[] Unknowns, double Consta
     public double LogDensity(Vector<double> x)
     {
         var (t, sum) = (Standard(x), Constant);
+
+        // a wild path of Nuts can come so far that t is infinite, or so close to a limit that t rounds onto it
+        if (Unknowns.Where((unknown, i) => !(unknown.Shape.Lower < t[i] && t[i] < unknown.Shape.Upper)).Any())
+            return double.NegativeInfinity;
+
         for (var i = 0; i < t.Length; i++) sum += Unknowns[i].Shape.LogDensity(t[i]);
         return sum;
     }
