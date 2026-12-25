@@ -72,6 +72,9 @@ public class LibraryPagesTests
         Assert.Contains("""href="/library/shapes/" aria-current="page""", ReadTree("/library/shapes/"));
         Assert.Contains("""href="/library/accuracy/">Accuracy</a>""", tree);
 
+        // a type in no area is under its package
+        Assert.Contains("""href="/library/shapes/" aria-current="true""", ReadTree("/library/shapes/problem/"));
+
         // the types beside a type are below it, and not in the tree
         var type = TestSite.ReadPage(Site, "/library/shapes/linear-algebra/grid/");
         var beside = Regex.Match(type, """<nav aria-label="Linear algebra">(.*?)</nav>""").Groups[1].Value;
