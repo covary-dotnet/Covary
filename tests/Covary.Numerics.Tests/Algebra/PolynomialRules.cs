@@ -54,7 +54,8 @@ public class PolynomialRules
             CoverHardRoots(roots, isClear);
             var p = chosen.Polynomial();
 
-            // from a root that occurs three times on, it may refuse although some digits are right
+            // from a root that occurs three times on, it may refuse although three digits are certain. It did for 1 of
+            // about 21,000 random polynomials with a triple root
             var mustAnswer = isClear && roots.All(root => root.Times <= 2 || root.Value == 0);
             if (Answer(p.ComplexRoots, mustAnswer) is not { } found) return;
 

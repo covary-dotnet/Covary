@@ -18,6 +18,7 @@ internal static class AberthMethod
 
         // where the value at each guess first was so small that it could be only rounding
         var settled = new Complex?[p.Degree];
+        var sweepsSinceSettled = 0;
 
         // far from every root p is close to c_n * z^n, and a Newton step of p / p' = z / n takes z to (1 - 1/n) * z
         // 100n of those make it e^100 = 1e43 times smaller. Usually 5 to 20 sweeps are enough
@@ -43,7 +44,8 @@ internal static class AberthMethod
                 guesses[i] = next;
             }
 
-            if (!converged) continue;
+            // RoundingAt is a limit that few errors come near, so three more sweeps can gain digits for close roots
+            if (!converged || sweepsSinceSettled++ < 3) continue;
 
             // the bound in RootWithoutDigits holds for any n points, but it is large if two are almost equal, as the
             // last steps can make them. Then ask it of the places where the guesses settled. The answer is still the
@@ -52,8 +54,8 @@ internal static class AberthMethod
             if (RootWithoutDigits(p, guesses, share: 1) is { } root
                 && RootWithoutDigits(p, [.. settled.Select(z => z!.Value)], share: 0.35) is not null)
                 throw new CalculationException(
-                    $"Rounding could change every digit of the root near {root:G2}. A root is repeated too often, or " +
-                    "the degree is too high");
+                    $"Rounding could move the root near {root:G2} by a third of its size or more. A root is repeated " +
+                    "too often, or the degree is too high");
 
             return InConjugatePairs(guesses);
         }

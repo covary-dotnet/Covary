@@ -144,7 +144,7 @@ public class PolynomialLimitsTests
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
         // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 11
-        // can lose all
+        // about 1, which is too close to none to be sure
         for (var r = 0.5; r <= 10; r += 0.5)
         {
             foreach (var (times, tolerance) in new[] { (4, 1e-3), (5, 4e-3), (6, 0.01) })

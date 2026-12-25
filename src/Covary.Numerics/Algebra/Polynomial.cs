@@ -183,9 +183,9 @@ public sealed class Polynomial
     /// $(x - 4)^6 (x - 5)^6$ leaves 1. Some of them can be complex.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// This is the zero polynomial, where every $x$ is a root. Or rounding could move a root by its own size or more,
-    /// as with $(x - 1)^{11}$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 3 times on, this can throw
-    /// although 1 or 2 digits are right, but rarely. Or the powers of a root could be too large for a double.
+    /// This is the zero polynomial, where every $x$ is a root. Or rounding could move a root by a third of its size or
+    /// more, as with $(x - 1)^{11}$ and $(x - 1)(x - 2) \dots (x - 19)$. From a root that occurs 3 times on, this can
+    /// throw although 1 to 3 digits are right, but rarely. Or the powers of a root could be too large for a double.
     /// </exception>
     public Complex[] ComplexRoots()
     {
