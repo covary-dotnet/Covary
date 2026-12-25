@@ -43,7 +43,9 @@ public sealed class KalmanFilter
     /// How sure you are of it, with the variances on the diagonal. If you know little, be generous: 10 times too large
     /// a standard deviation does little harm, and one that is too small makes the filter trust the start for long.
     /// </param>
-    /// <exception cref="CalculationException">No values can have this covariance.</exception>
+    /// <exception cref="CalculationException">
+    /// No values can have this covariance. Up to $10^{-11}$ of a variance counts as rounding.
+    /// </exception>
     public KalmanFilter(ReadOnlySpan<double> mean, Matrix<double> covariance)
     {
         CheckValues(mean, nameof(mean));
@@ -88,7 +90,9 @@ public sealed class KalmanFilter
     /// variance of $q$ each second, it is
     /// $q \begin{pmatrix} \Delta t^3 / 3 &amp; \Delta t^2 / 2 \\ \Delta t^2 / 2 &amp; \Delta t \end{pmatrix}$.
     /// </param>
-    /// <exception cref="CalculationException">No values can have this covariance.</exception>
+    /// <exception cref="CalculationException">
+    /// No values can have this covariance. Up to $10^{-11}$ of a variance counts as rounding.
+    /// </exception>
     public void Predict(Matrix<double> transition, Matrix<double> noise)
     {
         ArgumentNullException.ThrowIfNull(transition);
@@ -108,7 +112,8 @@ public sealed class KalmanFilter
     /// </param>
     /// <param name="noise">The covariance of what the transition leaves out.</param>
     /// <exception cref="CalculationException">
-    /// The function or its derivatives are not finite at Mean, or no values can have this covariance.
+    /// The function or its derivatives are not finite at Mean, or no values can have this covariance. Up to $10^{-11}$
+    /// of a variance counts as rounding.
     /// </exception>
     public void Predict(Func<Vector<Dual>, Vector<Dual>> transition, Matrix<double> noise)
     {
@@ -134,7 +139,8 @@ public sealed class KalmanFilter
     /// start.
     /// </param>
     /// <exception cref="CalculationException">
-    /// The start is too unsure beside this reading, or a value of it has no error, or one that the others decide.
+    /// The start is too unsure beside this reading: it expects a value with a variance of over $10^{12}$ times that of
+    /// its error. Or a value has no error, or one that the others decide, to the limit of <see cref="Cholesky{T}"/>.
     /// </exception>
     public void Update(ReadOnlySpan<double> reading, Matrix<double> observation, Matrix<double> noise)
     {
