@@ -283,6 +283,12 @@ public static partial class DifferentialEquation
         {
             if (Math.Abs(y[j]) >= size) continue;
 
+            // at y = 0 the first move is 1e-8. With a tolerance below 1e-7 that is the longer one, and the other can
+            // round away, as 1e-9 does beside 1e8. The first one is about 10% off there, so let it be up to a half off
+            // twice as far. Where slope bends within 1e-8, it is much further off
+            if (y[j] == 0 && size < 1 && AreClose(DerivativeAt(Slope, y, atStart, j, size: 2), columns[j], share: 0.5))
+                continue;
+
             var longer = DerivativeAt(Slope, y, atStart, j, size);
             if (AreClose(columns[j], longer, share: 0.1)) continue;
             if (AreClose(DerivativeAt(Slope, y, atStart, j, 2 * size), longer, share: 0.01)) columns[j] = longer;

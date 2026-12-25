@@ -156,6 +156,47 @@ public class DifferentialEquationBoundaryValuesTests
         Assert.Equal(0.0872966605528, path.At(0.5)[0], 1e-8);
     }
 
+    [Theory]
+    [InlineData(1e7, 1e-8)]
+    [InlineData(2e6, 1e-9)]
+    [InlineData(101_325, 1e-10)]
+    public void SolveBoundaryValues_WhenPressuresAreInPascal_NeedsNoGuess(double level, double tolerance)
+    {
+        // a standing sound wave in a pipe of 3 m. A move of 0.1 * tolerance from a guess of 0 rounds away beside level
+        const double length = 3;
+        for (var frequency = 92; frequency <= 132; frequency += 4)
+        {
+            var k = 2 * Math.PI * frequency / 343;
+            if (Math.Abs(Math.Sin(k * length)) < 0.3) continue; // close to a resonance
+
+            var path = DifferentialEquation.SolveBoundaryValues(
+                (_, p) => [p[1], -k * k * (p[0] - level)],
+                (start, end) => [start[0] - 1.02 * level, end[0] - 1.01 * level],
+                guess: _ => [0, 0],
+                range: (0, length),
+                tolerance);
+
+            var wave = 0.02 * Math.Sin(k * (length - 1)) + 0.01 * Math.Sin(k);
+            Assert.Equal(1 + wave / Math.Sin(k * length), path.At(1)[0] / level, 1e-9);
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1e-10)]
+    public void SolveBoundaryValues_WhenSlopeBendsWithinTheFirstMove_GivesTheSameCurve(double unit)
+    {
+        // the first move from a guess of 0 is 1e-8. In the small unit that is 100 of them, where exp has long bent
+        var path = DifferentialEquation.SolveBoundaryValues(
+            (_, y) => [y[1], unit * (Math.Exp(y[0] / unit) - 1)],
+            (start, end) => [start[0] - unit, end[0]],
+            guess: _ => [0, 0],
+            range: (0, 1),
+            tolerance: 1e-8 * unit);
+
+        Assert.Equal(0.427296911, path.At(0.5)[0] / unit, 1e-8);
+    }
+
     [Fact]
     public void SolveBoundaryValues_WhenTheGuessIsZeroBesideALargeNumber_FindsTheCurve()
     {
