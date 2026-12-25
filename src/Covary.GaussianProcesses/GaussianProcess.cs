@@ -110,7 +110,8 @@ public sealed class GaussianProcess(
     /// <exception cref="CalculationException">
     /// The mean or a covariance is not finite, or the kernel is not symmetric to within about $10^{-8}$ of its
     /// variance. Or rounding would decide the curve: it makes noise over a tenth of the size of $y$, counted from the
-    /// prior mean, or moves the curve away from an observation by over 5 deviations of its noise, or from many by less.
+    /// prior mean, or moves the curve away from one observation by over 5 deviations of its noise, or from 100 by over
+    /// about 1.5 on average.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.

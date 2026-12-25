@@ -98,8 +98,8 @@ public sealed class NonlinearRegression
     /// </para>
     /// <para>
     /// Measure $x$ from near the points, such as seconds since the first. Far from 0 beside its range the terms cancel,
-    /// and the fit can be refused: a line from $5 \times 10^{13}$ ranges away, a parabola from $2 \times 10^6$, and a
-    /// curve with $bx$ inside, such as $e^{a - bx}$, from $10^3$, even from a good guess.
+    /// and the fit can be refused: a line from $5 \times 10^{13}$ ranges away, a parabola from $2 \times 10^6$, and
+    /// $e^{a - bx}$ from $10^3$, if the guess at $b$ is only 1% off.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

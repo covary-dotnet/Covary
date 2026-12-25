@@ -38,7 +38,7 @@ public static partial class DifferentialEquation
     /// jump. If it jumps at 0 and $y$ dies away, end once $y$ is small, such as <c>y[0] &lt; 1e-12</c>, because after
     /// that rounding decides the sign of $y$. In a log, keep such a $y$ above a limit, as with
     /// <c>Math.Max(1e-20, y[0])</c>. A much smaller limit can give a wrong answer without an error, and even with this
-    /// one, what follows from the log is less exact than the tolerance.
+    /// one, what follows from the log can be off by 1,000 times the tolerance or more.
     /// <para>
     /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
     /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than $y$ usually
