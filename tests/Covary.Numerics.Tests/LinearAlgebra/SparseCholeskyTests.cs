@@ -50,7 +50,8 @@ public class SparseCholeskyTests
     [Fact]
     public void Factorize_WhenPatternsAreRandom_AgreesWithTheDenseFactorization()
     {
-        // whole numbers, with about 1 to 4 neighbours for each unknown. Many of them are not positive definite
+        // whole numbers, with about 1 to 4 neighbours for each unknown. 51 of them are not positive definite, counted
+        // by elimination in whole numbers without rounding. The smallest eigenvalue of the others is 0.04
         var random = new Random(1);
         var refused = 0;
         for (var trial = 0; trial < 500; trial++)
@@ -79,7 +80,7 @@ public class SparseCholeskyTests
             Assert.Equal(expected.LogDeterminant, actual.LogDeterminant, 1e-10);
         }
 
-        Assert.InRange(refused, 50, 450);
+        Assert.Equal(51, refused);
     }
 
     [Fact]

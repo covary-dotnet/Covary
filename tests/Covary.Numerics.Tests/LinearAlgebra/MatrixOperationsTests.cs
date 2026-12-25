@@ -372,6 +372,8 @@ public class MatrixOperationsTests
         // the entries of A^2 are about a, from products of about a^2 that cancel, so a large a leaves only rounding
         // answers can agree by chance. With one try less, or without the nudge or the extra halvings, some of these
         // were off by a tenth or more
+        // it has to answer up to 50,000 and to refuse from 3,000,000. Between them rounding decides, so which of those
+        // are refused can differ from one computer to the next
         var q = Math.Exp(-1) - Math.Exp(-2);
         foreach (var a in Enumerable.Range(0, 10_000).Select(i => 3_000 + 601 * i).Append(619_157))
         {
@@ -380,10 +382,11 @@ public class MatrixOperationsTests
             {
                 var expected = (Math.Exp(-1) + q) * Matrix<double>.Identity(2) + q * matrix;
                 AssertClose(expected / a, matrix.Exponential() / a, 0.02);
+                Assert.True(a < 3_000_000, $"Answered at {a}");
             }
             catch (CalculationException)
             {
-                Assert.True(a > 30_000, $"Refused at {a}");
+                Assert.True(a > 50_000, $"Refused at {a}");
             }
         }
     }

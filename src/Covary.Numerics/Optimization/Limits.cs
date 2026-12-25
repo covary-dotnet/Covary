@@ -18,7 +18,8 @@ internal sealed class Limits<T>(ReadOnlySpan<T> lower, ReadOnlySpan<T> upper)
 
     /// <summary>
     /// The two positions a step to each side in one input, or on a limit if that is closer. The step is for an input of
-    /// a size near 1. A larger one, or one with limits close together, gets a step to match.
+    /// a size near 1. A larger one, or one with limits close together, gets a step to match. If rounding hides that
+    /// step, they are the two limits.
     /// </summary>
     public (Vector<T> Below, Vector<T> Above) Around(Vector<T> position, int input, T step)
     {
@@ -28,7 +29,12 @@ internal sealed class Limits<T>(ReadOnlySpan<T> lower, ReadOnlySpan<T> upper)
         below[input] -= step;
         above[input] += step;
 
-        return (Clamp(below), Clamp(above));
+        (below, above) = (Clamp(below), Clamp(above));
+
+        // from 1 to 1 + 1e-14 there are only 45 doubles, and a small share of that is less than the gap to the next one
+        if (below[input] == above[input]) (below[input], above[input]) = (_lower[input], _upper[input]);
+
+        return (below, above);
     }
 
     public bool IsOnLimit(Vector<T> position, int input) =>
