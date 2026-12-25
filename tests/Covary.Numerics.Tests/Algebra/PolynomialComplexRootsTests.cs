@@ -123,7 +123,7 @@ public class PolynomialComplexRootsTests
     [InlineData(18, 1e-2)]
     public void ComplexRoots_WhenDegreeRises_LosesDigitsButStaysReal(int degree, double tolerance)
     {
-        // Wilkinson's polynomials, as for Roots
+        // Wilkinson's polynomials, as for RealRoots
         var wholeNumbers = Enumerable.Range(1, degree).Select(i => (double)i).ToArray();
 
         var roots = WithRoots(wholeNumbers).ComplexRoots();

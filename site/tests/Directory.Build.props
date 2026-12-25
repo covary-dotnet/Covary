@@ -5,9 +5,10 @@
 
   <!-- The site is not a package. It writes no XML file of its summaries, and has no rules. -->
   <ItemGroup>
+    <Compile Remove="$(MSBuildThisFileDirectory)../../tests/PublicApiTests.cs" />
     <Compile Remove="$(MSBuildThisFileDirectory)../../tests/SummaryTests.cs" />
     <Compile Remove="$(MSBuildThisFileDirectory)../../tests/Shared/*.cs" />
-    <PackageReference Remove="QuickCheck" />
+    <PackageReference Remove="PublicApiGenerator;QuickCheck" />
   </ItemGroup>
 
 </Project>

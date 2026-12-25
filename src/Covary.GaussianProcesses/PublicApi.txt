@@ -1,0 +1,177 @@
+namespace Covary.GaussianProcesses
+{
+    public sealed class ConstantMean : Covary.GaussianProcesses.IMeanFunction
+    {
+        public ConstantMean(double constant) { }
+        public int? InputCount { get; }
+        public double At(System.ReadOnlySpan<double> x) { }
+    }
+    public sealed class GaussianProcess
+    {
+        public GaussianProcess(Covary.GaussianProcesses.Kernels.Kernel kernel, double noiseVariance, Covary.GaussianProcesses.IMeanFunction? mean = null) { }
+        public Covary.GaussianProcesses.Kernels.Kernel Kernel { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public Covary.GaussianProcesses.IMeanFunction Mean { get; }
+        public double NoiseVariance { get; }
+        public bool RequiresStandardErrors { get; }
+        public Covary.GaussianProcesses.Posterior Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y) { }
+        public Covary.GaussianProcesses.Posterior Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y) { }
+        public Covary.GaussianProcesses.Posterior Fit(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
+        public Covary.GaussianProcesses.Posterior Fit(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors) { }
+        public Covary.Numerics.Distributions.MultivariateNormal Prior(Covary.Numerics.LinearAlgebra.Matrix<double> points) { }
+        public Covary.Numerics.Distributions.MultivariateNormal Prior(System.ReadOnlySpan<double> points) { }
+        public Covary.GaussianProcesses.GaussianProcess WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
+    }
+    public sealed class GaussianProcessTrainer
+    {
+        public GaussianProcessTrainer(Covary.Numerics.Optimization.IGradientOptimizer<double> optimizer) { }
+        public Covary.GaussianProcesses.TrainingResult Train(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
+        public Covary.GaussianProcesses.TrainingResult Train(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
+        public Covary.GaussianProcesses.TrainingResult Train(Covary.Numerics.LinearAlgebra.Matrix<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
+        public Covary.GaussianProcesses.TrainingResult Train(System.ReadOnlySpan<double> x, System.ReadOnlySpan<double> y, System.ReadOnlySpan<double> standardErrors, [System.Runtime.CompilerServices.ParamCollection] [System.Runtime.CompilerServices.ScopedRef] System.ReadOnlySpan<Covary.GaussianProcesses.GaussianProcess> starts) { }
+    }
+    public interface IMeanFunction
+    {
+        int? InputCount { get; }
+        double At(System.ReadOnlySpan<double> x);
+    }
+    public sealed class LinearMean : Covary.GaussianProcesses.IMeanFunction
+    {
+        public LinearMean(double slope, double intercept) { }
+        public double At(System.ReadOnlySpan<double> x) { }
+    }
+    public abstract class Posterior
+    {
+        public bool FollowsReadings { get; }
+        public abstract double LogMarginalLikelihood { get; }
+        public Covary.Numerics.LinearAlgebra.Vector<double> NoiseVariances { get; }
+        public Covary.GaussianProcesses.Prediction Predict(System.ReadOnlySpan<double> x) { }
+        public Covary.GaussianProcesses.Prediction Predict(double x) { }
+        public Covary.Numerics.Distributions.MultivariateNormal PredictJoint(Covary.Numerics.LinearAlgebra.Matrix<double> points) { }
+        public Covary.Numerics.Distributions.MultivariateNormal PredictJoint(System.ReadOnlySpan<double> points) { }
+        public Covary.GaussianProcesses.Prediction[] PredictLeaveOneOut() { }
+        public Covary.GaussianProcesses.Prediction PredictObservation(System.ReadOnlySpan<double> x) { }
+        public Covary.GaussianProcesses.Prediction PredictObservation(double x) { }
+        public Covary.GaussianProcesses.Prediction PredictObservation(System.ReadOnlySpan<double> x, double standardError) { }
+        public Covary.GaussianProcesses.Prediction PredictObservation(double x, double standardError) { }
+    }
+    public readonly struct Prediction : System.IEquatable<Covary.GaussianProcesses.Prediction>
+    {
+        public Prediction(double Mean, double Variance) { }
+        public double Mean { get; init; }
+        public double StandardDeviation { get; }
+        public double Variance { get; init; }
+    }
+    public sealed class TrainingResult : System.IEquatable<Covary.GaussianProcesses.TrainingResult>
+    {
+        public TrainingResult(Covary.GaussianProcesses.GaussianProcess Model, Covary.GaussianProcesses.Posterior Posterior, Covary.Numerics.Optimization.OptimizationResult<double> Optimization, System.Collections.Generic.IReadOnlyList<Covary.GaussianProcesses.TrainingStart> Starts, int BestStart) { }
+        public int BestStart { get; init; }
+        public bool Converged { get; }
+        public bool FollowsReadings { get; }
+        public Covary.GaussianProcesses.GaussianProcess Model { get; init; }
+        public Covary.Numerics.Optimization.OptimizationResult<double> Optimization { get; init; }
+        public Covary.GaussianProcesses.Posterior Posterior { get; init; }
+        public System.Collections.Generic.IReadOnlyList<Covary.GaussianProcesses.TrainingStart> Starts { get; init; }
+    }
+    public sealed class TrainingStart : System.IEquatable<Covary.GaussianProcesses.TrainingStart>
+    {
+        public TrainingStart(Covary.Numerics.Optimization.OptimizationResult<double>? Optimization, string? Failure) { }
+        public string? Failure { get; init; }
+        public Covary.Numerics.Optimization.OptimizationResult<double>? Optimization { get; init; }
+    }
+    public sealed class ZeroMean : Covary.GaussianProcesses.IMeanFunction
+    {
+        public ZeroMean() { }
+        public int? InputCount { get; }
+        public double At(System.ReadOnlySpan<double> x) { }
+    }
+}
+namespace Covary.GaussianProcesses.Kernels
+{
+    public abstract class Kernel
+    {
+        protected Kernel() { }
+        public virtual int? InputCount { get; }
+        public abstract Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public abstract int SettingCount { get; }
+        public abstract double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2);
+        public double Covariance(double x1, double x2) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Gradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
+        public Covary.Numerics.LinearAlgebra.Vector<double> Gradient(double x1, double x2) { }
+        public Covary.GaussianProcesses.Kernels.Kernel On(System.Range inputs) { }
+        public Covary.GaussianProcesses.Kernels.Kernel On(int input) { }
+        public abstract Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings);
+        public abstract void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination);
+        public static Covary.GaussianProcesses.Kernels.Kernel operator *(Covary.GaussianProcesses.Kernels.Kernel left, Covary.GaussianProcesses.Kernels.Kernel right) { }
+        public static Covary.GaussianProcesses.Kernels.Kernel operator +(Covary.GaussianProcesses.Kernels.Kernel left, Covary.GaussianProcesses.Kernels.Kernel right) { }
+    }
+    public sealed class Linear : Covary.GaussianProcesses.Kernels.Kernel
+    {
+        public Linear(double slopeVariance, double interceptVariance, double center) { }
+        public double Center { get; }
+        public double InterceptVariance { get; }
+        public override Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public override int SettingCount { get; }
+        public double SlopeVariance { get; }
+        public override double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
+        public override Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
+        public override void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination) { }
+    }
+    public sealed class Matern12 : Covary.GaussianProcesses.Kernels.StationaryKernel
+    {
+        public Matern12(System.ReadOnlySpan<double> lengthScales, double variance) { }
+        public Matern12(double lengthScale, double variance) { }
+    }
+    public sealed class Matern32 : Covary.GaussianProcesses.Kernels.StationaryKernel
+    {
+        public Matern32(System.ReadOnlySpan<double> lengthScales, double variance) { }
+        public Matern32(double lengthScale, double variance) { }
+    }
+    public sealed class Matern52 : Covary.GaussianProcesses.Kernels.StationaryKernel
+    {
+        public Matern52(System.ReadOnlySpan<double> lengthScales, double variance) { }
+        public Matern52(double lengthScale, double variance) { }
+    }
+    public sealed class Periodic : Covary.GaussianProcesses.Kernels.Kernel
+    {
+        public Periodic(double lengthScale, double period, double variance) { }
+        public double LengthScale { get; }
+        public override Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public double Period { get; }
+        public override int SettingCount { get; }
+        public double Variance { get; }
+        public override double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
+        public override Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
+        public override void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination) { }
+    }
+    public sealed class RationalQuadratic : Covary.GaussianProcesses.Kernels.Kernel
+    {
+        public RationalQuadratic(System.ReadOnlySpan<double> lengthScales, double alpha, double variance) { }
+        public RationalQuadratic(double lengthScale, double alpha, double variance) { }
+        public double Alpha { get; }
+        public override int? InputCount { get; }
+        public double[] LengthScales { get; }
+        public override Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public override int SettingCount { get; }
+        public double Variance { get; }
+        public override double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
+        public override Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
+        public override void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination) { }
+    }
+    public sealed class Rbf : Covary.GaussianProcesses.Kernels.StationaryKernel
+    {
+        public Rbf(System.ReadOnlySpan<double> lengthScales, double variance) { }
+        public Rbf(double lengthScale, double variance) { }
+    }
+    public abstract class StationaryKernel : Covary.GaussianProcesses.Kernels.Kernel
+    {
+        public override sealed int? InputCount { get; }
+        public double[] LengthScales { get; }
+        public override sealed Covary.Numerics.LinearAlgebra.Vector<double> LogSettings { get; }
+        public override sealed int SettingCount { get; }
+        public double Variance { get; }
+        public override sealed double Covariance(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2) { }
+        public override sealed Covary.GaussianProcesses.Kernels.Kernel WithLogSettings(System.ReadOnlySpan<double> logSettings) { }
+        public override sealed void WriteGradient(System.ReadOnlySpan<double> x1, System.ReadOnlySpan<double> x2, System.Span<double> destination) { }
+    }
+}

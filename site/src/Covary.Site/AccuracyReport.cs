@@ -10,11 +10,11 @@ public sealed record AccuracyReport(
     IReadOnlyList<AccuracyCheck> Checks, DateOnly Date, string System, string Runtime, SourceVersion Version)
 {
     /// <summary>
-    /// How Covary compares with the best Python libraries, if that is so for every check with a library. The digits of
-    /// a library are stored with two decimals, rounded down, so it can have 0.01 more.
+    /// How Covary compares with the best Python libraries, if that is so for every check that has one. Their digits are
+    /// stored with two decimals, rounded down, so a library can have 0.01 more.
     /// </summary>
     public string? PythonWords =>
-        Checks.All(check => check.Python.All(library => library.Typical + 0.01 - check.Typical <= 1))
+        Checks.All(check => (check.HighestTypical ?? 0) + 0.01 - check.Typical <= 1)
             ? "In a typical case, Covary is within one digit of the best Python library in every table below."
             : null;
 

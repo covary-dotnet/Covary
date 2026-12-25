@@ -149,10 +149,10 @@ let BayesianLinearRegression_WithAVagueSlope_FindsTheLine () =
         nearSeven (fit.Predict(point).Mean)
         nearSeven (fit.PredictObservation(3.0).Mean)
         nearSeven (fit.PredictObservation(point).Mean)
-        Assert.Equal(8, fit.LeaveOneOut().Length)
+        Assert.Equal(8, fit.LeaveOneOutLogDensities().Length)
         Assert.Equal(8, fit.Residuals.Length)
         Assert.InRange(fit.NoiseStandardDeviation, 0.05, 0.2)
-        Assert.True(Double.IsFinite fit.LogEvidence)
+        Assert.True(Double.IsFinite fit.LogMarginalLikelihood)
 
 [<Fact>]
 let MixedEffectsRegression_WithThreeGroups_FindsTheSharedSlope () =

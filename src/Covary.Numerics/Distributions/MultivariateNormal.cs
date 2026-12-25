@@ -122,7 +122,7 @@ public sealed class MultivariateNormal
         // covariance^-1 * S, the log is n / 2 * sum(log(l) - l) + a constant
         // log(l) - l is largest at l = 1, and if every eigenvalue is 1, the covariance is S
         var covariance = Matrix<double>.CreateSymmetric(columns.Length, (i, j) =>
-            isFixed[i] || isFixed[j] ? 0 : columns[i].Covariance(columns[j]) * (n - 1) / n);
+            isFixed[i] || isFixed[j] ? 0 : columns[i].SampleCovariance(columns[j]) * (n - 1) / n);
 
         return new MultivariateNormal(Vector<double>.Create(columns.Length, j => columns[j].Mean()), covariance);
     }
