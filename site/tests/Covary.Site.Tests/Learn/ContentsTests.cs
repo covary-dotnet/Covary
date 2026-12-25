@@ -32,8 +32,8 @@ public class ContentsTests
         Assert.Equal(
             [
                 "/", "/404.html", "/getting-started/", "/guide/", "/guide/calculus/",
-                "/guide/compare-groups/", "/guide/draw-charts/", "/guide/fit-data/", "/guide/probability/",
-                "/guide/solve-equations/", "/guide/use-fsharp/",
+                "/guide/compare-groups/", "/guide/draw-charts/", "/guide/fit-data/", "/guide/move-from-math-net/",
+                "/guide/probability/", "/guide/solve-equations/", "/guide/use-fsharp/",
                 "/learn/", "/library/", "/library/accuracy/", "/library/shapes/",
                 "/numbers/", "/numbers/counting/",
                 "/privacy/", "/probability--chance/", "/probability/coin-counts/", "/probability/coin-flips/",
