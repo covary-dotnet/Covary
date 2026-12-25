@@ -56,6 +56,10 @@ public sealed partial class AccuracyChecks(string folder)
     /// <exception cref="AccuracyException">Covary has no answer, or a file is missing or damaged.</exception>
     public IReadOnlyList<AccuracyCheck> Measure() =>
     [
+        .. MeasureArea("calculus", CheckCalculus),
+        .. MeasureArea("algebra", CheckAlgebra),
+        .. MeasureArea("interpolation", CheckInterpolation),
+        .. MeasureArea("optimisation", CheckOptimisation),
         .. MeasureArea("distributions", CheckDistributions),
         .. MeasureArea("gaussian-processes", CheckGaussianProcesses),
         .. MeasureArea("linear-algebra", CheckLinearAlgebra),

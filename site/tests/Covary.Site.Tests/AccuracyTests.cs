@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using Covary.Numerics;
 using Covary.Site.Pages;
@@ -30,6 +31,10 @@ public class AccuracyTests
 
     // a check that lost some of its cases could look better for it
     [Theory]
+    [InlineData("Calculus", 27, 48, 15)]
+    [InlineData("Algebra", 53)]
+    [InlineData("Interpolation", 32, 17)]
+    [InlineData("Optimisation", 22, 18)]
     [InlineData("Distributions", 2000, 6000, 5000)]
     [InlineData("Gaussian processes", 56, 56, 56)]
     [InlineData("Linear algebra", 36, 16, 30, 19)]
@@ -110,6 +115,8 @@ public class AccuracyTests
     [InlineData("arb/GammaFunction.Log.txt", null, "", "It has 0 cases, and should have 1,000")]
     [InlineData("arb/GammaFunction.Log.txt", "1197074.8811825352032", "1197074.8811825352", "has 17")]
     [InlineData("arb/GammaFunction.RegularizedLower.txt", null, null, "Could not find")]
+    [InlineData("calculus/integrals.txt", "log(x) from 0 to 1: ", "# ", "It has 26 integrals, and should have 27")]
+    [InlineData("algebra/polynomials.txt", "real parts: 1.00", "real parts: 1.0", "should have 20")]
     [InlineData("gaussian-processes/1-input-6-readings.txt", "kernel: Linear\n", "# ", "")]
     [InlineData("linear-algebra/least-squares.txt", "about: a line and two switches", "# ", "")]
     [InlineData("python/statistics.txt", "row: Mean\n", "row: Median\n", "Mean")]
@@ -290,7 +297,7 @@ public class AccuracyTests
 
         static string NameWorst(AccuracyCheck check) => check.Worst.Digits == AgreeingDigits.Most
             ? "Every case has all 16 digits."
-            : check.Worst.Name.Replace("+", "&#x2B;");
+            : HtmlEncoder.Default.Encode(check.Worst.Name);
     }
 
     [Fact]
