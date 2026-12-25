@@ -98,8 +98,11 @@ public class DifferentialEquationRules
             AssertFollows(stiff.Times, [.. stiff.Values.Select(y => y[0])], tolerances: 50);
             AssertFollows(stiff.Times, [.. stiff.Values.Select(y => start - y[1])], tolerances: 100);
 
-            // a y that stays balanced at 0 can take 5 steps for each of the usual 100, as one of 1 / Rate has no answer
-            Assert.InRange(stiff.Times.Length, 0, 600 + 10 * Math.Pow(curve.Tolerance, -1 / 6.0));
+            // where y stays balanced at 0, a step of 1, 2, ... or 6 times 1 / Rate can have no answer, and the next try
+            // is 5 times shorter. From 5 / Rate that happens twice, so each of the usual 100 steps becomes 25
+            var balanced = curve is { Bend: Bend.Logistic, Start: 0 };
+            Assert.InRange(
+                stiff.Times.Length, 0, (balanced ? 2600 : 600) + 10 * Math.Pow(curve.Tolerance, -1 / 6.0));
 
             if (curve.Rate > 100) return;
 
