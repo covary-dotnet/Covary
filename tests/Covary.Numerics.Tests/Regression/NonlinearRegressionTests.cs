@@ -968,6 +968,33 @@ public class NonlinearRegressionTests
     }
 
     [Fact]
+    public void Fit_WhenADerivativeNearlyOverflows_Throws()
+    {
+        // 2 * (x + b)^0.05 is not a number below b = 0, so b gets closer and closer to 0. The derivative at x = 0 grows
+        // to 1e300 and more. Fit used to complain of a matrix that nobody passed
+        double[] y = [-0.006505187398302253, 2.1941543261637158, 2.2193360274706637, 2.2461488390212008,
+            2.257760460680317, 2.263909887188022, 2.2576563067483466, 2.2628190606388805];
+
+        Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            [0, 1, 2, 3, 4, 5, 6, 7],
+            y,
+            (x, p) => p[0] * Dual.Pow(x + p[1], p[2]),
+            [2.299181066957662, 0.3214236998028298, 0.011613505262687408]));
+    }
+
+    [Fact]
+    public void Fit_WhenRoundingHidesAnyChangeOfAParameter_NamesIt()
+    {
+        // beside 1e150, a^2 * x^2 shows nothing for an a of 0.3 and an x of 1e-98
+        double[] x = [0, 1e-98, 2e-98, 3e-98, 4e-98];
+
+        var error = Assert.Throws<CalculationException>(() => NonlinearRegression.Fit(
+            x, [1e150, 1e150, 1e150, 1e150, 1e150], (x, p) => p[0] * p[0] * x * x + p[1], [0.3, 1e150]));
+
+        Assert.StartsWith("Parameter 0 cannot be told apart from the others", error.Message);
+    }
+
+    [Fact]
     public void Fit_WhenTheClosestCurveIsInfinitelyFarAway_Throws()
     {
         // a * (1 - exp(-b * x)) comes closer and closer to the line 2 * x as a grows and b = 2 / a shrinks

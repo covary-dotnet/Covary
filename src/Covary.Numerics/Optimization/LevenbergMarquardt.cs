@@ -59,6 +59,10 @@ internal static class LevenbergMarquardt
             {
                 for (; ; damping *= 2)
                 {
+                    // the slope of (x + b)^0.05 at x = 0 is 1e299 for a b of 1e-316, and no step can be worked out if
+                    // the damping makes that infinite
+                    if (!double.IsFinite(Math.Sqrt(damping) * largest.ToArray().Max())) throw NotConverged(parameters);
+
                     var d = DampedStep(jacobian, residuals, largest, damping);
 
                     // on paper, d lowers |r| by at most (r / |r|) . (J * d). If that is lost in the rounding of |r|,
@@ -225,6 +229,8 @@ internal static class LevenbergMarquardt
         for (var j = 0; j < parameters.Length; j++)
         {
             var distance = rounding / jacobian.Column(j).Norm;
+            if (!double.IsFinite(Math.Abs(parameters[j]) + distance)) throw NotDistinct(j, parameters);
+
             var up = After(j, distance);
 
             for (var k = 0; k < parameters.Length; k++)
