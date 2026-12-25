@@ -5,7 +5,7 @@
         @foreach (var subject in Contents.Subjects)
         {
             <section class="grid grid-cols-[min(4.5rem,20%)_minmax(0,1fr)] gap-x-gutter gap-y-2 border-line py-5 not-first-of-type:border-t md:grid-cols-[10rem_minmax(0,1fr)]">
-                <div><Drawing Subject="subject" /></div>
+                <div><Drawing Name="@subject.Address.Trim('/')" /></div>
                 <div>
                     <h2 class="mb-2"><PlainLink Address="@subject.Address">@subject.Name</PlainLink></h2>
                     <LinkGrid>

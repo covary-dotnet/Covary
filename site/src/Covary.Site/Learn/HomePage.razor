@@ -18,7 +18,7 @@
             {
                 <li>
                     <a class="group block text-ink no-underline" href="@subject.Address">
-                        <Drawing Subject="subject" />
+                        <Drawing Name="@subject.Address.Trim('/')" />
                         <span class="mt-3 block border-t border-line pt-3 group-hover:border-link">@subject.Name</span>
                     </a>
                 </li>
