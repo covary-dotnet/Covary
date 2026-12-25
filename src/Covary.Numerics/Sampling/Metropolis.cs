@@ -68,8 +68,9 @@ public static class Metropolis
     /// </code>
     /// </example>
     /// <exception cref="CalculationException">
-    /// The log density is NaN or infinity, or throws one of these or an ArgumentException. The message names the point.
-    /// If only a rare far step fails, the chain stays where it is.
+    /// The density is 0 at 100 random points around initial. Or the log density is NaN or infinity, or throws one of
+    /// these or an ArgumentException. The message names the point. If only a rare far step fails, the chain stays where
+    /// it is.
     /// </exception>
     public static Draws Sample(
         Func<Vector<double>, double> logDensity,

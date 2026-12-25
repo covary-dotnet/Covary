@@ -136,7 +136,7 @@ public class LimitedMemoryBfgsTests
     {
         // f = -x^2 / 2 is the top of a hill, with no value from 3 on. The first step goes from 1 to 2, as 3 is too far
         // so s = 1 and y = -1, and s . y is negative
-        // without that step H = 1, which gives p = 2, and a quarter of that is short enough, so x = 2.5
+        // without that step H = 1, so p = 2, which is cut to 1. That reaches 3, where f has no value, so half: 2.5
         // the update would give H = -1, which points back uphill
         var result = new LimitedMemoryBfgs<double>(1e-8, 2).Minimize(
             p => new Evaluation<double>(p[0] < 3 ? -p[0] * p[0] / 2 : double.NaN, -p), Vector<double>.From([1]));
