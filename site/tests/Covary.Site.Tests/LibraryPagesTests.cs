@@ -98,7 +98,7 @@ public class LibraryPagesTests
 
         // the number of an area is its check with the fewest digits, as this build measured them
         var digits = TestSite.Accuracy.Checks.Where(check => check.Area == "Statistics").Min(check => check.Typical);
-        Assert.Matches($"Statistics</dt>.*?<strong>{AccuracyCheck.Format(digits)}</strong>digits", home);
+        Assert.Matches($"Statistics</dt>.*?<span>{Regex.Escape(AccuracyCheck.Format(digits))}</span>", home);
         Assert.Matches("""<footer>.*href="/library/accuracy/">Accuracy</a>""", home);
 
         var start = TestSite.ReadPage(site, "/getting-started/");

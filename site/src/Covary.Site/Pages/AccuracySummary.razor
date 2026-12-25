@@ -7,7 +7,7 @@
             <div class="flex flex-wrap items-baseline gap-x-4">
                 <dt class="w-44 text-quiet">@area</dt>
                 @* the check that agrees least speaks for its area *@
-                <dd><AccuracyDigits Digits="@Report.Checks.Where(check => check.Area == area).Min(check => check.Typical)" /></dd>
+                <dd><AccuracyDigits Digits="@Report.Checks.Where(check => check.Area == area).Min(check => check.Typical)" Color="border-link" /></dd>
             </div>
         }
     </dl>
