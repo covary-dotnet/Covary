@@ -64,8 +64,7 @@ public class DiscreteUniformTests
     }
 
     [Theory]
-    [InlineData(10, 1 - 0.7, 3)] // 0.30000000000000004, but 3 of 10 values are enough for 0.3
-    [InlineData(10, 0.1 + 0.2, 3)]
+    [InlineData(10, 1 - 0.7, 3)] // 0.30000000000000004, as 0.1 + 0.2 is, but 3 of 10 values are enough for 0.3
     [InlineData(6, 1 - 1 / 3.0, 4)]
     [InlineData(int.MaxValue, 1 / 3.0, 715827883)] // 1/3 of them is 715827882.33
     public void Quantile_WhenAProbabilityIsRounded_DoesNotGoOneTooFar(int count, double probability, int expected)
