@@ -33,13 +33,14 @@ Covary is a maths and statistics library for C# and .NET. Use it to fit data, so
 
 ## Install
 
-Covary needs .NET 10 or 11. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
+Covary needs .NET 10 or 11, and is [on NuGet](https://www.nuget.org/packages/Covary.Numerics) as a preview. Add the packages you want:
 
 ```sh
-git clone https://github.com/covary-org/Covary ../Covary
-dotnet add reference ../Covary/src/Covary.Numerics
-dotnet add reference ../Covary/src/Covary.Plots
+dotnet add package Covary.Numerics --prerelease
+dotnet add package Covary.Plots --prerelease
 ```
+
+[Getting started](https://covary.org/getting-started/) has a first program.
 
 | Package | Use it for |
 | --- | --- |
@@ -62,7 +63,7 @@ See [how accurate the answers are](https://covary.org/library/accuracy/), measur
 </tr>
 <tr>
 <td width="300"><img src="examples/Co2/co2.svg" width="280" alt="Carbon dioxide by year, and its rise"></td>
-<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from <a href="examples/Co2/co2.txt">NOAA and Scripps</a>, and checks whether a straight line is good enough.</td>
+<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from <a href="examples/Co2/co2.txt">NOAA and the Scripps Institution of Oceanography</a>, and checks whether a straight line is good enough.</td>
 </tr>
 <tr>
 <td width="300"><img src="examples/Houses/houses.svg" width="280" alt="House prices against area for three districts"></td>
@@ -84,7 +85,7 @@ See [how accurate the answers are](https://covary.org/library/accuracy/), measur
 
 You need the .NET 10 SDK. Run the tests with `dotnet test Covary.slnx`.
 
-The code is meant to be read, with the formulas next to the lines that use them. [Derivative.cs](src/Covary.Numerics/Calculus/Derivative.cs) is a good place to start.
+The code is meant to be read, with the formulas next to the lines that use them. [Root.cs](src/Covary.Numerics/Algebra/Root.cs) is a good place to start.
 
 Website code lives in [content](content) and [site](site).
 
