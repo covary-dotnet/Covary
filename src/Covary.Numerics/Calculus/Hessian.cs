@@ -27,8 +27,8 @@ public static class Hessian
     /// that is the exact Hessian.
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// $f$ has no second derivative there, as at a corner or a jump of its gradient, or none that can be found: the
-    /// estimates of an entry have to agree to within $10^{-7}$ of it, or a little more, as in <c>Derivative.At</c>.
+    /// $f$ has no second derivative there, as at a corner or a jump of its gradient, or none that can be found, by
+    /// the limits of <c>Derivative.At</c>.
     /// </exception>
     public static Matrix<double> At(Func<Vector<Dual>, Dual> f, ReadOnlySpan<double> point, double largestStep)
     {

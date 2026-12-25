@@ -66,7 +66,7 @@ public sealed class LogisticRegression
     /// The inputs separate true from false, so a steeper curve is always more likely, and none is the most likely. An
     /// overlap of less than about 1e-12 of the spread of the inputs counts as none. Or an input does not vary, or is a
     /// linear combination of the others, to within about 1e-14 of its size. Or the search does not end, which can
-    /// happen if two inputs are equal to within about 1e-12 of their size, or one point is very far from the others.
+    /// happen if two inputs are equal to within about 1e-12 of their spread, or one point is very far from the others.
     /// </exception>
     public static LogisticRegression Fit(Matrix<double> x, ReadOnlySpan<bool> y)
     {

@@ -131,8 +131,8 @@ public sealed class BayesianLinearRegression
     /// </param>
     /// <exception cref="CalculationException">
     /// The points lie on a line, to within about 1e-15 of $y$ and of the line of the prior means, so nothing shows the
-    /// size of the noise. Or one prior is about $10^{14}$ times as wide as another, for inputs of the same size, so
-    /// rounding hides the other input.
+    /// size of the noise. Or one prior is so much wider than another that rounding hides the other input: about
+    /// $10^{14}$ times for inputs of the same size, and less if the two inputs are almost the same.
     /// </exception>
     public static BayesianLinearRegression Fit(
         Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<Normal> slopes)

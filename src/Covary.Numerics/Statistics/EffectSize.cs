@@ -32,8 +32,8 @@ public readonly record struct EffectSize(double Value, ConfidenceInterval Interv
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group. Or $d$ is above about
-    /// $10^{154}$, and its square is too large for a double.
+    /// Neither group varies: both standard deviations are at most 1e-15 of the mean of the group. Or $d$ is so large
+    /// that a double cannot hold its square.
     /// </exception>
     public static EffectSize CohensD(ReadOnlySpan<double> first, ReadOnlySpan<double> second, double confidence)
     {

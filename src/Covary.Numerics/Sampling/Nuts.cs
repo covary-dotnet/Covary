@@ -66,9 +66,9 @@ public static class Nuts
     /// </code>
     /// </example>
     /// <exception cref="CalculationException">
-    /// The gradient is over 1% off what the values nearby say, or one of them is not finite, or logDensity throws one
-    /// of these or an ArgumentException. The message names the point. In the warm-up, which may try values that are far
-    /// out, such a point counts as a density of 0 instead. Or the density is 0 at 100 random points around initial.
+    /// The density is 0 at 100 random points around initial. Or the gradient is over 1% off what the values nearby say,
+    /// or one of them is not finite, or logDensity throws one of these or an ArgumentException. The message names the
+    /// point. In the warm-up, which may try values that are far out, such a point counts as a density of 0 instead.
     /// </exception>
     public static Draws Sample(
         Func<Vector<double>, Evaluation<double>> logDensity,

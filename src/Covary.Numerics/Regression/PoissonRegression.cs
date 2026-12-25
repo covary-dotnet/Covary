@@ -107,7 +107,7 @@ public sealed class PoissonRegression
     /// The inputs separate some counts of 0 from the rest, such as a group where nothing happened. A mean closer to 0
     /// is always more likely there, so no curve is the most likely. Or an input does not vary, or is a linear
     /// combination of the others, to within about 1e-14 of its size. Or the search does not end, which can happen if
-    /// two inputs are equal to within about 1e-12 of their size, or one point is very far from the others.
+    /// two inputs are equal to within about 1e-12 of their spread, or one point is very far from the others.
     /// </exception>
     public static PoissonRegression Fit(Matrix<double> x, ReadOnlySpan<int> y) => Fit(x, y, AllOne(y.Length));
 
