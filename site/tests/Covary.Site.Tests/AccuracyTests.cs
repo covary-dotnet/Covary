@@ -313,6 +313,29 @@ public class AccuracyTests
             "pandas 3.1.2</th>.*</table><p>NumPy does well.</p><details>.*Show all 4 libraries<.*" +
             "SciPy 1.18.1</th>.*</table><p>SciPy does not.</p></details>",
             page);
+
+        // one for all of them comes once
+        page = Read(Check([14]) with { Python = [first, fourth], PythonNote = "The data is hard." });
+        Assert.Contains("</table><p>SciPy does not.</p><p>The data is hard.</p>", page);
+    }
+
+    [Fact]
+    public void Build_NamesTheFixedListOfLibrariesOnceBelowTheTables()
+    {
+        // chosen by their downloads, so one that does well is no reason to add it
+        string[] chosen =
+        [
+            "NumPy", "SciPy", "scikit-learn", "statsmodels", "PyTorch", "JAX", "TensorFlow", "TensorFlow Probability",
+            "HiGHS", "CVXPY", "CVXOPT", "DAQP", "autograd", "GPyTorch", "GPy",
+        ];
+        var words = TestSite.Accuracy.PythonChoiceWords!;
+        var named = Regex.Match(words, "libraries: (.*?)\\.").Groups[1].Value.Split([", ", " and "], default);
+        Assert.Equal(chosen.Order(), named.Order());
+
+        var page = TestSite.ReadPage(Build(TestSite.Accuracy, TestSite.Library), AccuracyPage.Address);
+        Assert.Equal(2, page.Split(words).Length);
+        Assert.True(page.IndexOf(words) > page.LastIndexOf("</table>"));
+        Assert.Contains(words, TextPages.Write(Small, TestSite.Accuracy)["/library/accuracy/index.md"]);
     }
 
     [Theory]

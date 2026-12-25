@@ -4,8 +4,6 @@ namespace Covary.Site;
 
 public sealed partial class AccuracyChecks
 {
-    private const string Fractions = "FLINT 3.6.0, in exact fractions";
-
     private IEnumerable<AccuracyCheck> CheckInterpolation()
     {
         const string Area = "Interpolation";

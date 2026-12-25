@@ -122,7 +122,9 @@ public static class TextPages
         text.Append("\n## Python libraries on the same cases\n\n");
         text.Append($"{AccuracyChecks.PythonRule} They used double precision, without tracking gradients, and ");
         text.Append("GPyTorch none of its fast approximations. ");
-        text.Append("The worst case is named as Covary is asked for it. The last column is what was called.\n\n");
+        text.Append("The worst case is named as Covary is asked for it. The last column is what was called. ");
+        text.Append("An answer counts also where a solver says that it stopped early.\n");
+        text.Append($"{accuracy.PythonChoiceWords}\n\n");
         text.Append("| What | Library | Typical digits | Worst digits | Worst case | No answer for | Called |\n");
         text.Append("| --- | --- | ---: | ---: | --- | ---: | --- |\n");
         foreach (var check in accuracy.Checks)
@@ -139,9 +141,10 @@ public static class TextPages
         text.Append('\n');
         foreach (var check in accuracy.Checks)
         {
-            foreach (var library in check.Python.Where(library => library.Note is not null))
+            var notes = check.Python.Select(library => library.Note).Append(check.PythonNote);
+            foreach (var note in notes.Where(note => note is not null))
             {
-                text.Append($"- {check.What}. {library.Note}\n");
+                text.Append($"- {check.What}. {note}\n");
             }
         }
 

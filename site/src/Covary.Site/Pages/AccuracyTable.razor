@@ -24,7 +24,7 @@
         </tbody>
     </table>
     @Notes(Best)
-    @if (Check.LimitWords is { } words)
+    @foreach (var words in new[] { Check.PythonNote, Check.LimitWords }.Where(words => words is not null))
     {
         <p class="pt-1 text-small text-quiet">@words</p>
     }

@@ -16,12 +16,11 @@ public sealed partial class AccuracyChecks
     private IEnumerable<AccuracyCheck> CheckLinearAlgebra()
     {
         const string Area = "Linear algebra";
-        const string Flint = "FLINT 3.6.0, in exact fractions";
         const string Arb = "Arb, in FLINT 3.6.0";
         const string Url = "https://flintlib.org";
 
         yield return new(
-            Area, "Solving a linear system", ManyDigits, Flint, Url,
+            Area, "Solving a linear system", ManyDigits, Fractions, Url,
             [
                 .. CheckMatrices("linear-systems", 20, (a, b) => Lu<double>.Factorize(a).Solve(b)),
                 .. CheckMatrices("positive-definite-systems", 16, (a, b) => Cholesky<double>.Factorize(a).Solve(b)),
@@ -29,11 +28,12 @@ public sealed partial class AccuracyChecks
         {
             Note = "The largest error in x counts, as a share of the largest entry of x. There are 3 to 50 " +
                    "equations, with Lu, or with Cholesky if the matrix is symmetric and positive definite. The " +
-                   "condition numbers go from 7 to 2,800,000,000,000, and each factor of 10 can cost a digit. No " +
-                   "matrix is singular, because Covary refuses those.",
+                   "condition numbers go from 7 to 2,800,000,000,000, and each factor of 10 can cost a digit. Lu " +
+                   "corrects its first answer with twice the digits, and Cholesky does not. No matrix is singular, " +
+                   "because Covary refuses those.",
         };
         yield return new(
-            Area, "Least squares", ManyDigits, Flint, Url,
+            Area, "Least squares", ManyDigits, Fractions, Url,
             CheckMatrices("least-squares", 22, (a, b) => Qr<double>.Factorize(a).SolveClosest(b)))
         {
             Note = "The largest error in x counts, as a share of the largest entry of x. There are 4 to 50 equations " +
@@ -95,27 +95,6 @@ public sealed partial class AccuracyChecks
         return AgreeingDigits.CountTogether(PairUp(ours, ReadNumbers(references)), references, parts: 2);
     }
 
-    /// <summary>
-    /// Puts our eigenvalues in the order of the references, because rounding can change which one comes first. The two
-    /// that are closest are a pair, then the closest two of the others, and so on.
-    /// </summary>
-    private static double[] PairUp(double[] ours, double[] references)
-    {
-        Expect(references.Length, ours.Length, "parts of eigenvalues");
-        Complex[] values = [.. ours.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
-        Complex[] targets = [.. references.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
-
-        var places = new int?[values.Length];
-        var pairs = values.SelectMany(
-            (value, i) => targets.Select((target, j) => (i, j, Gap: (value - target).Magnitude)));
-        foreach (var (i, j, _) in pairs.OrderBy(pair => pair.Gap))
-        {
-            if (places[j] is null && !places.Contains(i)) places[j] = i;
-        }
-
-        return [.. places.SelectMany(i => new[] { values[i!.Value].Real, values[i.Value].Imaginary })];
-    }
-
     /// <summary>Goes through the matrices of a file, and counts the digits of each.</summary>
     /// <param name="count">Takes what the matrix is, the matrix, and the parts of its block.</param>
     private IReadOnlyList<AccuracyCase> ReadMatrices(
@@ -152,12 +131,5 @@ public sealed partial class AccuracyChecks
 
         return Matrix<double>.Create(
             rows, columns, (i, j) => Math.ScaleB(entry(i, j), (int)(rowPowers[i] + columnPowers[j])));
-    }
-
-    /// <summary>An eigenvalue can be exactly 0, and then its answer is 0 without more digits.</summary>
-    private static string[] ExpectWholeOrZero(string[] answers)
-    {
-        ExpectWhole([.. answers.Where(answer => answer != "0")]);
-        return answers;
     }
 }

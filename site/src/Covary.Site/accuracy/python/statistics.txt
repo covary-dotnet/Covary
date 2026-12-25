@@ -7,6 +7,7 @@
 # jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
 checksum: 61e15bf668189c72c0c174fdbd99e92a0570d40ca42f8aa9f7916d147f0e46c3
@@ -14,7 +15,6 @@ checksum: 61e15bf668189c72c0c174fdbd99e92a0570d40ca42f8aa9f7916d147f0e46c3
 row: Mean
 JAX 0.12.2: 15.22 16.00 2 0 jax.numpy.mean(y)
 NumPy 2.5.5: 15.22 16.00 2 0 numpy.mean(y)
-pandas 3.1.2: 15.22 16.00 2 0 Series(y).mean()
 Python 3.13.14 (statistics): 15.22 16.00 2 0 statistics.mean(y)
 PyTorch 2.16.0: 15.22 16.00 2 0 torch.mean(y)
 SciPy 1.18.1: 15.22 16.00 2 0 scipy.stats.tmean(y)
@@ -24,7 +24,6 @@ TensorFlow 2.22.1: 14.66 16.00 8 0 tf.reduce_mean(y)
 row: Standard deviation
 JAX 0.12.2: 8.25 15.18 9 0 jax.numpy.std(y, ddof=1)
 NumPy 2.5.5: 8.25 15.18 9 0 numpy.std(y, ddof=1)
-pandas 3.1.2: 8.25 15.18 9 0 Series(y).std()
 Python 3.13.14 (statistics): 8.25 15.18 9 0 statistics.stdev(y)
 SciPy 1.18.1: 8.25 15.18 9 0 scipy.stats.tstd(y)
 statsmodels 0.15.0: 8.25 15.08 9 0 DescrStatsW(y, ddof=1).std
@@ -34,6 +33,5 @@ PyTorch 2.16.0: 8.25 14.20 9 0 torch.std(y)
 row: One-way analysis of variance, F
 SciPy 1.18.1: 4.17 10.20 11 0 f_oneway(*groups).statistic
 statsmodels 0.15.0: 2.72 9.28 9 0 anova_oneway(groups, use_var='equal').statistic
-Pingouin 0.7.0: 2.72 9.18 9 0 anova(dv='y', between='g').F
 scikit-learn 1.10.0: 0.00 1.44 9 0 f_classif(y, group)[0]
-note on scikit-learn 1.10.0: scikit-learn 1.10.0 has 8 digits or more in all but 7 of the 11 cases. It loses digits where the values are large beside their spread, and keeps them if you subtract the mean first.
+note: SciPy reaches all that the doubles allow. statsmodels and scikit-learn lose digits where the values are large beside their spread, and keep them if you subtract the mean first.

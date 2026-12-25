@@ -7,6 +7,7 @@
 # jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
 checksum: ef16a0f2a94eeb758ad6a5fce0b0f9668847926379fa4055ea82bd76b6fd754a

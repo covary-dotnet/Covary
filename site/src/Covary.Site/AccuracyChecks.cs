@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Covary.Numerics;
+using Complex = System.Numerics.Complex;
 
 namespace Covary.Site;
 
@@ -32,6 +33,11 @@ public sealed partial class AccuracyChecks(string folder)
         "The Python libraries ran in December 2026, on a Mac with Apple silicon. Another computer can change the " +
         "worst case of a Gaussian process by a digit or more, and that of a badly conditioned matrix by two or more.";
 
+    /// <summary>A footnote. The names of the libraries go in place of {0}.</summary>
+    public const string PythonChoice =
+        "We ask a fixed list of widely used Python libraries: {0}. We chose them by how often they are downloaded, " +
+        "not by how they score.";
+
     public const string OwnFormulas =
         "For distributions and Gaussian processes we wrote the calculation in Arb and mpmath ourselves. It shows " +
         "that we round well, and less about whether the formula is right.";
@@ -53,6 +59,7 @@ public sealed partial class AccuracyChecks(string folder)
 
     private const string Certified = "Certified values";
     private const string ManyDigits = "Many digits";
+    private const string Fractions = "FLINT 3.6.0, in exact fractions";
     private const string Samples = "https://www.itl.nist.gov/div898/strd/univ/homepage.html";
     private const string Tables = "https://www.itl.nist.gov/div898/strd/anova/anova.html";
 
@@ -102,11 +109,11 @@ public sealed partial class AccuracyChecks(string folder)
         Python =
         [
             .. row
-                .Where(part => part.Key != "row" && !part.Key.StartsWith("note on "))
+                .Where(part => part.Key is not ("row" or "note") && !part.Key.StartsWith("note on "))
                 .Select(part => new PythonLibrary(
                     part.Key,
-                    ReadNumbers(part.Value[..1])[0],
-                    ReadNumbers(part.Value[1..2])[0],
+                    double.Parse(part.Value[0], CultureInfo.InvariantCulture),
+                    double.Parse(part.Value[1], CultureInfo.InvariantCulture),
                     check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
                     int.Parse(part.Value[3], CultureInfo.InvariantCulture),
                     string.Join(" ", part.Value[4..]))
@@ -114,6 +121,7 @@ public sealed partial class AccuracyChecks(string folder)
                     Note = row.TryGetValue($"note on {part.Key}", out var note) ? string.Join(" ", note) : null,
                 }),
         ],
+        PythonNote = row.TryGetValue("note", out var words) ? string.Join(" ", words) : null,
     };
 
     /// <summary>The SHA-256 of the cases that an area read: each file by name, without its comments.</summary>
@@ -240,6 +248,27 @@ public sealed partial class AccuracyChecks(string folder)
             .Min();
     }
 
+    /// <summary>
+    /// Puts our roots or eigenvalues in the order of the references, because rounding can change which one comes first.
+    /// The two that are closest are a pair, then the closest two of the others, and so on.
+    /// </summary>
+    private static double[] PairUp(double[] ours, double[] references)
+    {
+        Expect(references.Length, ours.Length, "real and imaginary parts");
+        Complex[] values = [.. ours.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
+        Complex[] targets = [.. references.Chunk(2).Select(pair => new Complex(pair[0], pair[1]))];
+
+        var places = new int?[values.Length];
+        var pairs = values.SelectMany(
+            (value, i) => targets.Select((target, j) => (i, j, Gap: (value - target).Magnitude)));
+        foreach (var (i, j, _) in pairs.OrderBy(pair => pair.Gap))
+        {
+            if (places[j] is null && !places.Contains(i)) places[j] = i;
+        }
+
+        return [.. places.SelectMany(i => new[] { values[i!.Value].Real, values[i.Value].Imaginary })];
+    }
+
     /// <summary>The digits of a stored answer that is not Covary's.</summary>
     private static double CountBetween(string[] theirs, string[] references) =>
         CountLowest(ReadNumbers(theirs), references);
@@ -281,6 +310,13 @@ public sealed partial class AccuracyChecks(string folder)
             if (digits != 20) throw new FormatException($"The answer {answer} should have 20 digits, and has {digits}");
         }
 
+        return answers;
+    }
+
+    /// <summary>An answer can be exactly 0, and then it is 0 without more digits.</summary>
+    private static string[] ExpectWholeOrZero(string[] answers)
+    {
+        ExpectWhole([.. answers.Where(answer => answer != "0")]);
         return answers;
     }
 

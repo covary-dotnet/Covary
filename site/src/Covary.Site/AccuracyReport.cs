@@ -33,6 +33,31 @@ public sealed record AccuracyReport(
         }
     }
 
+    /// <summary>
+    /// Which libraries are in the tables, and why those. The ones in most tables come first. The modules of Python
+    /// itself are not among them, because nobody downloads those.
+    /// </summary>
+    public string? PythonChoiceWords
+    {
+        get
+        {
+            var names = Checks
+                .SelectMany(check => check.Python)
+                .Select(library => library.Name.Split(' ').TakeWhile(word => !char.IsDigit(word[0])))
+                .CountBy(words => string.Join(" ", words))
+                .Where(name => name.Key != "Python")
+                .OrderByDescending(name => name.Value)
+                .ThenBy(name => name.Key, StringComparer.OrdinalIgnoreCase)
+                .Select(name => name.Key)
+                .ToList();
+
+            if (names.Count == 0) return null;
+
+            var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
+            return string.Format(AccuracyChecks.PythonChoice, list);
+        }
+    }
+
     private const string Near =
         "In a typical case, Covary is within one digit of the best Python library in every table below.";
 

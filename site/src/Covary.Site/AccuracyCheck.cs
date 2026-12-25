@@ -47,6 +47,9 @@ public sealed record AccuracyCheck(
     /// </summary>
     public IReadOnlyList<PythonLibrary> Python { get; init; } = [];
 
+    /// <summary>Why several of <see cref="Python"/> do badly, if one reason is enough for all.</summary>
+    public string? PythonNote { get; init; }
+
     /// <summary>The first three of those that answer every case.</summary>
     public IEnumerable<PythonLibrary> BestPython => Python.TakeWhile(library => library.Missing == 0).Take(3);
 
