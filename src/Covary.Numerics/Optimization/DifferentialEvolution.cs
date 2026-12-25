@@ -49,6 +49,11 @@ public sealed class DifferentialEvolution
     /// A trial beyond a limit is reflected back into the box, and for every fifth candidate it is put on the limit. So
     /// an answer that belongs on a limit is there to within the tolerance, and not always exactly.
     /// <para>
+    /// A value that is lower exactly on a limit than beside it, such as a fixed cost that is gone at 0, is often
+    /// missed, and the Reason is still Converged. For such an input, search again with lower and upper both on that
+    /// limit, and keep the lower Value.
+    /// </para>
+    /// <para>
     /// The objective may jump, and may return infinity or NaN where it has no value. With flat steps, as in a cost of
     /// whole boxes, the candidates may never gather, and the Reason is then MaximumIterations.
     /// </para>
@@ -132,6 +137,8 @@ public sealed class DifferentialEvolution
         int Draw() => random.Next(candidates.Length);
     }
 
+    // with more of them, the candidates can still gather on a limit beside a lower point. With fewer, a value that is
+    // lowest on the limit alone is missed more often
     private static bool GoesOntoLimits(int candidate) => candidate % 5 == 0;
 
     private bool HaveGathered(Candidate[] candidates, Vector<double> width)

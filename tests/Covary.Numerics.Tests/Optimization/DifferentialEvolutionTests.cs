@@ -135,6 +135,33 @@ public class DifferentialEvolutionTests
     }
 
     [Fact]
+    public void Minimize_WhenAFixedCostIsGoneOnALimit_OftenFindsTheCheaperSupplier()
+    {
+        // 10 items from A cost 30 + 10 * 1 = 40, and from B 12 + 10 * 2 = 32. But each item from A is cheaper, so the
+        // slope leads to A, away from the lowest cost at exactly 0. An item that is missing costs 100
+        static double Bill(Vector<double> p) =>
+            (p[0] > 0 ? 30 + p[0] : 0) + (p[1] > 0 ? 12 + 2 * p[1] : 0) + 100 * Math.Max(0, 10 - p[0] - p[1]);
+
+        // about 1 run in 3. If only a tenth of the candidates went onto a limit, it would be 1 in 5
+        var right = Enumerable.Range(0, 200).Count(seed =>
+            Search.Minimize(Bill, [0, 0], [10, 10], new Random(seed)).Value < 32.001);
+
+        Assert.InRange(right, 52, 200);
+    }
+
+    [Fact]
+    public void Minimize_WhenTheLowestPointIsAlmostOnTheLimit_FindsItFromEverySeed()
+    {
+        // if a third of the candidates went onto a limit, a few in 1,000 would end there
+        for (var seed = 0; seed < 500; seed++)
+        {
+            var found = Search.Minimize(p => Math.Pow(p[0] - 2e-5, 2), [0], [1], new Random(seed));
+
+            Assert.Equal(2e-5, found.Position[0], 1e-6);
+        }
+    }
+
+    [Fact]
     public void Minimize_WhenThereIsNoValueBesideALimit_FindsTheLowestPointNextToIt()
     {
         // log(x - 0.001) is NaN from 0 to 0.001, and x - 0.01 * log(x - 0.001) is lowest where 1 = 0.01 / (x - 0.001)
