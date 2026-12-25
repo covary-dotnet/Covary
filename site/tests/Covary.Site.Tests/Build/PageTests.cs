@@ -5,6 +5,7 @@ using Covary.Site.Build;
 using Covary.Site.Docs;
 using Covary.Site.Docs.Library;
 using Covary.Site.Learn;
+using Covary.Site.Shared;
 
 namespace Covary.Site.Tests.Build;
 
@@ -349,6 +350,7 @@ public class PageTests
 
         var home = WebUtility.HtmlDecode(pages["/library/"]);
         Assert.All(library, package => Assert.Contains(LibraryWords.Sentence(package.Name), home));
+        Assert.All(library, package => Assert.True(SiteAssets.HasDrawing(LibraryWords.Drawing(package.Name))));
         Assert.All(library.SelectMany(package => package.Areas).Where(area => area.Name != ""), area =>
             Assert.NotEqual("", LibraryWords.Sentence($"{area.Package.Name}.{area.Name}")));
         Assert.All(library, package => Assert.Contains($"href=\"{package.Address}\"", home));
