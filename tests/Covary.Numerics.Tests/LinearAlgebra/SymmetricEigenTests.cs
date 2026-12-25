@@ -74,7 +74,7 @@ public class SymmetricEigenTests
         double[] x = [5, 1, 4, 2];
         double[] y = [5, 3, 6, 2];
         double[][] columns = [x, y];
-        var covariance = Matrix<double>.Create(2, 2, (i, j) => columns[i].Covariance(columns[j]));
+        var covariance = Matrix<double>.Create(2, 2, (i, j) => columns[i].SampleCovariance(columns[j]));
 
         var eigen = SymmetricEigen<double>.Factorize(covariance);
 
