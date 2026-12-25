@@ -103,6 +103,12 @@ public sealed class BandedLu<T> where T : IFloatingPointIeee754<T>
         return x;
     }
 
+    /// <summary>
+    /// Solve, but it does not correct x, or ask how far rounding can move it. It is for a caller that only needs the
+    /// size of x.
+    /// </summary>
+    internal Vector<T> SolveUnchecked(Vector<T> b) => Substitute(b);
+
     private Vector<T> Substitute(Vector<T> b)
     {
         // do to b what Factorize did to the rows, in the same order

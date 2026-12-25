@@ -208,6 +208,7 @@ public class DifferentialEquationRules
             Property.Cover(rod.Stiffness >= 100, 10, "stiff springs");
             Property.Cover(rod.Spring != Spring.Straight, 40, "not linear");
             Property.Cover(rod.Stiffness < 0, 5, "almost swings by itself");
+            Property.Cover(rod.Factor < 1e-6, 10, "a condition with a tiny factor");
             var tolerance = rod.Tolerance * Math.Min(1, rod.Unit);
             var path = DifferentialEquation.SolveBoundaryValues(
                 rod.Slope, rod.Conditions, _ => [0, 0], (0, rod.Length), tolerance);
@@ -222,6 +223,32 @@ public class DifferentialEquationRules
                 }
             }
         }).CheckOn(20, turns: 2);
+
+    [Fact]
+    public void SolveBoundaryValues_WhenOnlyASmallLeakDecidesY_FindsTheLine() =>
+        Property.ForAll(
+            HardNumbers.Positive(-9, 0),
+            HardNumbers.Positive(-12, 12),
+            from unit in HardNumbers.Unit from level in Generate.Between(-9, 9) select (unit, level),
+            (leak, factor, line) =>
+            {
+                var (unit, level) = line;
+
+                // y = level + 2 * t, in some unit. Rounding moves y by about 1e-15 / leak
+                Property.Cover(leak < 1e-6, 20, "a very small leak");
+                var tolerance = Math.Max(1e-8, 1e-12 / leak) * Math.Min(1, unit);
+                var path = DifferentialEquation.SolveBoundaryValues(
+                    (_, y) => [y[1], 0],
+                    (start, end) =>
+                        [start[1] - 2 * unit, factor * (end[1] - 2 * unit + leak * (start[0] - level * unit))],
+                    _ => [0, 0],
+                    (0, 1),
+                    tolerance);
+
+                var allowed = tolerance * Math.Max(1, 11 * unit);
+                Assert.InRange(Math.Abs(path.At(0)[0] - level * unit), 0, allowed);
+                Assert.InRange(Math.Abs(path.At(0.7)[0] - (level + 1.4) * unit), 0, allowed);
+            }).CheckOn(100);
 
     [Fact]
     public void SolveBoundaryValues_WhenTheToleranceNeedsManyIntervals_StopsAtAHundredThousand()
