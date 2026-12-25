@@ -14,15 +14,14 @@
 checksum: 8b93d7f95e5c4c311f423b78145c0375c5175cc4cc7cb50a686b7e9fe89b3578
 
 row: Linear regression: coefficients and standard errors
+scikit-learn 1.10.0: 6.43 12.45 11 0 LinearRegression(tol=1e-17) after StandardScaler(), and the errors from numpy.linalg.qr(X)
 SciPy 1.18.1: 6.40 11.13 11 0 scipy.linalg.lstsq(X, y, cond=None, lapack_driver='gelsy'), and the errors from qr(X) with OpenBLAS
 NumPy 2.5.5: 6.42 10.95 11 0 numpy.linalg.qr(X), and the errors from it with Accelerate
 PyTorch 2.16.0: 6.40 10.94 11 0 torch.linalg.lstsq(X, y, rcond=None, driver='gels'), and the errors from qr(X) with Accelerate
+statsmodels 0.15.0: 6.42 10.95 11 0 OLS(y, X).fit(method='qr'), and the errors from numpy.linalg.qr(X)
 R 4.6.2: 6.31 10.85 11 0 qr.coef(qr(X, LAPACK = TRUE), y), and the errors from it
-JAX 0.12.2: 2.56 9.73 5 0 jax.numpy.linalg.lstsq(X, y, rcond=0.0), and the errors from qr(X)
-scikit-learn 1.10.0: 1.50 11.54 5 0 LinearRegression(tol=1e-17).fit(X, y), and the errors from numpy.linalg.qr(X)
-TensorFlow 2.22.1: 0.00 10.86 5 0 tf.linalg.lstsq(X, y, fast=False), and the errors from tf.linalg.qr(X)
-statsmodels 0.15.0: 0.00 9.53 5 0 OLS(y, X).fit(method='pinv')
-note: The worst of JAX, scikit-learn, TensorFlow and statsmodels is Filip, where ten powers of x nearly determine each other.
+TensorFlow 2.22.1: 5.89 12.43 11 0 tf.linalg.qr(X), tf.linalg.triangular_solve(R, Q^T y, lower=False), and the errors from the same QR
+JAX 0.12.2: 5.75 10.92 11 0 jax.numpy.linalg.qr(X), jax.scipy.linalg.solve_triangular(R, Q.T @ y), and the errors from the same QR
 
 row: Nonlinear regression: parameters and standard errors
 SciPy 1.18.1: 2.94 9.15 13 0 curve_fit(f, x, y, p0, jac=J, method='trf', x_scale='jac'), tolerances of 2.3e-16

@@ -26,4 +26,4 @@ R 4.6.2: 0.00 13.01 9 3 KalmanSmooth(y, mod)
 note: The low ones are after a very unsure start, where small variances are the difference of huge ones.
 
 row: Exponential smoothing: forecasts
-statsmodels 0.15.0: 7.89 9.91 1 0 MLEModel for this model with a diffuse start, and scipy.optimize.minimize with complex-step derivatives
+statsmodels 0.15.0: 9.84 10.47 7 5 UnobservedComponents(y - y[0], 'local level' or 'local linear trend', use_exact_diffuse=True).fit(method='bfgs', gtol=1e-10)
