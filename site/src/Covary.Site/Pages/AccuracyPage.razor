@@ -49,7 +49,7 @@
                                         @* Razor drops the space before an if, so each sentence brings its own *@
                                         @if (check.Worst.Digits == AgreeingDigits.Most)
                                         {
-                                            @($" Every {(check.RefusedCount is null ? "" : "other ")}case has all {AgreeingDigits.Most} digits.")
+                                            @($" {check.NothingLost}")
                                         }
                                         else if (check.Worst.Answer is { } answer)
                                         {

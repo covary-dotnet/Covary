@@ -49,6 +49,10 @@ public sealed record AccuracyCheck(
     /// <summary>What one of <see cref="Python"/> does in its other cases, if a single case makes it look bad.</summary>
     public string? PythonNote { get; init; }
 
+    /// <summary>What to say in place of the worst case, if every one has all the digits.</summary>
+    public string NothingLost =>
+        $"Every {(RefusedCount is null ? "" : "other ")}case has all {AgreeingDigits.Most} digits.";
+
     /// <summary>The lowest of the cases that Covary answers.</summary>
     public AccuracyCase Worst => Cases.Where(one => one.Refusal is null).MinBy(one => one.Digits)!;
 

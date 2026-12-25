@@ -37,7 +37,7 @@ public class AccuracyTests
     [InlineData("Optimisation", 22, 18)]
     [InlineData("Distributions", 2000, 6000, 5000)]
     [InlineData("Gaussian processes", 56, 56, 56)]
-    [InlineData("Linear algebra", 36, 16, 30, 19)]
+    [InlineData("Linear algebra", 36, 22, 30, 19)]
     [InlineData("Signals", 9)]
     [InlineData("Special functions", 4000, 2859, 2000, 6000, 4000, 5000, 4000)] // 141 answers are below 1e-300
     [InlineData("Statistics", 9, 9, 11)]
@@ -105,6 +105,15 @@ public class AccuracyTests
 
         var text = TextPages.Write(Small, TestSite.Accuracy with { Checks = [check] })["/library/accuracy/index.md"];
         Assert.Contains("Covary refuses the hard one, because it is hard.", text);
+    }
+
+    [Fact]
+    public void CountEigenvalues_WhenOnlyOnePartIsOff_ComparesItWithTheWholeSize()
+    {
+        // 3 + 4i has the size 5, and 0.05 is a hundredth of that. The order is no error
+        var digits = AccuracyChecks.CountEigenvalues([1, 0, 3, 4.05], ["3", "1"], ["4", "0"]);
+
+        Assert.Equal(2, digits, 1e-9);
     }
 
     // each of these would leave out cases or change a number, and the page would still look right
@@ -296,7 +305,7 @@ public class AccuracyTests
         Assert.Contains($"href=\"{AccuracyPage.Address}\"", site.Pages["/library/"]);
 
         static string NameWorst(AccuracyCheck check) => check.Worst.Digits == AgreeingDigits.Most
-            ? "Every case has all 16 digits."
+            ? check.NothingLost
             : HtmlEncoder.Default.Encode(check.Worst.Name);
     }
 
@@ -315,7 +324,12 @@ public class AccuracyTests
         page = Read(Check([]) with { Cases = [best, low with { Limit = 7.38 }] });
         Assert.Contains("Exact arithmetic on the same doubles reaches no more.<", page);
 
-        page = Read(Check([]) with { Cases = [best] });
+        var everyDigit = Check([]) with { Cases = [best] };
+        var text = TextPages.Write(Small, TestSite.Accuracy with { Checks = [everyDigit] });
+        Assert.Contains("Every case has all 16 digits.", text["/library/accuracy/index.md"]);
+        Assert.DoesNotContain("The lowest is for", text["/library/accuracy/index.md"]);
+
+        page = Read(everyDigit);
         Assert.Contains("Every case has all 16 digits.", page);
         Assert.DoesNotContain("The lowest is for", page);
     }

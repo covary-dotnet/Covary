@@ -110,7 +110,9 @@ public static class TextPages
         foreach (var check in accuracy.Checks)
         {
             var answer = check.Worst.Answer is { } value ? $", where the answer is about {value}" : "";
-            var lowest = $"The lowest is for {WorstOf(check)}{answer}.";
+            var lowest = check.Worst.Digits == AgreeingDigits.Most
+                ? check.NothingLost
+                : $"The lowest is for {WorstOf(check)}{answer}.";
             string?[] parts = [check.Note, check.RefusedWords, lowest, check.LimitWords];
             var words = string.Join(" ", parts.Where(part => part is not null));
             text.Append($"- {check.What}, against {check.From}: {words}\n");

@@ -27,17 +27,21 @@ public sealed partial class AccuracyChecks
                 .. CheckMatrices("positive-definite-systems", 16, (a, b) => Cholesky<double>.Factorize(a).Solve(b)),
             ])
         {
-            Note = "3 to 50 equations, with Lu, or with Cholesky if the matrix is symmetric and positive definite. " +
-                   "The condition numbers go from 7 to 2,800,000,000,000, and each factor of 10 can cost a digit. " +
-                   "The largest error in x counts, as a share of the largest entry of x.",
+            Note = "The largest error in x counts, as a share of the largest entry of x. There are 3 to 50 " +
+                   "equations, with Lu, or with Cholesky if the matrix is symmetric and positive definite. The " +
+                   "condition numbers go from 7 to 2,800,000,000,000, and each factor of 10 can cost a digit. No " +
+                   "matrix is singular, because Covary refuses those.",
         };
         yield return new(
             Area, "Least squares", ManyDigits, Flint, Url,
-            CheckMatrices("least-squares", 16, (a, b) => Qr<double>.Factorize(a).SolveClosest(b)))
+            CheckMatrices("least-squares", 22, (a, b) => Qr<double>.Factorize(a).SolveClosest(b)))
         {
-            Note = "4 to 50 equations for 3 to 15 unknowns, among them polynomials up to degree 6. The condition " +
-                   "numbers go from 1.4 to 920,000,000,000. The largest error in x counts, as a share of the " +
-                   "largest entry of x.",
+            Note = "The largest error in x counts, as a share of the largest entry of x. There are 4 to 50 equations " +
+                   "for 3 to 15 unknowns, some with a good fit and some with a bad one, and condition numbers from " +
+                   "1.5 to 1,200,000,000,000. No column is a combination of the others, because Covary refuses that. " +
+                   "Covary works out what its first answer misses with twice the digits, and corrects it. The " +
+                   "Python calls here do not. The digits are for the numbers as they are stored: if the data was " +
+                   "measured or rounded, a high condition number still costs digits, whoever solves it.",
         };
         yield return new(
             Area, "Eigenvalues of a symmetric matrix, and singular values", ManyDigits, Arb, Url,
@@ -46,17 +50,18 @@ public sealed partial class AccuracyChecks
                 .. CheckMatrices("singular-values", 14, (a, _) => Svd<double>.Factorize(a).Values),
             ])
         {
-            Note = "Matrices from 3 by 3 to 50 by 50. The largest error counts, as a share of the largest value. So " +
-                   "a value that is much smaller has fewer digits of its own: one that is a millionth of the " +
-                   "largest can have 6 fewer.",
+            Note = "The largest error counts, as a share of the largest value. So a value that is much smaller has " +
+                   "fewer digits of its own: one that is a millionth of the largest can have 6 fewer. The matrices " +
+                   "are 3 by 3 to 50 by 50.",
         };
         yield return new(
             Area, "Eigenvalues of a general matrix", ManyDigits, Arb, Url,
             CheckEigenvalues("eigenvalues", 19, a => Eigen.Factorize(a).Values))
         {
-            Note = "Matrices from 3 by 3 to 50 by 50, with real and complex eigenvalues. In the hardest, a small " +
-                   "change in the entries can move an eigenvalue about 6,000,000 times as much. The largest error " +
-                   "counts, as a share of the largest eigenvalue.",
+            Note = "The largest error counts, as a share of the largest eigenvalue. The matrices are 3 by 3 to 50 by " +
+                   "50, with real and complex eigenvalues. In the hardest, a small change in the entries can move " +
+                   "an eigenvalue about 6,000,000 times as much. Defective matrices, which have too few " +
+                   "eigenvectors, are not here. Rounding moves their eigenvalues much further.",
         };
     }
 
@@ -76,12 +81,19 @@ public sealed partial class AccuracyChecks
         {
             var (real, imaginary) = (problem["real parts"], problem["imaginary parts"]);
             Expect(real.Length, imaginary.Length, "imaginary parts");
-            string[] references = ExpectWholeOrZero([.. real.SelectMany((part, k) => new[] { part, imaginary[k] })]);
             var ours = Ask(
                 name, () => [.. covary(a).ToArray().SelectMany(value => new[] { value.Real, value.Imaginary })]);
 
-            return AgreeingDigits.CountTogether(PairUp(ours, ReadNumbers(references)), references, parts: 2);
+            return CountEigenvalues(ours, ExpectWholeOrZero(real), ExpectWholeOrZero(imaginary));
         });
+
+    /// <summary>The digits of the largest error, as a share of the largest eigenvalue.</summary>
+    /// <param name="ours">The real and the imaginary part of each eigenvalue, in any order of the eigenvalues.</param>
+    public static double CountEigenvalues(double[] ours, string[] real, string[] imaginary)
+    {
+        string[] references = [.. real.SelectMany((part, k) => new[] { part, imaginary[k] })];
+        return AgreeingDigits.CountTogether(PairUp(ours, ReadNumbers(references)), references, parts: 2);
+    }
 
     /// <summary>
     /// Puts our eigenvalues in the order of the references, because rounding can change which one comes first. The two
