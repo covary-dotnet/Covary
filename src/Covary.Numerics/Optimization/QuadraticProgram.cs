@@ -11,14 +11,17 @@ namespace Covary.Numerics.Optimization;
 /// </summary>
 /// <remarks>
 /// Write the limits as for a <see cref="LinearProgram"/>. This is an active set method, and suits up to about 300
-/// inputs. If no input is squared, use LinearProgram. For amounts of at least 0 that fit readings best, use
-/// <see cref="NonNegativeLeastSquares"/>, which keeps more digits.
+/// inputs. If no input is squared, use LinearProgram, which solves more of them. For amounts of at least 0 that fit
+/// readings best, use <see cref="NonNegativeLeastSquares"/>, which keeps more digits. If many positions are as low,
+/// this gives one of them.
 /// <para>
-/// If the value stays the same along a line, many positions are as low, and this gives one of them.
+/// The answer can be wrong without an error if a constraint agrees with another, or with a sum of others, to 8 digits
+/// or more. So leave out one that nearly repeats others. A cost below about $10^{-7}$ of the terms of $Hx$ can be lost.
 /// </para>
 /// <para>
-/// A cost below about $10^{-14}$ of the terms of $Hx$ can be lost in rounding, and the answer may then not be the
-/// lowest. An example is a cost of $10^{-9}$ beside $50x^2$, where $x$ is $10^5$.
+/// It can throw although there is an answer, if two constraints agree to 2 digits or more, or if an asset in
+/// a portfolio has a variance below about $10^{-9}$ of the largest, or none. Give that asset $10^{-8}$ of the largest,
+/// which usually changes the shares by less than a millionth.
 /// </para>
 /// </remarks>
 public sealed class QuadraticProgram
@@ -32,8 +35,8 @@ public sealed class QuadraticProgram
 
     /// <summary>The inputs that give the lowest value.</summary>
     /// <remarks>
-    /// Each input is within its limits exactly. A constraint holds to within rounding, so compare with a little room,
-    /// as in <c>sum &lt;= 1 + 1e-9</c>.
+    /// Each input is within its limits exactly. A constraint may miss its limit by about $10^{-9}$ of its terms, so
+    /// compare with a little room, as in <c>sum &lt;= 1 + 1e-7</c>.
     /// </remarks>
     public Vector<double> Position { get; }
 
@@ -72,7 +75,8 @@ public sealed class QuadraticProgram
     /// </param>
     /// <param name="upper">The most of each input. Without it, there is no such limit.</param>
     /// <exception cref="CalculationException">
-    /// No position keeps every limit, the value can fall without end or bends down, or rounding became too large.
+    /// No position keeps every limit, the value can fall without end or bends down, or rounding became too large: the
+    /// search did not end, or it ended where a limit is broken or the value still falls.
     /// </exception>
     public static QuadraticProgram Minimize(
         Matrix<double> hessian,
