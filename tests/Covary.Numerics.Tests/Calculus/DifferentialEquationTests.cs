@@ -435,22 +435,29 @@ public class DifferentialEquationTests
     }
 
     [Theory]
-    [InlineData(1e-6, 0)]
-    [InlineData(1, 0)]
-    [InlineData(1e6, 0)]
-    [InlineData(1, 1e6)]
+    [InlineData(0, 1e-6, 0)]
+    [InlineData(0, 1, 0)]
+    [InlineData(0, 1e6, 0)]
+    [InlineData(0, 1, 1e6)]
+    [InlineData(5, 1, 0)]
+    [InlineData(5, -1, 0)]
     public void SolveAdaptively_WhenTwoHalvesDifferFromTheFirstStep_ShortensItOnlyAboveTheTolerance(
-        double length, double initial)
+        double from, double length, double initial)
     {
-        // for y' = root(t) the fractions of the method give 0.65537 * h^1.5 in one step and 0.66267 * h^1.5 in two
-        // halves of it. The estimated error is far smaller, so without the halves every step would be the longest
-        var difference = 0.0073 * Math.Pow(length / 100, 1.5) / Math.Max(1, initial);
-        double[] Times(double tolerance) => DifferentialEquation.SolveAdaptively(
-            (t, _) => Math.Sqrt(t), initial, (0, length), tolerance).Times;
+        // for y' = root(time since the start) the fractions of the method give 0.65537 * h^1.5 in one step and
+        // 0.66267 * h^1.5 in two halves of it. The estimated error is far smaller, so without the halves every step
+        // would be the longest
+        var longest = Math.Abs(length) / 100;
+        var difference = 0.0073 * Math.Pow(longest, 1.5) / Math.Max(1, initial);
+        double TimeTaken(int steps, double tolerance)
+        {
+            var path = DifferentialEquation.SolveAdaptively(
+                (t, _) => Math.Sqrt(Math.Abs(t - from)), initial, (from, from + length), tolerance);
+            return Math.Abs(path.Times[steps] - from);
+        }
 
-        var longest = length / 100;
-        Assert.Equal(2 * longest, Times(1.1 * difference)[2], 1e-12 * length);
-        Assert.InRange(Times(0.9 * difference)[1], 0.5 * longest, 0.95 * longest);
+        Assert.Equal(2 * longest, TimeTaken(2, 1.1 * difference), 1e-12 * Math.Abs(length));
+        Assert.InRange(TimeTaken(1, 0.9 * difference), 0.5 * longest, 0.95 * longest);
     }
 
     [Fact]
@@ -472,7 +479,7 @@ public class DifferentialEquationTests
 
     [Theory]
     [InlineData(1e-13)]
-    [InlineData(1e-16)]
+    [InlineData(1e-17)]
     public void SolveAdaptively_WhenToleranceIsCloseToRounding_StillTakesTheFirstStep(double tolerance)
     {
         // a step and two halves of it differ in the last digit of some of the 100 values. At a time of a million the
