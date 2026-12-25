@@ -10,13 +10,31 @@ public sealed record AccuracyReport(
     IReadOnlyList<AccuracyCheck> Checks, DateOnly Date, string System, string Runtime, SourceVersion Version)
 {
     /// <summary>
-    /// How Covary compares with the best Python libraries, if that is so for every check that has one. Their digits are
-    /// stored with two decimals, rounded down, so a library can have 0.01 more.
+    /// How Covary compares with every Python library in a typical case. Each sentence is here only if this measurement
+    /// bears it out, and there is nothing to say if neither is.
     /// </summary>
-    public string? PythonWords =>
-        Checks.All(check => (check.HighestTypical ?? 0) + 0.01 - check.Typical <= 1)
-            ? "In a typical case, Covary is within one digit of the best Python library in every table below."
-            : null;
+    public string? PythonWords
+    {
+        get
+        {
+            // the digits of a library are stored with two decimals, rounded down, so it can have 0.01 more
+            var compared = Checks.Where(check => check.HighestTypical is not null).ToList();
+            var isNear = compared.Count > 0 && compared.All(check => check.HighestTypical + 0.01 - check.Typical <= 1);
+            var isAhead = 2 * compared.Count(check => check.MatchesEveryLibrary) > compared.Count;
+
+            return (isNear, isAhead) switch
+            {
+                (true, true) => $"{Near} In more than half of them it matches or beats every library tested.",
+                (true, false) => Near,
+                (false, true) => "In a typical case, Covary matches or beats every library tested in more than half " +
+                                 "of the tables below.",
+                _ => null,
+            };
+        }
+    }
+
+    private const string Near =
+        "In a typical case, Covary is within one digit of the best Python library in every table below.";
 
     /// <summary>Asks Covary everything. It takes a second or two.</summary>
     /// <exception cref="AccuracyException">Covary has no answer, a file is damaged, or git does not run.</exception>

@@ -7,11 +7,18 @@ namespace Covary.Site;
 /// <param name="Limit">What exact arithmetic reaches, once the data is rounded to doubles, if the file has it.</param>
 public sealed record AccuracyCase(string Name, double Digits, string? Answer = null, double? Limit = null);
 
-/// <summary>What a Python library reaches on the cases of a check, all of which it answers.</summary>
+/// <summary>What a Python library reaches on the cases of a check.</summary>
 /// <param name="Name">With its version, such as SciPy 1.18.1.</param>
+/// <param name="Worst">Of the cases that it answers, like <paramref name="Typical"/>.</param>
 /// <param name="WorstCase">The name of the case where fewest digits agree.</param>
+/// <param name="Missing">How many cases it does not answer.</param>
 /// <param name="Calls">What was called for each part of the check, such as erf(x); erfc(x).</param>
-public sealed record PythonLibrary(string Name, double Worst, double Typical, string WorstCase, string Calls);
+public sealed record PythonLibrary(
+    string Name, double Worst, double Typical, string WorstCase, int Missing, string Calls)
+{
+    /// <summary>Why it does badly in some cases, if it does.</summary>
+    public string? Note { get; init; }
+}
 
 /// <summary>A row of the accuracy page: many problems of one kind, against one source.</summary>
 /// <param name="Area">The title of an area of the library, or of a package.</param>
@@ -23,20 +30,20 @@ public sealed record AccuracyCheck(
     /// <summary>What the cases are. It has to stay true whatever the build measures.</summary>
     public string? Note { get; init; }
 
-    /// <summary>At most three: those with the most digits in the worst case, and then in a typical one.</summary>
+    /// <summary>
+    /// All that we asked. First come those that answer every case, and the best has the most digits in the worst case,
+    /// and then in a typical one.
+    /// </summary>
     public IReadOnlyList<PythonLibrary> Python { get; init; } = [];
 
-    /// <summary>The names of others that reach the same as the last one of <see cref="Python"/>.</summary>
-    public IReadOnlyList<string> AlsoPython { get; init; } = [];
+    /// <summary>The first three of those that answer every case.</summary>
+    public IEnumerable<PythonLibrary> BestPython => Python.TakeWhile(library => library.Missing == 0).Take(3);
 
-    /// <summary>
-    /// The most digits in a typical case, of all the Python libraries that answer every case. It can be from one that
-    /// is not in <see cref="Python"/> because of its worst case. Null if there is no such library.
-    /// </summary>
-    public double? HighestTypical { get; init; }
+    /// <summary>The most digits that a Python library has in a typical case, or null if there is none.</summary>
+    public double? HighestTypical => Python.Max(library => (double?)library.Typical);
 
-    /// <summary>What one of <see cref="Python"/> does in its other cases, if a single case makes it look bad.</summary>
-    public string? PythonNote { get; init; }
+    /// <summary>Whether no Python library shows more digits in a typical case. False without a library.</summary>
+    public bool MatchesEveryLibrary => HighestTypical is { } highest && RoundDown(Typical) >= RoundDown(highest);
 
     public AccuracyCase Worst => Cases.MinBy(one => one.Digits)!;
 
@@ -54,10 +61,6 @@ public sealed record AccuracyCheck(
             $"Exact arithmetic on the same doubles reaches {Format(limit)}.",
         _ => "Exact arithmetic on the same doubles reaches no more.",
     };
-
-    public string? AlsoWords => AlsoPython.Count == 0
-        ? null
-        : $"The same digits as {Python[^1].Name}: {string.Join(", ", AlsoPython)}.";
 
     private static double RoundDown(double digits) => Math.Floor(digits * 10) / 10;
 }

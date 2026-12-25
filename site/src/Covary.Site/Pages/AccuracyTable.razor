@@ -1,12 +1,8 @@
-@* The digits of Covary on the cases of a check, and under them those of the best Python libraries. *@
+@* The digits of Covary on the cases of a check, under them those of the best Python libraries, and the rest on demand. *@
 <div>
     <table class="w-full table-fixed text-left">
         <thead class="text-small text-quiet">
-            <tr>
-                <th class="font-[400]" scope="col">Library</th>
-                <th class="w-38 font-[400] md:w-64" scope="col">Worst</th>
-                <th class="w-14 text-right font-[400]" scope="col">Typical</th>
-            </tr>
+            @Head
         </thead>
         <tbody>
             <tr class="align-baseline font-semibold">
@@ -14,23 +10,72 @@
                 <td class="py-1"><AccuracyDigits Digits="Check.Worst.Digits" Color="border-link" /></td>
                 <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(Check.Typical)</td>
             </tr>
-            @foreach (var library in Check.Python)
+            @foreach (var library in Best)
             {
-                <tr class="border-t border-line align-baseline">
-                    <th class="py-1 pr-3 font-[400]" scope="row">@library.Name</th>
-                    <td class="py-1"><AccuracyDigits Digits="library.Worst" Color="border-quiet/40" /></td>
-                    <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(library.Typical)</td>
-                </tr>
+                @Row(library)
             }
         </tbody>
     </table>
-    @foreach (var words in new[] { Check.AlsoWords, Check.PythonNote, Check.LimitWords }.Where(words => words is not null))
+    @Notes(Best)
+    @if (Check.LimitWords is { } words)
     {
         <p class="pt-1 text-small text-quiet">@words</p>
+    }
+    @if (Rest.Count > 0)
+    {
+        <details class="group mt-1 text-small">
+            <summary class="print:hidden w-fit gap-2 py-1 font-[400] text-link">
+                <span class="group-open:hidden">Show all @Check.Python.Count @(Check.Python.Count == 1 ? "library" : "libraries")</span>
+                <span class="hidden group-open:inline">Show fewer</span>
+            </summary>
+            <table class="w-full table-fixed text-left text-base">
+                <thead class="sr-only">
+                    @Head
+                </thead>
+                <tbody>
+                    @foreach (var library in Rest)
+                    {
+                        @Row(library)
+                    }
+                </tbody>
+            </table>
+            @Notes(Rest)
+        </details>
     }
 </div>
 
 @code {
     [Parameter, EditorRequired]
     public required AccuracyCheck Check { get; set; }
+
+    private List<PythonLibrary> Best => [.. Check.BestPython];
+
+    private List<PythonLibrary> Rest => [.. Check.Python.Except(Check.BestPython)];
+
+    private static readonly RenderFragment Head =
+        @<tr>
+            <th class="font-[400]" scope="col">Library</th>
+            <th class="w-38 font-[400] md:w-64" scope="col">Worst</th>
+            <th class="w-14 text-right font-[400]" scope="col">Typical</th>
+        </tr>;
+
+    private RenderFragment Row(PythonLibrary library) =>
+        @<tr class="border-t border-line align-baseline">
+            <th class="py-1 pr-3 font-[400]" scope="row">
+                @library.Name
+                @if (library.Missing > 0)
+                {
+                    <span class="block text-small text-quiet">no answer for @library.Missing.ToString("N0") of @Check.Cases.Count.ToString("N0")</span>
+                }
+            </th>
+            <td class="py-1"><AccuracyDigits Digits="library.Worst" Color="border-quiet/40" /></td>
+            <td class="py-1 text-right tabular-nums">@AccuracyCheck.Format(library.Typical)</td>
+        </tr>;
+
+    private static RenderFragment Notes(List<PythonLibrary> libraries) => @<text>
+        @foreach (var library in libraries.Where(library => library.Note is not null))
+        {
+            <p class="pt-1 text-small text-quiet">@library.Note</p>
+        }
+    </text>;
 }

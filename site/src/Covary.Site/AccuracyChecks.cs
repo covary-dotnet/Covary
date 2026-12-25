@@ -22,7 +22,8 @@ public sealed partial class AccuracyChecks(string folder)
     /// <summary>How the Python libraries of a row are chosen.</summary>
     public const string PythonRule =
         "Under Covary are the Python libraries that do best on the same cases, up to three. The best has the most " +
-        "digits in its worst case. A library is here only if it answers every case.";
+        "digits in its worst case. A library that does not answer every case comes last in the full list, with its " +
+        "digits for the cases that it does answer.";
 
     /// <summary>Why the numbers of a library and those of Covary can differ without a fault in either.</summary>
     public const string Computers =
@@ -85,34 +86,24 @@ public sealed partial class AccuracyChecks(string folder)
         });
     }
 
-    /// <summary>The parts of a row that are not a library.</summary>
-    private static readonly string[] Facts = ["row", "highest typical", "also", "note"];
-
     private static AccuracyCheck AddPython(AccuracyCheck check, Dictionary<string, string[]> row) => check with
     {
         Python =
         [
-            .. row.Where(part => !Facts.Contains(part.Key)).Select(part => new PythonLibrary(
-                part.Key,
-                ReadNumbers(part.Value[..1])[0],
-                ReadNumbers(part.Value[1..2])[0],
-                check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
-                string.Join(" ", part.Value[3..]))),
+            .. row
+                .Where(part => part.Key != "row" && !part.Key.StartsWith("note on "))
+                .Select(part => new PythonLibrary(
+                    part.Key,
+                    ReadNumbers(part.Value[..1])[0],
+                    ReadNumbers(part.Value[1..2])[0],
+                    check.Cases[int.Parse(part.Value[2], CultureInfo.InvariantCulture) - 1].Name,
+                    int.Parse(part.Value[3], CultureInfo.InvariantCulture),
+                    string.Join(" ", part.Value[4..]))
+                {
+                    Note = row.TryGetValue($"note on {part.Key}", out var note) ? string.Join(" ", note) : null,
+                }),
         ],
-        AlsoPython = row.TryGetValue("also", out var names) ? string.Join(" ", names).Split(", ") : [],
-        HighestTypical = ReadHighestTypical(check.What, row),
-        PythonNote = row.TryGetValue("note", out var note) ? string.Join(" ", note) : null,
     };
-
-    /// <summary>Null if no library answers every case, and then the row has nothing but its name.</summary>
-    private static double? ReadHighestTypical(string what, Dictionary<string, string[]> row)
-    {
-        if (row.Count == 1) return null;
-
-        return row.TryGetValue("highest typical", out var digits)
-            ? ReadNumbers(digits)[0]
-            : throw new FormatException($"It has no highest typical for {what}");
-    }
 
     /// <summary>The SHA-256 of the cases that an area read: each file by name, without its comments.</summary>
     private string SumCases()
