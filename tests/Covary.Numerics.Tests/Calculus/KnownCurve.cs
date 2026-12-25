@@ -34,8 +34,6 @@ internal sealed record KnownCurve(
         (_, true) => 1 - Math.Pow(Math.Max(0, y), 1.0 / Root)
     };
 
-    internal bool IsTank => Bend is Bend.SquareRootTank or Bend.CubeRootTank or Bend.FifthRootTank;
-
     private int Root => Bend switch { Bend.SquareRootTank => 2, Bend.CubeRootTank => 3, _ => 5 };
 
     private double PlainValue(double time)
