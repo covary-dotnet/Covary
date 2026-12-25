@@ -313,7 +313,7 @@ public class PageTests
         "<!--email_off--><a href=\"mailto:hello@covary.org\">hello@covary.org</a><!--/email_off-->",
         TestSite.Build(("Index.md", "# Maths")).Pages["/privacy/"]);
 
-    // slower than the other tests, because it reads all four packages
+    // slower than the other tests, because it reads every package
     [Fact]
     public void Build_WhenGivenTheLibrary_LinksOnlyToWhatIsThere()
     {

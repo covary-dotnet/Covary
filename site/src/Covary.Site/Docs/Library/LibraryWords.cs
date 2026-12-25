@@ -2,7 +2,7 @@ using Covary.Site.Shared;
 
 namespace Covary.Site.Docs.Library;
 
-/// <summary>What only the Library page says and shows: a sentence and a drawing for each package and area.</summary>
+/// <summary>What the site says about the library in its own words, beside what comes from the source.</summary>
 public static class LibraryWords
 {
     public const string Opening =

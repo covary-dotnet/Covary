@@ -162,7 +162,7 @@ public class SearchTests
         Assert.Equal(2, Regex.Count(page, "<section id=\"\\w+\" hidden>"));
     }
 
-    // slower than the other tests, because it reads all four packages
+    // slower than the other tests, because it reads every package
     [Theory]
     [InlineData("percentile", "SampleStatistics.Quantile")]
     [InlineData("chol", "Cholesky<T>")]
