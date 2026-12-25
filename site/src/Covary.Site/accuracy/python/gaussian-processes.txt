@@ -1,0 +1,31 @@
+# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Only a library that answers every case of a row is here. The best has the highest worst case, and then the highest typical one,
+# in the digits that the page shows: one decimal, rounded down.
+# Equal ones come by name. There are at most three, and "also" has those that are equal to the last.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, and what was called for each
+# part of the row. SciPy is scipy.special and scipy.stats, JAX is jax.scipy, PyTorch is torch.special, and TensorFlow
+# Probability is tfp.math and tfp.distributions. Where a library has no such function, the call shows how its others give the answer.
+# Where one can be called in several ways, the best one counts, and for a Gaussian process that is also one place at a time or all at once.
+# "highest typical" is of all that answer every case, so also of those that are not here because of their worst case.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: 1b5e783200a5dadc958c2577035abf0b8c5c6849a658fad427cc927efd191a55
+
+row: Predicted mean
+GPyTorch 1.15.2: 8.49 13.52 32 ExactGP, without gradients and fast approximations, lazily_evaluate_kernels(False), one place at a time
+GPy 1.16.1: 8.13 14.05 32 GP(x, y, kernel, likelihood, ExactGaussianInference(jitter=0)), one place at a time
+scikit-learn 1.10.0: 8.13 13.91 32 GaussianProcessRegressor(kernel, alpha=noise, optimizer=None), return_cov, one place at a time
+highest typical: 14.05
+
+row: Predicted variance
+GPy 1.16.1: 8.72 13.60 32 GP(x, y, kernel, likelihood, ExactGaussianInference(jitter=0)), one place at a time
+scikit-learn 1.10.0: 8.40 13.60 32 GaussianProcessRegressor(kernel, alpha=noise, optimizer=None), return_std, one place at a time
+GPyTorch 1.15.2: 8.42 13.08 32 ExactGP, without gradients and fast approximations, one place at a time
+highest typical: 13.74
+
+row: Log marginal likelihood
+george 0.4.4: 10.70 15.26 32 GP(kernel, white_noise=-1000)
+GPy 1.16.1: 10.70 15.17 32 GP(x, y, kernel, likelihood, ExactGaussianInference(jitter=0))
+scikit-learn 1.10.0: 10.62 15.16 36 GaussianProcessRegressor(kernel, alpha=noise, optimizer=None)
+highest typical: 15.26

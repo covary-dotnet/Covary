@@ -57,7 +57,8 @@ public sealed class Bfgs<T> : IGradientOptimizer<T>
 
         var limits = Limits<T>.None(position.Length);
         var inverseHessian = Matrix<T>.Identity(position.Length);
-        var isCurvatureKnown = false;
+        var updates = 0;
+        var longestStep = T.One;
 
         while (true)
         {
@@ -68,9 +69,11 @@ public sealed class Bfgs<T> : IGradientOptimizer<T>
             // p = -H * g
             var direction = -(inverseHessian * evaluation.Gradient);
 
-            // until some curvature is known, g says how steep the objective is, not how far away the minimum is
-            // so try a length of at most 1 first. The search doubles it while the slope is still steep
-            if (!isCurvatureKnown) direction *= T.Min(T.One, T.One / direction.Norm);
+            // H starts as I, and stays so in a direction that no step has taken yet. There p is as long as the slope is
+            // steep, which says nothing about how far away the minimum is
+            // it takes a step for each input to see every direction. Until then go no further than the longest step so
+            // far, or 1 at first. The search doubles it while the slope is still steep
+            if (updates < position.Length) direction *= T.Min(T.One, longestStep / direction.Norm);
 
             if (QuasiNewton.Search(objective, position, evaluation, direction, limits) is not { } next)
                 return Stop(TerminationReason.NoFurtherProgress);
@@ -80,9 +83,10 @@ public sealed class Bfgs<T> : IGradientOptimizer<T>
             if (QuasiNewton.ShowsCurvature(s, y))
             {
                 inverseHessian = Update(inverseHessian, s, y);
-                isCurvatureKnown = true;
+                updates++;
             }
 
+            longestStep = T.Max(longestStep, s.Norm);
             (position, evaluation) = next;
             iterations++;
         }

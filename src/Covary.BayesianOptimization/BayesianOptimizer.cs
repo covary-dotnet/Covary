@@ -11,7 +11,8 @@ namespace Covary.BayesianOptimization;
 /// </summary>
 /// <remarks>
 /// It suits 1 to about 6 inputs that can take any value in a range, and up to about 200 tries. The same Random seed and
-/// the same scores give the same suggestions.
+/// the same scores give the same suggestions. Stop after as many tries as you can afford, or once the
+/// ExpectedImprovement of a suggestion is too little for you.
 /// <para>
 /// The model is a Gaussian process with an Rbf kernel and a length scale for each input. Training starts from length
 /// scales of 1/8, 1/2 and 3/2 of each range, and a prior favours 1/2, with noise of a tenth of the spread of the
@@ -61,19 +62,13 @@ public sealed class BayesianOptimizer
     /// What to try next. It stays the same until a result comes in. It can repeat a point, because the model allows for
     /// noise. If your scores have none, try a point of your own instead, or stop once ExpectedImprovement is small.
     /// </summary>
-    public Vector<double> Suggest() => Next.X[..];
+    public Suggestion Suggest()
+    {
+        _suggestion ??= ChooseNext();
 
-    /// <summary>
-    /// How much better than the best so far Suggest expects its point to be, in the units of the score. Stop when that
-    /// is too little for you. It is null for the first tries, which are spread evenly, and until two scores differ.
-    /// </summary>
-    /// <remarks>
-    /// This is the average gain, where a worse score counts as 0. The best so far is that of the model, so a noisy
-    /// score that was lucky does not count in full. A small gain does not prove that the best is found: the model can
-    /// miss a narrow peak between the tries, and the gain can grow again after the next score. With noisy scores it
-    /// falls slowly, so limit the number of tries too.
-    /// </remarks>
-    public double? ExpectedImprovement => Next.ExpectedImprovement;
+        // a copy, so a caller who changes X does not change the one that is kept
+        return _suggestion with { X = _suggestion.X[..] };
+    }
 
     /// <summary>Records the score of a try, whether it was suggested or your own choice.</summary>
     public void Observe(ReadOnlySpan<double> x, double score)
@@ -134,8 +129,6 @@ public sealed class BayesianOptimizer
 
         return prediction with { Mean = HigherIsBetter(prediction.Mean) };
     }
-
-    private Suggestion Next => _suggestion ??= ChooseNext();
 
     private Suggestion ChooseNext()
     {
@@ -253,6 +246,4 @@ public sealed class BayesianOptimizer
                     $"x[{i}] is {x[i]}, but must be from {_lower[i]} to {_upper[i]}", nameof(x));
         }
     }
-
-    private sealed record Suggestion(Vector<double> X, double? ExpectedImprovement);
 }

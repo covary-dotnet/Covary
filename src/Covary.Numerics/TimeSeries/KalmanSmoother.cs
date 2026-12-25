@@ -47,11 +47,11 @@ public sealed class KalmanSmoother
     /// <summary>
     /// The state at the start, and then after each call of Predict, from all readings before and after it.
     /// </summary>
-    public (Vector<double> Mean, Matrix<double> Covariance)[] Smooth()
+    public SmoothedState[] Smooth()
     {
         // the last state has no later readings, so the filter is right about it. Go back from there
-        var states = new (Vector<double> Mean, Matrix<double> Covariance)[_steps.Count + 1];
-        states[^1] = (_filter.Mean, _filter.Covariance);
+        var states = new SmoothedState[_steps.Count + 1];
+        states[^1] = new SmoothedState(_filter.Mean, _filter.Covariance);
 
         for (var t = _steps.Count - 1; t >= 0; t--)
         {
@@ -71,7 +71,7 @@ public sealed class KalmanSmoother
             var covariance = kept * step.Covariance * kept.Transpose()
                 + gain * (step.Noise + nextCovariance) * gain.Transpose();
 
-            states[t] = (mean, Symmetric(covariance));
+            states[t] = new SmoothedState(mean, Symmetric(covariance));
         }
 
         return states;

@@ -6,6 +6,7 @@
   <PropertyGroup>
     <Version>0.1.0</Version>
     <Authors>Adam Buckley</Authors>
+    <Copyright>Copyright (c) 2026 Adam Buckley</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>

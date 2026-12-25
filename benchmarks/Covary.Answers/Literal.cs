@@ -10,10 +10,10 @@ internal static class Literal
     public static string Of(object? value) => value switch
     {
         double number => Of(number),
-        double[] numbers => $"[{string.Join(", ", numbers.Select(Of))}]",
-        double[][] rows => $"[{string.Join(", ", rows.Select(Of))}]",
+        decimal number => number.ToString(CultureInfo.InvariantCulture) + "m",
+        Array items => $"[{string.Join(", ", items.Cast<object>().Select(Of))}]",
         Matrix<double> matrix => $"Matrix<double>.From([{string.Join(", ", RowsOf(matrix).Select(Of))}])",
-        LinearConstraint[] constraints => $"[{string.Join(", ", constraints.Select(Of))}]",
+        LinearConstraint constraint => Of(constraint),
         IFormattable other => other.ToString(null, CultureInfo.InvariantCulture),
         _ => throw new NotSupportedException($"A question cannot have a {value?.GetType().Name} yet"),
     };
