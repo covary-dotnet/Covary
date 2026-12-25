@@ -93,7 +93,8 @@ public class ExponentialSmoothingRules
     public void Aicc_ComparedWithAllWeights_IsSeldomHigher()
     {
         const double usualShare = 0.0006, judgesShare = 0.006; // 17 of 29,652 and 130 of 20,524 on 25 December 2026
-        var (fits, missed, missedByJudge, worst) = (0, 0, 0, (Excess: 0.0, Series: ""));
+        var (fits, missed, missedByJudge) = (0, 0, 0);
+        var (highest, lowest) = ((Excess: 0.0, Series: ""), (Excess: 0.0, Series: ""));
         Property.ForAll(SeasonalSeries.Draw, series =>
         {
             CoverHardCases(series);
@@ -114,11 +115,12 @@ public class ExponentialSmoothingRules
             var excess = fit.Aicc - SmoothingModel.LowestAicc(values, series.Period, series.AskForTrend);
             if (excess > 0.02) missed++;
             if (excess < -0.02) missedByJudge++;
-            if (excess > worst.Excess) worst = (excess, CallOf(series));
+            if (excess > highest.Excess) highest = (excess, CallOf(series));
+            if (excess < lowest.Excess) lowest = (excess, CallOf(series));
         }).CheckOn(25, turns: 3);
 
         var result = $"{missed} of {fits} have a higher Aicc than the judge, and {missedByJudge} a lower one. " +
-            $"The worst: {worst}";
+            $"The furthest: {highest} and {lowest}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
         Assert.True(missed <= Rules.MostOf(fits, usualShare), result);
         Assert.True(missedByJudge <= Rules.MostOf(fits, judgesShare), result);

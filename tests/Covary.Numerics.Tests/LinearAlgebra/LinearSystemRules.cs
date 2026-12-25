@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Covary.Numerics.Arithmetic;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Tests;
@@ -11,12 +12,12 @@ namespace Covary.Numerics.Tests.LinearAlgebra;
 /// </summary>
 public class LinearSystemRules
 {
-    // where A is singular, or is once its entries are rounded, Lu and BandedLu now and then answer all the same,
-    // because their estimate of the error is too low. A few are the known fault, and more mean that a check is broken
+    // where A is singular, Lu, BandedLu and SparseLu now and then answer all the same, because their estimate of the
+    // error is too low. A few are the known fault, and more mean that a check is broken
     [Fact]
     public void Solve_WhenTheAnswerIsChosenFirst_ReturnsItOrThrows()
     {
-        const double usualShare = 1e-5; // about 10 of 900,000 on 25 December 2026
+        const double usualShare = 5e-6; // 43 of 13,200,000 on 25 December 2026
         var (singular, answered, last) = (0, 0, "");
         Property.ForAll(Matrices, Digits, Halves, (known, digits, halves) =>
         {
@@ -25,10 +26,14 @@ public class LinearSystemRules
             Property.Cover(system.MostLost is > 1e-13 and < ChosenSystem.EasyLoss, 10, "loses 3 digits or more");
             Property.Cover(system.HasToBeSolved, 40, "has to be solved");
 
-            if (system.IsSingularOnceRounded) singular++;
+            var isAnswered = false;
             AssertOrCount("Lu", (a, b) => Lu<double>.Factorize(a).Solve(b));
-            system.AssertSolvedOrRefused("SparseLu", (a, b) => SparseLu<double>.Factorize(Sparse(a)).Solve(b));
+            AssertOrCount("SparseLu", (a, b) => SparseLu<double>.Factorize(Sparse(a)).Solve(b));
             AssertOrCount("BandedLu", (a, b) => BandedLu<double>.Factorize(Banded(known, a)).Solve(b));
+
+            // Lu and BandedLu mostly answer the same matrices, so count the matrices and not the answers
+            if (known.Weak == 0) singular++;
+            if (isAnswered) answered++;
             if (!known.IsSymmetric) return;
             system.AssertSolvedOrRefused("Cholesky", (a, b) => Cholesky<double>.Factorize(a).Solve(b), inUnits: true);
 
@@ -43,17 +48,17 @@ public class LinearSystemRules
                 {
                     system.AssertSolvedOrRefused(solver, solve);
                 }
-                catch (XunitException error) when (system.IsSingularOnceRounded)
+                catch (XunitException error) when (known.Weak == 0)
                 {
-                    answered++;
-                    last = error.Message;
+                    isAnswered = true;
+                    last = $"{error.Message}: {JsonSerializer.Serialize(new { known, digits })}";
                 }
             }
         }).CheckOn(500, turns: 2);
 
-        var result = $"{answered} answers for {singular} singular matrices. The last: {last}";
+        var result = $"{answered} of {singular} singular matrices got an answer. The last: {last}";
         TestContext.Current.TestOutputHelper?.WriteLine(result);
-        Assert.True(answered <= Rules.MostOf(2 * singular, usualShare), result);
+        Assert.True(answered <= Rules.MostOf(singular, usualShare), result);
     }
 
     /// <summary>Nothing is weak, or A is singular, or one pivot is 1/2, 1/4 and so on, down to 2^-60.</summary>
@@ -150,9 +155,6 @@ public class LinearSystemRules
         /// <summary>The most that an x of 1s, without units, can be off.</summary>
         public double MostLost { get; }
 
-        /// <summary>Whether rounding the entries of A can make it singular, or it is already.</summary>
-        public bool IsSingularOnceRounded => _lostToRounding >= 1;
-
         /// <summary>True if no solver may refuse, unless the unknowns are far apart in size.</summary>
         public bool HasToBeSolved => MostLost * _rowsApart < EasyLoss;
 
@@ -192,7 +194,7 @@ public class LinearSystemRules
             // where terms cancelled, another of them can have only 0s there, and then nothing in it looks rounded.
             // Lu, SparseLu and BandedLu can also return another one if the rows have different units
             var unitsDiffer = !inUnits && _known.Units.Distinct().Count() > 1;
-            if (IsSingularOnceRounded && (_cancels || unitsDiffer || lost > 1000)) return;
+            if (_lostToRounding >= 1 && (_cancels || unitsDiffer || lost > 1000)) return;
 
             // it promises a tenth, but by an estimate that can be a few times too low
             var off = (answer - _x).ToArray().Select(Of).Max();
