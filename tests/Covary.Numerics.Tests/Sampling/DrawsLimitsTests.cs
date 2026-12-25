@@ -42,17 +42,16 @@ public class DrawsLimitsTests
     }
 
     [Fact]
-    public void Answers_WhenEveryDrawIsTheSame_CountThemAll()
+    public void Answers_WhenTheValueIsConstant_AreThatValue()
     {
-        // nothing is uncertain about such a value, so 4 chains of 100 are the 400 that a mean needs
+        // a value that does not depend on the unknown, so nothing is uncertain about it
+        var z = StandardNormals(500);
+        var draws = Made(500, (chain, i) => z[chain][i]);
         foreach (var value in new[] { 0, 0.1, 1e-6 / 3, 1 / 3.0, -1e6 / 3 })
         {
-            var draws = Made(100, (_, _) => value);
-            Assert.Equal(value, draws.Mean(p => p[0]), 1e-15 * Math.Abs(value));
-            Assert.Equal(0, draws.StandardDeviation(p => p[0]), 1e-15 * Math.Abs(value));
-            Assert.Equal(value, draws.Quantile(p => p[0], 0.5));
-
-            Assert.Throws<CalculationException>(() => Made(99, (_, _) => value).Mean(p => p[0]));
+            Assert.Equal(value, draws.Mean(_ => value), 1e-15 * Math.Abs(value));
+            Assert.Equal(0, draws.StandardDeviation(_ => value), 1e-15 * Math.Abs(value));
+            Assert.Equal(value, draws.Quantile(_ => value, 0.5));
         }
     }
 

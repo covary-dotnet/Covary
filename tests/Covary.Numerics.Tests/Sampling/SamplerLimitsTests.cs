@@ -56,7 +56,7 @@ public class SamplerLimitsTests
                     // 6,000 draws are worth over 600 here, so a mean has a standard error of 1/25 deviation, and a
                     // deviation one of 1/25 of itself, as these tails are a little heavier than a normal's. Allow 5
                     var deviation = Math.Sqrt(variance);
-                    var meanIsOff = draws.Mean(p => p[0] / unit - shift) / deviation - mean / deviation;
+                    var meanIsOff = draws.Values(p => p[0] / unit - shift).Average() / deviation - mean / deviation;
                     var spreadIsOff = draws.Values(p => p[0] / unit).SampleStandardDeviation() / deviation - 1;
                     Assert.True(
                         Math.Abs(meanIsOff) <= 0.2 && Math.Abs(spreadIsOff) <= 0.2,
@@ -115,7 +115,7 @@ public class SamplerLimitsTests
     [Fact]
     public void Sample_WhenALimitIsTooFarForTheSpread_Throws()
     {
-        // the spread may be 5e-13 of the distance to the nearest limit
+        // the spread must be at least 5e-13 of the distance to the nearest limit
         foreach (var (_, sample) in Samplers)
             foreach (var unit in Units)
             {
@@ -229,7 +229,7 @@ public class SamplerLimitsTests
     [Fact]
     public void Mean_WhenTheDensityRisesForEver_Throws()
     {
-        // e^x and e^(x^2 / 2) have no area, and the chains climb until they stop
+        // e^x and e^(x^2 / 2) have no area, and the chains only climb
         foreach (var (_, sample) in Samplers)
             foreach (var unit in Units)
             {

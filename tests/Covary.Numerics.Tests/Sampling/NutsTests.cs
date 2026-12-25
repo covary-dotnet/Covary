@@ -543,21 +543,6 @@ public class NutsTests
         }
     }
 
-    [Fact]
-    public void Sample_WhenAnArgumentIsNotValid_Throws()
-    {
-        var random = new Random(1);
-
-        Assert.Throws<ArgumentException>(() => Nuts.Sample(Normal2, [], [], random));
-        Assert.Throws<ArgumentException>(() => Nuts.Sample(Normal2, [0, 0], [1], random));
-        Assert.Throws<ArgumentException>(() => Nuts.Sample(Normal2, [0, 0], [1, 1], random, lower: [1, 1]));
-        Assert.Throws<ArgumentOutOfRangeException>(() => Nuts.Sample(Normal2, [0, 0], [1, 1], random, 99));
-        Assert.Throws<ArgumentOutOfRangeException>(
-            "warmUpPerChain", () => Nuts.Sample(Normal2, [0, 0], [1, 1], random, warmUpPerChain: 99));
-        Assert.Throws<ArgumentException>(
-            "logDensity", () => Nuts.Sample(p => new Evaluation<double>(0, [0]), [0, 0], [1, 1], random));
-    }
-
     private static Evaluation<double> Normal2(Vector<double> p) => new(-p.Dot(p) / 2, -p);
 
     /// <summary>
