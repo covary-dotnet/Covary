@@ -12,20 +12,16 @@ namespace Covary.Numerics.Optimization;
 /// <remarks>
 /// Write the limits as for a <see cref="LinearProgram"/>. This is an active set method, and suits up to about 300
 /// inputs. If no input is squared, use LinearProgram, which solves more of them. For amounts of at least 0 that fit
-/// readings best, use <see cref="NonNegativeLeastSquares"/>, which keeps more digits.
+/// readings best, use <see cref="NonNegativeLeastSquares"/>, which keeps more digits. If many positions are as low,
+/// this gives one of them.
 /// <para>
-/// If the value stays the same along a line, many positions are as low, and this gives one of them. Give the inputs
-/// limits then, because digits are lost if it is far away.
+/// The answer can be wrong without an error if a constraint agrees with another, or with a sum of others, to 8 digits
+/// or more. So leave out one that nearly repeats others. A cost below about $10^{-7}$ of the terms of $Hx$ can be lost.
 /// </para>
 /// <para>
-/// The answer can be wrong without an error if two constraints agree to 8 digits or more, or if one is that close to a
-/// sum of others. So leave out a constraint that nearly repeats another. It can also be wrong if a cost is below about
-/// $10^{-7}$ of the terms of $Hx$, such as $-0.002z$ beside $(2x + y - z)^2 / 2$ with inputs of $2 \cdot 10^8$.
-/// </para>
-/// <para>
-/// Some programs that have an answer throw. A portfolio can if an asset has a variance of 0, or below about $10^{-9}$
-/// of the largest, mostly where it pays exactly the return that is asked for. Give it $10^{-8}$ of the largest, which
-/// changes the shares by about a millionth. Two constraints that agree to as few as 2 digits can also make it throw.
+/// It can throw although there is an answer, if two constraints agree to 2 digits or more, or if an asset in
+/// a portfolio has a variance below about $10^{-9}$ of the largest, or none. Give that asset $10^{-8}$ of the largest,
+/// which usually changes the shares by less than a millionth.
 /// </para>
 /// </remarks>
 public sealed class QuadraticProgram

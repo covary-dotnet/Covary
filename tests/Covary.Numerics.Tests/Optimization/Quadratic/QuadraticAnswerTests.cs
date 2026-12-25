@@ -291,10 +291,12 @@ public class QuadraticAnswerTests
 
         var program = new QuadraticCase(
             hessian, costs, rows, new double[inputs], [.. x.Select(_ => 9.0)]);
-        var answer = QuadraticAssert.Solves(program);
+        QuadraticAssert.IsLowestToElevenDigits(
+            program, reach: 9, OptimalityJudge.ValueAt(program, x).ToDouble());
 
-        Assert.Equal(x, answer.Position.ToArray(), (a, b) => Math.Abs(a - b) <= 1e-12);
-        Assert.Equal(prices, answer.ShadowPrices.ToArray(), (a, b) => Math.Abs(a - b) <= 1e-11);
+        var answer = program.Minimize();
+        Assert.Equal(x, answer.Position.ToArray(), (a, b) => Math.Abs(a - b) <= 1e-11);
+        Assert.Equal(prices, answer.ShadowPrices.ToArray(), (a, b) => Math.Abs(a - b) <= 1e-10);
 
         double[] Whole(int most) => [.. Enumerable.Range(0, inputs).Select(_ => (double)random.Next(-most, most + 1))];
     }

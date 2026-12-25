@@ -44,11 +44,8 @@ internal enum Twist
 /// The numbers are small whole ones times a power of 2, so most programs have no rounding at all, and IsExact says so.
 /// Where a double had to round, the answer is only nearly this one, and the judge has to do without it.
 /// </remarks>
-internal sealed record ChosenProgram(QuadraticCase Program, double[] Position, double[] Prices, Twist Twists)
+internal sealed record ChosenProgram(QuadraticCase Program, double[] Position, double[] Prices)
 {
-    /// <summary>What the nearest two constraints are apart, or 1.</summary>
-    public double Apart { get; private init; } = 1;
-
     /// <summary>With exactly these twists.</summary>
     public static Generator<ChosenProgram> With(Twist twists, int mostInputs = 5) =>
         Generate.From(source => new Drawing(source, twists).Draw(mostInputs));
@@ -100,7 +97,6 @@ internal sealed record ChosenProgram(QuadraticCase Program, double[] Position, d
 
         private readonly List<Priced> _rows = [];
         private double[] _x = [];
-        private double _apart = 1;
 
         public ChosenProgram Draw(int mostInputs)
         {
@@ -147,9 +143,7 @@ internal sealed record ChosenProgram(QuadraticCase Program, double[] Position, d
             return new(
                 program.InUnits(units, rowUnits, valueUnit),
                 [.. _x.Select((value, i) => (value + shift[i]) * units[i])],
-                [.. _rows.Select((row, k) => row.Price * valueUnit / rowUnits[k] + 0)], // -0 + 0 is 0
-                twists)
-            { Apart = _apart };
+                [.. _rows.Select((row, k) => row.Price * valueUnit / rowUnits[k] + 0)]); // -0 + 0 is 0
         }
 
         private double[] Square(double size)
@@ -192,7 +186,6 @@ internal sealed record ChosenProgram(QuadraticCase Program, double[] Position, d
 
             // 2^-32 is about 2e-10. A third digit that differs is ordinary
             var apart = Power(-32, -12);
-            _apart = Math.Min(_apart, apart);
             var (scale, own) = (source.Draw(Generate.Elements(1.0, 1, 2, -1, 3)), tiny * Whole(-4, 4) / 2);
             double[] almost = [.. factors.Select(factor => scale * factor + apart * Whole(-3, 3))];
             if (Has(Twist.HugePrices))

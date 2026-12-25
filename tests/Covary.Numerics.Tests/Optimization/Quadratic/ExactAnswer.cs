@@ -33,12 +33,6 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
     public bool HasOnePriceEach { get; private init; }
 
     /// <summary>
-    /// A limit is met that holds nothing back. More limits meet there than inputs have to be settled, and then rounding
-    /// decides which of them hold.
-    /// </summary>
-    public bool HasLimitWithoutPrice { get; private init; }
-
-    /// <summary>
     /// The smallest distance of a sum from a limit that it does not meet, or of a price from 0, as a share of its
     /// terms. If it is tiny, rounding of the numbers that go in can change which limits hold.
     /// </summary>
@@ -47,21 +41,12 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
     // one side of a row, or of an input where Row is -1. Side is 1 for a lower limit, and -1 for an upper one
     private sealed record Limit(int Row, int Input, int Side, BigInteger[] Factors, BigInteger Value, bool IsEqual);
 
-    /// <param name="hint">
-    /// A position that may be the lowest. The limits that it meets are tried first, which saves time and proves
-    /// nothing.
-    /// </param>
-    public static ExactAnswer Of(QuadraticCase program, double[]? hint = null)
-    {
-        var search = new Search(program);
-
-        return (hint is null ? null : search.Near(hint)) ?? search.Lowest()
-            ?? new(new Search(program with
-            {
-                Hessian = [.. program.Hessian.Select(row => new double[row.Length])],
-                Costs = new double[program.Inputs],
-            }).Lowest() is null ? Verdict.Impossible : Verdict.Endless, [], 0, []);
-    }
+    public static ExactAnswer Of(QuadraticCase program) => new Search(program).Lowest()
+        ?? new(new Search(program with
+        {
+            Hessian = [.. program.Hessian.Select(row => new double[row.Length])],
+            Costs = new double[program.Inputs],
+        }).Lowest() is null ? Verdict.Impossible : Verdict.Endless, [], 0, []);
 
     /// <summary>Whether some position keeps every limit.</summary>
     public static bool IsPossible(QuadraticCase program) => Of(program with
@@ -126,33 +111,10 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
             return shift >= 0 ? exact.Whole << shift : exact.Whole >> -shift; // those digits are all 0
         }
 
-        public ExactAnswer? Near(double[] position)
+        // every set of up to as many limits as inputs, the small ones first
+        public ExactAnswer? Lowest()
         {
-            var largest = position.Select(Math.Abs).Append(0).Max();
-            var met = _others.Where(limit =>
-            {
-                var factors = limit.Row >= 0 ? _program.Rows[limit.Row].Factors
-                    : [.. position.Select((_, i) => i == limit.Input ? 1.0 : 0)];
-                var (sum, size) = (0.0, 0.0);
-                for (var i = 0; i < _inputs; i++)
-                {
-                    sum += factors[i] * position[i];
-                    size += Math.Abs(factors[i]) * (limit.Row >= 0 ? Math.Abs(position[i]) : 0);
-                }
-
-                var value = Exact.Divide(limit.Value, 1, -_power);
-                return Math.Abs(sum - value) <= 1e-13 * (size + Math.Abs(value));
-            }).ToArray();
-
-            return met.Length > 9 ? null : Try(met, _inputs);
-        }
-
-        public ExactAnswer? Lowest() => Try(_others, _inputs);
-
-        // every set of up to `most` of these limits, the small ones first
-        private ExactAnswer? Try(Limit[] limits, int most)
-        {
-            for (var size = 0; size <= Math.Min(most, limits.Length); size++)
+            for (var size = 0; size <= Math.Min(_inputs, _others.Length); size++)
                 if (TryFrom(0, new Limit[size], 0) is { } answer) return answer;
 
             return null;
@@ -161,12 +123,13 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
             {
                 if (chosen == set.Length) return Solve(set);
 
-                for (var k = first; k <= limits.Length - (set.Length - chosen); k++)
+                for (var k = first; k <= _others.Length - (set.Length - chosen); k++)
                 {
                     // a sum cannot be on both of its limits
-                    if (chosen > 0 && set[chosen - 1].Row == limits[k].Row && set[chosen - 1].Input == limits[k].Input)
+                    var limit = _others[k];
+                    if (chosen > 0 && set[chosen - 1].Row == limit.Row && set[chosen - 1].Input == limit.Input)
                         continue;
-                    set[chosen] = limits[k];
+                    set[chosen] = limit;
                     if (TryFrom(k + 1, set, chosen + 1) is { } answer) return answer;
                 }
 
@@ -233,13 +196,11 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
 
             var met = held.Where(limit => limit.Row < 0).Select(limit => limit.Input).ToHashSet();
             var metRows = held.Where(limit => limit.Row >= 0).Select(limit => limit.Factors).ToList();
-            var hasLimitWithoutPrice = held.Where((limit, k) => !limit.IsEqual && multipliers[k].IsZero).Any();
             foreach (var limit in _others.Except(held))
             {
                 var beyond = Beyond(limit, x, scale);
                 if (beyond.IsZero)
                 {
-                    hasLimitWithoutPrice = true;
                     if (limit.Row < 0) met.Add(limit.Input);
                     else metRows.Add(limit.Factors);
                     continue;
@@ -275,7 +236,6 @@ internal sealed record ExactAnswer(Verdict Verdict, double[] Position, double Va
                 HasOnePosition = Eliminate(fix, _inputs, isSolved: false)!.Value.Rank == _inputs,
                 HasOnePriceEach = independent.Length == 0 || (between.Length > 0
                     && Eliminate(independent, between.Length, isSolved: false)!.Value.Rank == independent.Length),
-                HasLimitWithoutPrice = hasLimitWithoutPrice,
                 Margin = smallest,
             };
         }
