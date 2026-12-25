@@ -1,4 +1,4 @@
-# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
 # They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
 # Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
 # then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
@@ -8,11 +8,13 @@
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
 # An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
 checksum: fcca87beb83b05cae7d0598d05a17ec60d8938531ca3c10147f771c4f3a532a4
 
 row: Definite integrals
+R 4.6.2: 13.86 15.95 24 0 integrate(f, a, b, rel.tol = 5e-14, abs.tol = 0, subdivisions = 1000, stop.on.error = FALSE)
 SciPy 1.18.1: 13.86 15.93 24 0 quad(f, a, b, epsabs=0, epsrel=5e-14, limit=1000)
 
 row: Gradients, by automatic differentiation
@@ -20,6 +22,7 @@ autograd 1.9.1: 10.87 15.91 43 0 autograd.grad(f)
 JAX 0.12.2: 10.87 15.97 43 0 jax.jacfwd(f)
 PyTorch 2.16.0: 10.87 15.97 43 0 torch.func.jacfwd(f)
 TensorFlow 2.22.1: 10.87 15.93 43 0 tf.autodiff.ForwardAccumulator(x, unit).jvp(f(x))
+R 4.6.2: 12.90 16.00 10 4 deriv(f, names)
 
 row: Differential equations, with a tolerance of 1e-10
 SciPy 1.18.1: 7.62 9.88 9 0 solve_ivp(..., rtol=1e-10, atol=1e-10), with DOP853, and with Radau where it is stiff

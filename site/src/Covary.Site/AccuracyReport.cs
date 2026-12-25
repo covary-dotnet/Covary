@@ -10,10 +10,10 @@ public sealed record AccuracyReport(
     IReadOnlyList<AccuracyCheck> Checks, DateOnly Date, string System, string Runtime, SourceVersion Version)
 {
     /// <summary>
-    /// How Covary compares with every Python library in a typical case. Each sentence is here only if this measurement
+    /// How Covary compares with every other library in a typical case. Each sentence is here only if this measurement
     /// bears it out, and there is nothing to say if neither is.
     /// </summary>
-    public string? PythonWords
+    public string? ComparedWords
     {
         get
         {
@@ -35,17 +35,17 @@ public sealed record AccuracyReport(
 
     /// <summary>
     /// Which libraries are in the tables, and why those. The ones in most tables come first. The modules of Python
-    /// itself are not among them, because nobody downloads those.
+    /// itself are not among them, because nobody downloads those, and R is not a Python library.
     /// </summary>
-    public string? PythonChoiceWords
+    public string? LibraryChoiceWords
     {
         get
         {
             var names = Checks
-                .SelectMany(check => check.Python)
+                .SelectMany(check => check.Others)
                 .Select(library => library.Name.Split(' ').TakeWhile(word => !char.IsDigit(word[0])))
                 .CountBy(words => string.Join(" ", words))
-                .Where(name => name.Key != "Python")
+                .Where(name => name.Key is not ("Python" or "R"))
                 .OrderByDescending(name => name.Value)
                 .ThenBy(name => name.Key, StringComparer.OrdinalIgnoreCase)
                 .Select(name => name.Key)
@@ -54,12 +54,12 @@ public sealed record AccuracyReport(
             if (names.Count == 0) return null;
 
             var list = names.Count == 1 ? names[0] : $"{string.Join(", ", names[..^1])} and {names[^1]}";
-            return string.Format(AccuracyChecks.PythonChoice, list);
+            return string.Format(AccuracyChecks.LibraryChoice, list);
         }
     }
 
     private const string Near =
-        "In a typical case, Covary is within one digit of the best Python library in every table below.";
+        "In a typical case, Covary is within one digit of the best library in every table below.";
 
     /// <summary>Asks Covary everything. It takes a second or two.</summary>
     /// <exception cref="AccuracyException">Covary has no answer, a file is damaged, or git does not run.</exception>

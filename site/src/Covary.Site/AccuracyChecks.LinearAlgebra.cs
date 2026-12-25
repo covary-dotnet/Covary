@@ -40,7 +40,7 @@ public sealed partial class AccuracyChecks
                    "for 3 to 15 unknowns, some with a good fit and some with a bad one, and condition numbers from " +
                    "1.5 to 1,200,000,000,000. No column is a combination of the others, because Covary refuses that. " +
                    "Covary works out what its first answer misses with twice the digits, and corrects it. The " +
-                   "Python calls here do not. The digits are for the numbers as they are stored: if the data was " +
+                   "other calls here do not. The digits are for the numbers as they are stored: if the data was " +
                    "measured or rounded, a high condition number still costs digits, whoever solves it.",
         };
         yield return new(

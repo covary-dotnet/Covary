@@ -16,7 +16,7 @@ public sealed partial class AccuracyChecks
         yield return new(Area, "Definite integrals", ManyDigits, Mpmath, MpmathUrl, CheckIntegrals())
         {
             Note = "7 smooth curves, 5 with a peak or a corner, 8 with an infinite end, and 7 where the function has " +
-                   "no value at an end. Covary aims for 10 digits, and has no setting for it. The Python libraries " +
+                   "no value at an end. Covary aims for 10 digits, and has no setting for it. The other libraries " +
                    "got the tolerance that did best.",
         };
         yield return new(
