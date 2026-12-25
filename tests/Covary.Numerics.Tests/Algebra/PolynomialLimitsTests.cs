@@ -143,16 +143,45 @@ public class PolynomialLimitsTests
     [InlineData(1e6)]
     public void ComplexRoots_WhenARootIsRepeated_AnswersUntilNoDigitIsLeft(double unit)
     {
-        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, and 9 keep about 1
-        // 5 to 8 are left out: some are refused with 2 or 3 right digits, such as (x - 4)^6
+        // rounding moves the roots of (x - r)^m by its m-th root, so 4 equal roots keep 4 digits, 6 keep 2 or 3, and 11
+        // about 1, which is too close to none to be sure
         for (var r = 0.5; r <= 10; r += 0.5)
         {
-            var four = WithRoots(unit, r, r, r, r).ComplexRoots();
-            Assert.Equal(4, four.Length);
-            Assert.All(four, root => Assert.InRange((root - r * unit).Magnitude, 0, 1e-3 * r * unit));
+            foreach (var (times, tolerance) in new[] { (4, 1e-3), (5, 4e-3), (6, 0.01) })
+            {
+                var found = WithRoots(unit, [.. Enumerable.Repeat(r, times)]).ComplexRoots();
+                Assert.Equal(times, found.Length);
+                Assert.All(found, root => Assert.InRange((root - r * unit).Magnitude, 0, tolerance * r * unit));
+            }
 
-            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 9)]).ComplexRoots());
+            Assert.Throws<CalculationException>(() => WithRoots(unit, [.. Enumerable.Repeat(r, 11)]).ComplexRoots());
         }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void ComplexRoots_WhenARootIsRepeatedBesideTwoOthers_KeepsTheDigitsThatRoundingLeaves(double unit)
+    {
+        // rounding hides 2 * (n + 1) epsilons of the terms, and beside a root that occurs m times the curve has a
+        // height of |x - root|^m * the distances to the others. A double root and a triple one with every two others
+        double[] plain = [.. Enumerable.Range(-6, 13).Where(k => k != 0)];
+        foreach (var times in new[] { 2, 3 })
+            foreach (var a in plain)
+                foreach (var b in plain.Where(b => b != a))
+                    foreach (var c in plain.Where(c => c > b && c != a))
+                    {
+                        var p = WithRoots(1, [.. Enumerable.Repeat(a, times), b, c]);
+                        var terms = p.Coefficients.ToArray().Select((k, i) => Math.Abs(k * Math.Pow(a, i))).Sum();
+                        var hidden = 2 * (p.Degree + 1) * Rounding.MachineEpsilon<double>() * terms;
+                        var room = Math.Pow(hidden / Math.Abs((a - b) * (a - c)), 1.0 / times);
+
+                        var found = WithRoots(unit, [.. Enumerable.Repeat(a, times), b, c]).ComplexRoots()
+                            .Select(root => (root / unit - a).Magnitude).Order().ToArray();
+
+                        Assert.InRange(found[times - 1], 0, room);
+                    }
     }
 
     /// <summary>Checks the roots of the polynomial with these factors, relative to each root.</summary>
