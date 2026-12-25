@@ -16,8 +16,8 @@ namespace Covary.Numerics.Optimization;
 /// <para>d = 0.645: the same for x, which is (2 - 3.1d) / 2.</para>
 /// <para>d = 0.156: x + y = 4 - 5.2d meets 3 + 1.2d. So hold the sum on its limit, and give it a price p.</para>
 /// <para>d = 0: x = (2 + p) / 2 and y = (6 + p) / 2 add up to 3, so p = -1, x = 0.5 and y = 2.5.</para>
-/// An entry is an input or the sum of a constraint, and it is held on a limit or free. What is unknown is the price of a
-/// held one and the value of a free one, and each is a straight line in d. The price of an input is the slope that is
+/// An entry is an input or the sum of a constraint, and it is held on a limit or free. What is unknown is the price of
+/// a held one and the value of a free one, and each is a straight line in d. The price of an input is the slope that is
 /// left for it. Doubles walk until the last digits of the caller begin to decide, and pairs of doubles the rest.
 /// <para>
 /// An input without limits is pulled to 0 by a price that fades with d. While it is held it is 0, and it is let go when
@@ -52,8 +52,8 @@ internal sealed class Path<T> where T : struct,
     private readonly T[] _low;
     private readonly T[] _high;
 
-    // the unknown of each entry is end + d * rate. An end that is beyond a limit by less than its doubt may be on it.
-    // Doubles leave that to the pairs, and have no doubts
+    // the unknown of each entry is end + d * rate, and an end that is beyond a limit by less than its doubt may be on
+    // it
     private readonly T[] _end;
     private readonly T[] _rate;
     private readonly double[] _doubts;
@@ -127,6 +127,7 @@ internal sealed class Path<T> where T : struct,
             _isHeld[j] = true;
             _isHigh[j] = !IsUnlimited(j) && Math.Abs(_program.High[j]) < Math.Abs(_program.Low[j]);
             _end[j] = Of(_program.Costs[j]);
+            _doubts[j] = Rounded(_end[j], default);
         }
 
         for (var j = 0; j < _n; j++) Add(j, Known(j));
@@ -528,7 +529,7 @@ internal sealed class Path<T> where T : struct,
         // what was unknown is known now, and has to come to that value
         var change = (Known(k) - unknown) / At(k, k);
         Add(k, change);
-        (_end[k], _rate[k]) = known + change;
+        SetUnknown(k, known, change);
         Pivot(k, k);
     }
 
@@ -552,13 +553,20 @@ internal sealed class Path<T> where T : struct,
 
         Add(k, changeK);
         Add(l, changeL);
-        (_end[k], _rate[k]) = knownK + changeK;
-        (_end[l], _rate[l]) = knownL + changeL;
+        SetUnknown(k, knownK, changeK);
+        SetUnknown(l, knownL, changeL);
         Swap(k, l);
         return true;
     }
 
     private void Flip(int k, bool isAbove) => (_isHeld[k], _isHigh[k]) = (!_isHeld[k], isAbove);
+
+    /// <summary>What was known of entry k is unknown now, and has just changed.</summary>
+    private void SetUnknown(int k, Line known, Line change)
+    {
+        (_end[k], _rate[k]) = known + change;
+        _doubts[k] = Rounded(known.End, change.End);
+    }
 
     /// <summary>Changes what is known of entry k, and with it every unknown.</summary>
     private void Add(int k, Line change)
@@ -568,10 +576,15 @@ internal sealed class Path<T> where T : struct,
             var factor = At(i, k);
             if (SizeOf(factor) == 0) continue;
 
-            _end[i] += factor * change.End;
+            var end = factor * change.End;
+            _end[i] += end;
             _rate[i] += factor * change.Rate;
+            _doubts[i] = Math.Max(_doubts[i], Rounded(end, _end[i]));
         }
     }
+
+    // a few steps, each with the last digits of its terms. Pairs work their doubts out again after each move
+    private static double Rounded(T a, T b) => 16 * Proof.LastDigit * (SizeOf(a) + SizeOf(b));
 
     /// <summary>
     /// Makes the unknown of a row known, and what is known of a column unknown, as in the simplex method: y = p * x +
@@ -969,10 +982,26 @@ internal sealed class Path<T> where T : struct,
             var entry = _n + i;
             var price = Pair(unknowns[entry]);
             var isWrongWay = _program.Low[entry] != _program.High[entry] && price.High > 0 == _isHigh[entry];
-            if (_isHeld[entry] && !isWrongWay && Math.Abs(price.High) > nothing[entry]) y[i] = price;
+            var isNothing = Math.Abs(price.High) <= nothing[entry] || !IsFelt(i, price.High);
+            if (_isHeld[entry] && !isWrongWay && !isNothing) y[i] = price;
         }
 
         return Proof.FaultOf(_program, x, y) is null ? new(_program, x, y) : null;
+    }
+
+    /// <summary>
+    /// Whether a price can change any slope at all. Without costs a price can be 1e-323 in place of 0, and so near to
+    /// the least double nothing has digits to check.
+    /// </summary>
+    private bool IsFelt(int constraint, double price)
+    {
+        var row = _program.Row(constraint);
+        for (var j = 0; j < _n; j++)
+        {
+            if (Math.Abs(row[j] * price) > 1e-45 * _program.Steepest[j]) return true;
+        }
+
+        return false;
     }
 
     // numbers of either kind
