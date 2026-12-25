@@ -18,13 +18,13 @@ public sealed record AccuracyCase(string Name, double Digits, string? Answer = n
         new(name, double.NegativeInfinity) { Refusal = why };
 }
 
-/// <summary>What a Python library reaches on the cases of a check.</summary>
+/// <summary>What another library reaches on the cases of a check.</summary>
 /// <param name="Name">With its version, such as SciPy 1.18.1.</param>
 /// <param name="Worst">Of the cases that it answers, like <paramref name="Typical"/>.</param>
 /// <param name="WorstCase">The name of the case where fewest digits agree.</param>
 /// <param name="Missing">How many cases it does not answer.</param>
 /// <param name="Calls">What was called for each part of the check, such as erf(x); erfc(x).</param>
-public sealed record PythonLibrary(
+public sealed record OtherLibrary(
     string Name, double Worst, double Typical, string WorstCase, int Missing, string Calls)
 {
     /// <summary>Why it does badly in some cases, if it does.</summary>
@@ -45,18 +45,18 @@ public sealed record AccuracyCheck(
     /// All that we asked. First come those that answer every case, and the best has the most digits in the worst case,
     /// and then in a typical one.
     /// </summary>
-    public IReadOnlyList<PythonLibrary> Python { get; init; } = [];
+    public IReadOnlyList<OtherLibrary> Others { get; init; } = [];
 
-    /// <summary>Why several of <see cref="Python"/> do badly, if one reason is enough for all.</summary>
-    public string? PythonNote { get; init; }
+    /// <summary>Why several of <see cref="Others"/> do badly, if one reason is enough for all.</summary>
+    public string? OthersNote { get; init; }
 
     /// <summary>The first three of those that answer every case.</summary>
-    public IEnumerable<PythonLibrary> BestPython => Python.TakeWhile(library => library.Missing == 0).Take(3);
+    public IEnumerable<OtherLibrary> BestOthers => Others.TakeWhile(library => library.Missing == 0).Take(3);
 
-    /// <summary>The most digits that a Python library has in a typical case, or null if there is none.</summary>
-    public double? HighestTypical => Python.Max(library => (double?)library.Typical);
+    /// <summary>The most digits that another library has in a typical case, or null if there is none.</summary>
+    public double? HighestTypical => Others.Max(library => (double?)library.Typical);
 
-    /// <summary>Whether no Python library shows more digits in a typical case. False without a library.</summary>
+    /// <summary>Whether no other library shows more digits in a typical case. False without a library.</summary>
     public bool MatchesEveryLibrary => HighestTypical is { } highest && RoundDown(Typical) >= RoundDown(highest);
 
     /// <summary>What to say in place of the worst case, if every one has all the digits.</summary>

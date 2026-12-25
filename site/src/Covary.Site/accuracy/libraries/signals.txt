@@ -1,4 +1,4 @@
-# What Python libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
 # They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
 # Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
 # then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
@@ -8,15 +8,16 @@
 # function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
 # Gaussian process that is also one place at a time or all at once.
 # An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
 # The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
 
-checksum: e9ea2c51d1d4f420155b94ee0a25f583e2966ec6e4edba30d6bbef6ff0137a44
+checksum: f8099b3154815f9e20eb1eb100b522afd972974fdd52f93ca280898abe735636
 
-row: Cubic splines, and monotone ones
-SciPy 1.18.1: 14.75 15.78 15 0 CubicSpline(x, y, bc_type); PchipInterpolator(x, y)
-
-row: One polynomial through all points
-NumPy 2.5.5: 10.51 14.74 8 0 numpy.polynomial.Chebyshev.fit(x, y, n - 1)
-SciPy 1.18.1: 10.36 15.17 8 0 BarycentricInterpolator(x, y)
-JAX 0.12.2: 3.41 14.08 14 0 jax.numpy.linalg.solve(jax.numpy.vander(u), y), u = x scaled to -1 to 1
-note on JAX 0.12.2: JAX 0.12.2 has 8 digits or more in all but 2 of the 17 cases. It has no function for this, so we solve the equations for the coefficients by hand. That is kinder than its polyfit.
+row: Autocorrelation, of each value with the next
+R 4.6.2: 13.42 14.37 5 0 acf(y - mean(y), lag.max = 1, plot = FALSE, demean = FALSE)$acf[2]
+SciPy 1.18.1: 10.72 14.84 9 0 scipy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
+statsmodels 0.15.0: 10.72 14.79 9 0 acf(y, nlags=1)[1]
+NumPy 2.5.5: 10.72 14.55 9 0 numpy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
+PyTorch 2.16.0: 10.72 14.55 9 0 torch.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
+JAX 0.12.2: 10.72 14.47 9 0 jax.numpy.fft: irfft(|rfft(d, 2n)|^2), lag 1 over lag 0, d = y - mean(y)
+TensorFlow Probability 0.25.0: 10.03 14.84 9 0 tfp.stats.auto_correlation(y, max_lags=1)[1] * (n - 1) / n
