@@ -6,11 +6,11 @@ namespace Covary.Numerics.Tests.Signals;
 
 public class ConvolutionRules
 {
-    // whole numbers of up to 7 digits, so that no sum of their products reaches 2^53, and lists of up to 1000 of them
+    // whole numbers of up to 6 digits, so that no sum of their products reaches 2^53, and lists of up to 1000 of them
     private static Generator<long[]> List { get; } =
         from length in Generate.Between(1, 50)
         from digits in Generate.Between(-9, 9).Array(length, length)
-        from powers in Generate.Elements(0, 0, 0, 6).Array(1, 5)
+        from powers in Generate.Elements(0, 0, 0, 5).Array(1, 5)
         from copies in Generate.Frequency((3, Generate.Constant(1)), (1, Generate.Between(1, 20)))
         select Enumerable.Range(0, digits.Length * copies)
             .Select(i => digits[i % digits.Length] * (long)Math.Pow(10, powers[i % powers.Length]))

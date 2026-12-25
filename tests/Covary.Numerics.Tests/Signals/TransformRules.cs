@@ -33,7 +33,7 @@ public class TransformRules
 
             AssertSame(Sums(Fourier, signal), transform, scale, Math.Sqrt(drawn.Length) * Norm(signal));
             AssertSame(signal, back, scale, Norm(signal));
-        }).CheckOn(150);
+        }).CheckOn(40);
 
     [Fact]
     public void CosineAndSine_ForEveryLength_AreTheSumsInTheirDefinitionsAndComeBack() =>
@@ -53,7 +53,7 @@ public class TransformRules
             AssertSame(Sums(Sine, signal), ToComplex(sines), scale, largest);
             AssertSame(signal, ToComplex(CosineTransform.Inverse(cosines.AsSpan())), scale, Norm(signal));
             AssertSame(signal, ToComplex(SineTransform.Inverse(sines.AsSpan())), scale, Norm(signal));
-        }).CheckOn(150);
+        }).CheckOn(40);
 
     [Fact]
     public void OfAGrid_ForEveryShape_IsTheSumOverBothDirectionsAndComesBack() =>

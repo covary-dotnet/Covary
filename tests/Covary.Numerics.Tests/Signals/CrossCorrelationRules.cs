@@ -30,7 +30,7 @@ public class CrossCorrelationRules
                 var backwards = CrossCorrelation.Between(reference, signal);
 
                 // by Cauchy-Schwarz no other place is as good, unless the pulse is all 0. The sums are whole numbers,
-                // so the next best is at least 1 / (sum of squares) lower
+                // so the next best is at least 1 lower. Rounding moves them by at most 0.02, at a level of 9e10
                 Assert.Equal(before, forwards.Delay);
                 Assert.Equal(-before, backwards.Delay);
 
