@@ -2,32 +2,32 @@
 
 # Covary
 
-Covary is a maths and statistics library for C# and .NET. Use it to fit data, solve equations, run simulations and draw the results, without leaving C#.
+Covary is a maths and statistics library for C# and .NET. Use it to fit data, solve equations, run simulations and draw the results. It is written entirely in C#, with no third-party dependencies. Supports .NET 10 and 11.
 
 <table>
 <tr>
 <td width="70"><img src=".github/images/fit.svg" width="44" alt=""></td>
-<td><b>Fit data</b><br>Lines, curves, yes or no answers, counts and readings in groups, all with intervals</td>
+<td><b>Fit data</b><br>Linear, logistic and Poisson regression, curve fitting and mixed-effects models, with confidence intervals</td>
 <td width="70"><img src=".github/images/test.svg" width="44" alt=""></td>
-<td><b>Test an idea</b><br>Compare groups, estimate a range, or work with probability distributions</td>
+<td><b>Test an idea</b><br>t-tests, ANOVA, chi-squared and rank tests, the bootstrap, and over 30 probability distributions</td>
 </tr>
 <tr>
 <td width="70"><img src=".github/images/forecast.svg" width="44" alt=""></td>
-<td><b>Predict</b><br>Forecast sales with a season, track something that moves, or fill gaps in readings</td>
+<td><b>Predict</b><br>Time series forecasting, Kalman filters, and Gaussian processes to fill gaps in readings</td>
 <td width="70"><img src=".github/images/simulate.svg" width="44" alt=""></td>
-<td><b>Simulate</b><br>Solve differential equations, take derivatives and integrals, or draw random samples</td>
+<td><b>Simulate</b><br>Differential equations (ODEs), automatic differentiation, integrals, and Monte Carlo sampling (MCMC)</td>
 </tr>
 <tr>
 <td width="70"><img src=".github/images/algebra.svg" width="44" alt=""></td>
-<td><b>Solve equations</b><br>Matrices, eigenvalues, large sparse systems, polynomials and exact fractions</td>
+<td><b>Solve equations</b><br>Linear algebra: LU, QR, Cholesky, SVD, eigenvalues and sparse matrices. Also polynomials and exact fractions</td>
 <td width="70"><img src=".github/images/best.svg" width="44" alt=""></td>
-<td><b>Find the best</b><br>Minimise a function, plan within limits, or tune an experiment that is slow to run</td>
+<td><b>Find the best</b><br>Optimisation, linear and quadratic programming, and Bayesian optimisation for slow experiments</td>
 </tr>
 <tr>
 <td width="70"><img src=".github/images/signals.svg" width="44" alt=""></td>
-<td><b>Clean up signals</b><br>Fourier transforms, filters, smoothing, and the delay between two recordings</td>
+<td><b>Clean up signals</b><br>Fourier transforms (FFT), Butterworth filters, smoothing and cross-correlation</td>
 <td width="70"><img src=".github/images/charts.svg" width="44" alt=""></td>
-<td><b>Draw charts</b><br>Lines, points, bars, histograms, heat maps and contours, saved as SVG</td>
+<td><b>Draw charts</b><br>Line, scatter and bar charts, histograms, heat maps and contour plots, saved as SVG</td>
 </tr>
 </table>
 
@@ -44,10 +44,10 @@ dotnet add reference ../Covary/src/Covary.Plots
 | Package | Use it for |
 | --- | --- |
 | [Covary.Numerics](src/Covary.Numerics) | The maths: statistics, regression, linear algebra, calculus, optimisation, signals and more |
+| [Covary.GaussianProcesses](src/Covary.GaussianProcesses) | Gaussian process regression (kriging): smooth curves through noisy readings, when you don't know the formula |
+| [Covary.BayesianOptimization](src/Covary.BayesianOptimization) | Choosing the next experiment, or tuning hyperparameters, when each try is slow or expensive |
 | [Covary.Plots](src/Covary.Plots) | Charts |
 | [Covary.Data](src/Covary.Data) | Reading CSV files into your own types |
-| [Covary.GaussianProcesses](src/Covary.GaussianProcesses) | Smooth curves through noisy readings, when you don't know the formula |
-| [Covary.BayesianOptimization](src/Covary.BayesianOptimization) | Choosing the next experiment when each one is slow or expensive |
 
 Coming from Math.NET, NumPy or SciPy? Here is [what everything is called](src/Covary.Numerics/ComingFrom.md).
 
@@ -86,7 +86,7 @@ You need the .NET 10 SDK. Run the tests with `dotnet test Covary.slnx`.
 
 The code is meant to be read, with the formulas next to the lines that use them. [Derivative.cs](src/Covary.Numerics/Calculus/Derivative.cs) is a good place to start.
 
-Lessons and the website live in [content](content) and [site](site). `dotnet run --project site/src/Covary.Site -- --lessons` shows them in your browser and updates as you write. That needs a Mac with Apple silicon, or Linux on x86-64.
+Website code lives in [content](content) and [site](site).
 
 Found a mistake? [Open an issue](https://github.com/covary-dotnet/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-dotnet/Covary/security/advisories/new).
 

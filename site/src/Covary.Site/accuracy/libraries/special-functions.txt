@@ -1,0 +1,57 @@
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: ef16a0f2a94eeb758ad6a5fce0b0f9668847926379fa4055ea82bd76b6fd754a
+
+row: Log of the gamma function, and its first two derivatives
+JAX 0.12.2: 15.29 16.00 3365 0 gammaln(x); digamma(x); polygamma(1, x)
+PyTorch 2.16.0: 13.75 16.00 2577 0 gammaln(x); digamma(x); zeta(2, x)
+TensorFlow 2.22.1: 13.76 16.00 2577 0 tf.math.lgamma(x); tf.math.digamma(x); tf.math.polygamma(1, x)
+R 4.6.2: 9.42 16.00 1805 0 lgamma(x); digamma(x); trigamma(x)
+SciPy 1.18.1: 9.45 16.00 1461 0 gammaln(x); digamma(x); polygamma(1, x)
+Python 3.13.14 (math): 8.67 14.47 1940 2000 math.lgamma(x)
+
+row: Incomplete gamma and beta functions
+R 4.6.2: 11.87 15.87 1060 0 pgamma(x, a); pgamma(x, a, lower.tail = FALSE); pbeta(x, a, b)
+SciPy 1.18.1: 11.21 15.79 1020 0 gammainc(a, x); gammaincc(a, x); betainc(a, b, x)
+TensorFlow Probability 0.25.0: 10.08 15.03 1353 0 tf.math.igamma(a, x); tf.math.igammac(a, x); tfp.math.betainc(a, b, x)
+JAX 0.12.2: 9.88 15.00 2237 0 gammainc(a, x); gammaincc(a, x); betainc(a, b, x)
+PyTorch 2.16.0: 8.73 15.63 780 1000 gammainc(a, x); gammaincc(a, x)
+
+row: Error functions, erf and erfc
+PyTorch 2.16.0: 15.88 16.00 1997 0 erf(x); erfc(x)
+JAX 0.12.2: 15.22 16.00 1621 0 erf(x); erfc(x)
+Python 3.13.14 (math): 15.27 16.00 1838 0 math.erf(x); math.erfc(x)
+TensorFlow 2.22.1: 15.23 16.00 1464 0 tf.math.erf(x); tf.math.erfc(x)
+SciPy 1.18.1: 13.24 15.85 1429 0 erf(x); erfcx(x) * exp(-x^2) above 0, and erfc(x)
+R 4.6.2: 12.80 15.87 1386 0 pchisq(2 * x^2, 1); pchisq(2 * x^2, 1, lower.tail = FALSE) above 0, and 2 * pnorm(x * sqrt(2), lower = FALSE)
+
+row: Bessel functions J, Y, I and K, and the logs of I and K
+SciPy 1.18.1: 11.53 15.90 4987 0 jv(v, x); yv(v, x); iv(v, x); kv(v, x); log(ive(v, x)) + x; log(kve(v, x)) - x
+R 4.6.2: 11.43 16.00 4837 0 besselJ(x, nu); besselY(x, nu); besselI(x, nu); besselK(x, nu); log(besselI(x, nu, TRUE)) + x; log(besselK(x, nu, TRUE)) - x
+JAX 0.12.2: 11.88 16.00 4713 1468 jn(n, x); yn(n, x); iv(n, x); kn(n, x); log(iv(n, x)); log(kn(n, x))
+PyTorch 2.16.0: 11.11 15.98 4837 3538 bessel_j0(x), bessel_j1(x); bessel_y0(x), bessel_y1(x); i0(x), i1(x); modified_bessel_k0(x), modified_bessel_k1(x); log(i0e(x)) + x, log(i1e(x)) + x; log(scaled_modified_bessel_k0(x)) - x, and k1
+TensorFlow Probability 0.25.0: 10.82 15.80 4213 1198 bessel_j0(x), bessel_j1(x); bessel_y0(x), bessel_y1(x); bessel_ive(v, x) * exp(x); bessel_kve(v, x) * exp(-x); log_bessel_ive(v, x) + x; log_bessel_kve(v, x) - x
+
+row: Elliptic integrals, complete and up to an angle
+SciPy 1.18.1: 15.09 16.00 3033 0 ellipk(m); ellipe(m); ellipkinc(phi, m); ellipeinc(phi, m)
+
+row: Exponential, logarithmic, sine and cosine integrals
+JAX 0.12.2: 13.59 16.00 4624 0 exp1(x); expi(x); expi(log(x)); sici(x)[0]; sici(x)[1]
+SciPy 1.18.1: 12.97 16.00 2952 0 exp1(x); expi(x); expi(log(x)); sici(x)[0]; sici(x)[1]
+TensorFlow Probability 0.25.0: 13.69 16.00 1764 3000 tf.math.special.expint(x); expint(log(x))
+
+row: Legendre, Chebyshev, Hermite and Laguerre polynomials
+SciPy 1.18.1: 12.18 15.44 2740 0 eval_legendre(n, x); eval_chebyt(n, x); eval_hermite(n, x); eval_laguerre(n, x)
+NumPy 2.5.5: 10.82 15.39 3811 0 legval(x, c); chebval(x, c); hermval(x, c); lagval(x, c)
+PyTorch 2.16.0: 10.71 15.28 3811 0 legendre_polynomial_p(x, n); chebyshev_polynomial_t(x, n); hermite_polynomial_h(x, n); laguerre_polynomial_l(x, n)

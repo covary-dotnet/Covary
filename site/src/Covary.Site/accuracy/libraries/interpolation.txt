@@ -1,0 +1,25 @@
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: e9ea2c51d1d4f420155b94ee0a25f583e2966ec6e4edba30d6bbef6ff0137a44
+
+row: Cubic splines, and monotone ones
+SciPy 1.18.1: 14.75 15.78 15 0 CubicSpline(x, y, bc_type); PchipInterpolator(x, y)
+R 4.6.2: 15.22 16.00 15 24 splinefun(x, y, method = "natural")
+
+row: One polynomial through all points
+NumPy 2.5.5: 10.51 14.74 8 0 numpy.polynomial.Chebyshev.fit(x, y, n - 1)
+SciPy 1.18.1: 10.36 15.17 8 0 BarycentricInterpolator(x, y)
+JAX 0.12.2: 3.41 14.08 14 0 jax.numpy.linalg.solve(jax.numpy.vander(u), y), u = x scaled to -1 to 1
+R 4.6.2: 10.14 13.55 7 3 predict(lm(y ~ poly(x, n - 1)))
+note on JAX 0.12.2: JAX 0.12.2 has 8 digits or more in all but 2 of the 17 cases. It has no function for this, so we solve the equations for the coefficients by hand. That is kinder than its polyfit.
