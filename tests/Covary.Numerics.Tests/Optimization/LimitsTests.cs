@@ -486,6 +486,34 @@ public class LimitsTests
     }
 
     [Theory]
+    [InlineData(1, 1e-16)] // the upper limit is the next double, 2.2e-16 above 1
+    [InlineData(1, 1e-14)]
+    [InlineData(1, 1e-13)]
+    [InlineData(1, 1e-11)]
+    [InlineData(-3, 1e-14)]
+    [InlineData(1e-6, 1e-14)]
+    [InlineData(1.7e9, 1e-14)] // seconds since 1970, and limits 17 microseconds apart
+    public void Minimize_WhenTheLimitsAreAFewDoublesApart_FindsTheLowerOne(double lower, double share)
+    {
+        // x - lower rises and lower - x falls, so each is lowest on a limit. Start from both and from the middle
+        var upper = Math.Max(lower + share * Math.Abs(lower), Math.BitIncrement(lower));
+
+        foreach (var start in new[] { lower, lower + (upper - lower) / 2, upper })
+        {
+            AssertEndsAt(lower, p => p[0] - lower, start);
+            AssertEndsAt(upper, p => lower - p[0], start);
+        }
+
+        void AssertEndsAt(double expected, Func<Vector<double>, double> objective, double start)
+        {
+            var result = new LimitedMemoryBfgs<double>(1e-6, 100).Minimize(objective, [start], [lower], [upper]);
+
+            Assert.Equal(TerminationReason.Converged, result.Reason);
+            Assert.Equal(expected, result.Position[0]);
+        }
+    }
+
+    [Theory]
     [InlineData(-3)]
     [InlineData(3)]
     public void Minimize_WhenRoundedCostIsLowerToOneSide_DoesNotSayConverged(double lowest)

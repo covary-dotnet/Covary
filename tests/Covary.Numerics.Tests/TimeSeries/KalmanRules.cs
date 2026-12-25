@@ -76,7 +76,7 @@ public class KalmanRules
         return filter;
     }
 
-    private static (Vector<double> Mean, Matrix<double> Covariance)[] Smooth(KalmanModel model)
+    private static SmoothedState[] Smooth(KalmanModel model)
     {
         var smoother = new KalmanSmoother(model.Mean, KalmanModel.Covariance(model.Start));
         foreach (var step in model.Steps)

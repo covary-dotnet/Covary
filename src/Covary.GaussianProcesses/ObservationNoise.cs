@@ -53,8 +53,11 @@ internal sealed class ObservationNoise(GaussianProcess model, Matrix<double> x, 
         }
     }
 
-    /// <summary>Refuses a curve that rounding would decide. The residuals are y minus the prior mean.</summary>
-    public void Check(Vector<double> residuals, ReadOnlySpan<double> y, Vector<double> alpha)
+    /// <summary>
+    /// Why Fit refuses this curve, or null if it does not. It does where rounding would decide the curve. The residuals
+    /// are y minus the prior mean.
+    /// </summary>
+    public string? WhyRefused(Vector<double> residuals, ReadOnlySpan<double> y, Vector<double> alpha)
     {
         double[] rounding = [.. Enumerable.Range(0, x.Rows).Select(Rounding)];
 
@@ -63,10 +66,9 @@ internal sealed class ObservationNoise(GaussianProcess model, Matrix<double> x, 
         var added = rounding.Select((noise, i) => Math.Max(noise - Given(i), 0)).Sum();
         var areAtTheMean = residuals.SquaredNorm <= 1e-30 * TensorPrimitives.SumOfSquares(y);
         if (added > residuals.SquaredNorm / 100 && !areAtTheMean)
-            throw new CalculationException(
-                $"Rounding makes noise with a variance of {added / x.Rows:G2} here, because the kernel gives far " +
-                "larger variances than these observations need. Use a smaller kernel variance, or for a Linear " +
-                "kernel the average of x as the center");
+            return $"Rounding makes noise with a variance of {added / x.Rows:G2} here, because the kernel gives far " +
+                   "larger variances than these observations need. Use a smaller kernel variance, or for a Linear " +
+                   "kernel the average of x as the center";
 
         // (K + noise * I) * alpha = r, and the curve is K * alpha, so it misses observation i by alpha_i * noise
         // if the model is right, miss^2 / noise is on average at most 1 for one observation, and at most n for all
@@ -74,9 +76,10 @@ internal sealed class ObservationNoise(GaussianProcess model, Matrix<double> x, 
         // all. The 2n is for many observations, and the 25 for few, where chance can more than double the sum
         double[] misses = [.. rounding.Select((noise, i) => Math.Pow(alpha[i] * noise, 2) / At(i))];
         if (misses.Max() > 25 || misses.Sum() > 2 * x.Rows + 25)
-            throw new CalculationException(
-                "The observations are so far from what the model expects that rounding would decide the curve. Use a " +
-                "larger noise variance, or if no two are at the same x, a larger kernel variance");
+            return "The observations are so far from what the model expects that rounding would decide the curve. " +
+                   "Use a larger noise variance, or if no two are at the same x, a larger kernel variance";
+
+        return null;
     }
 
     private double Given(int i)

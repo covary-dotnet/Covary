@@ -274,14 +274,8 @@ public sealed class Qr<T> where T : IFloatingPointIeee754<T>
 
         var g = Vector<T>.Create(x.Length, j =>
         {
-            var column = _columns.Row(j);
-            var (sum, rest) = (T.Zero, T.Zero);
-            for (var i = 0; i < column.Length; i++)
-            {
-                (sum, rest) = Rounding.AddProduct(sum, rest, -column[i], r[i]);
-            }
-
-            return sum + rest;
+            var (sum, lost) = Rounding.AddProducts(T.Zero, T.Zero, _columns.Row(j), r.AsSpan());
+            return -(sum + lost);
         });
 
         return (Vector<T>.Create(f.Length, i => f[i] + lost[i]), g);

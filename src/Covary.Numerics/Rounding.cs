@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace Covary.Numerics;
 
@@ -38,6 +39,45 @@ internal static class Rounding
 
         return (next, lost + (ofProduct + ofSum));
     }
+
+    /// <summary>AddProduct for every x[i] * y[i], in the vectors of the processor.</summary>
+    public static (T Sum, T Lost) AddProducts<T>(T sum, T lost, ReadOnlySpan<T> x, ReadOnlySpan<T> y)
+        where T : IFloatingPointIeee754<T>
+    {
+        // the vector instructions do not check the lengths, so do that here
+        y = y[..x.Length];
+
+        var i = 0;
+        if (typeof(T) == typeof(double) || typeof(T) == typeof(float))
+        {
+            // each place of a vector has a sum of its own. The steps are those of AddProduct
+            var (sums, losts) = (Vector<T>.Zero, Vector<T>.Zero);
+            for (; i <= x.Length - Vector<T>.Count; i += Vector<T>.Count)
+            {
+                var left = Vector.LoadUnsafe(ref MemoryMarshal.GetReference(x), (nuint)i);
+                var right = Vector.LoadUnsafe(ref MemoryMarshal.GetReference(y), (nuint)i);
+
+                var product = left * right;
+                var ofProduct = FusedMultiplyAdd(left, right, -product);
+
+                var next = sums + product;
+                var added = next - sums;
+                losts += ofProduct + (sums - (next - added) + (product - added));
+                sums = next;
+            }
+
+            for (var k = 0; k < Vector<T>.Count; k++) (sum, lost) = AddProduct(sum, lost + losts[k], sums[k], T.One);
+        }
+
+        for (; i < x.Length; i++) (sum, lost) = AddProduct(sum, lost, x[i], y[i]);
+
+        return (sum, lost);
+    }
+
+    /// <summary>x * y + z, rounded once, for vectors of double or float.</summary>
+    private static Vector<T> FusedMultiplyAdd<T>(Vector<T> x, Vector<T> y, Vector<T> z) => typeof(T) == typeof(double)
+        ? Vector.FusedMultiplyAdd(x.As<T, double>(), y.As<T, double>(), z.As<T, double>()).As<double, T>()
+        : Vector.FusedMultiplyAdd(x.As<T, float>(), y.As<T, float>(), z.As<T, float>()).As<float, T>();
 
     /// <summary>
     /// 16 gaps between doubles at x. In a shorter step, points that should be apart may round to the same double.
