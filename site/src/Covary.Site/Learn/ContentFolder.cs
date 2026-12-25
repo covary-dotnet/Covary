@@ -5,11 +5,9 @@ namespace Covary.Site.Learn;
 /// <summary>The Markdown files of the content folder.</summary>
 public sealed class ContentFolder(IEnumerable<MarkdownFile> files)
 {
-    public const string HomeName = "Index.md";
-
     private readonly Dictionary<string, MarkdownFile> _files = files.ToDictionary(file => file.Name);
 
-    public MarkdownFile Home => _files[HomeName];
+    public MarkdownFile Home => _files[MarkdownFile.HomeName];
 
     public IEnumerable<MarkdownFile> Files => _files.Values;
 
