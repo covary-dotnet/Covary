@@ -468,6 +468,7 @@ public class CholeskyTests
     [Theory]
     [InlineData(1e2, 0)]
     [InlineData(1e6, 0)] // an inverse with 10 digits left is ordinary input
+    [InlineData(1e8, 0)]
     [InlineData(1e9, 1)]
     [InlineData(3e9, 10)]
     public void Factorize_WhenGivenInverses_OnlyRefusesThoseWithAnUncertainAnswer(double condition, int leastRefused)

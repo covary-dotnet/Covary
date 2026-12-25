@@ -383,6 +383,35 @@ public class LuTests
     }
 
     [Fact]
+    public void Solve_WhenItsCorrectionsDoNotShrink_StopsBeforeTheLimit()
+    {
+        // the recurrence above for 100 terms, where each correction is as wrong as the last. Every step makes a few
+        // vectors, so the memory counts the steps: 1 for the identity, and 2 here. All 20 would take 3 times as much
+        var unstable = Lu<double>.Factorize(Matrix<double>.Create(100, 100, (i, j) => (i - j) switch
+        {
+            0 => 1,
+            1 => i == 1 ? -1.0 / 3 : -10.0 / 3,
+            2 => 1,
+            _ => 0,
+        }));
+        var settled = Lu<double>.Factorize(Matrix<double>.Identity(100));
+        var b = Vector<double>.Create(100, t => t == 0 ? 1 : 0);
+
+        var refused = CountBytes(() => Assert.Throws<CalculationException>(() => unstable.Solve(b)));
+        var answered = CountBytes(() => settled.Solve(b));
+
+        Assert.True(refused < 2 * answered, $"{refused} bytes, and {answered} for one step");
+
+        static long CountBytes(Action solve)
+        {
+            solve(); // what only the first call needs does not count
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            solve();
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
+    [Fact]
     public void Solve_WhenAColumnIsACopy_Throws()
     {
         // only the sum of the two unknowns is known

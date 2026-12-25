@@ -188,7 +188,7 @@ public sealed class Lu<T> where T : INumberBase<T>
             var move = Substitute(Missing(_a, x, b));
             var size = LargestMagnitude(move);
 
-            // if the steps hardly shrink, rounding is most of each, and there is nothing to gain
+            // if the steps do not shrink, rounding is most of each, and more of them would only take time
             if (step > 0 && !(size <= last / 2)) return x;
 
             // NaN ends it too, and then Solve refuses x
