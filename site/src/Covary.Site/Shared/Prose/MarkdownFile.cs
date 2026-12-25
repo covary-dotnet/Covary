@@ -116,6 +116,7 @@ public sealed class MarkdownFile
 
     public string ToHtml() => ToHtml(Document);
 
+    /// <summary>A wide table scrolls in a box of its own, so that the page does not.</summary>
     public static string ToHtml(IEnumerable<Block> blocks)
     {
         var html = new StringWriter();
@@ -127,7 +128,11 @@ public sealed class MarkdownFile
             renderer.Write(block);
         }
 
-        return html.ToString();
+        return Regex.Replace(
+            html.ToString(),
+            "<table.*?</table>",
+            """<div class="overflow-x-auto">$0</div>""",
+            RegexOptions.Singleline);
     }
 
     /// <summary>The words without their formatting.</summary>

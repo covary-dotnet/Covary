@@ -23,6 +23,7 @@ public class LinearProgramTests
 
         // 3x + 5y = 1.5 * (2y) + 1 * (3x + 2y), and x at most 4 does not hold the answer back
         AssertClose([0, 1.5, 1], factory.ShadowPrices.AsSpan());
+        Assert.False(double.IsNegative(factory.ShadowPrices[0])); // it would print as -0
     }
 
     [Fact]

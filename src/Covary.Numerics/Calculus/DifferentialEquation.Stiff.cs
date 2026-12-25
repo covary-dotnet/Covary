@@ -284,7 +284,13 @@ public static partial class DifferentialEquation
             if (Math.Abs(y[j]) >= size) continue;
 
             var longer = DerivativeAt(Slope, y, atStart, j, size);
-            if (AreClose(columns[j], longer, share: 0.1)) continue;
+
+            // at y = 0 the first move is 1e-8, and with a tolerance below 1e-7 this one is shorter. Beside a large
+            // number it can round away, as 1e-9 does beside 1e8. If slope stays the same here and changed over the
+            // first move, keep that one
+            var roundsAway = y[j] == 0 && size < 1 &&
+                Enumerable.Range(0, y.Length).Any(i => longer[i] == 0 && columns[j][i] != 0);
+            if (roundsAway || AreClose(columns[j], longer, share: 0.1)) continue;
             if (AreClose(DerivativeAt(Slope, y, atStart, j, 2 * size), longer, share: 0.01)) columns[j] = longer;
         }
 

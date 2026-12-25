@@ -147,6 +147,15 @@ public class DifferentialEvolutionTests
             Search.Minimize(Bill, [0, 0], [10, 10], new Random(seed)).Value < 32.001);
 
         Assert.InRange(right, 52, 200);
+
+        // with A held at 0 by two equal limits, every run finds it
+        for (var seed = 0; seed < 5; seed++)
+        {
+            var held = Search.Minimize(Bill, [0, 0], [0, 10], new Random(seed));
+
+            Assert.Equal(TerminationReason.Converged, held.Reason);
+            Assert.Equal(32, held.Value, precision: 3);
+        }
     }
 
     [Fact]
@@ -226,6 +235,24 @@ public class DifferentialEvolutionTests
         Assert.Equal(20 * (1 + 3), calls);
         Assert.InRange(found.Position[0], 2.9, 3);
         Assert.Equal(7, found.Position[1]);
+    }
+
+    [Theory]
+    [InlineData(4, 20)]
+    [InlineData(5, 25)]
+    [InlineData(12, 60)]
+    public void Minimize_WhenThereAreMoreInputs_AsksForFiveValuesForEachAndAtLeast20(int inputs, int expected)
+    {
+        var calls = 0;
+
+        // the candidates at the start, and one round
+        new DifferentialEvolution(1e-6, maxIterations: 1).Minimize(p =>
+        {
+            calls++;
+            return p.SquaredNorm;
+        }, new double[inputs], [.. Enumerable.Repeat(1.0, inputs)], new Random(1));
+
+        Assert.Equal(2 * expected, calls);
     }
 
     [Fact]

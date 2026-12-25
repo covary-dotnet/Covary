@@ -272,9 +272,9 @@ async Task ExamplesSwitch()
         $"{KeepCopies} document.querySelector('[data-show=fsharp]').click();" +
         "document.querySelector('[data-copy-code]').click()");
     await chrome.Expect(
-        "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 4");
-    await chrome.Run("document.querySelector('[data-copy^=git] button').click()");
-    await chrome.Expect("window.copied === 'git clone https://github.com/covary-org/Covary ../Covary'");
+        "window.copied?.startsWith('dotnet new console --language F#') && window.copied.split('\\n').length === 3");
+    await chrome.Run("document.querySelector('[data-copy^=\"dotnet add\"] button').click()");
+    await chrome.Expect("window.copied === 'dotnet add package Covary.Numerics --prerelease'");
 
     // each of several examples follows, and Copy takes its own
     await chrome.Open("/guide/fit-data/");

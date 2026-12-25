@@ -40,6 +40,30 @@ public class AdamTests
     }
 
     [Fact]
+    public void Minimize_WhenBothBetasAre0_UsesOnlyTheLatestGradient()
+    {
+        // each step is then g / (|g| + 1), with nothing left of the gradients before it
+        // from 3 that is 3 - 3 / 4 = 9 / 4, and then 9 / 4 - (9 / 4) / (13 / 4) = 9 / 4 - 9 / 13 = 81 / 52
+        var optimizer = new Adam<double>(1, 1e-8, 2, beta1: 0, beta2: 0, epsilon: 1);
+
+        var result = optimizer.Minimize(Quadratic, Vector<double>.From([3]));
+
+        Assert.Equal(81.0 / 52, result.Position[0], 1e-14);
+    }
+
+    [Fact]
+    public void Minimize_WhenAGradientIsAsSmallAsTheUsualEpsilon_MovesHalfTheLearningRate()
+    {
+        // for 1e-8 * x, the first step is 0.1 * 1e-8 / (1e-8 + 1e-8) = 0.05
+        var optimizer = new Adam<double>(learningRate: 0.1, tolerance: 1e-12, maxIterations: 1);
+
+        var result = optimizer.Minimize(
+            p => new Evaluation<double>(1e-8 * p[0], Vector<double>.From([1e-8])), Vector<double>.From([1]));
+
+        Assert.Equal(0.95, result.Position[0], 1e-12);
+    }
+
+    [Fact]
     public void Minimize_WhenGivenQuadratic_FindsMinimum()
     {
         var optimizer = new Adam<double>(0.1, 1e-8, 1000);
