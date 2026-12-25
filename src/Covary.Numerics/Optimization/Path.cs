@@ -224,7 +224,7 @@ internal sealed class Path<T> where T : struct,
 
     /// <summary>Whether no entry is out of room at the distance of now.</summary>
     private bool IsRight() => Enumerable.Range(0, _count).All(k => Sides.All(isAbove =>
-        Room(k, isAbove) is not { } room || Pair(room.At(Of(_distance))).High >= -_doubts[k]));
+        Room(k, isAbove) is not { } room || Pair(room.At(Of(_distance))).High >= -Doubt(k)));
 
     /// <summary>Walks to d = 0, or for doubles until they are near. Returns null if nothing is proved.</summary>
     public WalkResult? Go()
@@ -281,7 +281,7 @@ internal sealed class Path<T> where T : struct,
             {
                 if (Room(k, isAbove) is not { } room) continue;
                 var (end, rate) = (Pair(room.End), Pair(room.Rate));
-                if (end.High >= (ignoresDoubts ? 0 : -_doubts[k])) continue;
+                if (end.High >= (ignoresDoubts ? 0 : -Doubt(k))) continue;
 
                 var distance = rate.High <= 0 ? _distance : Math.Min(_distance, (-end / rate).High);
                 if (distance > last) (next, side, last) = (k, isAbove, distance);
@@ -292,6 +292,15 @@ internal sealed class Path<T> where T : struct,
     }
 
     private static readonly bool[] Sides = [false, true];
+
+    /// <summary>How far an entry may be out of room by rounding alone.</summary>
+    private double Doubt(int k)
+    {
+        // where the value hardly bends, a last digit of a slope moves an input far, so its own doubt can be larger than
+        // what it is out of room by. Pairs have the digits to go on: 1e-29 is a last digit of its length or width
+        if (_isHeld[k] || !IsPair) return _doubts[k];
+        return 1e-29 * (k < _n ? _program.Lengths[k] : _program.Sizes[k]);
+    }
 
     /// <summary>Lets entry k go, or holds it. Returns false if the walk ends here.</summary>
     private bool Move(int k, bool isAbove)
