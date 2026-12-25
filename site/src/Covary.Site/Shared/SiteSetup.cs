@@ -10,7 +10,7 @@ public sealed record SiteSetup(bool HasLessons, IReadOnlyList<LibraryPackage> Li
     public const string Home = "https://covary.org";
 
     /// <summary>Where the code of Covary is.</summary>
-    public const string Repository = "https://github.com/covary-dotnet/Covary";
+    public const string Repository = "https://github.com/covary-org/Covary";
 
     /// <summary>The HTML of a comment, with its equations written.</summary>
     public string WriteMaths(string html) => CommentMaths.ToHtml(html, Equations);
