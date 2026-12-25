@@ -39,6 +39,8 @@ public class LinearConstraintTests
         AssertThrows("lower is NaN", () => LinearConstraint.Between([1], double.NaN, 3));
         AssertThrows(
             "lower is ", () => LinearConstraint.Between([1], double.PositiveInfinity, double.PositiveInfinity));
+        AssertThrows(
+            "lower is ", () => LinearConstraint.Between([1], double.NegativeInfinity, double.NegativeInfinity));
 
         static void AssertThrows(string message, Func<LinearConstraint> create) =>
             Assert.StartsWith(message, Assert.ThrowsAny<ArgumentException>(create).Message);
