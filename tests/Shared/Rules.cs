@@ -9,7 +9,9 @@ namespace Covary.Tests;
 /// COVARY_RULE_SECONDS set, as at night, each rule gets new ones for that long.
 /// </summary>
 /// <remarks>
-/// A rule that is slow to check, or whose faults are rare, can take several turns of that time.
+/// A rule that is slow to check, or whose faults are rare, can take several turns of that time. After a failure
+/// QuickCheck looks for a smaller problem that fails too, 10,000 times at most. If one check takes long, allow fewer,
+/// or the night ends before the report.
 /// </remarks>
 internal static class Rules
 {
@@ -19,7 +21,7 @@ internal static class Rules
             ? TimeSpan.FromSeconds(double.Parse(seconds, CultureInfo.InvariantCulture))
             : null;
 
-    public static void CheckOn<T>(this Property<T> rule, int cases, int turns = 1)
+    public static void CheckOn<T>(this Property<T> rule, int cases, int turns = 1, int maxShrinkAttempts = 10_000)
     {
         // the night finds the rules by this name, so a rule in another class would never run there
         Assert.EndsWith("Rules", TestContext.Current.TestClass?.TestClassName);
@@ -46,6 +48,7 @@ internal static class Rules
 
         PropertyResult<T> Run(CheckOptions problems)
         {
+            problems = problems with { MaxShrinkAttempts = maxShrinkAttempts };
             var result = rule.Check(problems, TestContext.Current.CancellationToken);
             var options = $"new CheckOptions {{ Replay = Replay.Parse(\"{result.Replay}\") }}";
             result.ThrowIfFailed($".Assert({options}) in place of .CheckOn");

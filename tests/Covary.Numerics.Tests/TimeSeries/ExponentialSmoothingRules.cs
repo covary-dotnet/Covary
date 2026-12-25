@@ -180,10 +180,13 @@ public class ExponentialSmoothingRules
         Assert.True(equal <= Rules.MostOf(pairs, usualShare), result);
     }
 
-    // the judge of the other rules has a matrix of n * n, which is too slow for these. A search that has lost its way
-    // hardly ends at the same forecast twice
+    // no judge finds the most likely weights of so many values in good time, but a search that has lost its way hardly
+    // ends at the same forecast twice
     [Fact]
-    public void Fit_ForYearsOfMonthsOrDays_GivesTheSameForecastInOtherUnits() =>
+    public void Fit_ForYearsOfMonthsOrDays_GivesTheSameForecastInOtherUnits()
+    {
+        const double usualShare = 0.0006; // it was 3 of 5,224 on 25 December 2026
+        var (pairs, close) = (0, 0);
         Property.ForAll(SeasonalSeries.DrawLong, series =>
         {
             Property.Cover(series.Period == 12, 20, "months");
@@ -191,11 +194,26 @@ public class ExponentialSmoothingRules
 
             var plain = Fit(series with { Unit = 1, Level = 0 });
             var moved = Fit(series);
+            pairs++;
 
             var interval = plain.PredictionIntervalAt(1, 0.9);
             var room = 1e-3 * (interval.Upper - interval.Lower);
-            Assert.Equal(plain.Predict(1), moved.Predict(1) / series.Unit - series.Level, room);
-        }).CheckOn(8);
+            var (expected, actual) = (plain.Predict(1), moved.Predict(1) / series.Unit - series.Level);
+            if (Math.Abs(expected - actual) <= room) return;
+
+            // the likelihood can have two valleys that are nearly as deep, and the unit decides between them, as for
+            // Replay.Parse("300112:5"). Both are judged by the same values, and the cost is -2 * the log likelihood
+            var (values, one, _) = Judge(series with { Unit = 1, Level = 0 }, plain);
+            var (_, other, _) = Judge(series, moved);
+            var gap = Math.Abs(one.CostOf(values, isRestricted: true) - other.CostOf(values, isRestricted: true));
+            if (gap <= 0.5) close++;
+            else Assert.Fail($"{expected} became {actual}, and -2 * the log likelihood differs by {gap}");
+        }).CheckOn(8, maxShrinkAttempts: 100); // each attempt fits two long series
+
+        var result = $"{close} of {pairs} pairs differ but are nearly as likely";
+        TestContext.Current.TestOutputHelper?.WriteLine(result);
+        Assert.True(close <= Rules.MostOf(pairs, usualShare), result);
+    }
 
     private static string CallOf(SeasonalSeries series) =>
         $"Fit([{string.Join(", ", series.Values())}], {series.Period}, {series.AskForTrend})";
