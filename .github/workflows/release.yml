@@ -1,7 +1,7 @@
 # Publishes to nuget.org when a tag such as v0.2.0 is pushed, after the owner approves it on GitHub. Then it makes a
 # release on GitHub, with the same packages and what the change log says.
-# Started by hand on release/0.2, it does everything but publish. Do that before the tag, which nobody can move or
-# delete.
+# Started by hand on release/0.2, it stops before the approval, and publishes nothing. Do that before the tag, which
+# nobody can move or delete.
 # There is no stored key: nuget.org trusts this file in the environment nuget, and gives a key for an hour.
 name: Release
 
@@ -100,9 +100,11 @@ jobs:
       # here and not in the last job, so that a change log without this version stops the run before it publishes
       - name: Take what the change log says about this version
         run: |
-          awk -v title="## $VERSION" '/^## /{found = $0 == title; next} found' CHANGELOG.md > packages/notes.md
+          # the title is ## 0.2.0, or ## 0.2.0, 5 January 2027
+          awk -v version="$VERSION" '/^## /{found = $2 == version || $2 == version ","; next} found' CHANGELOG.md \
+            > packages/notes.md
           if ! grep -q '[^[:space:]]' packages/notes.md; then
-            echo "::error::CHANGELOG.md has nothing under the line '## $VERSION'"
+            echo "::error::CHANGELOG.md has nothing under a title '## $VERSION'"
             exit 1
           fi
           printf '\nOn NuGet:\n\n' >> packages/notes.md
@@ -205,7 +207,8 @@ jobs:
       - name: Make the release on GitHub
         run: >
           gh release create "$GITHUB_REF_NAME" packages/*.nupkg --repo "$GITHUB_REPOSITORY" --verify-tag
-          --title "Covary $VERSION" --notes-file packages/notes.md
+          --title "Covary $VERSION" --notes-file packages/notes.md --prerelease="$PRERELEASE"
         env:
+          PRERELEASE: ${{ contains(needs.pack.outputs.version, '-') }} # or GitHub would call 0.2.0-rc.1 the latest one
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.pack.outputs.version }}
