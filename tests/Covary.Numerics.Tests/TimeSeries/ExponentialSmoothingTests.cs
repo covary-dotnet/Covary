@@ -482,17 +482,32 @@ public class ExponentialSmoothingTests
         var random = new Random(4);
         var values = Months(480, () => Normal.Standard.Sample(random), level: 0.15, trend: 0.95, season: 0.95);
 
-        // the whole of it, and 300 values, where the search only comes to such weights at its end
-        foreach (var count in new[] { 480, 300 })
-        {
-            var latest = values[^count..];
-            var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(latest, 12, trend: true));
-            Assert.StartsWith($"The {count} values are too many for the weights that suit them best", error.Message);
-        }
+        var error = Assert.Throws<CalculationException>(() => ExponentialSmoothing.Fit(values, 12, trend: true));
+        Assert.StartsWith("The 480 values are too many for the weights that suit them best", error.Message);
 
         // as the message says, the latest seasons can be fitted, or all of them without a trend
         ExponentialSmoothing.Fit(values[^120..], 12, trend: true);
         ExponentialSmoothing.Fit(values, 12);
+    }
+
+    [Fact]
+    public void Fit_WhenASeriesHasNearlyLostItsStart_IsRightOrRefused()
+    {
+        // the last 300 of the same series. A start grows 2e4 times larger there, and rounding decides whether the
+        // search ends well. So the last digit of a value, or another processor, can turn an answer into a refusal
+        var random = new Random(4);
+        var values = Months(480, () => Normal.Standard.Sample(random), level: 0.15, trend: 0.95, season: 0.95)[^300..];
+
+        for (var copy = 0; copy < 8; copy++)
+        {
+            double[] moved = [.. values.Select(value => random.Next(2) == 0 ? value : Math.BitIncrement(value))];
+            var next = double.NaN;
+            var refusal = Record.Exception(() => next = ExponentialSmoothing.Fit(moved, 12, trend: true).Predict(1));
+
+            // from mpmath with 60 digits. The 95% interval is 2 to each side
+            if (refusal is null) Assert.Equal(-5.1736438, next, 1e-4);
+            else Assert.StartsWith("The 300 values are too many", Assert.IsType<CalculationException>(refusal).Message);
+        }
     }
 
     [Fact]
