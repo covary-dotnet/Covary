@@ -70,7 +70,9 @@ public sealed class BayesianOptimizer
         return _suggestion with { X = _suggestion.X[..] };
     }
 
-    /// <summary>Records the score of a try, whether it was suggested or your own choice.</summary>
+    /// <summary>
+    /// Records the score of a try, whether it was suggested or your own choice. It must be from -1e150 to 1e150.
+    /// </summary>
     public void Observe(ReadOnlySpan<double> x, double score)
     {
         CheckPoint(x);
@@ -116,7 +118,7 @@ public sealed class BayesianOptimizer
     /// The score to expect at a point, and how unsure that is, not including the noise of a try. A failure counts as
     /// the worst score so far, so near one this is no forecast.
     /// </summary>
-    /// <exception cref="InvalidOperationException">There are no two different scores yet.</exception>
+    /// <exception cref="InvalidOperationException">There are no two scores yet that differ by more than rounding.</exception>
     public Prediction Predict(ReadOnlySpan<double> x)
     {
         CheckPoint(x);
