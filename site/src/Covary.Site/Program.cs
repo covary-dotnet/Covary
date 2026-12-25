@@ -53,8 +53,9 @@ if (args is not [var output, ..])
         await new Preview("content", library, accuracy, Folder, withLessons).Serve(
             "http://127.0.0.1:5188",
             address => Console.WriteLine($"The site is at {address}. " + (withLessons
-                ? "Save a lesson, and its page changes"
-                : "Add -- --lessons to see the lessons too")));
+                ? "Save a lesson, and its page changes. "
+                : "Add -- --lessons to see the lessons too. ")
+                + "After a change to anything else, start it again"));
         return 0;
     }
     catch (IOException problem)
