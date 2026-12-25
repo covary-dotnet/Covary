@@ -165,6 +165,22 @@ public class IntegerProgramRoundingTests
         Assert.Equal(-0.5, program.Value, 1e-9);
     }
 
+    [Fact]
+    public void Minimize_WhenAFractionHasASmallFactor_AllowsItsRounding()
+    {
+        // for x = 2, 0.001y = 4.0025 - 4.002 leaves y = 0.5, the most that it can be. But 4.0025 is rounded in its 16th
+        // digit, and divided by 0.001 that moves y by 1e-12
+        var program = IntegerProgram.Minimize(
+            [1, 1],
+            [Exactly([2.001, 0.001], 4.0025), AtMost([0, 1], 0.5)],
+            lower: [0, 0],
+            upper: [5, 5],
+            fractional: [1]);
+
+        Assert.Equal(2, program.Position[0]);
+        Assert.Equal(0.5, program.Position[1], 1e-9);
+    }
+
     [Theory]
     [InlineData(1, 0.3 / 0.1, 3)] // 2.9999999999999996
     [InlineData(1e14, 0.3 / 0.1 * 1e14, 3)]

@@ -144,6 +144,25 @@ public class BfgsTests
     }
 
     [Fact]
+    public void Minimize_WhenTheMinimumIsAMillionAway_FindsTheDistanceOnlyOnce()
+    {
+        // a bowl around (1e6, ..., 1e6) for 40 inputs. The first step has a length of 1, and the search doubles it
+        // about 20 times, as 2^20 is a million. The later steps start from that length, and not from 1 again
+        var minimum = Vector<double>.Create(40, _ => 1e6);
+        var evaluations = 0;
+
+        var result = new Bfgs<double>(1, 100).Minimize(p =>
+        {
+            evaluations++;
+            return new Evaluation<double>((p - minimum).SquaredNorm / 2, p - minimum);
+        }, new Vector<double>(40));
+
+        Assert.Equal(TerminationReason.Converged, result.Reason);
+        Assert.True((result.Position - minimum).Norm <= 1);
+        Assert.True(evaluations <= 100);
+    }
+
+    [Fact]
     public void Minimize_WhenTheFirstStepHardlyMovesAnInput_DoesNotJumpInItNext()
     {
         // f = 100 * log(cosh(x)) + 5000 * y^2, so g = (100 * tanh(x), 10000y), with its minimum at (0, 0)

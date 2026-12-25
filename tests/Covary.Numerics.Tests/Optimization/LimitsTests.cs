@@ -581,6 +581,15 @@ public class LimitsTests
 
         Assert.Equal(TerminationReason.NoFurtherProgress, result.Reason);
         Assert.True(result.Value < -1e10);
+
+        // a third input that two equal limits hold at 0 hides no slope, but the other two still do
+        var held = new LimitedMemoryBfgs<double>(1e-5, 1000).Minimize(
+            p => p[0] + p[1] + 5 * (p[0] - p[1]) * (p[0] - p[1]) + p[2],
+            [x, y, 0],
+            lower: [-Infinity, -Infinity, 0],
+            upper: [Infinity, Infinity, 0]);
+
+        Assert.Equal(TerminationReason.NoFurtherProgress, held.Reason);
     }
 
     [Fact]

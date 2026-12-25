@@ -344,6 +344,10 @@ public class NelderMeadTests
         var error = Assert.Throws<ArgumentException>(
             "initial", () => optimizer.Minimize(p => p[0], Vector<double>.From([1e17])));
         Assert.Contains("too small to move input 0", error.Message);
+
+        // from 2^53 up, only every second whole number is a double. So 2^53 - 1 is one, but 2^53 + 1 rounds back
+        Assert.Throws<ArgumentException>(
+            "initial", () => optimizer.Minimize(p => p[0], Vector<double>.From([Math.Pow(2, 53)])));
     }
 
     [Theory]

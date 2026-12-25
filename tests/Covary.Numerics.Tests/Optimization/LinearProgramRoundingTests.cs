@@ -505,6 +505,22 @@ public class LinearProgramRoundingTests
         Assert.Equal([28, 24], result.Position.AsSpan().ToArray(), new Within(1e-11));
     }
 
+    [Fact]
+    public void Minimize_WhenAnUpperLimitIsNearlyParallelToALowerOne_FindsTheAnswer()
+    {
+        // the second less the first is d * (x + y) <= d, so x + y is at most 1. By the third, 2z >= 10 - 4x - 10y, so
+        // the cost is at least 10 - 9x - 5y = 10 - 9(x + y) + 4y, which is at least 1. It is 1 at (1, 0, 3)
+        var d = Math.Pow(2, -13);
+        var result = LinearProgram.Minimize(
+            [-5, 5, 2],
+            [AtLeast([-3, 4, 1], 0), AtMost([-3 + d, 4 + d, 1], d), AtMost([-2, -5, -1], -5)],
+            lower: [0, 0, 0],
+            upper: [5, 5, 5]);
+
+        Assert.Equal([1, 0, 3], result.Position.AsSpan().ToArray(), new Within(1e-9));
+        Assert.Equal(1, result.Value, 1e-9);
+    }
+
     [Theory]
     [InlineData(1e-9, true)]
     [InlineData(3e-12, true)]
