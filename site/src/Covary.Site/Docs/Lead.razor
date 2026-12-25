@@ -1,0 +1,7 @@
+@* The first words of a page of the docs, larger than the rest. *@
+<p class="max-w-reading text-lead leading-body">@ChildContent</p>
+
+@code {
+    [Parameter, EditorRequired]
+    public required RenderFragment ChildContent { get; set; }
+}

@@ -1,6 +1,11 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using Covary.Lessons;
+using Covary.Site.Build;
+using Covary.Site.Docs.Accuracy;
+using Covary.Site.Docs.Library;
+using Covary.Site.Learn;
+using Covary.Site.Shared.Prose;
 
 namespace Covary.Site.Tests;
 
@@ -27,6 +32,11 @@ internal static class TestSite
 
     /// <summary>What Covary reaches on this computer. The tests share it, as it takes a second or two.</summary>
     public static AccuracyReport Accuracy => MeasuredAccuracy.Value;
+
+    private static readonly Lazy<SiteResult> BuiltLibrary = new(() => Build([("Index.md", "# Learn maths")], Library));
+
+    /// <summary>The site of the real packages, with no lesson. It takes many seconds, so the tests share it.</summary>
+    public static SiteResult LibrarySite => BuiltLibrary.Value;
 
     public static SiteResult Build(params (string Name, string Text)[] files) => Build(files, withDrafts: false);
 
@@ -89,6 +99,9 @@ internal static class TestSite
             .Select(mistake => mistake.ToString());
 
     /// <param name="name">Such as src, which is a folder of the repository.</param>
-    public static string FindFolder(string name, [CallerFilePath] string thisFile = "") =>
-        Path.Combine(Path.GetDirectoryName(thisFile)!, "../../..", name);
+    public static string FindFolder(string name) =>
+        Path.Combine(Path.GetDirectoryName(FindThisFile())!, "../../..", name);
+
+    // a default value is the file of the caller, so only a call from this file gives this one
+    private static string FindThisFile([CallerFilePath] string file = "") => file;
 }

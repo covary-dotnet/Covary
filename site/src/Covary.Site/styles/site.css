@@ -1,0 +1,402 @@
+/*
+ * The look of the site. Tailwind reads this file and every .razor file, and writes the site.css that a browser gets.
+ * The pages carry utility classes. The rules here are for what they cannot reach: fonts, plain elements,
+ * and the text of a lesson, which comes out of Markdown without classes.
+ */
+
+@import "tailwindcss" source(none);
+@source "../**/*.razor";
+@source "../Shared/Code/CSharpColors.cs";
+@source "../Shared/Code/FSharpColors.cs";
+
+/* ---- names. Nothing of Tailwind's own theme is left, so a colour that is not listed here does not exist ---- */
+
+@theme static {
+    --*: initial;
+
+    --color-navy: #1f2b48;
+    --color-blue: #2b51b7;
+    --color-apricot: #ffce98;
+    --color-rust: #ac4c21;
+    --color-wash: #e9eef8;
+    --color-cream: #f4ead7;
+
+    /* these say what a colour is for. A navy area changes them, and everything inside it follows */
+    --color-ground: #fcfcfa;
+    --color-ink: var(--color-navy);
+    --color-quiet: #586078;
+    --color-link: var(--color-blue);
+    --color-line: #dedbd3;
+    --color-focus: var(--color-blue);
+    --color-keyword: var(--color-blue);
+    --color-type: #0b6a58;
+    --color-literal: var(--color-rust);
+
+    --font-sans: Inter, system-ui, sans-serif;
+    --font-mono: JetBrains, ui-monospace, monospace;
+    --font-word: Newsreader, Georgia, serif;
+    --default-font-family: var(--font-sans);
+    --default-mono-font-family: var(--font-mono);
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+
+    --text-small: 0.9375rem;
+    --text-base: 1rem;
+    --text-body: 1.125rem;
+    --text-body--letter-spacing: -0.01em;
+    --text-lead: 1.25rem;
+    --text-lead--letter-spacing: -0.015em;
+    --text-section: 1.6875rem;
+    --text-section--letter-spacing: -0.025em;
+    --text-word: clamp(1.5rem, 1.3rem + 1vw, 1.8125rem);
+    --text-word--letter-spacing: 0;
+    --text-title: clamp(2.125rem, 1.6rem + 2vw, 2.8125rem);
+    --text-title--letter-spacing: -0.035em;
+    --leading-tight: 1.2;
+    --leading-snug: 1.4;
+    --leading-body: 1.6;
+
+    --spacing: 0.25rem;
+    --spacing-gutter: clamp(2rem, 4vw, 3.5rem);
+    --container-page: 77.5rem;
+    --container-lesson: 94rem;
+    --container-reading: 42rem;
+    --radius-box: 5px;
+
+    /* room for the list beside a page, and then for a third column */
+    --breakpoint-md: 52rem;
+    --breakpoint-lg: 74rem;
+}
+
+@custom-variant current (&[aria-current]);
+
+/* the one left and right edge that everything on the site keeps to, apart from the inside of a lesson */
+@utility edge {
+    padding-inline: max(--spacing(5), 50% - var(--container-page) / 2);
+}
+
+/* a lesson has its lists near the edges of the window, and the text has the room between them */
+@utility lesson-edge {
+    padding-inline: max(--spacing(5), 2.5vw, 50% - var(--container-lesson) / 2);
+}
+
+@utility navy {
+    /* only on a screen: a printer leaves out the background, and pale text would vanish */
+    @media screen {
+        --color-ground: var(--color-navy);
+        --color-ink: #e8e5dc;
+        --color-quiet: #b7c0d5;
+        --color-link: #a9caff;
+        --color-line: #3c4a68;
+        --color-wash: #2b3755;
+        --color-focus: var(--color-apricot);
+        --color-keyword: #a9caff;
+        --color-type: #8fdccb;
+        --color-literal: var(--color-apricot);
+        background: var(--color-ground);
+        color: var(--color-ink);
+    }
+}
+
+@font-face {
+    font-family: Inter;
+    src: url(fonts/inter-regular.woff2);
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Inter;
+    src: url(fonts/inter-semibold.woff2);
+    font-weight: 600 700;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: Inter;
+    src: url(fonts/inter-italic.woff2);
+    font-style: italic;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: JetBrains;
+    src: url(fonts/jetbrains-mono.woff2);
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+/* holds only the letters of the word Covary */
+@font-face {
+    font-family: Newsreader;
+    src: url(fonts/newsreader.woff2);
+    font-display: swap;
+}
+
+/* ---- plain elements, on every page ---- */
+
+@layer base {
+    /* a long word or web address would push the page off a phone */
+    body { overflow-wrap: break-word; }
+
+    h1, h2, h3 {
+        line-height: var(--leading-tight);
+        text-wrap: balance;
+    }
+
+    h1 { @apply text-title; }
+    h2 { @apply text-section; }
+    h3 { @apply text-lead; }
+
+    /* only Inter is set closer together. The letters of code all have one width, and maths has its own spacing */
+    code, samp, .katex { letter-spacing: 0; }
+
+    /* an equation or a bit of code goes to the next line whole. Only one that is wider than the page is split */
+    .katex, .whole {
+        display: inline-block;
+        max-width: 100%;
+    }
+
+    :is(h1, h2, h3) code { font-weight: var(--font-weight-medium); }
+
+    a {
+        color: var(--color-link);
+        text-decoration: underline 1px;
+        text-underline-offset: 0.2em;
+    }
+
+    :focus-visible {
+        border-radius: 2px;
+        outline: 3px solid var(--color-focus);
+        outline-offset: 3px;
+    }
+
+    code, samp {
+        font-size: 0.9em;
+        overflow-wrap: anywhere;
+    }
+
+    /* the words of a search, in its results */
+    mark { @apply bg-apricot text-navy; }
+
+    pre {
+        padding: --spacing(4.5) --spacing(5);
+        border: 1px solid var(--color-line);
+        border-radius: var(--radius-box);
+        font-size: var(--text-small);
+        overflow-x: auto;
+
+        :is(code, samp) { font-size: inherit; }
+
+        /* code is navy, and what it printed is pale */
+        &:has(code) { @apply navy; }
+        &:has(samp) { background: var(--color-wash); }
+
+        /* inside the box, where the navy makes the ring easy to see */
+        &:focus-visible { outline-offset: -3px; }
+    }
+
+    summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: --spacing(4);
+        font-weight: var(--font-weight-semibold);
+        cursor: pointer;
+
+        /* an arrow, from two sides of a small square that is turned to point down, or up when open */
+        &::after {
+            flex: none;
+            width: 0.45em;
+            height: 0.45em;
+            margin-right: 0.2em;
+            border: solid var(--color-quiet);
+            border-width: 0 2px 2px 0;
+            rotate: 45deg;
+            content: "";
+        }
+
+        [open] > &::after { rotate: 225deg; }
+    }
+}
+
+/* a new page fades in over the old one, and the menu and the tree stay where they are */
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    /* a colour under the mouse changes gently, but a press shows at once */
+    @layer base {
+        a, button, summary, li {
+            transition: 150ms ease;
+            transition-property: color, background-color, border-color, text-decoration-color;
+
+            &:active { transition-duration: 0s; }
+        }
+    }
+}
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+    animation-duration: 140ms;
+}
+
+/* the new tree is there at once, as a fade between two that are almost the same can flicker */
+::view-transition-group(site-tree),
+::view-transition-new(site-tree) { animation: none; }
+::view-transition-old(site-tree) { display: none; }
+
+/* outside the layers, to win over the classes of a tab that is not chosen */
+.code-block:not([data-both]) > div:first-child span,
+html:not([data-code=fsharp]) [data-show=csharp],
+html[data-code=fsharp] [data-show=fsharp] { @apply border-apricot text-ink; }
+
+/* a script in the head of the page says which language is shown, before anything is drawn. Without it, both are */
+html[data-code=csharp] [data-both] [data-language=fsharp],
+html[data-code=fsharp] [data-both] [data-language=csharp] { display: none; }
+
+/* ---- what several pages have ---- */
+
+@layer components {
+    /* the box around it has the border */
+    .code-block pre {
+        padding: --spacing(4) --spacing(5);
+        border: 0;
+        border-radius: 0;
+        font-size: 0.875rem; /* so that the longest lines of the READMEs fit, with what they print */
+    }
+
+    .line { display: block; }
+
+    /* a number is not text, so nobody selects or copies it */
+    .numbered {
+        padding-left: --spacing(3);
+        counter-reset: line;
+
+        .line::before {
+            display: inline-block;
+            flex: none; /* where a line that wraps is a flexbox */
+            width: 2ch;
+            margin-right: --spacing(5);
+            color: color-mix(in srgb, var(--color-quiet) 65%, transparent);
+            text-align: right;
+            counter-increment: line;
+            content: counter(line) / "";
+        }
+    }
+
+    .button {
+        @apply inline-block rounded-box border border-apricot bg-apricot px-6 py-3 text-base font-semibold text-navy
+            no-underline hover:bg-apricot/85;
+    }
+}
+
+/* ---- text that comes out of Markdown ---- */
+
+@layer components {
+    .markdown {
+        > * + * { margin-top: --spacing(4.5); }
+
+        /* the same space inside a proof, a quotation, and an item with several paragraphs */
+        :is(li, blockquote) > :is(p, pre) + *,
+        li:has(> p) + li,
+        > details > :not(summary) + * { margin-top: --spacing(4.5); }
+
+        > p:first-child { @apply text-lead; }
+
+        > h2 {
+            padding-bottom: --spacing(2.5);
+            border-bottom: 1px solid var(--color-line);
+        }
+
+        > * + h2 { margin-top: --spacing(11); }
+        > * + h3 { margin-top: --spacing(8); }
+
+        :is(ul, ol) {
+            padding-left: --spacing(6);
+            list-style: revert;
+        }
+
+        blockquote { padding-left: --spacing(6); }
+
+        :is(th, td) {
+            padding: --spacing(2) --spacing(6) --spacing(2) 0;
+            border-bottom: 1px solid var(--color-line);
+            text-align: left;
+            vertical-align: top;
+        }
+
+        /* a proof, a note or an answer to open */
+        > details {
+            margin-block: --spacing(7);
+            padding-inline: --spacing(5);
+            border-radius: var(--radius-box);
+            background: var(--color-wash);
+
+            > summary { padding-block: --spacing(2.5); color: var(--color-link); }
+            > :last-child:not(summary) { padding-bottom: --spacing(4.5); }
+        }
+
+        pre:has(samp) { margin-top: --spacing(1.5); }
+
+        /* a tall sign can reach out of its line, and the box that scrolls would cut it off */
+        .katex-display { padding-block: --spacing(1.5); }
+    }
+
+    /* a figure from Covary.Plots is white. Multiplied with the paper, it takes the colour of the paper */
+    .plot svg {
+        width: 100%;
+        max-width: --spacing(144);
+        height: auto;
+        margin: --spacing(7) auto;
+        font-family: var(--font-sans);
+        mix-blend-mode: multiply;
+
+        /* high contrast can make the page black, and anything multiplied with black is black */
+        @media (forced-colors: active) { mix-blend-mode: normal; }
+    }
+}
+
+/* where code, a table or an equation scrolls sideways, it fades out on the side that has more. If nothing scrolls, the
+   animation does not start. A browser without scroll() shows a plain edge */
+@supports (animation-timeline: scroll()) {
+    :is(pre, .katex-display, .markdown > .overflow-x-auto) {
+        animation: soft-edge linear both;
+        animation-timeline: scroll(self inline);
+
+        /* the mask would hide the ring too */
+        &:focus-visible { animation: none; }
+    }
+}
+
+/* the mask is wider than the box by one soft edge, so at the start only the right one shows, and at the end the left */
+@keyframes soft-edge {
+    from, to { mask: linear-gradient(to right, #0000, #000 3rem calc(100% - 3rem), #0000) 0 / calc(100% + 3rem); }
+    from { mask-position: 100%; }
+}
+
+/* a long fraction in a sentence cannot break, and would push the page off a phone
+   the padding leaves room for the focus ring of a link at the edge, and the margin puts the words back in place */
+@media (width < 40rem) {
+    .markdown p:has(.katex) {
+        margin-inline: --spacing(-2);
+        padding-inline: --spacing(2);
+        overflow: auto hidden;
+
+        a { outline-offset: 0; } /* or the first line cuts off the top of the ring */
+    }
+}
+
+/* outside the layers, because the style sheet of KaTeX is too, and it would win */
+.katex-display {
+    margin-block: --spacing(5.5);
+    font-size: min(1em, 0.5rem + 2.5vw); /* a little smaller on a phone, but still larger for a reader who asks */
+    overflow: auto hidden;
+}
+
+@media print {
+    /* print an answer or a proof even if it was closed */
+    details::details-content { content-visibility: visible; }
+
+    h2, h3 { break-after: avoid; }
+    pre, .plot, .katex-display { break-inside: avoid; }
+}

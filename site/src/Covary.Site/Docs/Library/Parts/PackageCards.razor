@@ -1,0 +1,26 @@
+@* A card for each package: its drawing, its name and what it does. *@
+<ul class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+    @foreach (var (index, package) in Setup.Library.Index())
+    {
+        @* the whole card is the link *@
+        <li class="@($"relative overflow-hidden rounded-box border border-line hover:border-link {(index == 0 ? "md:col-span-2" : "")}")">
+            <div class="flex h-36 items-center justify-center bg-cream p-4">
+                <div class="w-48"><Drawing Name="@LibraryWords.Drawing(package.Name)" /></div>
+            </div>
+            <div class="space-y-1.5 p-5">
+                <h3><a class="text-ink no-underline after:absolute after:inset-0" href="@Link(package)">@package.Title</a></h3>
+                <p class="text-small text-quiet"><TypeName Name="@package.Name" /></p>
+                <p class="text-base">@LibraryWords.Sentence(package.Name)</p>
+            </div>
+        </li>
+    }
+</ul>
+
+@code {
+    [CascadingParameter]
+    public required SiteSetup Setup { get; set; }
+
+    /// <summary>Where a card leads.</summary>
+    [Parameter, EditorRequired]
+    public required Func<LibraryPackage, string> Link { get; set; }
+}

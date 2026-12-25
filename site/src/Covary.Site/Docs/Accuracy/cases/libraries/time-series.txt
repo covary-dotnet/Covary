@@ -1,0 +1,29 @@
+# What other libraries reach on the same cases as Covary, against the same answers, with the digits counted in the same way.
+# They ran in December 2026 on a Mac with Apple silicon, in double precision and without tracking gradients.
+# Every library that has a part of a row is here. First come those that answer every case, and the best has the highest worst case, and
+# then the highest typical one, in the digits that the page shows: one decimal, rounded down. Equal ones come by name.
+# After each name: the digits in the worst case, those in a typical one, the number of the worst case, how many cases have no answer
+# (the digits leave those out), and what was called for each part of the row. SciPy is scipy.special and scipy.stats, JAX is
+# jax.scipy, PyTorch is torch.special, and TensorFlow Probability is tfp.math and tfp.distributions. Where a library has no such
+# function, the call shows how its others give the answer. Where one can be called in several ways, the best one counts, and for a
+# Gaussian process that is also one place at a time or all at once.
+# An answer counts also where a solver says that it stopped early.
+# R is plain R, with only the packages stats and base, with OpenBLAS 0.3.34 and its own LAPACK 3.12.1.
+# The checksum is of the numbers in the files of these cases, so this one has to be made again when a case changes.
+
+checksum: af38185e98aa857080d29c6ae10fca868a027283ec7076ba974b0f25c583babd
+
+row: Kalman filter: means, variances and log likelihood
+filterpy 2.0.0: 8.44 14.80 4 0 KalmanFilter: predict(), update(z), log_likelihood
+TensorFlow Probability 0.25.0: 8.44 14.73 4 0 LinearGaussianStateSpaceModel.forward_filter(z)
+statsmodels 0.15.0: 8.14 14.38 4 0 KalmanSmoother, tolerance=0, filter_univariate=True
+
+row: Kalman smoother: means and variances
+TensorFlow Probability 0.25.0: 5.52 14.06 9 0 LinearGaussianStateSpaceModel.posterior_marginals(z)
+statsmodels 0.15.0: 0.00 13.79 9 0 KalmanSmoother, tolerance=0, smooth_alternative
+filterpy 2.0.0: 0.00 13.05 4 0 KalmanFilter: rts_smoother(means, covariances)
+R 4.6.2: 0.00 13.01 9 3 KalmanSmooth(y, mod)
+note: The low ones are after a very unsure start, where small variances are the difference of huge ones.
+
+row: Exponential smoothing: forecasts
+statsmodels 0.15.0: 9.84 10.47 7 5 UnobservedComponents(y - y[0], 'local level' or 'local linear trend', use_exact_diffuse=True).fit(method='bfgs', gtol=1e-10)

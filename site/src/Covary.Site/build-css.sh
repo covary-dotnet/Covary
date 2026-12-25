@@ -1,5 +1,5 @@
 #!/bin/sh
-# Writes site.css into the folder of the finished site: build-css.sh <output folder> [--watch]
+# Writes site.css into the folder of the finished site: build-css.sh <output folder>
 # Tailwind is one program and needs no Node. The first run downloads it, and later runs need no network.
 set -eu
 
@@ -16,8 +16,7 @@ case "$(uname -s) $(uname -m)" in
         exit 1 ;;
 esac
 
-output=${1:?usage: build-css.sh <output folder> [--watch]}
-shift
+output=${1:?usage: build-css.sh <output folder>}
 project=$(dirname "$0")
 tailwind=$project/obj/$program-$version
 
@@ -29,4 +28,4 @@ if [ ! -x "$tailwind" ]; then
     mv "$tailwind.part" "$tailwind"
 fi
 
-exec "$tailwind" --input "$project/assets/site.css" --output "$output/site.css" --minify "$@"
+exec "$tailwind" --input "$project/styles/site.css" --output "$output/site.css" --minify

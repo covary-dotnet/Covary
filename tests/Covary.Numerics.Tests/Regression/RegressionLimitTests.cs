@@ -276,13 +276,14 @@ public class RegressionLimitTests
     }
 
     [Theory]
-    [InlineData(1, 1e2, 1e8)]
-    [InlineData(2, 10, 1e5)]
+    [InlineData(1, 1e13, 1e15)]
+    [InlineData(2, 1e6, 1e7)]
     public void NonlinearFit_WhenXIsFarFromZero_FindsTheCurveUntilItsParametersDoTheSame(
         int degree, double near, double far)
     {
         // far from 0, x is nearly the same at every point, and so does nearly what a constant does
-        // y = 2 * t or t^2, for the distance t from the first point
+        // y = 2 * t or t^2, for the distance t from the first point. The terms of the curve are as large as near, or
+        // near^2, and are rounded to 1e-16 of that
         foreach (var range in new[] { 1e-6, 1, 1e6 })
         {
             double[] t = [0, 0.25, 0.5, 0.75, 1];
@@ -298,14 +299,17 @@ public class RegressionLimitTests
                 : [near * near * 1.01, -2 * near / range * 0.99, 1.01 / range / range];
             double[] plain = degree == 1 ? [0, 1 / range] : [0, 1 / range, 1 / range / range];
 
-            foreach (var initial in new[] { plain, good })
+            foreach (var ranges in new[] { 1, near / 1000, near })
             {
-                var last = Fit(near, initial).Parameters[degree] * Math.Pow(range, degree);
-                Assert.Equal(degree == 1 ? 2 : 1, last, 1e-6);
+                foreach (var initial in new[] { plain, good })
+                {
+                    var last = Fit(ranges, initial).Parameters[degree] * Math.Pow(range, degree);
+                    Assert.Equal(degree == 1 ? 2 : 1, last, 1e-13 + 5e-2 * Math.Pow(ranges / near, degree));
+                }
             }
 
             var error = Assert.Throws<CalculationException>(() => Fit(far, plain));
-            Assert.Contains("did not converge", error.Message);
+            Assert.Contains("cannot be told apart", error.Message);
         }
     }
 

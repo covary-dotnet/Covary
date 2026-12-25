@@ -36,7 +36,7 @@ Covary is a maths and statistics library for C# and .NET. Use it to fit data, so
 Covary needs .NET 10 or 11. It is not on NuGet yet, so for now clone it beside your project and add the parts you want:
 
 ```sh
-git clone https://github.com/covary-dotnet/Covary ../Covary
+git clone https://github.com/covary-org/Covary ../Covary
 dotnet add reference ../Covary/src/Covary.Numerics
 dotnet add reference ../Covary/src/Covary.Plots
 ```
@@ -62,7 +62,7 @@ See [how accurate the answers are](https://covary.org/library/accuracy/), measur
 </tr>
 <tr>
 <td width="300"><img src="examples/Co2/co2.svg" width="280" alt="Carbon dioxide by year, and its rise"></td>
-<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from NOAA, and checks whether a straight line is good enough.</td>
+<td><b><a href="examples/Co2/Program.cs">Carbon dioxide at Mauna Loa</a></b><br>Fits a trend to the yearly measurements from <a href="examples/Co2/co2.txt">NOAA and Scripps</a>, and checks whether a straight line is good enough.</td>
 </tr>
 <tr>
 <td width="300"><img src="examples/Houses/houses.svg" width="280" alt="House prices against area for three districts"></td>
@@ -88,6 +88,6 @@ The code is meant to be read, with the formulas next to the lines that use them.
 
 Website code lives in [content](content) and [site](site).
 
-Found a mistake? [Open an issue](https://github.com/covary-dotnet/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-dotnet/Covary/security/advisories/new).
+Found a mistake? [Open an issue](https://github.com/covary-org/Covary/issues). For a security problem, please [report it privately](https://github.com/covary-org/Covary/security/advisories/new).
 
 [MIT licence](LICENSE)
