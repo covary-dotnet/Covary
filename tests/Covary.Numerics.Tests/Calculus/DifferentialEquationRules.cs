@@ -10,8 +10,13 @@ namespace Covary.Numerics.Tests.Calculus;
 /// takes no more steps than a smooth curve needs.
 /// </summary>
 /// <remarks>
-/// The errors of the steps add up, so each rule allows a few times the tolerance. The usual error is far below that, so
-/// other rounding on another processor does not matter. In units below 1 the tolerance shrinks with y.
+/// The tolerance is for one step, and the errors of the steps add up, so most rules allow 10 to 200 times as much. The
+/// usual error is far below that, so other rounding on another processor does not matter. In units below 1 the
+/// tolerance shrinks with y.
+/// <para>
+/// Only the last rule has a slope that depends on t. No slope jumps in the middle of a range, and no rule notices if a
+/// small value is judged by the size of a larger one beside it.
+/// </para>
 /// </remarks>
 public class DifferentialEquationRules
 {
@@ -43,8 +48,9 @@ public class DifferentialEquationRules
                 return system.Slope(y);
             }
 
-            // a step solves equations with a condition number of up to Fastest, which magnifies rounding by as much. Even
-            // without that, the rounding of some hundred steps adds up to about 1e-11 of y
+            // SolveStiff adds up 6 results with weights of up to 130 and both signs, so a step can round by about 300
+            // times the 1e-16 of a double, and this leaves room for 1000 steps. A step also solves equations with a
+            // condition number of up to Fastest, which magnifies rounding by as much
             var rounding = 2e-14 * (2000 + system.Fastest);
             var stiff = DifferentialEquation.SolveStiff(Slope, system.Start, (0, system.Length), tolerance);
             AssertFollows(stiff, tolerances: 8 + 2 * turns);
