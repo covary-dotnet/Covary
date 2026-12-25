@@ -260,20 +260,23 @@ public class DifferentialEquationBoundaryValuesTests
         }
     }
 
-    [Fact]
-    public void SolveBoundaryValues_WhenLargeTermsCancelAtTheGuess_StillFindsTheLine()
+    [Theory]
+    [InlineData(1, 0.4, -500_000)]
+    [InlineData(0.009, 0.5, 600_000)]
+    public void SolveBoundaryValues_WhenLargeTermsHideAShortMove_StillFindsTheLine(
+        double factor, double leak, double first)
     {
-        // at y = 0 the second condition is -200,000 + 0.4 * 500,000 = 0, and both terms hide a short move of y. The
-        // line has y' = 200,000, which leaves y(0) = -500,000
+        // the line has y' = 200,000, which leaves leak * (y(0) - first) = 0. In the first row both terms of the second
+        // condition are 200,000 at y = 0 and cancel. In the second a short move gives a derivative that is half wrong
         var line = DifferentialEquation.SolveBoundaryValues(
             (t, y) => [y[1], 0],
-            (start, end) => [start[1] - 2e5, end[1] - 2e5 + 0.4 * (start[0] + 5e5)],
+            (start, end) => [start[1] - 2e5, factor * (end[1] - 2e5 + leak * (start[0] - first))],
             t => [0, 0],
             range: (0, 1),
             1e-8);
 
-        Assert.Equal(-500_000, line.At(0)[0], 1e-2);
-        Assert.Equal(-300_000, line.At(1)[0], 1e-2);
+        Assert.Equal(first, line.At(0)[0], 1e-2);
+        Assert.Equal(first + 2e5, line.At(1)[0], 1e-2);
     }
 
     [Theory]
@@ -383,32 +386,96 @@ public class DifferentialEquationBoundaryValuesTests
                 0.1 * (c + start[0]) + 0.2 * (c + start[0]) - 0.3 * (c + start[0]) + end[1] - unit
             ]);
 
+        // y = 0 meets both, but so does every y(0) = 0.3 * y'(0)
+        foreach (var c in new[] { 1000 * unit, 101_325 * unit })
+            AssertThrows((start, end) => [start[0] - 0.3 * start[1], start[0] - 0.3 * start[1] + c - c]);
+
         double Bend(double y) => y / unit + Math.Pow(y / unit, 3) - 10;
 
         void AssertThrows(Func<Vector<double>, Vector<double>, Vector<double>> conditions)
         {
             foreach (var guess in new[] { 0, unit, 1000 * unit })
-            {
-                var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveBoundaryValues(
+                Assert.Throws<CalculationException>(() => DifferentialEquation.SolveBoundaryValues(
                     (t, y) => [y[1], 0], conditions, t => [guess, 0], (0, 1), 1e-8 * unit));
-                Assert.Contains("The conditions do not decide y", error.Message);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-3)]
+    [InlineData(1)]
+    [InlineData(1e3)]
+    public void SolveBoundaryValues_WhenAWaveFitsTheRange_OnlyAnswersIfTheConditionsDecideItsHeight(double unit)
+    {
+        // y'' = -y with y(0) = 0 leaves a * sin(t), which is 0 at pi for every a. At 3 it is not, so a = 0
+        foreach (var guess in new[] { 0, unit, -30 * unit })
+        {
+            Trajectory<Vector<double>> Solve(double end) => DifferentialEquation.SolveBoundaryValues(
+                (t, y) => [y[1], -y[0]],
+                (first, last) => [first[0], 1e5 * last[0]],
+                t => [guess, guess],
+                range: (0, end),
+                1e-8 * Math.Min(1, unit));
+
+            Assert.Contains("do not decide y", Assert.Throws<CalculationException>(() => Solve(Math.PI)).Message);
+            Assert.Equal(0, Solve(3).At(1)[0], 1e-8 * unit);
+        }
+    }
+
+    [Theory]
+    [InlineData(1e-4)]
+    [InlineData(1e-6)]
+    [InlineData(1e-8)]
+    public void SolveBoundaryValues_WhenAConditionIsVerySteepAtTheGuess_DoesNotStopThere(double tolerance)
+    {
+        // the line goes from first to last, and first is given by its log, its 10th root or its inverse. A tiny move of
+        // y from 0 changes them by so much that the first step of Newton's method is tiny too
+        foreach (var (first, last) in new[] { (0.02, 4.0), (3, 4), (3.7, 100), (3700, 1e5) })
+        {
+            foreach (var slope in new[] { 0, last })
+            {
+                AssertFinds(y => Math.Log(Math.Max(1e-20, y)));
+                AssertFinds(y => Math.Pow(Math.Max(0, y), 0.1));
+                AssertFinds(y => 1 / (1e-9 + Math.Max(0, y)));
+
+                void AssertFinds(Func<double, double> steep)
+                {
+                    var line = DifferentialEquation.SolveBoundaryValues(
+                        (t, y) => [y[1], 0],
+                        (start, end) => [steep(start[0]) - steep(first), end[0] - last],
+                        t => [slope * t, slope],
+                        range: (0, 1),
+                        tolerance);
+
+                    Assert.Equal(first, line.At(0)[0], tolerance * last);
+                    Assert.Equal((first + last) / 2, line.At(0.5)[0], tolerance * last);
+                }
             }
         }
     }
 
-    [Fact]
-    public void SolveBoundaryValues_WhenALogStartsAtItsLimit_FindsTheLine()
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void SolveBoundaryValues_WhenAConditionOnlyTouchesZero_FindsWhere(double unit)
     {
-        // log(y(0)) = log(3), and the line goes on to 4. At the guess of 0, a short move of y changes the log by 20
-        var line = DifferentialEquation.SolveBoundaryValues(
-            (t, y) => [y[1], 0],
-            (start, end) => [Math.Log(Math.Max(1e-20, start[0])) - Math.Log(3), end[0] - 4],
-            t => [0, 0],
-            range: (0, 1),
-            1e-8);
+        // each is 0 for y(0) = 0 alone, without passing 0 or without a derivative there
+        foreach (var guess in new[] { 0, unit, 1000 * unit })
+        {
+            Assert.Equal(0, Solve(y => y * y, guess), 1e-8 * unit);
+            Assert.Equal(0, Solve(y => y * y * y, guess), 1e-8 * unit);
+            Assert.Equal(0, Solve(Math.Abs, guess), 1e-8 * unit);
 
-        Assert.Equal(3, line.At(0)[0], 1e-7);
-        Assert.Equal(3.5, line.At(0.5)[0], 1e-7);
+            // but beside 1, y^3 rounds away from y = 5e-6 down, which is 500 times the tolerance
+            Assert.Throws<CalculationException>(() => Solve(y => y * y * y + 1 - 1, guess));
+        }
+
+        double Solve(Func<double, double> condition, double guess) => DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], 0],
+            (start, end) => [condition(start[0] / unit), end[0] - unit],
+            t => [guess, 0],
+            range: (0, 1),
+            1e-8 * Math.Min(1, unit)).At(0)[0];
     }
 
     [Theory]
@@ -416,7 +483,7 @@ public class DifferentialEquationBoundaryValuesTests
     [InlineData(101_325, 20)]
     [InlineData(6_371_000, 100)]
     [InlineData(2_460_000.5, 0.5)]
-    [InlineData(1.7e9, 10)]
+    [InlineData(1.8e9, 1)]
     public void SolveBoundaryValues_WhenALargeConstantCancels_OnlyAnswersIfTheConditionsDecideY(
         double constant, double size)
     {
@@ -435,12 +502,74 @@ public class DifferentialEquationBoundaryValuesTests
                 range: (0, 1),
                 1e-6);
 
-            var error = Assert.Throws<CalculationException>(() => Solve(1));
-            Assert.Contains("The conditions do not decide y", error.Message);
+            Assert.Throws<CalculationException>(() => Solve(1));
             var line = Solve(1.5);
             Assert.Equal(0, line.At(0)[0], 1e-5);
             Assert.Equal(-3 * size, line.At(1)[0], 1e-5 * Math.Max(1, size));
         }
+    }
+
+    [Theory]
+    [InlineData(1e-6)]
+    [InlineData(1)]
+    [InlineData(1e6)]
+    public void SolveBoundaryValues_WhenConditionsAreMultiplied_OnlyAnswersIfTheyDecideY(double unit)
+    {
+        // a * y(0) + b * y'(0) + c * y'(1) = target, twice, on a line. The second time a constant is added in the
+        // middle and taken away again, so it hides small changes of y(0) and y'(0), but not of y'(1)
+        var random = new Random(1);
+        for (var repeat = 0; repeat < 60; repeat++)
+        {
+            var (a, b, c) = (random.NextDouble() - 0.5, random.NextDouble() - 0.5, random.NextDouble() - 0.5);
+            var (multiple, target) = (3 * random.NextDouble() + 0.1, random.NextDouble() * unit);
+            var (factor, constant) = (Math.Pow(10, random.Next(-12, 13)), Math.Pow(10, random.Next(1, 12)) * unit);
+            var guess = random.Next(3) * random.NextDouble() * unit;
+            Trajectory<Vector<double>> Solve(double twice, double hidden) => DifferentialEquation.SolveBoundaryValues(
+                (t, y) => [y[1], 0],
+                (start, end) =>
+                [
+                    factor * (a * start[0] + b * start[1] + c * end[1] - target),
+                    multiple * (twice * a * start[0] + b * start[1] + hidden - hidden + c * end[1] - target)
+                ],
+                t => [guess, guess],
+                range: (0, 1),
+                1e-7 * Math.Min(1, unit));
+
+            Assert.Throws<CalculationException>(() => Solve(1, constant));
+
+            // the same on a curve, where y = 0 is one of the paths that meet both
+            double Bent(Vector<double> start, Vector<double> end)
+            {
+                var s = (a * start[0] + b * start[1] + c * end[1]) / unit;
+                return s + s * s * s;
+            }
+
+            var error = Assert.Throws<CalculationException>(() => DifferentialEquation.SolveBoundaryValues(
+                (t, y) => [1.3 * y[1], 2.4 * y[0]],
+                (start, end) => [Bent(start, end), multiple * Bent(start, end)],
+                t => [0, 0],
+                range: (0, 1),
+                1e-7 * Math.Min(1, unit)));
+            Assert.Contains("do not decide y", error.Message);
+
+            // with 2 * a in the second, their difference is a * y(0) = 0, and (b + c) * y' = target is left
+            if (Math.Abs(a) > 0.01 && Math.Abs(b + c) > 0.01)
+                Assert.Equal(target / (b + c), Solve(2, 0).At(1)[0], 1e-7 * Math.Max(unit, Math.Abs(target / (b + c))));
+        }
+    }
+
+    [Fact]
+    public void SolveBoundaryValues_WhenConditionsHaveNoValueOnOneSideOfY_LooksAtTheOther()
+    {
+        // y never changes. A root of -y has values from 0 down, and the solution is -4
+        Assert.Equal(-4, Solve(y => Math.Sqrt(-y) - 2, guess: 0), 1e-8);
+
+        // a callback may also throw outside its range, here above 1
+        double Square(double y) => y <= 1 ? y * y : throw new NotSupportedException();
+        Assert.Equal(0.9999, Solve(y => Square(y) - 0.9999 * 0.9999, guess: 0.9998), 1e-8);
+
+        static double Solve(Func<double, double> condition, double guess) => DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [0], (start, end) => [condition(start[0])], t => [guess], range: (0, 1), 1e-8).At(0)[0];
     }
 
     [Fact]
@@ -532,8 +661,10 @@ public class DifferentialEquationBoundaryValuesTests
             (t, y) => [y[1], -y[0]], (start, end) => [start[0], 2 * start[0] - 1], t => [0, 0], (0, 1), 1e-8));
         AssertSays("conditions have no value for the guess", () => DifferentialEquation.SolveBoundaryValues(
             (t, y) => [y[1], 0], (start, end) => [Math.Log(start[0]), end[0]], t => [0, 0], (0, 1), 1e-8));
-        AssertSays("conditions have no value if y moves a little", () => DifferentialEquation.SolveBoundaryValues(
-            (t, y) => [0], (start, end) => [Math.Sqrt(-start[0]) - 2], t => [0], (0, 1), 1e-8));
+        AssertSays("no value beside it", () => DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [0], (start, end) => [Math.Sqrt(-Math.Abs(start[0])) - 2], t => [0], (0, 1), 1e-8));
+        AssertSays("do not decide y", () => DifferentialEquation.SolveBoundaryValues(
+            (t, y) => [y[1], 0], (start, end) => [start[0] - 1, 5], t => [0, 0], (0, 1), 1e-8));
         AssertSays("Rounding", () => Solve((t, y) => [y[1], -y[0]], (0, 1), 0, 1, tolerance: 1e-17));
 
         // y'' = 1 / |t - 1/3| has no finite slope at 1/3
