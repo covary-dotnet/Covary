@@ -10,7 +10,7 @@ permissions:
 
 # What the site is built from. The page of a type is its comments in src, so a change there can change the site
 env:
-  SITE: site content src Directory.Build.props global.json nuget.config .github/workflows/ci.yml
+  SITE: site content src tests/Covary.Numerics.Tests/Regression Directory.Build.props global.json nuget.config .github/workflows/ci.yml
 
 jobs:
   # The other jobs leave out what the change cannot affect. They leave out nothing if this one fails
