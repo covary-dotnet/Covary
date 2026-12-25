@@ -1,6 +1,7 @@
 using Covary.Numerics.Arithmetic;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
+using Covary.Numerics.Tests.Optimization.Quadratic;
 using static Covary.Numerics.Optimization.LinearConstraint;
 
 namespace Covary.Numerics.Tests.Optimization;
@@ -694,11 +695,12 @@ public class QuadraticProgramTests
     }
 
     [Fact]
-    public void Minimize_WhenManyConstraintsAreNearlyTheSame_IsLowestOrThrows()
+    public void Minimize_WhenManyConstraintsAreNearlyTheSame_IsRightToTheLastDigitsInAllButAFew()
     {
-        // three pairs that differ by 1e-5 to 1e-13 leave few digits, and 1 in 50 of these is refused
+        // three pairs that differ by 1e-5 to 1e-13 leave few digits. But x = 0 keeps every limit, and the squares stop
+        // the fall, so each of these has a lowest point
         var random = new Random(1);
-        var refused = 0;
+        var (right, off, refused) = (0, 0, 0);
         for (var trial = 0; trial < 1500; trial++)
         {
             var root = Matrix<double>.Create(11, 8, (_, _) => Next());
@@ -714,18 +716,32 @@ public class QuadraticProgramTests
             }).ToArray();
             double[] lower = new double[8], upper = [.. Enumerable.Repeat(9.0, 8)];
 
+            QuadraticProgram program;
             try
             {
-                var program = QuadraticProgram.Minimize(hessian, costs, constraints, lower, upper);
-                AssertIsLowest(program, hessian, costs, constraints, lower, upper);
+                program = QuadraticProgram.Minimize(hessian, costs, constraints, lower, upper);
             }
-            catch (CalculationException)
+            catch (CalculationException error)
             {
+                Assert.StartsWith("No answer was found, because rounding became too large", error.Message);
                 refused++;
+                continue;
             }
+
+            // every answer has to keep the limits and be the lowest to 1e-9 of the terms. It counts as right if it does
+            // so to the last digits, in sums that are not rounded. The others break a limit by 1e-14 to 1e-9
+            AssertIsLowest(program, hessian, costs, constraints, lower, upper);
+            var plain = new QuadraticCase(
+                [.. Enumerable.Range(0, 8).Select(i => hessian.Row(i).ToArray())], costs,
+                [.. constraints.Select(row => new Row([.. row.Factors], row.Lower, row.Upper))], lower, upper);
+            if (OptimalityJudge.FaultOf(plain, program) is null) right++;
+            else off++;
         }
 
-        Assert.InRange(refused, 0, 75);
+        // in another order of the inputs, one more is off by a last digit, as it can be on another processor
+        Assert.Equal(1, refused);
+        Assert.InRange(off, 7, 8);
+        Assert.Equal(1500, right + off + refused);
 
         double Next() => 2 * random.NextDouble() - 1;
     }
