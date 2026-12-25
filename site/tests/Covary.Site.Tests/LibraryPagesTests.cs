@@ -82,8 +82,8 @@ public class LibraryPagesTests
         var addresses = Site.Pages.Keys.Where(address => address.StartsWith("/library")).ToList();
         Assert.Contains(AccuracyPage.Address, addresses);
 
-        Assert.Empty(addresses.Where(address =>
-            !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">""")));
+        Assert.DoesNotContain(addresses, address =>
+            !TestSite.ReadPage(Site, address).Contains("""<nav aria-label="Library">"""));
 
         // and the page marks itself there
         Assert.Contains("""href="/library/accuracy/" aria-current="page">""", ReadTree(AccuracyPage.Address));
