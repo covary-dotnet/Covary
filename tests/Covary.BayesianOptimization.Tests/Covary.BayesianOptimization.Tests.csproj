@@ -4,4 +4,8 @@
     <ProjectReference Include="../../src/Covary.BayesianOptimization/Covary.BayesianOptimization.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Covary.Numerics.Tests/UnitSizes.cs" LinkBase="Shared" />
+  </ItemGroup>
+
 </Project>

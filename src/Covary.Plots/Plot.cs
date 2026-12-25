@@ -215,6 +215,10 @@ public sealed partial class Plot
     /// Draws the figure as an SVG document, with its size in pixels. The plot is not changed. With EqualScales, or
     /// without Axes, the figure is cut to fit, so it can be narrower or lower than this.
     /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// There is nothing to draw and no limits. Or the figure is cut to fit, and that leaves under 24 pixels one way for
+    /// the data, or under 2 without Axes.
+    /// </exception>
     public string ToSvg(int width = 800, int height = 450) => PlotRenderer.Render(this, width, height);
 
     /// <summary>
