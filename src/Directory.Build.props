@@ -12,7 +12,7 @@
     <PackageIcon>icon.png</PackageIcon>
     <PackageReleaseNotes>https://github.com/covary-org/Covary/blob/main/CHANGELOG.md</PackageReleaseNotes>
     <RepositoryUrl>https://github.com/covary-org/Covary</RepositoryUrl>
-    <PackageProjectUrl>https://github.com/covary-org/Covary</PackageProjectUrl>
+    <PackageProjectUrl>https://covary.org</PackageProjectUrl>
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
