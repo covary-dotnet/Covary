@@ -7,14 +7,13 @@ public sealed partial class AccuracyChecks
     private IEnumerable<AccuracyCheck> CheckInterpolation()
     {
         const string Area = "Interpolation";
-        const string Url = "https://flintlib.org";
 
         yield return new(
             Area,
             "Cubic splines, and monotone ones",
             ManyDigits,
             Fractions,
-            Url,
+            FlintUrl,
             Use<IReadOnlyList<AccuracyCase>>("interpolation/splines.txt", lines =>
             {
                 var curves = ReadBlocks(lines);
@@ -44,7 +43,7 @@ public sealed partial class AccuracyChecks
             "One polynomial through all points",
             ManyDigits,
             Fractions,
-            Url,
+            FlintUrl,
             Use("interpolation/polynomials.txt", lines =>
             {
                 var curves = ReadBlocks(lines);

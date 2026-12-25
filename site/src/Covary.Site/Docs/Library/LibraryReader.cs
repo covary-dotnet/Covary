@@ -10,26 +10,6 @@ namespace Covary.Site.Docs.Library;
 /// <summary>Reads the public types of the packages, and their XML comments, from the source.</summary>
 public sealed class LibraryReader
 {
-    // what the build adds to each package, because of ImplicitUsings
-    private const string ImplicitUsings = """
-        global using System;
-        global using System.Collections.Generic;
-        global using System.IO;
-        global using System.Linq;
-        global using System.Net.Http;
-        global using System.Threading;
-        global using System.Threading.Tasks;
-        """;
-
-    // everything the site runs on, but not Covary itself, which comes from the source
-    private static readonly MetadataReference[] References =
-    [
-        .. ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
-            .Split(Path.PathSeparator)
-            .Where(path => !Path.GetFileName(path).StartsWith("Covary."))
-            .Select(path => MetadataReference.CreateFromFile(path)),
-    ];
-
     /// <summary>Such as Vector&lt;T&gt;.</summary>
     internal static readonly SymbolDisplayFormat NameFormat = new(
         genericsOptions: SymbolDisplayGenericsOptions.IncludeTypeParameters);
@@ -93,13 +73,17 @@ public sealed class LibraryReader
         var sources = files
             .OrderBy(file => Path.ChangeExtension(file.Name, null), StringComparer.Ordinal)
             .Select(file => CSharpSyntaxTree.ParseText(file.Text, path: file.Name))
-            .Append(CSharpSyntaxTree.ParseText(ImplicitUsings));
+            .Append(CSharpSyntaxTree.ParseText(BuildDefaults.Usings));
 
         var options = new CSharpCompilationOptions(
             OutputKind.DynamicallyLinkedLibrary,
             nullableContextOptions: NullableContextOptions.Enable);
 
-        return new LibraryReader(CSharpCompilation.Create("Library", sources, References, options)).ReadTypes();
+        // Covary itself comes from the source
+        var references = BuildDefaults.References
+            .Where(reference => !Path.GetFileName(reference.FilePath!).StartsWith("Covary."));
+
+        return new LibraryReader(CSharpCompilation.Create("Library", sources, references, options)).ReadTypes();
     }
 
     private LibraryType[] ReadTypes()

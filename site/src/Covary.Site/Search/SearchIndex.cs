@@ -23,7 +23,7 @@ public sealed record SearchEntry(
     string Text,
     bool IsProperty = false);
 
-/// <summary>Writes the entries for search.js, from the lessons and the comments of the library.</summary>
+/// <summary>Writes the entries for search.js, from the guide, the lessons and the comments of the library.</summary>
 internal static class SearchIndex
 {
     public static string Write(

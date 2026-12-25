@@ -16,11 +16,9 @@ public sealed partial class AccuracyChecks
     private IEnumerable<AccuracyCheck> CheckLinearAlgebra()
     {
         const string Area = "Linear algebra";
-        const string Arb = "Arb, in FLINT 3.6.0";
-        const string Url = "https://flintlib.org";
 
         yield return new(
-            Area, "Solving a linear system", ManyDigits, Fractions, Url,
+            Area, "Solving a linear system", ManyDigits, Fractions, FlintUrl,
             [
                 .. CheckMatrices("linear-systems", 20, (a, b) => Lu<double>.Factorize(a).Solve(b)),
                 .. CheckMatrices("positive-definite-systems", 16, (a, b) => Cholesky<double>.Factorize(a).Solve(b)),
@@ -33,7 +31,7 @@ public sealed partial class AccuracyChecks
                    "because Covary refuses those.",
         };
         yield return new(
-            Area, "Least squares", ManyDigits, Fractions, Url,
+            Area, "Least squares", ManyDigits, Fractions, FlintUrl,
             CheckMatrices("least-squares", 22, (a, b) => Qr<double>.Factorize(a).SolveClosest(b)))
         {
             Note = "The largest error in x counts, as a share of the largest entry of x. There are 4 to 50 equations " +
@@ -44,7 +42,7 @@ public sealed partial class AccuracyChecks
                    "measured or rounded, a high condition number still costs digits, whoever solves it.",
         };
         yield return new(
-            Area, "Eigenvalues of a symmetric matrix, and singular values", ManyDigits, Arb, Url,
+            Area, "Eigenvalues of a symmetric matrix, and singular values", ManyDigits, Arb, FlintUrl,
             [
                 .. CheckMatrices("symmetric-eigenvalues", 16, (a, _) => SymmetricEigen<double>.Factorize(a).Values),
                 .. CheckMatrices("singular-values", 14, (a, _) => Svd<double>.Factorize(a).Values),
@@ -55,7 +53,7 @@ public sealed partial class AccuracyChecks
                    "are 3 by 3 to 50 by 50.",
         };
         yield return new(
-            Area, "Eigenvalues of a general matrix", ManyDigits, Arb, Url,
+            Area, "Eigenvalues of a general matrix", ManyDigits, Arb, FlintUrl,
             CheckEigenvalues("eigenvalues", 19, a => Eigen.Factorize(a).Values))
         {
             Note = "The largest error counts, as a share of the largest eigenvalue. The matrices are 3 by 3 to 50 by " +
