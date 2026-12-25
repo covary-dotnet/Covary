@@ -97,9 +97,10 @@ public sealed class NonlinearRegression
     /// $2 \times 10^{-14}$ of the constant, the parameters can be refused.
     /// </para>
     /// <para>
-    /// Measure $x$ from near the points, such as seconds since the first. If $x$ is 100 times its range away from 0, a
-    /// line can be refused even from a good guess, and a parabola from 10 times, because their parameters then do
-    /// nearly the same.
+    /// Measure $x$ from near the points, such as seconds since the first. If it is $k$ times its range away from 0, the
+    /// terms cancel: the rounding left is about $10^{-15} k$ of the height for a line, and $10^{-14} k^2$ for a
+    /// parabola. From $k = 5 \times 10^{13}$ and $2 \times 10^6$ they can be refused, as their parameters do the same.
+    /// A wave can be refused from $k = 10^3$, even from a good guess.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">

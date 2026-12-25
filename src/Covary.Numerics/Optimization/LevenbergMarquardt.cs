@@ -12,6 +12,8 @@ internal static class LevenbergMarquardt
     // MGH17, the longest that it solves of NIST's test problems, takes about 900
     private const int MaximumSteps = 2000;
 
+    private static readonly double SmallestDamping = Rounding.MachineEpsilon<double>();
+
     /// <summary>
     /// The curve gives one value for each value in y. The Qr is that of its Jacobian at the parameters found.
     /// </summary>
@@ -47,13 +49,36 @@ internal static class LevenbergMarquardt
             CheckFiniteDerivatives(jacobian, parameters);
             largest = Vector<double>.Create(largest.Length, j => Math.Max(largest[j], jacobian.Column(j).Norm));
 
-            if (CloserCurve() is not { } next)
-                return Finish(curve, y, parameters, residuals, jacobian, largest);
+            // for x in seconds since 1970, a + b * x hardly changes if b grows while a falls: over 4 seconds, by about
+            // 1e-9 of what b does alone. Any damping above the square of that, 1e-18, leaves only tiny steps that way
+            var next = damping == SmallestDamping ? WholeStep() ?? CloserCurve() : CloserCurve();
+            if (next is null)
+            {
+                if (Finish(curve, y, parameters, residuals, jacobian, largest) is { } answer) return answer;
 
-            (parameters, residuals) = next;
+                // the rounding of the curve can also hide what a short step gains, and more damping makes that worse
+                next = WholeStep() ?? throw NotConverged(parameters);
+            }
+
+            (parameters, residuals) = next.Value;
 
             // Transtrum and Sethna suggest these factors, 2 up and 3 down
-            damping = Math.Max(damping / 3, Rounding.MachineEpsilon<double>());
+            damping = Math.Max(damping / 3, SmallestDamping);
+
+            // the Gauss-Newton step, without damping. It can be so long that only luck brings the curve closer, so the
+            // curve has to go where J says, to within a tenth of the step. That of a line always does. In exp(-b), a
+            // step that adds 1 to b misses by a third. Null if it does not work
+            (Vector<double> Parameters, Vector<double> Residuals)? WholeStep()
+            {
+                if (Qr<double>.TryFactorize(jacobian, out _)?.SolveOnce(residuals) is not { } d) return null;
+
+                var change = jacobian * d;
+                var trial = parameters + d;
+                var trialResiduals = y - Jacobian.ValueAt(curve, trial);
+                var isStraight = (residuals - change - trialResiduals).Norm <= change.Norm / 10;
+
+                return isStraight && trialResiduals.Norm < residuals.Norm ? (trial, trialResiduals) : null;
+            }
 
             // raises the damping until a step brings the curve closer, or returns null if none does
             (Vector<double> Parameters, Vector<double> Residuals)? CloserCurve()
@@ -82,9 +107,11 @@ internal static class LevenbergMarquardt
         }
 
         // out of steps. That is no failure if the curve misses the points by no more than rounding
-        return ExactCurve(curve, y, parameters, residuals, largest) is var (exact, atExact)
-            ? Finish(curve, y, exact, y - Jacobian.ValueAt(curve, exact), atExact, largest)
-            : throw NotConverged(parameters);
+        if (ExactCurve(curve, y, parameters, residuals, largest) is var (exact, atExact)
+            && Finish(curve, y, exact, y - Jacobian.ValueAt(curve, exact), atExact, largest) is { } fit)
+            return fit;
+
+        throw NotConverged(parameters);
     }
 
     /// <summary>
@@ -146,10 +173,10 @@ internal static class LevenbergMarquardt
     }
 
     /// <summary>
-    /// Takes one last step if it helps, after checking that |r| is flat, and that no other parameters nearby give the
-    /// same curve, to within rounding. A maximum is flat too, so a start exactly on one stays there.
+    /// Takes one last step if it helps, after checking that no other parameters nearby give the same curve, to within
+    /// rounding. Null if |r| is not flat yet. A maximum is flat too, so a start exactly on one stays there.
     /// </summary>
-    private static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian) Finish(
+    private static (Vector<double> Parameters, Vector<double> Residuals, Qr<double> Jacobian)? Finish(
         Func<Vector<Dual>, Vector<Dual>> curve,
         Vector<double> y,
         Vector<double> parameters,
@@ -181,7 +208,7 @@ internal static class LevenbergMarquardt
         // the rounding. Allow 1000 times that of the values, as a curve can round many times, and 10 times the other
         var step = qr.SolveOnce(residuals);
         var rounding = 1000 * ofValues + 10 * ofParameters;
-        if ((jacobian * step).SquaredNorm > rounding * residuals.Norm) throw NotConverged(parameters);
+        if ((jacobian * step).SquaredNorm > rounding * residuals.Norm) return null;
 
         // rounding to the nearest double moves the curve by at most half of the gap between doubles
         CheckSettled(curve, parameters, jacobian, (ofValues + ofParameters) / 2);
@@ -388,7 +415,7 @@ internal static class LevenbergMarquardt
 
     private static CalculationException NotDistinct(int parameter, Vector<double> parameters) => new(
         $"Parameter {parameter} cannot be told apart from the others: near {parameters}, a change in it " +
-        "does nothing to the curve that the others cannot do. Use fewer parameters, or other initial values");
+        $"does nothing to the curve that the others cannot do. Use fewer parameters, or other initial values. {FarX}");
 
     private static CalculationException NotSettled(
         int parameter, Vector<double> parameters, Vector<double> others) => new(
@@ -396,6 +423,7 @@ internal static class LevenbergMarquardt
         "Add points where the curve changes, or hold a parameter at a value that you know");
 
     private static CalculationException NotConverged(Vector<double> parameters) => new(
-        $"The fit did not converge, and stopped near {parameters}. Try initial values closer to the " +
-        "answer, or fewer parameters");
+        $"The fit did not converge, and stopped near {parameters}. Try other initial values. {FarX}");
+
+    private const string FarX = "If x is far from 0 beside its range, measure it from its first value instead";
 }

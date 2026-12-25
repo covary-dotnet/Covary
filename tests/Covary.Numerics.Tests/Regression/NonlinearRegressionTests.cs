@@ -639,6 +639,170 @@ public class NonlinearRegressionTests
             $"The derivative of the curve is {double.PositiveInfinity} at point 0, for parameter 1", error.Message);
     }
 
+    // ----- when x is far from 0 ------
+
+    [Fact]
+    public void Fit_WhenALineIsOverSecondsSince1970_FindsItFromAnyStart()
+    {
+        // from the middle reading, t is -2 to 2, so the slope is sum(t * y) / sum(t^2) = 19.9 / 10, and the height
+        // there is the mean, 5.02
+        double[] x = [1766620800, 1766620801, 1766620802, 1766620803, 1766620804];
+        double[] y = [1, 3.1, 4.9, 7.2, 8.9];
+        var intercept = 5.02 - 1.99 * x[2];
+
+        double[][] starts =
+            [[0, 0], [1, 1], [intercept, 1.99], [1.001 * intercept, 1.99], [0.99 * intercept, 2], [-intercept, -1.99]];
+        foreach (var start in starts)
+        {
+            var fit = NonlinearRegression.Fit(x, y, (t, p) => p[0] + p[1] * t, start);
+
+            // the terms are 3.5e9, which doubles round to about 5e-7
+            Assert.Equal(1.99, fit.Parameters[1], 1e-6);
+            for (var i = 0; i < 5; i++) Assert.Equal(5.02 + 1.99 * (i - 2), fit.Predict(x[i]), 5e-6);
+
+            // the squared residuals add up to 0.067, with 3 degrees of freedom
+            Assert.Equal(Math.Sqrt(0.067 / 3), fit.ResidualStandardDeviation, 1e-6);
+            Assert.Equal(Math.Sqrt(0.067 / 3 / 10), fit.StandardErrorOfParameter(1), 1e-6);
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 2005, 1, 21)] // years
+    [InlineData(1, 45658, 1, 9)] // days since 1900
+    [InlineData(1, 1766620800, 1, 6)] // seconds since 1970, a second, a minute and an hour apart
+    [InlineData(1, 1766620800, 60, 60)]
+    [InlineData(1, 1766620800, 3600, 201)]
+    [InlineData(1, 1766620800000, 1000, 60)] // milliseconds since 1970
+    [InlineData(2, 0, 1, 20)]
+    [InlineData(2, 2005, 1, 20)]
+    [InlineData(2, 2020, 1.0 / 12, 60)] // months, as years
+    [InlineData(2, 45658, 1, 8)]
+    [InlineData(2, 1766620800, 3600, 200)]
+    public void Fit_WhenXIsFarFromZero_FindsLinesAndParabolasFromAnyStart(
+        int degree, double from, double step, int points)
+    {
+        // no line is closer to 1, -2, 1 than 0, and no parabola to 1, -3, 3, -1. They add up to 0, also times t, and
+        // the second also times t^2. So with that as the noise, the closest curve is the one that the points come from
+        double[] pattern = degree == 1 ? [1, -2, 1] : [1, -3, 3, -1];
+        var range = step * (points - 1);
+        double[] x = [.. Enumerable.Range(0, points).Select(i => from + i * step)];
+
+        foreach (var noise in new[] { 0, 1e-9, 0.01, 1 })
+        {
+            foreach (var last in new[] { 1.0, 2 })
+            {
+                // a point with twice the error may be 4 times as far away, and counts a quarter as much
+                double[] errors = [.. x.Select((_, i) => i / pattern.Length % 2 == 0 ? 1 : last)];
+                double[] heights = [.. x.Select(at => Height((at - from) / range))];
+                double[] y = [.. heights.Select(
+                    (h, i) => h + noise * pattern[i % pattern.Length] * errors[i] * errors[i])];
+
+                // 3 + 2 * t - 4 * t^2 for t = (x - from) / range, written out in x
+                var (b, c) = (2 / range, degree == 1 ? 0 : -4 / range / range);
+                double[] exact = [3 - b * from + c * from * from, b - 2 * c * from, c];
+                double[][] starts =
+                [
+                    exact, [.. exact.Select(p => 1.001 * p)], [.. exact.Select((p, j) => p * (j == 1 ? 0.99 : 1.01))],
+                    [.. exact.Select((p, j) => p * (j == 1 ? 1.5 : 0.5))], [0, 0, 0]
+                ];
+
+                var squares = errors.Select((e, i) => Math.Pow(noise * pattern[i % pattern.Length] * e, 2)).Sum();
+                var deviation = Math.Sqrt(squares / (points - degree - 1));
+
+                foreach (var start in starts)
+                {
+                    var fit = NonlinearRegression.Fit(
+                        x,
+                        y,
+                        errors,
+                        (x, p) => p[0] + p[1] * x + (degree == 1 ? 0 : p[2] * x * x),
+                        start[..(degree + 1)]);
+
+                    // the parabola over hours has terms of 2e7, rounded to 4e-9, and the line over seconds 7e8 to 1e-7
+                    for (var i = 0; i < points; i++) Assert.Equal(heights[i], fit.Predict(x[i]), 5e-6);
+                    Assert.Equal(deviation, fit.ResidualStandardDeviation, 5e-6);
+                }
+            }
+        }
+
+        double Height(double t) => degree == 1 ? 3 + 2 * t : 3 + 2 * t - 4 * t * t;
+    }
+
+    [Fact]
+    public void Fit_WhenAWaveIsOverSecondsSince1970_FindsIt()
+    {
+        // 2 * sin(0.5 * t + 1) + 7 for the seconds t since the first. In x, the phase is about -9e8
+        const double From = 1766620800;
+        double[] x = [.. Enumerable.Range(0, 20).Select(i => From + i)];
+        double[] y = [.. Enumerable.Range(0, 20).Select(t => 2 * Math.Sin(0.5 * t + 1) + 7)];
+
+        foreach (var start in new double[][] { [2, 0.5, 1, 7], [2.1, 0.5, 1.1, 6], [1, 0.48, 1.2, 7.5] })
+        {
+            var fit = NonlinearRegression.Fit(
+                x,
+                y,
+                (x, p) => p[0] * Dual.Sin(p[1] * x + p[2]) + p[3],
+                [start[0], start[1], start[2] - start[1] * From, start[3]]);
+
+            // near 9e8, doubles are 1e-7 apart
+            for (var i = 0; i < 20; i++) Assert.Equal(y[i], fit.Predict(x[i]), 5e-6);
+        }
+    }
+
+    [Theory]
+    [InlineData(2020, 1)]
+    [InlineData(45658, 1)]
+    [InlineData(1766620800, 60)]
+    public void Fit_WhenXIsFarFromZeroAndPointsDoNotSettleTheCurve_StillThrows(double from, double step)
+    {
+        double[] x = [.. Enumerable.Range(0, 10).Select(i => from + i * step)];
+        void Refuses(Func<double, double> y, Func<double, Vector<Dual>, Dual> curve, double[] initial) =>
+            Assert.Throws<CalculationException>(
+                () => NonlinearRegression.Fit(x, [.. x.Select(at => y((at - from) / step))], curve, initial));
+
+        // two constants, a slope that is a product, an S that jumps between two points, and a height of 0
+        Refuses(t => 3 + 2 * t, (x, p) => p[0] + p[1] * x + p[2], [1, 1, 1]);
+        Refuses(t => 3 + 2 * t, (x, p) => p[0] + p[1] * p[2] * x, [1, 1, 1 / step]);
+        Refuses(
+            t => 2 / (1 + Math.Exp(-58 * (t - 6.7))),
+            (x, p) => p[0] / (1 + Dual.Exp(-p[1] * (x - p[2]))) + p[3],
+            [2.1, 63.8 / step, from + 6.6 * step, 0.1]);
+        Refuses(_ => 5, (x, p) => p[0] * Dual.Exp(-p[1] * (x - from)) + p[2], [-0.4, 0.5 / step, 5.9]);
+    }
+
+    [Fact]
+    public void Fit_WhenXIsTooFarFromZero_SaysWhatHelps()
+    {
+        // over 4 seconds, t^2 and t do the same to within rounding, from any start
+        double[] seconds = [1766620800, 1766620801, 1766620802, 1766620803, 1766620804];
+        double[] squares = [0, 1, 4, 9, 16];
+        Refuses("Parameter 1 cannot be told apart", () => NonlinearRegression.Fit(
+            seconds, squares, (t, p) => p[0] + p[1] * t + p[2] * t * t, [0, 0, 1]));
+
+        var parabola = NonlinearRegression.Fit(
+            seconds, squares, (t, p) => p[0] + p[1] * (t - 1766620800) + p[2] * Square(t - 1766620800), [0, 0, 1]);
+        AssertClose([0, 0, 1], parabola.Parameters, 1e-12);
+
+        // a rate that is 10% off changes exp(-0.2 * 2020) by a factor of e^40, and the height has to make up for it
+        double[] years = [2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027, 2028, 2029];
+        double[] decay = [.. years.Select(x => 3 * Math.Exp(-0.2 * (x - 2020)))];
+        Refuses("The fit did not converge", () => NonlinearRegression.Fit(
+            years, decay, (x, p) => p[0] * Dual.Exp(-p[1] * x), [3 * Math.Exp(0.18 * 2020), 0.18]));
+
+        var fromTheFirst = NonlinearRegression.Fit(
+            years, decay, (x, p) => p[0] * Dual.Exp(-p[1] * (x - 2020)), [3, 0.18]);
+        AssertClose([3, 0.2], fromTheFirst.Parameters, 1e-12);
+
+        static double Square(double value) => value * value;
+
+        static void Refuses(string start, Func<NonlinearRegression> fit)
+        {
+            var message = Assert.Throws<CalculationException>(fit).Message;
+            Assert.StartsWith(start, message);
+            Assert.EndsWith("If x is far from 0 beside its range, measure it from its first value instead", message);
+        }
+    }
+
     // ----- when the points are far from the curve ------
 
     [Fact]
@@ -1036,6 +1200,21 @@ public class NonlinearRegressionTests
         Assert.Contains("did not converge", error.Message);
     }
 
+    [Fact]
+    public void Fit_WhenAPoleHasToPassAPoint_FindsTheClosestCurve()
+    {
+        // a / (x - b) comes closer as b goes up to 2, where the curve has no value at x = 2, and closer still beyond it
+        // for one b, the best a is sum(g * y) / sum(g^2) with g = 1 / (x - b). Of all b in steps of 1e-7, 2.0105377 is
+        // the best, with a = -0.0421507
+        double[] x = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        double[] y = [.. x.Select(x => x == 2 ? 4 : 0.1 * Math.Sin(x))];
+
+        AssertClose(
+            [-0.0421507, 2.0105377],
+            NonlinearRegression.Fit(x, y, (x, p) => p[0] / (x - p[1]), [1, 1.9]).Parameters,
+            1e-7);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1e4)]
@@ -1123,8 +1302,6 @@ public class NonlinearRegressionTests
             [1, 1, 1, 0.2]);
         Refuses(x => 4 * Math.Exp(-2 * (x - 3) * (x - 3)), Peak, [1, 24, 2, 0]); // a start far from the peak
         Refuses(x => 4 * Math.Exp(-25 * (x - 2.4) * (x - 2.4)), Peak, [4, 2.5, 0.3, 0]); // one point on the peak
-        Refuses( // closer and closer for p[1] up to 2, where the curve has no value
-            x => x == 2 ? 4 : 0.1 * Math.Sin(x), (x, p) => p[0] / (x - p[1]), [1, 1.9]);
 
         static Dual Peak(double x, Vector<Dual> p) =>
             p[0] * Dual.Exp(-(x - p[1]) * (x - p[1]) / (p[2] * p[2])) + p[3];
