@@ -1,6 +1,7 @@
 using Covary.Numerics.Arithmetic;
 using Covary.Numerics.LinearAlgebra;
 using Covary.Numerics.Optimization;
+using Covary.Numerics.Tests.Optimization.Quadratic;
 using static Covary.Numerics.Optimization.LinearConstraint;
 
 namespace Covary.Numerics.Tests.Optimization;
@@ -227,7 +228,7 @@ public class QuadraticProgramTests
     {
         // the least risk for a return of at least that of the deposit: a share of s adds about s^2, and saves almost 0
         var random = new Random(1);
-        for (var trial = 0; trial < 300; trial++)
+        for (var trial = 0; trial < 1500; trial++)
         {
             var (p, q) = (random.Next(1, 5), random.Next(-3, 4));
             var hessian = Matrix<double>.From([
@@ -470,7 +471,7 @@ public class QuadraticProgramTests
     public void Minimize_WhenConstraintsAreNearlyTheSame_StillFindsTheLowest()
     {
         var random = new Random(1);
-        for (var trial = 0; trial < 300; trial++)
+        for (var trial = 0; trial < 1500; trial++)
         {
             var root = Matrix<double>.Create(5, 3, (_, _) => Next());
             var hessian = root.Transpose() * root;
@@ -679,7 +680,9 @@ public class QuadraticProgramTests
     [Fact]
     public void Minimize_WhenManyConstraintsAreNearlyTheSame_FindsTheLowest()
     {
-        // three pairs that differ by 1e-5 to 1e-13 leave few digits
+        // three pairs that differ by 1e-5 to 1e-13 leave few digits. But x = 0 keeps every limit, and the squares stop
+        // the fall, so each of these has a lowest point. No price that it needs is large, so none may be refused.
+        // The faults are rare: the 965th was refused once, and 7 others broke a limit by 1e-14 to 1e-9
         var random = new Random(1);
         for (var trial = 0; trial < 1500; trial++)
         {
@@ -687,17 +690,21 @@ public class QuadraticProgramTests
             var hessian = root.Transpose() * root;
             hessian = (hessian + hessian.Transpose()) / 2;
             double[] costs = [.. Enumerable.Range(0, 8).Select(_ => 10 * Next())];
-            var constraints = Enumerable.Range(0, 3).SelectMany(_ =>
+            var rows = Enumerable.Range(0, 3).SelectMany(_ =>
             {
                 var difference = Math.Pow(10, -5 - 8 * random.NextDouble());
                 double[] row = [.. Enumerable.Range(0, 8).Select(_ => Next())];
                 double[] almost = [.. row.Select(factor => factor + difference * Next())];
-                return new[] { AtMost(row, 1), AtMost(almost, 1 + difference * Next()) };
+                return new Row[]
+                {
+                    new(row, double.NegativeInfinity, 1),
+                    new(almost, double.NegativeInfinity, 1 + difference * Next()),
+                };
             }).ToArray();
-            double[] lower = new double[8], upper = [.. Enumerable.Repeat(9.0, 8)];
 
-            var program = QuadraticProgram.Minimize(hessian, costs, constraints, lower, upper);
-            AssertIsLowest(program, hessian, costs, constraints, lower, upper);
+            QuadraticAssert.Solves(new QuadraticCase(
+                [.. Enumerable.Range(0, 8).Select(i => hessian.Row(i).ToArray())], costs, rows,
+                new double[8], [.. Enumerable.Repeat(9.0, 8)]));
         }
 
         double Next() => 2 * random.NextDouble() - 1;
