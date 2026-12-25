@@ -191,13 +191,18 @@ public class DifferentialEquationLimitsTests
     [InlineData(1e6)]
     public void SolveBoundaryValues_WhenTheFirstStepIsFarTooLong_ShortensItToATenMillionth(double time)
     {
-        // y^2 = 1 for a y that never changes. The parabola is almost flat at a guess g near 0, so the first step is
-        // about 1 / (2g + 1e-8), as the derivative is measured over 1e-8. Only a share of it under 2.8 * g gets closer
-        double Solve(double guess) => DifferentialEquation.SolveBoundaryValues(
-            (_, _) => [0], (start, _) => [start[0] * start[0] - 1], _ => [guess], (0, time), 1e-8).Values[0][0];
+        // y never changes, and has to make weak * y - 1 + 4 * max(0, y - 0.5) equal to 0, so it is about 0.75. From 0
+        // only weak shows, so the first step goes to 1 / weak. It gets closer only if it ends below about 1, so a
+        // share under weak is needed. Halving 1 comes to 1.2e-7, which is allowed, and then to 6e-8
+        double Solve(double weak) => DifferentialEquation.SolveBoundaryValues(
+            (_, _) => [0],
+            (start, _) => [weak * start[0] - 1 + 4 * Math.Max(0, start[0] - 0.5)],
+            _ => [0],
+            (0, time),
+            1e-8).Values[0][0];
 
-        Assert.Equal(1, Solve(1e-7), 1e-8);
-        Assert.Contains("get stuck", Assert.Throws<CalculationException>(() => Solve(2.5e-8)).Message);
+        Assert.Equal(0.75, Solve(2e-7), 1e-6);
+        Assert.Contains("get stuck", Assert.Throws<CalculationException>(() => Solve(8e-8)).Message);
     }
 
     [Theory]

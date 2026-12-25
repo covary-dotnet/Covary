@@ -29,11 +29,10 @@ public static class Bootstrap
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// Every resample gives the same, to within $10^{-15}$ of it, so nothing shows how far off it may be. A share of 0
-    /// does that, and so does the median of ratings that are nearly all 5, which may well be right. Or the statistic of
-    /// the sample or of a resample is not finite, or that of a resample throws one of these, such as a correlation when
-    /// one pair was drawn every time. With more values that is rare. Or every resample gives less than the sample, or
-    /// every one more.
+    /// Every resample gives the same, to within $10^{-15}$ of it, as for a share of 0 or the median of ratings that are
+    /// nearly all 5, so nothing shows how far off it may be. Or every one gives less than the sample, or every one
+    /// more. Or the statistic is not finite, or throws one of these for a resample, such as a correlation when one pair
+    /// was drawn every time.
     /// </exception>
     public static ConfidenceInterval ConfidenceIntervalFor<T>(
         ReadOnlySpan<T> sample,

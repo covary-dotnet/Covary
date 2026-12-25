@@ -39,10 +39,7 @@ public sealed class GaussianProcess(
     /// This is what others call a white noise kernel. For scatter that observations at the same $x$ share, as when each
     /// $x$ is a batch measured several times, add an Rbf with a length scale far below the gaps between the $x$. It is
     /// added once for each $y$, so for averages it is scatter that averaging does not remove.
-    /// <para>
-    /// For 100 observations, rounding makes noise of $2 \times 10^{-12}$ of the prior variance. So the deviation at an
-    /// exact observation is tiny, but not 0. NoiseVariances of the Posterior has the noise that Fit used.
-    /// </para>
+    /// <para>NoiseVariances of the Posterior has the noise that Fit used.</para>
     /// </remarks>
     public double NoiseVariance { get; } = double.IsFinite(noiseVariance) && noiseVariance >= 0
         ? noiseVariance
@@ -71,10 +68,7 @@ public sealed class GaussianProcess(
     /// <summary>
     /// The same for points with several inputs. Each row is one point, so a sample has a value for each row.
     /// </summary>
-    /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite, or the kernel gives covariances that no function can have. Up to
-    /// $10^{-11}$ of a variance counts as rounding.
-    /// </exception>
+    /// <inheritdoc cref="Prior(ReadOnlySpan{double})" path="/exception" />
     public MultivariateNormal Prior(Matrix<double> points)
     {
         CheckPoints(points, nameof(points));
@@ -114,11 +108,10 @@ public sealed class GaussianProcess(
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
-    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
-    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
-    /// curve away from one by over 5 deviations of its noise, or from all $n$ by a root mean square of over
-    /// $\sqrt{2 + 25 / n}$.
+    /// The mean or a covariance is not finite, or the kernel is not symmetric to within about $10^{-8}$ of its
+    /// variance. Or rounding would decide the curve: it makes noise over a tenth of the size of $y$, counted from the
+    /// prior mean, or moves the curve away from one observation by over 5 deviations of its noise, or from 100 by over
+    /// about 1.5 on average.
     /// </exception>
     /// <exception cref="InvalidOperationException">
     /// The model was trained with standard errors, and these observations have none.
@@ -130,16 +123,7 @@ public sealed class GaussianProcess(
     /// Conditions the model on observations with several inputs. Each row of $x$ is one observation, and each column an
     /// input, such as an hour. The kernel needs a length scale for each, as in <c>new Rbf([6, 1000], 50)</c>, or On.
     /// </summary>
-    /// <exception cref="CalculationException">
-    /// The mean or a covariance is not finite. The kernel is not symmetric, by more than $1.5 \cdot 10^{-8}$ of its
-    /// variance. Rounding makes noise over a tenth of the size of $y$, counted from the prior mean, as it can be far
-    /// from the center of a Linear kernel. Or the noise variance is too small for the observations: rounding moves the
-    /// curve away from one by over 5 deviations of its noise, or from all $n$ by a root mean square of over
-    /// $\sqrt{2 + 25 / n}$.
-    /// </exception>
-    /// <exception cref="InvalidOperationException">
-    /// The model was trained with standard errors, and these observations have none.
-    /// </exception>
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(Matrix<double> x, ReadOnlySpan<double> y) => Condition(x, y, standardErrors: null);
 
     /// <summary>
@@ -152,13 +136,13 @@ public sealed class GaussianProcess(
     /// size counts, and not only their ratios as in LinearRegression. For an exact $y$, use an error far below the
     /// others.
     /// </param>
-    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(ReadOnlySpan<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors) =>
         Fit(Matrix<double>.FromColumns(x.ToArray()), y, standardErrors);
 
     /// <summary>The same for several inputs. Each row of $x$ is one observation, and each column an input.</summary>
     /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double}, ReadOnlySpan{double})" path="/param" />
-    /// <inheritdoc cref="Fit(Matrix{double}, ReadOnlySpan{double})" path="/exception" />
+    /// <inheritdoc cref="Fit(ReadOnlySpan{double}, ReadOnlySpan{double})" path="/exception" />
     public Posterior Fit(Matrix<double> x, ReadOnlySpan<double> y, ReadOnlySpan<double> standardErrors)
     {
         ObservationNoise.CheckStandardErrors(standardErrors, y);

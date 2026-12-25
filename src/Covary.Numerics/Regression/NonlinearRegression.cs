@@ -97,18 +97,15 @@ public sealed class NonlinearRegression
     /// $2 \times 10^{-14}$ of the constant, the parameters can be refused.
     /// </para>
     /// <para>
-    /// Measure $x$ from near the points, such as seconds since the first. If it is $k$ times its range away from 0, the
-    /// terms cancel: the rounding left is about $10^{-15} k$ of the height for a line, and $10^{-14} k^2$ for a
-    /// parabola. From $k = 5 \times 10^{13}$ and $2 \times 10^6$ they can be refused, as their parameters do the same.
-    /// A curve with $bx$ inside, such as $\sin(bx + c)$ or $e^{a - bx}$, can be refused from $k = 10^3$, even from a
-    /// good guess.
+    /// Measure $x$ from near the points, such as seconds since the first. Far from 0 beside its range the terms cancel,
+    /// and the fit can be refused: a line from $5 \times 10^{13}$ ranges away, a parabola from $2 \times 10^6$, and
+    /// $e^{a - bx}$ from $10^3$, if the guess at $b$ is only 1% off.
     /// </para>
     /// </remarks>
     /// <exception cref="CalculationException">
     /// The curve is not finite at the initial guess, the search does not converge, or the points do not settle the
-    /// parameters, such as $a$ and $b$ in $abx$, or $b$ in $a e^{-bx} + c$ if every $y$ is the same. That is also so if
-    /// a parameter can change by a tenth or more, and by 10 standard errors, while the others make up for it and the
-    /// curve fits as well, such as how steep an S is that jumps between two points. The message then shows the others.
+    /// parameters, such as $a$ and $b$ in $abx$. That is also so if one can change by a tenth, and by 10 standard
+    /// errors, while the others make up for it, such as how steep an S is that jumps between two points.
     /// </exception>
     public static NonlinearRegression Fit(
         ReadOnlySpan<double> x,

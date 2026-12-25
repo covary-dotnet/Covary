@@ -37,9 +37,8 @@ public static partial class DifferentialEquation
     /// Where slope jumps as $y$ passes a value, end there with until and start again, because no tolerance notices that
     /// jump. If it jumps at 0 and $y$ dies away, end once $y$ is small, such as <c>y[0] &lt; 1e-12</c>, because after
     /// that rounding decides the sign of $y$. In a log, keep such a $y$ above a limit, as with
-    /// <c>Math.Max(1e-20, y[0])</c>. It should be far below any $y$ that matters, but a limit much smaller than
-    /// $10^{-20}$ can give a wrong answer without an error. What follows from the log is less exact: with a tolerance
-    /// of $10^{-8}$ it can be off by $10^{-5}$, and by more over a long range.
+    /// <c>Math.Max(1e-20, y[0])</c>. A much smaller limit can give a wrong answer without an error, and even with this
+    /// one, what follows from the log can be off by 1,000 times the tolerance or more.
     /// <para>
     /// A change of slope shorter than 1/100 of the range can be missed. The errors of the steps add up, so solve again
     /// with a tolerance 100 times smaller to see how many digits are right. Both must be far smaller than $y$ usually
@@ -85,10 +84,10 @@ public static partial class DifferentialEquation
     /// cref="SolveStiff(Func{double, double, double}, double, ValueTuple{double, double}, double,
     /// Func{double, double, bool})"
     /// path="/remarks" />
-    /// <exception cref="CalculationException">
-    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, slope has no value
-    /// close to $y$, or until has not become true by the end of range.
-    /// </exception>
+    /// <inheritdoc
+    /// cref="SolveStiff(Func{double, double, double}, double, ValueTuple{double, double}, double,
+    /// Func{double, double, bool})"
+    /// path="/exception" />
     public static Trajectory<Vector<double>> SolveStiff(
         Func<double, Vector<double>, Vector<double>> slope,
         ReadOnlySpan<double> initial,
@@ -266,7 +265,7 @@ public static partial class DifferentialEquation
                 "root, or Math.Max(1e-20, y) inside a log");
 
         Vector<double> Slope(Vector<double> value) => SlopeAt(slope, t, value);
-        var columns = DerivativesAt(Slope, y, atStart);
+        var columns = Enumerable.Range(0, y.Length).Select(j => DerivativeAt(Slope, y, atStart, j, size: 0)).ToArray();
         var failed = Array.FindIndex(columns, column => !TensorPrimitives.IsFiniteAll(column.AsSpan()));
         if (failed >= 0)
             throw new CalculationException(
@@ -297,14 +296,8 @@ public static partial class DifferentialEquation
         Enumerable.Range(0, first.Length).All(i => Math.Abs(first[i] - second[i]) <= share * Math.Abs(second[i]));
 
     /// <summary>
-    /// The derivatives of f by each value of y in turn. Each move is a small share of that value, or of size if larger.
+    /// The derivative of f by value j of y. It moves that value by a small share of itself, or of size if larger.
     /// </summary>
-    private static Vector<double>[] DerivativesAt(
-        Func<Vector<double>, Vector<double>> f, Vector<double> y, Vector<double> atY, double size = 0)
-    {
-        return [.. Enumerable.Range(0, y.Length).Select(j => DerivativeAt(f, y, atY, j, size))];
-    }
-
     private static Vector<double> DerivativeAt(
         Func<Vector<double>, Vector<double>> f, Vector<double> y, Vector<double> atY, int j, double size)
     {

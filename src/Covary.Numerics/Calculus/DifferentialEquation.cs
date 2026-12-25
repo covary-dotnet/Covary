@@ -64,9 +64,9 @@ public static partial class DifferentialEquation
     /// <inheritdoc
     /// cref="Solve(Func{double, double, double}, double, ValueTuple{double, double}, int)"
     /// path="/remarks" />
-    /// <exception cref="CalculationException">
-    /// The estimate stops being finite, as after $y' = y^2$ blows up.
-    /// </exception>
+    /// <inheritdoc
+    /// cref="Solve(Func{double, double, double}, double, ValueTuple{double, double}, int)"
+    /// path="/exception" />
     public static Trajectory<Vector<double>> Solve(
         Func<double, Vector<double>, Vector<double>> slope,
         ReadOnlySpan<double> initial,
@@ -160,10 +160,10 @@ public static partial class DifferentialEquation
     /// cref="SolveAdaptively(Func{double, double, double}, double, ValueTuple{double, double}, double,
     /// Func{double, double, bool})"
     /// path="/remarks" />
-    /// <exception cref="CalculationException">
-    /// The steps become too short, as where $y' = y^2$ blows up, 100,000 of them are not enough, or until has not
-    /// become true by the end of range.
-    /// </exception>
+    /// <inheritdoc
+    /// cref="SolveAdaptively(Func{double, double, double}, double, ValueTuple{double, double}, double,
+    /// Func{double, double, bool})"
+    /// path="/exception" />
     public static Trajectory<Vector<double>> SolveAdaptively(
         Func<double, Vector<double>, Vector<double>> slope,
         ReadOnlySpan<double> initial,
@@ -271,8 +271,8 @@ public static partial class DifferentialEquation
         {
             if (time == times[i]) return values[i][..];
 
-            // repeat the whole step first. Without that, a slope that used the counter of a loop gave a wrong number
-            // without a word. A sum in parallel can round differently each time, so allow for that in each value
+            // repeat the whole step first. If slope reads a variable that has changed since, such as the counter of a
+            // loop, it ends elsewhere. A sum in parallel can round differently each time, so allow for that
             var (start, end) = (values[i], values[i + 1]);
             var again = step(start, times[i], times[i + 1]);
             var isSame = Enumerable.Range(0, end.Length).All(
