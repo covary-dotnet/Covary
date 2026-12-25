@@ -1,0 +1,57 @@
+@* One package: how to add it, the way to the other packages, and every type with a sentence. *@
+<PageFrame Address="@Package.Address" Title="@Package.Name" Description="@LibraryWords.Sentence(Package.Name)"
+           Section="@LibraryPage.Address" HasText="true" HasEquations="@Package.Types.Any(type => type.Comment.Summary.Contains('$'))">
+    <DocsLayout Page="@Package.Address" Area="Package.Root">
+        <Top>
+            @* the text and the commands, with the other packages beside them where there is room *@
+            <div class="grid grid-cols-1 items-start gap-gutter lg:grid-cols-[minmax(0,1fr)_16rem]">
+                <div class="space-y-4">
+                    <Breadcrumb Steps="@([LibraryPage.Step])" />
+                    <h1><TypeName Name="@Package.Name" /></h1>
+                    <p class="max-w-reading text-lead leading-body">@Lead</p>
+                    <p class="text-small"><a href="@($"https://github.com/covary-dotnet/Covary/tree/main/src/{Package.Name}")">Source on GitHub</a></p>
+                    <div class="max-w-reading pt-2"><AddPackage Name="@Package.Name" /></div>
+                </div>
+                <PackageLinks Current="@Package.Name" />
+            </div>
+        </Top>
+        <ChildContent>
+            <section class="mb-12 space-y-4">
+                <h2>A first program</h2>
+                <CodeBlock CSharp="@Package.Example" FSharp="@FSharpExamples.Find(Package.Name)" />
+            </section>
+            <div class="space-y-8">
+                @foreach (var area in Package.Areas)
+                {
+                    <section class="overflow-hidden rounded-box border border-line">
+                        <div class="space-y-1 bg-cream px-6 py-4">
+                            <h2 class="text-lead">
+                                @if (area.Name == "")
+                                {
+                                    @area.Title
+                                }
+                                else
+                                {
+                                    <PlainLink Address="@area.Address">@area.Title</PlainLink>
+                                }
+                            </h2>
+                            @if (area.Name != "" && LibraryWords.Sentence($"{Package.Name}.{area.Name}") is { Length: > 0 } words)
+                            {
+                                <p class="text-base">@words</p>
+                            }
+                        </div>
+                        <TypeTable Area="area" />
+                    </section>
+                }
+            </div>
+        </ChildContent>
+    </DocsLayout>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required LibraryPackage Package { get; set; }
+
+    // the sentence of the cards. A search engine has the whole description of the package
+    private string Lead => LibraryWords.Sentence(Package.Name) is { Length: > 0 } words ? words : Package.Description;
+}

@@ -1,0 +1,28 @@
+@* The types of one area of a package. *@
+<PageFrame Address="@Area.Address" Title="@($"{Area.Title} in {Area.Package.Name}")"
+           Description="@LibraryWords.Sentence(Area.Types[0].Namespace)" Section="@LibraryPage.Address" HasEquations="@Area.Types.Any(type => type.Comment.Summary.Contains('$'))">
+    <DocsLayout Page="@Area.Address" Area="Area">
+        <Top>
+            <div class="space-y-4">
+                <Breadcrumb Steps="@([LibraryPage.Step, (Area.Package.Name, Area.Package.Address)])" />
+                <h1>@Area.Title</h1>
+                @if (LibraryWords.Sentence($"{Area.Package.Name}.{Area.Name}") is { Length: > 0 } words)
+                {
+                    <p class="max-w-reading text-lead leading-body">@words</p>
+                }
+                <p class="text-small text-quiet"><code>using @Area.Types[0].Namespace;</code></p>
+            </div>
+        </Top>
+        <ChildContent>
+            <section class="overflow-hidden rounded-box border border-line">
+                <div class="bg-cream px-6 py-4"><h2 class="text-lead">Types</h2></div>
+                <TypeTable Area="Area" />
+            </section>
+        </ChildContent>
+    </DocsLayout>
+</PageFrame>
+
+@code {
+    [Parameter, EditorRequired]
+    public required LibraryArea Area { get; set; }
+}

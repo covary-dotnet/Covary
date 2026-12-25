@@ -50,29 +50,25 @@ public class PolynomialRules
         {
             var roots = chosen.Roots();
 
-            // ComplexRoots moves a guess once more after its check. Near a root that occurs three times or more, that
-            // can cost digits or end in an error, so there only the least that is promised is checked
-            var isClear = IsClear(roots) && roots.All(root => root.Times <= 2 || root.Value == 0);
+            var isClear = IsClear(roots);
             CoverHardRoots(roots, isClear);
             var p = chosen.Polynomial();
 
-            if (Answer(p.ComplexRoots, isClear) is not { } found) return;
+            // from a root that occurs three times on, it may refuse although three digits are certain. It did for 1 of
+            // about 21,000 random polynomials with a triple root
+            var mustAnswer = isClear && roots.All(root => root.Times <= 2 || root.Value == 0);
+            if (Answer(p.ComplexRoots, mustAnswer) is not { } found) return;
 
             Assert.Equal(p.Degree, found.Length);
             Assert.Equal(found.OrderBy(x => x.Real).ThenBy(x => x.Imaginary), found);
             Assert.All(found, x => Assert.Contains(Complex.Conjugate(x), found));
             foreach (var root in roots)
             {
-                if (isClear && root.Times == 1)
+                if (isClear)
                 {
-                    Assert.Single(found, x => (x - root.Value).Magnitude <= root.Room);
-                }
-
-                // that last step can cost a double root a few of its 8 digits: 299.987 for 300, about once in 20,000
-                else if (isClear)
-                {
-                    var second = found.Select(x => (x - root.Value).Magnitude).Order().ElementAt(1);
-                    Assert.InRange(second, 0, 0.01 * root.Value.Magnitude);
+                    // equal roots come out a little further away. The most in 27,000 polynomials was half a room
+                    var room = root.Times == 1 ? root.Room : 2 * root.Room;
+                    Assert.Equal(root.Times, found.Count(x => (x - root.Value).Magnitude <= room));
                 }
 
                 // the least that is promised is one right digit
@@ -95,14 +91,14 @@ public class PolynomialRules
         Property.Cover(!isClear, 10, "not clear");
     }
 
-    /// <summary>The roots, or null if it refuses, which it may only do where the roots are not clear.</summary>
-    private static T[]? Answer<T>(Func<T[]> find, bool isClear)
+    /// <summary>The roots, or null if it refuses, which is a failure if it must answer.</summary>
+    private static T[]? Answer<T>(Func<T[]> find, bool mustAnswer)
     {
         try
         {
             return find();
         }
-        catch (CalculationException) when (!isClear)
+        catch (CalculationException) when (!mustAnswer)
         {
             return null;
         }
