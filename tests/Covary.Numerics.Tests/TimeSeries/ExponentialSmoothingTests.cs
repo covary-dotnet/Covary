@@ -583,6 +583,24 @@ public class ExponentialSmoothingTests
         Assert.Equal(fit.Predict(24), other.Predict(24) / 10_000, 1e-6);
     }
 
+    // at a level weight of 1 the season learns nothing, so the season weight has no slope there. For the first series a
+    // level weight of 0.946 is more likely, by 1.0 in -2 * the log likelihood, and for the second 0.970, by 0.05. The
+    // search only finds the first from a season weight of 1, and the second from 0
+    [Theory]
+    [InlineData(18, 240, 7, true, 0.232)]
+    [InlineData(60, 120, 4, false, -0.214)]
+    public void Fit_WhenTheSearchEndsAtALevelWeightOfOne_StillFindsASmallerOne(
+        int seed, int count, int period, bool trend, double expected)
+    {
+        var random = new Random(seed);
+        var values = new double[count];
+        for (var i = 1; i < values.Length; i++) values[i] = 0.95 * values[i - 1] + random.NextDouble() - 0.5;
+
+        var fit = ExponentialSmoothing.Fit(values, period, trend);
+
+        Assert.Equal(expected, fit.Predict(1), 0.002);
+    }
+
     [Fact]
     public void Fit_WhenALongSeriesHardlyBends_FindsTheMostLikelyWeights()
     {
