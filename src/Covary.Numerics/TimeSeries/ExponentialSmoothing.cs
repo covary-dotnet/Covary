@@ -241,6 +241,21 @@ public sealed class ExponentialSmoothing
         var search = new LimitedMemoryBfgs<double>(tolerance: 1e-5, maxIterations: 1000);
         var (found, unit) = starts.Select(p => SearchFrom(p.start)).MinBy(end => end.Result.Value);
 
+        // a level weight of 1 is a trap too: the season learns nothing there, so the season weight has no slope and
+        // stays where it is, although with another one the cost can fall as the level weight gets smaller. So if the
+        // lowest one ended there, go on from a little further in, with the season weight at each of its limits
+        if (period > 1 && found.Position[0] * unit[0] > 1 - slowest)
+        {
+            foreach (var season in (double[])[0, 1])
+            {
+                var inside = found.Position.ToArray();
+                inside[0] = 0.95 / unit[0];
+                inside[2] = season / unit[2];
+                var again = Search(unit, inside);
+                if (again.Reason == TerminationReason.Converged && again.Value < found.Value) found = again;
+            }
+        }
+
         // a trend weight b of 0 is a trap: the slope there is 0, also where the cost falls again further in, at first
         // only as b^2. A search from 0.05 can step over a low place near 0.01 and end there. So if the lowest one did,
         // or came close, go on from a little further in, and keep the lower of the two
