@@ -1,12 +1,12 @@
 using Covary.Numerics.SpecialFunctions;
+using static Covary.GaussianProcesses.StateMatrix;
 
 namespace Covary.GaussianProcesses;
 
 /// <summary>
-/// A Matern curve as a state that moves along x: its value, and also its first derivative for Matern32, and the second
-/// for Matern52. Once the state is known at a point, the curve before it says nothing more about the curve after it.
+/// The state of a Matern curve: its value, and also its first derivative for Matern32, and the second for Matern52.
 /// </summary>
-internal sealed class MaternStateSpace
+internal sealed class MaternStateSpace : StateSpace
 {
     // let z = root(2 * nu) * x / l. A Matern curve then follows (d/dz + 1)^size f = white noise:
     //   Matern12:   f' = -f + noise
@@ -70,14 +70,10 @@ internal sealed class MaternStateSpace
         Prior = _q * sum;
     }
 
-    /// <summary>How many numbers the state has.</summary>
-    public int Size { get; }
+    public override int Size { get; }
+    public override StateMatrix Prior { get; }
 
-    /// <summary>The covariance of the state before any observation, the same at every x.</summary>
-    public StateMatrix Prior { get; }
-
-    /// <summary>A step of dx takes the state to F * state + noise, and Q is the covariance of that noise.</summary>
-    public (StateMatrix F, StateMatrix Q) Step(double dx)
+    public override (StateMatrix F, StateMatrix Q) Step(double dx)
     {
         // for Matern12, F = exp(-z) and Q = v * (1 - exp(-2z)), so F^2 * v + Q is the variance v again
         // Prior - F * Prior * F^T is Q for every Matern, but for close observations those two are nearly equal, and a
@@ -98,18 +94,18 @@ internal sealed class MaternStateSpace
         return (Transition(z), q);
     }
 
-    /// <summary>
-    /// The derivatives of F and Q by the log of the length scale. By the log of the variance they are 0 and Q.
-    /// </summary>
-    public (StateMatrix F, StateMatrix Q) LengthScaleDerivative(double dx)
+    public override void AddGradient(
+        double dx, in StateMatrix q, in StateMatrix byF, in StateMatrix byQ, Span<double> gradient)
     {
         // z is proportional to 1 / l, so dz / d log(l) = -z
         // dF/dz = A * F, and dQ/dz = q * g(z) * g(z)^T, where g(z) is the last column of F
         var z = Distance(dx);
         var f = Transition(z);
         var g = f.Column(Size - 1);
+        gradient[0] -= z * (Dot(byF, _a * f) + _q * Dot(byQ, g * g.Transpose()));
 
-        return (-z * (_a * f), -z * _q * (g * g.Transpose()));
+        // F does not change with the variance, and Q is proportional to it
+        gradient[1] += Dot(byQ, q);
     }
 
     /// <summary>

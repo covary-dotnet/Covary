@@ -100,8 +100,9 @@ public sealed class GaussianProcess(
     /// cannot follow, such as a step with a very smooth kernel, where a shorter length scale can help too.
     /// <para>
     /// The time grows with the cube of the number of observations, and more than 46,340 are an error. A Matern12,
-    /// Matern32 or Matern52 of one input, not combined with another kernel, is worked out another way, by a Kalman
-    /// filter: the answer is the same, but the time grows only with the number, and no matrix is needed.
+    /// Matern32 or Matern52 of one input, or a sum of them along the same input, is worked out another way, by a Kalman
+    /// filter: the answer is the same, but the time grows only with the number, and no matrix is needed. It grows with
+    /// the cube of the number of kernels in the sum, so ten take about 60 times as long as two.
     /// </para>
     /// <para>
     /// If some observations are surer than others, pass the standard error of each as a third argument.
@@ -174,10 +175,10 @@ public sealed class GaussianProcess(
         Matrix<double> x, ReadOnlySpan<double> y, Vector<double> residuals, double[]? standardErrors,
         [NotNullWhen(true)] out Posterior? posterior)
     {
-        if (Kernel.StateSpace() is { } curve)
+        if (Kernel.StateSpace(x.Columns) is var (input, curve))
         {
-            // a Matern curve of one input can be followed from left to right, with no covariance for every pair
-            posterior = new StateSpacePosterior(this, curve, x, y, standardErrors, residuals);
+            // Matern curves along one input can be followed from left to right, with no covariance for every pair
+            posterior = new StateSpacePosterior(this, curve, input, x, y, standardErrors, residuals);
 
             // a standard error of 1e200 is finite, but its square is not. Noise of 1e-310 is above 0, but 1 / noise is
             // infinite
@@ -246,11 +247,11 @@ public sealed class GaussianProcess(
         if (x.Rows != y.Length)
             throw new ArgumentException($"x has {x.Rows} observations, but y has {y.Length}", nameof(y));
         CheckPoints(x, nameof(x));
-        if (x.Rows > MostRows && Kernel.StateSpace() is null)
+        if (x.Rows > MostRows && Kernel.StateSpace(x.Columns) is null)
             throw new ArgumentException(
                 $"{x.Rows} observations need a covariance for every pair, and a matrix has room for {MostRows} " +
-                "observations at most. With one input, use a Matern kernel alone, which needs no matrix. Otherwise " +
-                "use fewer observations", nameof(x));
+                "observations at most. With one input, use a Matern kernel or a sum of them, which needs no matrix. " +
+                "Otherwise use fewer observations", nameof(x));
 
         for (var i = 0; i < y.Length; i++)
         {

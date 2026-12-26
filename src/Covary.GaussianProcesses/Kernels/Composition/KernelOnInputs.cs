@@ -41,6 +41,13 @@ internal sealed class KernelOnInputs : Kernel
         _inner.WriteGradient(x1[_inputs], x2[_inputs], destination);
     }
 
+    internal override (int Input, StateSpace Curve)? StateSpace(int inputs)
+    {
+        var (first, count) = _inputs.GetOffsetAndLength(inputs);
+
+        return _inner.StateSpace(count) is var (input, curve) ? (first + input, curve) : null;
+    }
+
     internal override void CheckInputCount(int count)
     {
         CheckHasInputs(count);

@@ -15,6 +15,14 @@ public class StateSpacePosteriorTests
     public static TheoryData<Kernel> Materns =>
         [new Matern12(lengthScale: 1.7, variance: 2), new Matern32(1.7, 2), new Matern52(1.7, 2)];
 
+    // two kernels, one kernel twice, and three of which the length scales are a factor of 1e6 apart
+    public static TheoryData<Kernel> Sums =>
+    [
+        new Matern52(1.7, 2) + new Matern12(0.3, 0.5),
+        new Matern32(2, 1) + new Matern32(2, 1),
+        new Matern12(0.01, 0.2) + (new Matern52(1e4, 1) + new Matern32(1.7, 0.5))
+    ];
+
     [Fact]
     public void Fit_WhenGivenWorkedExample_ReturnsExpectedPosterior()
     {
@@ -43,11 +51,12 @@ public class StateSpacePosteriorTests
 
     [Theory]
     [MemberData(nameof(Materns))]
-    public void Fit_ForEachMatern_AgreesWithTheCholesky(Kernel kernel)
+    [MemberData(nameof(Sums))]
+    public void Fit_ForEachKernel_AgreesWithTheCholesky(Kernel kernel)
     {
-        // On hides the kernel, so Fit factorises the matrix
         var actual = new GaussianProcess(kernel, 0.01, new ConstantMean(3)).Fit(X, Y, StandardErrors);
-        var expected = new GaussianProcess(kernel.On(0), 0.01, new ConstantMean(3)).Fit(X, Y, StandardErrors);
+        var expected = new GaussianProcess(new WithoutState(kernel), 0.01, new ConstantMean(3))
+            .Fit(X, Y, StandardErrors);
 
         Assert.IsType<StateSpacePosterior>(actual);
         Assert.IsType<CholeskyPosterior>(expected);
@@ -66,6 +75,64 @@ public class StateSpacePosteriorTests
         {
             AssertClose(expectedJoint.Covariance.Row(i), joint.Covariance.Row(i));
         }
+    }
+
+    public static TheoryData<Kernel, bool> KernelsOfThreeInputs
+    {
+        get
+        {
+            var (rough, smooth) = (new Matern12(1, 1), new Matern52(3, 2));
+
+            return new TheoryData<Kernel, bool>
+            {
+                { smooth.On(1), true },
+                { rough.On(1) + smooth.On(1), true },
+                { (rough + (smooth + rough)).On(^1..), true },
+                { (rough.On(0) + smooth.On(0..1)).On(1..), true },
+                { rough.On(0) + smooth.On(1), false }, // two inputs
+                { new Matern52([1, 2, 3], 1), false },
+                { new Matern52([1, 2], 1).On(1..), false },
+                { smooth.On(1) + new Rbf(1, 1).On(1), false }, // no state
+                { smooth.On(1) * rough.On(1), false },
+                { smooth.On(1) + new WithoutState(rough).On(1), false }
+            };
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(KernelsOfThreeInputs))]
+    public void Fit_WhenEveryPartReadsTheSameInput_NeedsNoMatrix(Kernel kernel, bool needsNoMatrix)
+    {
+        // sorted by one input, the others are out of order
+        var x = Matrix<double>.From([[4, 1, 2.5], [1, 3, 2], [2, 2.5, 7], [3, 0, 2]]);
+        double[] y = [1, 3, 2, 2.5];
+
+        var actual = new GaussianProcess(kernel, 0.1).Fit(x, y);
+        var expected = new GaussianProcess(new WithoutState(kernel), 0.1).Fit(x, y);
+
+        Assert.Equal(needsNoMatrix, actual is StateSpacePosterior);
+        AssertClose(expected.Alpha, actual.Alpha);
+        AssertClose(expected.ScoreGradient(), actual.ScoreGradient());
+        AssertClose(Numbers([expected.Predict([2, 0.5, 6])]), Numbers([actual.Predict([2, 0.5, 6])]));
+        AssertClose(expected.PredictJoint(x).Covariance.Row(1), actual.PredictJoint(x).Covariance.Row(1));
+    }
+
+    [Fact]
+    public void FollowsReadings_WhenTheCurveIgnoresAnInput_LooksAtThatInputToo()
+    {
+        // a wave along the first input, and the curve runs along the second
+        double[] first = [.. Enumerable.Range(0, 100).Select(i => i % 10)];
+        double[] second = [.. Enumerable.Range(0, 100).Select(i => i / 10)];
+        double[] y = [.. first.Select(at => Math.Sin(at / 2))];
+        var kernel = new Matern52(3, 1) + new Matern12(3, 0.1);
+
+        var posterior = new GaussianProcess(kernel.On(1), 0.1).Fit(Matrix<double>.FromColumns(first, second), y);
+
+        Assert.IsType<StateSpacePosterior>(posterior);
+        Assert.False(posterior.FollowsReadings);
+
+        // without the first input nobody can see the wave
+        Assert.True(new GaussianProcess(kernel, 0.1).Fit(second, y).FollowsReadings);
     }
 
     [Theory]
@@ -88,6 +155,7 @@ public class StateSpacePosteriorTests
 
     [Theory]
     [MemberData(nameof(Materns))]
+    [MemberData(nameof(Sums))]
     public void ScoreGradient_WhenEachSettingIsNudged_ReturnsMatchingGradient(Kernel kernel)
     {
         var model = new GaussianProcess(kernel, noiseVariance: 0.1);
@@ -110,6 +178,16 @@ public class StateSpacePosteriorTests
         Assert.Equal(0, gradient[0], precision: 12);
         Assert.Equal(-0.5, gradient[1], precision: 12);
         Assert.Equal(0, gradient[2]);
+    }
+
+    [Fact]
+    public void ScoreGradient_WhenRoundingMakesTheNoiseOfASum_SharesItByVariance()
+    {
+        // the same Ky from two kernels, with 3 and 1 of the variance of 4. So they share the -0.5 above
+        var gradient = new GaussianProcess(new Matern52(1, variance: 3) + new Matern12(2, variance: 1), 0)
+            .Fit([3, 3], [2, 2]).ScoreGradient();
+
+        AssertClose([0, -0.375, 0, -0.125, 0], gradient);
     }
 
     [Theory]
@@ -139,6 +217,24 @@ public class StateSpacePosteriorTests
             prediction.StandardDeviation,
             Math.Sqrt(posterior.PredictJoint([1.573, 1.7]).Covariance[0, 0]),
             tolerance: 1e-15);
+    }
+
+    [Fact]
+    public void Predict_WhenOneCurveOfASumIsForgottenFirst_KeepsItsDigits()
+    {
+        // nothing is left of the shortest curve after a step, and nearly all of the two long ones
+        // the numbers are from mpmath with 60 digits
+        var kernel = new Matern32(1500, 500) + new Matern52(300, 100) + new Matern12(0.01, 200);
+        var posterior = new GaussianProcess(kernel, noiseVariance: 50)
+            .Fit([0, 0.5, 1, 2, 3, 3.5, 6, 7.5, 9.5], [5, 12, 10, 4, -5, 5, 8, -2, 4]);
+
+        var prediction = posterior.Predict(1.5);
+        Assert.Equal(4.3551666668397437, prediction.Mean, tolerance: 1e-12);
+        Assert.Equal(15.051942853231375, prediction.StandardDeviation, tolerance: 1e-12);
+
+        var first = posterior.PredictLeaveOneOut()[0];
+        Assert.Equal(4.2792464195425377, first.Mean, tolerance: 1e-12);
+        Assert.Equal(16.725568836468925, first.StandardDeviation, tolerance: 1e-12);
     }
 
     [Theory]
@@ -178,8 +274,10 @@ public class StateSpacePosteriorTests
         Assert.True(posterior.FollowsReadings);
     }
 
-    [Fact]
-    public void Fit_ForRandomPrograms_RefusesWhatTheCholeskyRefuses()
+    [Theory]
+    [InlineData(false, 55)]
+    [InlineData(true, 52)]
+    public void Fit_ForRandomPrograms_RefusesWhatTheCholeskyRefuses(bool isTwice, int expected)
     {
         // few digits in x repeat it, and different y there without noise cannot be fitted
         var random = new Random(9);
@@ -189,18 +287,22 @@ public class StateSpacePosteriorTests
             double[] x = [.. Enumerable.Range(0, 12).Select(_ => Math.Round(10 * random.NextDouble(), 1 + run % 3))];
             double[] y = [.. x.Select(at => Math.Sin(at) + 0.01 * random.NextDouble())];
             var noise = run % 2 == 0 ? 0 : 1e-4;
-            var kernel = new Matern52(lengthScale: Math.Exp(4 * random.NextDouble()), variance: 1);
+            Kernel kernel = new Matern52(lengthScale: Math.Exp(4 * random.NextDouble()), variance: 1);
+            if (isTwice) kernel += kernel; // nothing can tell the two curves of the sum apart
 
             var isRefused = IsRefused(new GaussianProcess(kernel, noise), x, y);
-            var isRefusedByTheCholesky = IsRefused(new GaussianProcess(kernel.On(0), noise), x, y);
+            var isRefusedByTheCholesky = IsRefused(new GaussianProcess(new WithoutState(kernel), noise), x, y);
             if (isRefused) refused++;
             if (isRefusedByTheCholesky) refusedByTheCholesky++;
             if (isRefused != isRefusedByTheCholesky) different++;
+
+            // what Fit accepts can predict, or this throws
+            if (!isRefused) new GaussianProcess(kernel, noise).Fit(x, y).PredictJoint([x[0], x[1], 3.3]);
         }
 
         Assert.Equal(0, different);
-        Assert.Equal(55, refused);
-        Assert.Equal(55, refusedByTheCholesky);
+        Assert.Equal(expected, refused);
+        Assert.Equal(expected, refusedByTheCholesky);
     }
 
     [Fact]
@@ -214,7 +316,8 @@ public class StateSpacePosteriorTests
 
         // the square of this one is 1e308, which a double can hold
         var last = model.Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
-        var expected = new GaussianProcess(new Matern52(1, 1).On(0), 0.1).Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
+        var expected = new GaussianProcess(new WithoutState(new Matern52(1, 1)), 0.1)
+            .Fit([0, 1, 2], [1, 2, 3], [0.1, 1e154, 0.1]);
         Assert.Equal(expected.LogMarginalLikelihood, last.LogMarginalLikelihood, precision: 9);
         Assert.Equal(expected.Predict(1).Mean, last.Predict(1).Mean, precision: 12);
     }
@@ -239,7 +342,7 @@ public class StateSpacePosteriorTests
         var trainer = new GaussianProcessTrainer(new Bfgs<double>(1e-6, 100));
 
         var actual = trainer.Train(x, y, new GaussianProcess(kernel, 0.1));
-        var expected = trainer.Train(x, y, new GaussianProcess(kernel.On(0), 0.1));
+        var expected = trainer.Train(x, y, new GaussianProcess(new WithoutState(kernel), 0.1));
 
         Assert.True(actual.Converged);
         Assert.Equal(expected.Posterior.LogMarginalLikelihood, actual.Posterior.LogMarginalLikelihood, precision: 9);
@@ -248,9 +351,10 @@ public class StateSpacePosteriorTests
 
     [Theory]
     [MemberData(nameof(Materns))]
-    public void Step_ForEachMatern_GivesTheCovarianceOfTheKernel(Kernel kernel)
+    [MemberData(nameof(Sums))]
+    public void Step_ForEachKernel_GivesTheCovarianceOfTheKernel(Kernel kernel)
     {
-        var curve = kernel.StateSpace()!;
+        var curve = kernel.StateSpace(inputs: 1)!.Value.Curve;
 
         foreach (var dx in new[] { 0, 1e-3, 0.4, 3, 40, 1e200 })
         {
@@ -263,8 +367,24 @@ public class StateSpacePosteriorTests
             for (var i = 0; i < curve.Size; i++) Assert.Equal(curve.Prior[i, i], next[i, i], precision: 14);
         }
 
-        // so far away nothing changes with the length scale, and it is not infinity * 0
-        Assert.Equal(0, curve.LengthScaleDerivative(1e200).F[0, 0], tolerance: 1e-290);
+        // so far away nothing changes with a length scale, and it is not infinity * 0
+        var gradient = new double[kernel.SettingCount];
+        var ones = StateMatrix.Identity(curve.Size);
+        curve.AddGradient(1e200, curve.Prior, ones, ones, gradient);
+        Assert.Equal(0, gradient[0], tolerance: 1e-290);
+    }
+
+    [Fact]
+    public void Step_ForASum_StartsTheStateWithTheSum()
+    {
+        // 0.5 is left of f, and 0.8 of g. With h = f + g, h goes to 0.5 * f + 0.8 * g = 0.5 * h + 0.3 * g
+        // their noises are 1 - 0.5^2 = 0.75 and 1 - 0.8^2 = 0.36. h gets both, and shares that of g with g
+        var sum = new Matern12(-1 / Math.Log(0.5), 1) + new Matern12(-1 / Math.Log(0.8), 1);
+
+        var (f, q) = sum.StateSpace(inputs: 1)!.Value.Curve.Step(1);
+
+        AssertClose([0.5, 0.3, 0, 0.8], [f[0, 0], f[0, 1], f[1, 0], f[1, 1]]);
+        AssertClose([1.11, 0.36, 0.36, 0.36], [q[0, 0], q[0, 1], q[1, 0], q[1, 1]]);
     }
 
     private static bool IsRefused(GaussianProcess model, double[] x, double[] y)
